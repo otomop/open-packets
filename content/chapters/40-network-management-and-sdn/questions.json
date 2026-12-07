@@ -646,5 +646,332 @@
       "2": "User traffic does not pass through the controller; the network devices forward it.",
       "3": "A controller generates and pushes the configuration, so nobody types the lines 40 times."
     }
+  },
+  {
+    "id": "network-management-and-sdn-q30",
+    "type": "single",
+    "objectives": [
+      "v1:6.3.a"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "OSPF has placed a route to 10.2.2.0/24 in the routing table. Which structure does the data plane consult when a packet for 10.2.2.10 arrives?",
+    "options": [
+      "The OSPF link-state database",
+      "The forwarding information base (FIB)",
+      "The running configuration",
+      "The OSPF neighbor table"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The control plane builds the routing table (RIB). The FIB is derived from it and is what the data plane matches each packet against, without asking OSPF anything.",
+    "whyWrong": {
+      "0": "The link-state database is input to the SPF calculation, a control-plane structure.",
+      "2": "The configuration is management-plane data. Packets are not matched against it.",
+      "3": "The neighbor table tracks adjacencies for the control plane."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q31",
+    "type": "single",
+    "objectives": [
+      "v1:6.3.a"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which activity on SW1 is control-plane work?",
+    "options": [
+      "Adding an 802.1Q tag to a frame leaving a trunk",
+      "Negotiating an EtherChannel with LACP",
+      "Answering an SSH session from an administrator",
+      "Applying an interface ACL to transit packets"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "LACP messages are addressed to the switch and build the state that forwarding later uses, which is the mark of the control plane. STP, ARP and routing protocols are the same kind.",
+    "whyWrong": {
+      "0": "Tagging is part of forwarding a user's frame: data plane.",
+      "2": "SSH administration is management plane.",
+      "3": "Filtering transit packets is data-plane work."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q32",
+    "type": "single",
+    "objectives": [
+      "v1:6.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A campus controller runs as a cluster of three appliances. Applications see one service at one address. Which term describes this control?",
+    "options": [
+      "Distributed, because there are three nodes",
+      "Logically centralized",
+      "Device-based",
+      "Out-of-band"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Logically centralized means applications and devices see one controller service. It can run on several physical nodes, and usually does so that the controller is not a single point of failure.",
+    "whyWrong": {
+      "0": "A distributed control plane means every network device computes its own tables. A controller cluster is still one logical controller.",
+      "2": "Device-based management means working on one device at a time through its own interface.",
+      "3": "Out-of-band describes a separate management network, not where control lives."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q33",
+    "type": "single",
+    "objectives": [
+      "v1:6.3.b"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which list contains only southbound interfaces of an SDN controller?",
+    "options": [
+      "REST, NETCONF and OpenFlow",
+      "OpenFlow, OpFlex and NETCONF",
+      "REST, JSON and YANG",
+      "SNMP, REST and OpFlex"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Southbound interfaces connect the controller to the devices: OpenFlow, OpFlex, NETCONF, RESTCONF, SNMP and SSH. REST is the usual northbound interface toward applications.",
+    "whyWrong": {
+      "0": "REST is what applications normally use northbound.",
+      "2": "JSON is a data format and YANG a modeling language. Neither is an interface.",
+      "3": "REST is northbound in this list."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q34",
+    "type": "single",
+    "objectives": [
+      "v1:6.3.b"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "How does NETCONF carry its data between a controller and a device?",
+    "options": [
+      "JSON over HTTPS, TCP 443",
+      "XML over SSH, TCP 830",
+      "Plain text over Telnet, TCP 23",
+      "MIB objects over UDP 161"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "NETCONF sends XML-encoded data over SSH on TCP 830. The data it reads and writes is described by YANG models.",
+    "whyWrong": {
+      "0": "JSON over HTTPS describes RESTCONF or a REST API.",
+      "2": "NETCONF requires a secure transport and does not send CLI text.",
+      "3": "MIB objects over UDP 161 is SNMP."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q35",
+    "type": "single",
+    "objectives": [
+      "v1:6.3.b"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "What is YANG?",
+    "options": [
+      "A southbound transport protocol on TCP 830",
+      "A language that models a device's settings and their types",
+      "A text format that replaces JSON in REST replies",
+      "The Cisco controller for data-center fabrics"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "YANG is a modeling language. It defines each setting's name, type and allowed values, and NETCONF and RESTCONF read and write data that follows those models.",
+    "whyWrong": {
+      "0": "That describes NETCONF, which carries data modeled in YANG.",
+      "2": "The data itself is encoded as XML or JSON. YANG describes its structure.",
+      "3": "The ACI controller is APIC."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q36",
+    "type": "single",
+    "objectives": [
+      "v1:6.3"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A VXLAN network identifier (VNI) is 24 bits long. What does that allow, compared with 802.1Q VLANs?",
+    "options": [
+      "About 16 million segments, against 4094 VLANs",
+      "About 65,000 segments, against 4094 VLANs",
+      "Encryption of each segment with its own key",
+      "Frames of up to 16 million bytes"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Twenty-four bits give 2^24, about 16 million, identifiers. The 12-bit VLAN ID gives 4094 usable VLANs. VXLAN separates segments but does not encrypt them.",
+    "whyWrong": {
+      "1": "About 65,000 would be 16 bits.",
+      "2": "VXLAN provides no encryption.",
+      "3": "The VNI identifies a segment. It has nothing to do with frame size."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q37",
+    "type": "single",
+    "objectives": [
+      "v1:6.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "In a Cisco SD-Access fabric, what is the job of LISP?",
+    "options": [
+      "To tunnel the endpoint frame from edge to edge",
+      "To record which fabric edge each endpoint sits behind",
+      "To carry the group tag that policy is written against",
+      "To encrypt traffic between fabric edges"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "LISP is the fabric control plane: it maps each endpoint identifier to the routing locator of the edge it sits behind. VXLAN is the data plane and Cisco TrustSec the policy plane.",
+    "whyWrong": {
+      "0": "Tunneling the frame is the job of VXLAN.",
+      "2": "The scalable group tag belongs to Cisco TrustSec.",
+      "3": "None of the three fabric protocols encrypts the traffic."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q38",
+    "type": "single",
+    "objectives": [
+      "v1:6.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Two servers in a Cisco ACI fabric are placed in different endpoint groups (EPGs). No other policy exists. What can they exchange?",
+    "options": [
+      "All traffic, until an ACL is added",
+      "Only ICMP, for troubleshooting",
+      "Nothing, until a contract permits it",
+      "Only traffic that passes through APIC"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "ACI is deny-by-default between EPGs. A contract states what two EPGs may exchange. The leaf and spine switches enforce it and forward the traffic.",
+    "whyWrong": {
+      "0": "That is how an ordinary routed network behaves. ACI starts from no communication between EPGs.",
+      "1": "No protocol is exempt by default.",
+      "3": "APIC holds the policy. Application traffic never passes through it."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q39",
+    "type": "single",
+    "objectives": [
+      "v1:6.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A new WAN edge router is unboxed at a branch and powered on. Which Catalyst SD-WAN component authenticates it and tells it where the controllers are?",
+    "options": [
+      "SD-WAN Manager (vManage)",
+      "SD-WAN Controller (vSmart)",
+      "SD-WAN Validator (vBond)",
+      "Another WAN edge router"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The Validator is the orchestration component. It authenticates new routers and points them to the Manager and Controller, which is what makes zero-touch provisioning possible.",
+    "whyWrong": {
+      "0": "The Manager is the GUI and API for templates and monitoring.",
+      "1": "The Controller distributes routes and policy with OMP once a router has joined.",
+      "3": "Edge routers forward data. They do not admit other routers to the overlay."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q40",
+    "type": "single",
+    "objectives": [
+      "v1:6.1",
+      "v2:5.3"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "An automation task is described as idempotent. What does that mean?",
+    "options": [
+      "It runs only once and then disables itself",
+      "Repeated runs leave the same end state",
+      "It always sends every command again",
+      "It needs no credentials on the device"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "An idempotent operation gives the same result however many times it runs. \"Ensure VLAN 20 exists\" creates the VLAN on the first run and changes nothing afterwards.",
+    "whyWrong": {
+      "0": "An idempotent task can be run again safely, which is its value.",
+      "2": "Blindly resending commands is the behaviour that is not idempotent.",
+      "3": "Idempotence says nothing about authentication."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q41",
+    "type": "single",
+    "objectives": [
+      "v1:6.2",
+      "v2:5.3"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "An engineer must upgrade the software image on 60 campus switches from Catalyst Center. Which workflow is that?",
+    "options": [
+      "Design",
+      "Policy",
+      "Provision",
+      "Assurance"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Provision discovers devices, applies templates, upgrades software images and builds fabrics. Design describes sites and their settings, Policy defines who may talk to whom, and Assurance reports health.",
+    "whyWrong": {
+      "0": "Design records sites and settings such as DNS, NTP and address pools.",
+      "1": "Policy defines group-based access rules.",
+      "3": "Assurance collects telemetry and shows health scores."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q42",
+    "type": "single",
+    "objectives": [
+      "v1:6.3"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which controller manages a Cisco ACI data-center fabric?",
+    "options": [
+      "Catalyst Center",
+      "APIC",
+      "SD-WAN Manager",
+      "A wireless LAN controller"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "APIC, the Application Policy Infrastructure Controller, holds the policy for an ACI spine-leaf fabric.",
+    "whyWrong": {
+      "0": "Catalyst Center manages campus and branch networks, including SD-Access fabrics.",
+      "2": "SD-WAN Manager is the management component of Catalyst SD-WAN.",
+      "3": "A WLC manages access points."
+    }
   }
 ]

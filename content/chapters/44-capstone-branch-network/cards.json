@@ -142,5 +142,101 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "capstone-branch-network-c36",
+    "front": "In what order do you build a branch network, and why?",
+    "back": "Layer 1 and 2, addressing, routing, services, then security, verifying each stage. A feature can be tested only when everything beneath it works.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c37",
+    "front": "What are the four parts of an acceptance test?",
+    "back": "A source, a destination, a service and the expected result.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c38",
+    "front": "In show etherchannel summary, what do Po1(SU) and (P) mean?",
+    "back": "S: Layer 2. U: in use. P on a member port: bundled in the port-channel.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c39",
+    "front": "Does a two-link EtherChannel double the speed of one file transfer?",
+    "back": "No. Each conversation is hashed onto one member link. Two links add capacity for many flows.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c40",
+    "front": "Which ports get PortFast and BPDU guard?",
+    "back": "Access ports that face end hosts. Never the links between switches.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c41",
+    "front": "What prefix, mask and wildcard fit a two-router transit link?",
+    "back": "/30: mask 255.255.255.252, wildcard 0.0.0.3. Two host bits give 2 usable addresses.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c42",
+    "front": "A NAT translation table is empty. What can that mean?",
+    "back": "No traffic arrived, an ACL dropped it earlier, a route is missing, inside and outside are swapped, or the entries aged out. Find which before changing NAT.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c43",
+    "front": "Can an ACL on the router's guest subinterface stop one guest reaching another guest?",
+    "back": "No. Traffic between two hosts in the same VLAN is switched and never reaches the router.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c44",
+    "front": "Why pair every deny test with an allowed test from the same source?",
+    "back": "The allowed test proves the path works, so the failed test is the ACL doing its job and not an undiscovered fault.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c45",
+    "front": "Why make an unused VLAN the native VLAN on a trunk?",
+    "back": "Every client VLAN then crosses the trunk tagged, and stray untagged frames land in a VLAN with no ports and no gateway.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c46",
+    "front": "A /24 DHCP pool excludes .1 to .49. How many addresses can it lease?",
+    "back": "205: the addresses .50 to .254.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c47",
+    "front": "The OSPF neighbor is FULL but R1 has lost its default route. Where do you look?",
+    "back": "On the router that originates it. Without the always keyword, default-information originate advertises a default only while that router has one in its own table.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

@@ -747,5 +747,320 @@
       "2": "Collisions are part of normal operation on shared half-duplex Ethernet.",
       "3": "A correctly working full-duplex link has no collisions."
     }
+  },
+  {
+    "id": "cabling-and-interfaces-q27",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.h",
+      "v1:1.3",
+      "v2:1.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A new access point draws up to 25 W from its switch port. Which is the lowest PoE standard that can power it?",
+    "options": [
+      "802.3af (PoE)",
+      "802.3at (PoE+)",
+      "802.3bt Type 3",
+      "802.3ab"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "802.3af supplies 15.4 W at the switch port and 802.3at supplies 30 W, so PoE+ is the first standard with enough power.",
+    "whyWrong": {
+      "0": "802.3af supplies 15.4 W at the port, less than the AP needs.",
+      "2": "802.3bt Type 3 supplies 60 W. It would work, but it is not the lowest standard that does.",
+      "3": "802.3ab is 1000BASE-T, a data standard. It defines no power."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q28",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.h",
+      "v1:1.3",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A camera on a factory floor sits 60 m from the switch, beside heavy electrical machinery. It needs 1 Gbps and takes its power from the switch port. Which cable fits?",
+    "options": [
+      "Unshielded Cat5e twisted pair",
+      "Multimode fiber with 1000BASE-SX",
+      "Shielded twisted pair, grounded at both ends",
+      "Single-mode fiber with 1000BASE-LX"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Only copper carries PoE, and shielded cable grounded through shielded connectors at both ends resists the electrical noise. 60 m is within the 100 m limit.",
+    "whyWrong": {
+      "0": "It carries PoE and reaches 60 m, but unshielded cable is the weaker choice beside heavy machinery.",
+      "1": "Fiber ignores the interference but cannot carry power to the camera.",
+      "3": "Fiber cannot carry PoE, whatever its type."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q29",
+    "type": "single",
+    "objectives": [
+      "v1:1.4",
+      "v2:1.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "`show interfaces status` lists Fa0/5 as `disabled`. What does that tell you?",
+    "options": [
+      "No cable is connected to Fa0/5",
+      "A protection feature shut the port down",
+      "The far-end device is powered off",
+      "`shutdown` is configured on Fa0/5"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "`disabled` is the short form of \"administratively down\": the port has `shutdown` in its configuration. `no shutdown` enables it.",
+    "whyWrong": {
+      "0": "A port with no cable shows `notconnect`.",
+      "1": "A port shut by a protection feature shows `err-disabled`.",
+      "2": "A far end that is off leaves this port in `notconnect`."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q30",
+    "type": "single",
+    "objectives": [
+      "v1:1.3",
+      "v2:1.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A technician plugs a rollover cable from a laptop's serial adapter into switch port Fa0/1 to reach the CLI. Nothing appears. Why?",
+    "options": [
+      "The cable carries a serial console signal, not Ethernet",
+      "Fa0/1 must first be set to 9600 bps",
+      "A rollover cable works only between two switches",
+      "Auto-MDIX is disabled on the laptop"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A rollover cable reverses the pins and carries a serial console connection. It belongs in the port labeled Console. A connector that fits does not make the protocols match.",
+    "whyWrong": {
+      "1": "9600 bps is a console line setting. An Ethernet port has no such speed.",
+      "2": "Two switches are joined with an Ethernet crossover or straight-through cable, not a rollover cable.",
+      "3": "Auto-MDIX corrects Ethernet pair arrangement. It cannot turn a serial signal into Ethernet."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q31",
+    "type": "single",
+    "objectives": [
+      "v1:1.3.a",
+      "v2:1.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Two buildings 3 km apart need a 10 Gbps link. Which module type fits?",
+    "options": [
+      "10GBASE-SR on multimode fiber",
+      "10GBASE-LR on single-mode fiber",
+      "10GBASE-T on Cat6A",
+      "1000BASE-LX on single-mode fiber"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "10GBASE-LR reaches 10 km on single-mode fiber. Multimode and copper cannot cover 3 km.",
+    "whyWrong": {
+      "0": "10GBASE-SR reaches 300 m on OM3 and 400 m on OM4.",
+      "2": "10GBASE-T is limited to 100 m.",
+      "3": "1000BASE-LX reaches the distance but carries only 1 Gbps."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q32",
+    "type": "single",
+    "objectives": [
+      "v1:1.3.a",
+      "v2:1.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which connector do most duplex SFP and SFP+ fiber modules take?",
+    "options": [
+      "SC",
+      "RJ-45",
+      "LC",
+      "QSFP+"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "LC is the small push-and-click fiber connector, normally used as a duplex pair in SFP and SFP+ modules.",
+    "whyWrong": {
+      "0": "SC is the larger square connector found on older patch panels.",
+      "1": "RJ-45 is the eight-pin copper connector.",
+      "3": "QSFP+ is a 40 Gbps module format, not a fiber connector."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q33",
+    "type": "single",
+    "objectives": [
+      "v1:1.4",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "The giants counter on SW1 Gi0/1 rises steadily. Which cause fits best?",
+    "options": [
+      "A duplex mismatch with the far end",
+      "The far end sends frames larger than Gi0/1 accepts",
+      "The output queue of Gi0/1 is full",
+      "Collision fragments from a hub"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A giant is a received frame longer than the port allows, for example jumbo frames from a device whose port is set for a larger size.",
+    "whyWrong": {
+      "0": "A duplex mismatch shows runts and CRC errors on one end and collisions on the other.",
+      "2": "A full output queue raises output drops, a transmit-side counter.",
+      "3": "Collision fragments are shorter than 64 bytes and count as runts."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q34",
+    "type": "single",
+    "objectives": [
+      "v1:1.4",
+      "v2:1.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "In `show interfaces status`, the Speed column for Fa0/24 reads `a-100`. What does the `a-` prefix mean?",
+    "options": [
+      "The port is an access port",
+      "The speed is an average over five minutes",
+      "The speed was selected automatically",
+      "The port is administratively set to 100 Mbps"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The `a-` prefix marks a value chosen by autonegotiation. A configured value appears without it, as in `100` or `full`.",
+    "whyWrong": {
+      "0": "Access or trunk mode is not shown in the Speed column.",
+      "1": "The column shows the operating speed, not a traffic rate.",
+      "3": "A configured speed is shown as `100` with no prefix."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q35",
+    "type": "single",
+    "objectives": [
+      "v1:1.3",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A hand-made cable passes a continuity test: pin 1 to pin 1 through pin 8 to pin 8. At 100 Mbps the link shows many errors. Which wiring fault fits?",
+    "options": [
+      "An open conductor",
+      "A short between two conductors",
+      "A split pair",
+      "A rollover pinout"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A split pair keeps every pin connected to the right pin but takes the two wires of a circuit from different twisted pairs, so the twist no longer cancels interference. A wire-map or qualification test finds it.",
+    "whyWrong": {
+      "0": "An open conductor fails the continuity test.",
+      "1": "A short fails the continuity test too.",
+      "3": "A rollover cable connects pin 1 to pin 8, which the test would have shown."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q36",
+    "type": "single",
+    "objectives": [
+      "v1:1.4",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Fa0/3 shows 4,210 CRC errors. Its counters were last cleared eleven weeks ago. What should you do before deciding that the fault is still present?",
+    "options": [
+      "Replace the cable at once",
+      "Take two readings around a test and compare them",
+      "Force the port to 100 Mbps full duplex",
+      "Shut the port down and enable it again"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Counters accumulate from the last clearing, so a total alone does not show whether errors are still happening. Record a baseline, or clear the counters, generate traffic and read again.",
+    "whyWrong": {
+      "0": "The errors may all date from a fault that was fixed weeks ago.",
+      "2": "Forcing one end risks creating a duplex mismatch and proves nothing about the errors.",
+      "3": "Resetting the port does not show whether the counter is still rising."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q37",
+    "type": "single",
+    "objectives": [
+      "v1:1.4",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Gi0/1 shows `up, line protocol is up`, but the PC on it cannot reach its default gateway. What does the interface state prove?",
+    "options": [
+      "The link works; addressing is still unchecked",
+      "The PC's IP address and mask are correct",
+      "The port is in the correct VLAN",
+      "The gateway is reachable from the switch"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "`up/up` proves that the physical link and its framing work. It says nothing about VLAN membership, addressing, routing or the application.",
+    "whyWrong": {
+      "1": "The switch port state does not depend on the IP settings of the PC.",
+      "2": "A port in the wrong VLAN is still up/up.",
+      "3": "The state of one port says nothing about any other path."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q38",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.h",
+      "v1:1.3",
+      "v2:1.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A wiring closet is 80 m from a ceiling AP, and fiber is available on that route. Why might the designer still run copper to the AP?",
+    "options": [
+      "Copper reaches farther than fiber",
+      "Only copper can carry PoE to the AP",
+      "Fiber cannot carry more than 100 Mbps",
+      "An AP radio needs an electrical data signal"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The switch can power the AP over a copper cable. Fiber carries light and cannot deliver power, so the AP would need a separate supply.",
+    "whyWrong": {
+      "0": "Copper is limited to 100 m. Fiber reaches much farther.",
+      "2": "Fiber carries 1 Gbps, 10 Gbps and more.",
+      "3": "A transceiver converts between optical and electrical signals, so that is not the obstacle."
+    }
   }
 ]

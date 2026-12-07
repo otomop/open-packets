@@ -768,5 +768,331 @@
       "2": "A switch floods an unknown unicast rather than dropping it.",
       "3": "A Layer 2 switch does not use ARP to locate ports; it learns from source addresses."
     }
+  },
+  {
+    "id": "ethernet-switching-q27",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.a"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "What do the first 24 bits of a manufacturer-assigned MAC address identify?",
+    "options": [
+      "The VLAN the interface belongs to",
+      "The manufacturer, through its OUI",
+      "The interface speed",
+      "Whether the address is a broadcast"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The first 24 bits are the organizationally unique identifier that the IEEE assigns to a manufacturer. The manufacturer assigns the last 24 bits.",
+    "whyWrong": {
+      "0": "A VLAN is assigned by switch configuration and is not part of a MAC address.",
+      "2": "Nothing in a MAC address records speed.",
+      "3": "Broadcast is the single address ffff.ffff.ffff. Group addressing is marked by one bit of the first octet."
+    }
+  },
+  {
+    "id": "ethernet-switching-q28",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.b"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which field of an Ethernet frame arrives first, and what does that allow?",
+    "options": [
+      "The FCS, so errors are caught at once",
+      "The source MAC, so learning happens first",
+      "The destination MAC, so the lookup can start early",
+      "The EtherType, so IPv4 can be given priority"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The destination MAC occupies the first six bytes of the frame. A cut-through switch can choose the egress port as soon as it has read them.",
+    "whyWrong": {
+      "0": "The FCS comes last, because the sender calculates it over everything before it.",
+      "1": "The source MAC is the second field.",
+      "3": "The EtherType follows both addresses, and a basic MAC lookup does not use it."
+    }
+  },
+  {
+    "id": "ethernet-switching-q29",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.b"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "How much of a frame does a fragment-free switch receive before it starts to forward?",
+    "options": [
+      "The first 6 bytes",
+      "The first 64 bytes",
+      "The whole frame, FCS included",
+      "The first 14 bytes"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Fragment-free waits for the first 64 bytes. A collision fragment is shorter than that, so it is not forwarded.",
+    "whyWrong": {
+      "0": "Six bytes, the destination MAC, is where cut-through starts forwarding.",
+      "2": "Receiving the whole frame and checking the FCS is store-and-forward.",
+      "3": "Fourteen bytes is the Ethernet header. No method is defined by it."
+    }
+  },
+  {
+    "id": "ethernet-switching-q30",
+    "type": "single",
+    "objectives": [
+      "v1:1.13"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A trunk port receives a 1522-byte frame that carries an 802.1Q tag and a 1500-byte payload. How should the frame be classified?",
+    "options": [
+      "A giant, because it exceeds 1518 bytes",
+      "A valid tagged frame",
+      "A runt, because the tag displaces payload",
+      "A jumbo frame that needs a larger MTU"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The 802.1Q tag adds four bytes, so a tagged frame with a full 1500-byte payload is 1522 bytes and valid.",
+    "whyWrong": {
+      "0": "1518 bytes is the limit for an untagged frame. The tag is allowed for.",
+      "2": "A runt is shorter than 64 bytes.",
+      "3": "The payload is still 1500 bytes, so the standard MTU is enough."
+    }
+  },
+  {
+    "id": "ethernet-switching-q31",
+    "type": "single",
+    "objectives": [
+      "v1:1.13"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "The two-byte field after the source MAC address holds `0x86DD`. What does that tell the receiver?",
+    "options": [
+      "The payload is an IPv6 packet",
+      "The payload is an ARP message",
+      "The frame is 34,525 bytes long",
+      "The frame carries an 802.1Q tag"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A value of 0x0600 or higher in that field is an EtherType. 0x86DD identifies IPv6, 0x0800 IPv4 and 0x0806 ARP.",
+    "whyWrong": {
+      "1": "ARP is EtherType 0x0806.",
+      "2": "Only a value of 1500 or lower is read as a length.",
+      "3": "An 802.1Q tag is marked by 0x8100."
+    }
+  },
+  {
+    "id": "ethernet-switching-q32",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.b",
+      "v1:1.13.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A hub with PC-A and PC-B connects to SW1 Fa0/7. SW1's table lists both on Fa0/7. PC-A sends a frame to PC-B, and the hub repeats it to SW1. What does SW1 do with it?",
+    "options": [
+      "Floods it to every other port in the VLAN",
+      "Sends it back out of Fa0/7 to PC-B",
+      "Filters it: the destination is on the ingress port",
+      "Forwards it to the uplink only"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "When the destination is known through the port the frame arrived on, the switch does not forward it. PC-B already received the frame from the hub.",
+    "whyWrong": {
+      "0": "Flooding is for broadcasts and unknown unicasts. PC-B is in the table.",
+      "1": "A switch never sends a frame back out of its ingress port.",
+      "3": "Nothing sends a known unicast toward a port other than the one in its table entry."
+    }
+  },
+  {
+    "id": "ethernet-switching-q33",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A static MAC entry places a server on Fa0/5. The server is moved to Fa0/9 and sends frames from there. Where does SW1 send frames addressed to the server?",
+    "options": [
+      "To Fa0/9, because the newest source wins",
+      "To Fa0/5, until the static entry is removed",
+      "To both ports until the entry ages out",
+      "To all ports, as an unknown unicast"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A static entry does not age and is not replaced by learning. It keeps sending the traffic to Fa0/5 until someone removes it with the matching `no mac address-table static` command.",
+    "whyWrong": {
+      "0": "That is how a dynamic entry behaves when a host moves.",
+      "2": "A static entry never ages out, and a MAC has one entry per VLAN.",
+      "3": "The destination has an entry, so it is not unknown."
+    }
+  },
+  {
+    "id": "ethernet-switching-q34",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Why can a flooded frame circulate indefinitely when two switches are joined by two links and nothing blocks either link?",
+    "options": [
+      "Switches copy the TTL instead of decreasing it",
+      "An Ethernet frame has no hop-count field",
+      "The FCS is recalculated at every switch",
+      "Broadcasts are exempt from MAC aging"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Nothing in an Ethernet header counts hops, so nothing ever removes a frame from a loop. Spanning tree prevents the loop by blocking a port.",
+    "whyWrong": {
+      "0": "TTL is in the IP header, which a Layer 2 switch does not read or change.",
+      "2": "A switch forwards the frame unchanged, FCS included.",
+      "3": "Aging applies to table entries. It has no effect on a frame in transit."
+    }
+  },
+  {
+    "id": "ethernet-switching-q35",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1's table shows `00aa.aaaa.aaaa` in VLAN 10 on Fa0/1 and the same address in VLAN 20 on Fa0/24. What does that mean?",
+    "options": [
+      "A loop: the address is moving between ports",
+      "An error: a MAC can have only one entry",
+      "Two valid entries: the VLAN is part of the key",
+      "Fa0/24 is a hub shared with Fa0/1"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Every entry and every lookup is per VLAN, so the same address can have separate entries in different VLANs.",
+    "whyWrong": {
+      "0": "A loop makes one entry in one VLAN keep changing port. These are stable entries in two VLANs.",
+      "1": "The limit is one entry for each MAC in each VLAN.",
+      "3": "Nothing in the table suggests a hub."
+    }
+  },
+  {
+    "id": "ethernet-switching-q36",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "You are tracing a PC by its MAC address. On SW1 the entry points to Gi0/1, an uplink to SW2. What is the next step?",
+    "options": [
+      "Clear the table on SW1 and look again",
+      "Check the PC's ARP cache for SW2",
+      "Shut Gi0/1 and see which users complain",
+      "Look up the same address on SW2"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "An entry on an uplink means \"the path toward this address\". Repeat the lookup on the next switch until the entry points to an access port.",
+    "whyWrong": {
+      "0": "Clearing the table removes the evidence you are following.",
+      "1": "A host's ARP cache maps IP addresses to MAC addresses. It does not hold switch ports.",
+      "2": "That disconnects every host behind SW2 and finds nothing a lookup would not."
+    }
+  },
+  {
+    "id": "ethernet-switching-q37",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.b"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A store-and-forward switch receives a frame whose FCS check fails. What happens next?",
+    "options": [
+      "The switch repairs the damaged bits and forwards it",
+      "The switch asks the sender to transmit it again",
+      "The switch discards it; recovery is left to higher layers",
+      "The switch forwards it and marks it as damaged"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The FCS detects corruption but cannot correct it, and Ethernet has no retransmission. TCP or the application resends the data if it needs to.",
+    "whyWrong": {
+      "0": "A CRC only detects errors. It carries no information for repairing them.",
+      "1": "Ethernet has no acknowledgment or retransmission request.",
+      "3": "A store-and-forward switch drops a frame that fails the check."
+    }
+  },
+  {
+    "id": "ethernet-switching-q38",
+    "type": "single",
+    "objectives": [
+      "v1:1.13"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which parts of a transmission are left out of an Ethernet frame's 64-byte minimum length?",
+    "options": [
+      "The preamble and start frame delimiter",
+      "The source and destination MAC addresses",
+      "The frame check sequence",
+      "The padding in the data field"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Frame length is measured from the destination MAC through the FCS. The 7-byte preamble and 1-byte start frame delimiter come before the frame and are not counted.",
+    "whyWrong": {
+      "1": "The two addresses are 12 of the 64 bytes.",
+      "2": "The four FCS bytes are counted.",
+      "3": "Padding is part of the 46-byte minimum data field, which is counted."
+    }
+  },
+  {
+    "id": "ethernet-switching-q39",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 has learned twelve hosts on Fa0/3, which leads to a small switch. The cable in Fa0/3 is pulled out. What happens to those twelve entries?",
+    "options": [
+      "They remain until the 300-second timer expires",
+      "They are removed as soon as the port goes down",
+      "They move to the port with the next lowest number",
+      "They become static entries"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A port going down removes the dynamic entries learned on it at once. Aging is only one of the ways an entry leaves the table.",
+    "whyWrong": {
+      "0": "Aging applies to a host that stops sending while its port stays up.",
+      "2": "Entries are learned from received frames, never reassigned.",
+      "3": "Only configuration creates a static entry."
+    }
   }
 ]

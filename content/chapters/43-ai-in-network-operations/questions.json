@@ -673,5 +673,331 @@
       "2": "Being read-only limits its permissions; it does not change how it works.",
       "3": "The report is generated text, but choosing and running each tool call is what makes it agentic."
     }
+  },
+  {
+    "id": "ai-in-network-operations-q28",
+    "type": "single",
+    "objectives": [
+      "v1:6.4"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A finished model reads this morning's interface telemetry and scores each link. What is the model doing?",
+    "options": [
+      "Training",
+      "Inference",
+      "Labeling",
+      "Reinforcement"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Inference is running a finished model on new input. Training is the separate, earlier process that adjusts the model from examples.",
+    "whyWrong": {
+      "0": "Training adjusts the model. A model in use does not retrain itself on each reading.",
+      "2": "Labels are outcomes attached to training examples, usually by people or from confirmed tickets.",
+      "3": "Reinforcement learning is a way of training from a reward signal."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q29",
+    "type": "single",
+    "objectives": [
+      "v1:6.4"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A model is trained on last year's tickets, where each syslog pattern is paired with the fault that was later confirmed. Which approach is this?",
+    "options": [
+      "Supervised learning",
+      "Unsupervised learning",
+      "Reinforcement learning",
+      "A fixed automation rule"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Supervised learning uses training examples that include known outcomes, called labels. Here the confirmed fault is the label.",
+    "whyWrong": {
+      "1": "Unsupervised learning finds structure in data that has no outcome labels.",
+      "2": "Reinforcement learning learns actions from a reward signal, not from labeled examples.",
+      "3": "A fixed rule is written by a person and learns nothing from data."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q30",
+    "type": "single",
+    "objectives": [
+      "v1:6.4"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "In a test network, a controller tries different channel assignments for its access points and is rewarded when retries and interference fall. Which approach is this?",
+    "options": [
+      "Supervised learning",
+      "Unsupervised learning",
+      "Reinforcement learning",
+      "Generative AI"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Reinforcement learning learns which actions to choose from a reward signal that follows each attempt.",
+    "whyWrong": {
+      "0": "Supervised learning needs examples labeled with the right answer in advance.",
+      "1": "Unsupervised learning groups data. It does not choose actions for a reward.",
+      "3": "Generative AI produces content such as text or configuration."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q31",
+    "type": "single",
+    "objectives": [
+      "v1:6.4"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A training record holds interface utilization, time of day and retry rate, plus the field \"confirmed failure: yes\". What are the first three items called?",
+    "options": [
+      "Labels",
+      "Features",
+      "Baselines",
+      "Prompts"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A feature is an input measurement or property. The confirmed outcome attached to the example is the label.",
+    "whyWrong": {
+      "0": "The label is the outcome, here the confirmed failure.",
+      "2": "A baseline describes expected behaviour. It is not a field in a training record.",
+      "3": "A prompt is a request given to a generative system."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q32",
+    "type": "single",
+    "objectives": [
+      "v1:6.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A branch link normally runs at 2–8% at 03:00 on Sundays. One Sunday it reaches 45% at 03:00. Which monitor reports it?",
+    "options": [
+      "A fixed rule that alerts above 90%",
+      "A learned baseline for that hour and day",
+      "Both the fixed rule and the baseline",
+      "Neither the fixed rule nor the baseline"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A learned baseline knows that normal depends on the hour and the day, so 45% at that time is far outside the usual range. The fixed rule stays silent below 90%.",
+    "whyWrong": {
+      "0": "The value is well under the 90% threshold.",
+      "2": "Only the learned baseline sees anything unusual in 45%.",
+      "3": "The learned baseline flags it as an anomaly."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q33",
+    "type": "single",
+    "objectives": [
+      "v1:6.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A capacity forecast was accurate for a year. After a branch closes and a new video application is rolled out, its predictions are badly wrong. What is this called?",
+    "options": [
+      "A hallucination",
+      "A false negative",
+      "Model drift",
+      "Prompt injection"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Model drift is what happens when the network changes under a model. Compare predictions with outcomes, and retrain or reset the baseline deliberately after such changes.",
+    "whyWrong": {
+      "0": "A hallucination is false content generated by a language model.",
+      "1": "A false negative is one missed incident, not a model that no longer fits the network.",
+      "3": "Prompt injection is untrusted content trying to redirect an AI system."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q34",
+    "type": "single",
+    "objectives": [
+      "v1:6.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A link's monthly peak utilization has grown by about 3 percentage points a month and is now 70%. If the pattern holds, when does the forecast say it reaches 85%?",
+    "options": [
+      "In about two months",
+      "In about five months",
+      "In about fifteen months",
+      "It cannot be estimated"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The gap is 15 points and the growth is 3 points a month, so 15 ÷ 3 = 5 months. It is a planning signal that holds only while the growth pattern does.",
+    "whyWrong": {
+      "0": "Two months of growth adds about 6 points, reaching 76%.",
+      "2": "Fifteen is the gap in percentage points, not the number of months.",
+      "3": "A steady trend is exactly what a forecast extends."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q35",
+    "type": "single",
+    "objectives": [
+      "v1:6.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A team lowers the threshold of an anomaly detector so that it misses fewer real incidents. What else should the team expect?",
+    "options": [
+      "Fewer alerts overall",
+      "More false positives",
+      "More false negatives",
+      "No change in alert volume"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A lower threshold catches more real incidents and also flags more conditions that are not incidents. The two move together.",
+    "whyWrong": {
+      "0": "A lower threshold produces more alerts.",
+      "2": "Missed incidents, the false negatives, become fewer.",
+      "3": "Alert volume rises as the threshold falls."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q36",
+    "type": "single",
+    "objectives": [
+      "v2:5.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An Ansible playbook collects the same five show commands from every switch each night. Why is it not agentic AI?",
+    "options": [
+      "Because it never changes configuration",
+      "Because its steps were fixed in advance by a person",
+      "Because it runs on a schedule",
+      "Because it uses SSH instead of an API"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "An agent chooses each step from the result of the previous one. A playbook runs the same steps every time, whatever it finds.",
+    "whyWrong": {
+      "0": "A read-only investigation can still be agentic. What matters is who chooses the steps.",
+      "2": "Scheduling does not decide the class.",
+      "3": "The transport does not decide the class either."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q37",
+    "type": "single",
+    "objectives": [
+      "v2:5.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Every action an agent takes on the network is written to a log. What does logging alone provide?",
+    "options": [
+      "It prevents unauthorized changes",
+      "It keeps a human in the loop",
+      "It supports review after the action",
+      "It limits the commands the agent can run"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A log lets people review what happened. It does not stop a wrong change. Read-only credentials, tool allowlists and an approval gate are the controls that restrict what the agent can do.",
+    "whyWrong": {
+      "0": "A log records a change. It cannot refuse one.",
+      "1": "A human is in the loop when a person must approve each change before it runs.",
+      "3": "Scoped credentials and tool allowlists limit capability."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q38",
+    "type": "single",
+    "objectives": [
+      "v2:5.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A fault involves two overlapping subnets. Before sending the excerpt to an approved assistant, how should the engineer disguise the addresses?",
+    "options": [
+      "Replace each address with a random one",
+      "Substitute consistently and say so",
+      "Delete every address from the excerpt",
+      "Send the real addresses unchanged"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The diagnosis depends on how the addresses relate. Changing every 10.20. to 10.99., and stating that you did, hides the real plan and keeps the overlap visible.",
+    "whyWrong": {
+      "0": "Random replacements destroy the overlap that is the evidence.",
+      "2": "With no addresses the assistant cannot see the fault at all.",
+      "3": "Production addressing is internal information. Send no more than the task needs."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q39",
+    "type": "single",
+    "objectives": [
+      "v2:5.2"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A configuration excerpt for an assistant contains the line `enable secret 9 $9$...`. A colleague says a hash is safe to share. What should be done?",
+    "options": [
+      "Send it: a type 9 hash cannot be reversed",
+      "Remove the line: a hash is still a secret",
+      "Convert it to type 7 first",
+      "Mark the prompt as public data"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Password hashes, type 7 and type 9 secrets, SNMP communities and VPN keys are all removed before a configuration leaves your hands, even for an approved service.",
+    "whyWrong": {
+      "0": "Hashes can be attacked offline, and the line is irrelevant to almost any task.",
+      "2": "Type 7 is weaker, and it is still a secret.",
+      "3": "A label does not change what the data is."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q40",
+    "type": "single",
+    "objectives": [
+      "v1:6.4",
+      "v2:5.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Asked for an interface description on a Cisco IOS router, an assistant returns `set interfaces ge-0/0/1 description Uplink`. Which review check does the answer fail first?",
+    "options": [
+      "Rollback",
+      "Platform",
+      "Verification",
+      "Data classification"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The command is Junos syntax, not IOS. The platform check asks whether a command belongs to the operating system and release of the target device.",
+    "whyWrong": {
+      "0": "Rollback matters once a valid change exists. This command would not be accepted at all.",
+      "2": "Verification follows a change that could be made.",
+      "3": "Data classification concerns what is sent to the assistant, not what it returns."
+    }
   }
 ]

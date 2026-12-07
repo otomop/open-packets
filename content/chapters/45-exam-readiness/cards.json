@@ -150,5 +150,85 @@
     "tags": [
       "compare"
     ]
+  },
+  {
+    "id": "exam-readiness-c60",
+    "front": "What are the four moves for reading a multiple-choice question?",
+    "back": "Find the requirement in the final sentence, mark the constraint words, read the exhibit only for the facts needed, then eliminate.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "exam-readiness-c61",
+    "front": "What is the stall rule?",
+    "back": "When a question has had about 2 minutes and you are not converging, eliminate what you can, choose the best remaining option and move on.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "exam-readiness-c62",
+    "front": "Why must the two 85% simulations be consecutive?",
+    "back": "One good result can be luck with the questions drawn. An 85% followed by a 72% is not a pass.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "exam-readiness-c63",
+    "front": "What do evidence levels 0 to 3 mean for an objective?",
+    "back": "0: cannot attempt it. 1: with notes or hints. 2: a familiar variation alone, explained. 3: a changed scenario, verified, with the wrong alternatives explained.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "exam-readiness-c64",
+    "front": "A port on auto faces a port hard-set to 100 Mb/s full duplex. What does the auto port choose?",
+    "back": "Real IOS: it senses 100 Mb/s, receives no duplex information and falls back to half duplex, a mismatch. Packet Tracer shows full.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "exam-readiness-c65",
+    "front": "Dynamic ARP inspection is on. What happens to ARP arriving on an untrusted port?",
+    "back": "Real IOS drops it unless it matches a DHCP snooping binding or an ARP ACL. Packet Tracer drops nothing.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "exam-readiness-c66",
+    "front": "A router has ip domain name lab.example and you type ping app. Which name is looked up?",
+    "back": "Real IOS adds the default domain and looks up app.lab.example. Packet Tracer sends the name as typed.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "exam-readiness-c67",
+    "front": "A DNS record was changed, but a PC still gets the old address. Why?",
+    "back": "A real host answers from its resolver cache until the entry expires or you run ipconfig /flushdns. A Packet Tracer PC keeps no cache.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "exam-readiness-c68",
+    "front": "Why is the last full Exam simulation on day 4 before the exam?",
+    "back": "A poor result on day 4 still leaves time to reschedule. A poor result two days before leaves time only for worry.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "exam-readiness-c69",
+    "front": "Does Cisco publish a passing score for the CCNA?",
+    "back": "No. The 85% bar is this course's own standard, not a Cisco figure.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

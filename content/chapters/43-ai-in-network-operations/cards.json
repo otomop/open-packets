@@ -158,5 +158,93 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "ai-in-network-operations-c33",
+    "front": "Feature versus label?",
+    "back": "A feature is an input measurement, such as utilization or retry rate. A label is the known outcome attached to a training example, such as a confirmed failure.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c34",
+    "front": "Fixed threshold rule versus learned baseline?",
+    "back": "A rule alerts at a number a person wrote, such as 90%. A learned baseline knows what is normal for each hour and day, so it also flags 45% at 03:00 on a Sunday.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c35",
+    "front": "What is a forecast, and when does it stop being valid?",
+    "back": "A learned trend extended forward, such as a link reaching 85% in five months. It holds only while the growth pattern does.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c36",
+    "front": "Playbook, generative assistant or agent?",
+    "back": "A playbook runs fixed steps a person chose. An assistant answers once and stops. An agent loops: it chooses each step from the last result until it reaches the goal or a stop condition.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c37",
+    "front": "What keeps a human in the loop?",
+    "back": "An approval gate: a person must review and approve each proposed change before it runs.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c38",
+    "front": "What does logging an agent's actions give you?",
+    "back": "Review after the action. A log does not prevent a wrong change; scoped credentials, tool allowlists and approval gates do.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c39",
+    "front": "What do you remove from a configuration before any AI service sees it?",
+    "back": "Password hashes, local usernames, SNMP community strings and VPN pre-shared keys. A type 7 or type 9 secret is still a secret.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c40",
+    "front": "How do you disguise addresses without destroying the evidence?",
+    "back": "Substitute consistently, for example every 10.20. becomes 10.99., and say that you did. Random replacements hide relationships such as overlapping subnets.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c41",
+    "front": "How do you check a predictive output? A generative one?",
+    "back": "Predictive: compare the prediction with what then happened. Generative: check every claim and command against your own evidence.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c42",
+    "front": "An AI-drafted configuration pastes without errors. Why is that no reassurance?",
+    "back": "Valid syntax only means IOS accepted it. Compare each line with the request and remove anything that was not asked for.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c43",
+    "front": "Observation, inference, missing evidence?",
+    "back": "An observation is what a supplied output shows. An inference connects it to a hypothesis. Missing evidence names the next test that would confirm or weaken that hypothesis.",
+    "tags": [
+      "compare"
+    ]
   }
 ]
