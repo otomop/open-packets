@@ -5,7 +5,7 @@ title: DNS
 subtitle: Resolve names, interpret records, and isolate the cause of a failed lookup.
 part: services
 domain: services
-minutes: { lesson: 105, lab: 45 }
+minutes: { lesson: 115, lab: 45 }
 summary: Explain DNS client, resolver, and authoritative roles; diagnose A, AAAA, CNAME, MX, NS, and PTR records; configure an IOS DNS client and distinguish resolution from application reachability.
 objectives:
   v1: ["4.3"]
@@ -56,6 +56,20 @@ Three roles take part in a lookup. The **stub resolver** is the DNS client built
 The stub resolver does a little work before it sends anything. It first checks the local **hosts file**, a short text list of names and addresses on the PC itself, and then its own cache of recent answers. Only if both miss does it build a query. If the user typed a short name such as `app`, it adds the host's configured DNS suffix and asks for `app.lab.example`. The query then goes to the first configured DNS server; a second server is tried only when the first does not answer at all. An answer of "this name does not exist" from the first server is final, so a second server never rescues a missing record.
 
 A host usually learns its resolver address from DHCP option 6, the `dns-server` line in an IOS pool. The two services stay separate: a host can receive a correct address and gateway with the wrong resolver, in which case it works by address and fails by name. Changing the pool does not reach hosts that already hold a lease. They keep the old resolver until they renew, so check the host's actual setting before you retest.
+
+**Try it.** (a) In `mail.branch.example`, which label is the top-level domain, and which is the host? (b) A PC is set to use `10.1.1.53`, which searches on its behalf and caches what it finds. Which of the three roles is the PC, and which is `10.1.1.53`? (c) A user types the short name `app`. What does the stub resolver do before it asks? (d) A PC's first DNS server answers that a name does not exist, and its second server holds the record. Does the lookup succeed? (e) You correct the `dns-server` line in a DHCP pool. One PC still fails by name. Why?
+
+:::solution
+(a) `example` is the top-level domain and `mail` is the host. Names are read from right to left.
+
+(b) The PC is the stub resolver. `10.1.1.53` is the recursive resolver. The authoritative servers are the ones the resolver asks.
+
+(c) It checks the hosts file and its own cache. On a miss it adds the configured DNS suffix and asks for `app.lab.example`.
+
+(d) No. "This name does not exist" is a final answer. The second server is tried only when the first does not answer at all.
+
+(e) The PC still holds its old lease, with the old resolver. It keeps that until it renews, so read its actual setting with `ipconfig /all`.
+:::
 
 ## Follow a lookup and its cached answer
 
@@ -152,6 +166,20 @@ A **PTR record** maps an address back to a name. For IPv4 the octets are reverse
 
 An **SOA record** (Start of Authority) heads every zone; there is exactly one, at the zone's top name. Its data names the zone's primary name server and the administrator's mailbox, written with a dot in place of the `@`, so `hostmaster.lab.example.` means `hostmaster@lab.example`. Then come five numbers. The **serial** is a version number that must increase with every change; secondary servers compare it to decide whether to copy the zone again. **Refresh**, **retry** and **expire** are the secondary servers' timers, in seconds: how often to check the serial, how soon to retry after a failed check, and how long to keep answering without reaching the primary. The last field, **minimum**, is now used as the TTL for negative answers, which is the negative caching described in the previous section. With the zone above, a resolver told that `nosuch.lab.example` does not exist remembers that for 300 seconds.
 
+**Try it.** Answer from the `lab.example` zone file above. (a) A client asks for `www.lab.example` type A. Which records are used, and which address comes back? (b) A client asks for `mail.lab.example` type AAAA. What is the result? (c) A sending mail server has a message for `user@lab.example`. Which lookups does it make? (d) Under which name would the PTR record for `10.1.1.25` be stored, and is it in this zone? (e) An administrator wants `lab.example` itself to be an alias of `app.lab.example`. Why can a CNAME not do that?
+
+:::solution
+(a) The CNAME for `www` points to `app.lab.example`, and the A record of `app` supplies `10.1.1.80`.
+
+(b) NODATA. The name exists, but it has an A record only, so an IPv6-only client gets no address.
+
+(c) Two. The MX record of `lab.example` returns `mail.lab.example` with preference 10. The A record of `mail.lab.example` then returns `10.1.1.25`.
+
+(d) At `25.1.1.10.in-addr.arpa`. It is not in this zone. Reverse records live in a separate zone and are created separately.
+
+(e) The top of a zone must hold the SOA and NS records, and a name that has a CNAME cannot hold any other ordinary record.
+:::
+
 ## Configure the router as a DNS client
 
 A router touches DNS in three separate ways. It forwards users' DNS packets like any other traffic. It can hand out a resolver address through its DHCP pools. And it can be a DNS client itself, so that you can type `ping app.lab.example` at its prompt. The commands below configure only the third. They do not change what the PCs use, and they do not make the router a DNS server.
@@ -209,6 +237,20 @@ Many lab routers carry `no ip domain-lookup`. With lookup on, IOS treats an unre
 A successful name-based ping can use a static mapping or an earlier cached result. It does not prove that a new DNS query reached a server. Inspect `show hosts`, or query the server directly, before deciding which stage works.
 :::
 
+**Try it.** R1 has the configuration shown at the start of this section. (a) You type `ping app`. Which name does R1 look up? (b) You type `ping localweb`. Is a query sent, and how can you tell from the screen? (c) `show hosts` lists `app.lab.example` with the flags `(temp, OK)`. Where did the entry come from, and how do you make R1 ask again? (d) On a router with `no ip domain-lookup`, which names can still be pinged? (e) A lab router with no name server freezes for a long time after a mistyped command. Why, and which command prevents it?
+
+:::solution
+(a) `app.lab.example`. The name has no dot, so R1 adds the default domain.
+
+(b) No. The static `ip host` entry answers from the host table, and no `Translating` line appears.
+
+(c) It is a cached DNS answer. `clear host app.lab.example` removes it, and the next lookup sends a new query.
+
+(d) Only the static `ip host` names, flagged `perm`. `show hosts` then reads `Name/address lookup uses static mappings`.
+
+(e) With lookup on, IOS treats the unknown word as a hostname and broadcasts a query, then waits for the attempts to time out. `no ip domain-lookup` prevents it, and it affects only the router's own lookups.
+:::
+
 ## Diagnose the failing stage
 
 A connection by name has four stages, and each can fail on its own: the client chooses a resolver, the resolver replies, the reply holds the right data, and the application connects to the returned address. Find the first stage that fails. Fix exactly what you are testing (the full name, the record type and the server), query that server directly with `nslookup`, and read what comes back.
@@ -251,6 +293,20 @@ Worked through for the opening report: the page loads at `http://10.1.1.80`, so 
 | Old address returned after a change | TTL of the record; `clear host` or `ipconfig /flushdns` | Cached answer still within its TTL |
 | PCs resolve, the router cannot | `show hosts` on the router | `no ip domain-lookup`, or no `ip name-server` |
 | Router pings a name that DNS does not hold | `show hosts` for a `perm` entry | A static `ip host` mapping answers locally |
+
+**Try it.** Name the stage that fails and the next check. (a) `http://10.1.1.80` loads and `http://app.lab.example` does not; `nslookup app.lab.example 10.1.1.53` returns `10.1.1.80`. (b) Neither the address nor the name loads the page. (c) `nslookup` on the PC returns the new address, but `ping` by name still goes to the old one. (d) Every host fails by name, and `nslookup` to the resolver times out. (e) A query for the MX record of `app.lab.example` returns status `NOERROR` and no answer.
+
+:::solution
+(a) The first stage: the client is not asking that resolver, or a local entry overrides it. Read `DNS Servers` in `ipconfig /all`, then the hosts file and `ipconfig /displaydns`.
+
+(b) Not DNS. The path or the service fails. Ping the address, then check the server and its port.
+
+(c) The PC's own cache or hosts file. `nslookup` always sends a query, and `ping` uses the operating system's resolver, which looks locally first. `ipconfig /flushdns` empties the cache.
+
+(d) The resolver does not reply at all. Check that it is up, then the path and any ACL that blocks UDP 53.
+
+(e) Nothing fails. This is NODATA: the name exists and has no MX record. Ask for the type the application needs, at the right name. Mail for the domain uses the MX record of `lab.example`.
+:::
 
 ## Reading the output
 

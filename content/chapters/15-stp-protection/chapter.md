@@ -5,7 +5,7 @@ title: STP protection
 subtitle: Configure edge ports and protect the topology against unexpected BPDUs and missing BPDUs.
 part: switching
 domain: switching
-minutes: { lesson: 95, lab: 45 }
+minutes: { lesson: 105, lab: 45 }
 summary: Choose PortFast, BPDU guard, root guard, and loop guard according to a port's purpose. Read their failure states, correct the cause, and restore service safely; distinguish the two BPDU-filter forms for v1.1.
 objectives:
   v1: ["2.5.c", "2.5.d"]
@@ -68,6 +68,20 @@ In Fig 15.1, ACCESS uses all three ideas: loop guard on the uplink where CORE's 
 
 The role column is the check: root guard only ever goes on designated ports, and loop guard only ever on root or alternate ports. A port that needs both is a sign that you have misread what is behind it.
 
+**Try it.** Pick the feature for each port, and say which STP role you expect on it. (a) A port to a receptionist's PC. (b) A port on your distribution switch toward a customer's switch, which must never be root. (c) An access switch's uplink toward the root. (d) The same access switch's second uplink, which is blocked. (e) An access port in VLAN 30 that leads to a small switch of yours in a meeting room.
+
+:::solution
+(a) PortFast and BPDU guard. The port is designated and edge.
+
+(b) Root guard. The port is designated, and the guard keeps it that way.
+
+(c) Loop guard. It is the root port, where BPDUs must keep arriving.
+
+(d) Loop guard again. An alternate port stays blocked only while it hears BPDUs.
+
+(e) Not PortFast and not BPDU guard. It is an access port, but a switch is behind it, so it is an interswitch link and BPDUs belong there. Add root guard if the meeting-room switch must never be root.
+:::
+
 ## PortFast and operational edge status
 
 :::facts
@@ -124,6 +138,20 @@ A host port sends BPDUs (here 412, one every two seconds) and receives none. A r
 | `spanning-tree portfast disable` | Interface exception to a global default |
 
 Plain `spanning-tree portfast` has no effect while the port is trunking. A server or hypervisor that needs several tagged VLANs is still an end device, so its port uses the `trunk` form. Never use that form on a link to another switch: skipping the wait there can open a temporary loop. Current Catalyst IOS XE adds the word `edge` to these commands, as in `spanning-tree portfast edge trunk`. The labs use the 2960-style commands shown above.
+
+**Try it.** (a) Does a PortFast port stop sending BPDUs? (b) A PortFast port with no BPDU guard receives a BPDU. What happens to the port, and to the line in the configuration? (c) The `detail` output for a host port reads `BPDU: sent 900, received 37`. What do you conclude? (d) A hypervisor on Fa0/8 needs VLANs 10 and 20 tagged. Which PortFast command does the port need? (e) A user plugs a laptop into an edge port. Why are the MAC address tables in the VLAN not flushed?
+
+:::solution
+(a) No. It still sends BPDUs and listens for them. PortFast only skips the wait before forwarding.
+
+(b) The port loses operational edge status and behaves as a normal spanning-tree port. `spanning-tree portfast` stays in the configuration.
+
+(c) Something behind the port speaks spanning tree, most likely a switch. A host port should receive none.
+
+(d) `spanning-tree portfast trunk`. The plain form has no effect while the port is trunking.
+
+(e) An edge port going up or down is not a topology change. Only a non-edge port moving to forwarding is one.
+:::
 
 ## BPDU guard and errdisable recovery
 
@@ -195,6 +223,20 @@ When the timer expires the switch logs `%PM-4-ERR_RECOVER: Attempting to recover
 Bouncing the port again, or shortening the recovery timer, does not make a prohibited switch acceptable on a host port. Remove the switch, or redesign the connection as an authorized interswitch link with the correct VLAN and STP policy.
 :::
 
+**Try it.** (a) A switch with priority `61440` is plugged into a port with BPDU guard. It could never become root. Does the guard act? (b) Gi0/2 is a trunk without PortFast, and the only protection configured is `spanning-tree portfast bpduguard default`. Is Gi0/2 covered? (c) `errdisable recovery interval 60` is configured and nothing else. BPDU guard disables Fa0/5. Does the port come back by itself? (d) With recovery enabled for `bpduguard`, Fa0/5 comes up and is disabled again about once a minute. What does that tell you? (e) Fa0/5 is `err-disabled`. How do you find out which feature did it, and why is that worth checking?
+
+:::solution
+(a) Yes. Any BPDU triggers BPDU guard, whatever it advertises.
+
+(b) No. The global form covers ports in the operational PortFast state only.
+
+(c) No. The interval sets the timer for every cause, but recovery has to be enabled for the cause with `errdisable recovery cause bpduguard`.
+
+(d) The device that sends BPDUs is still connected. Each time the port comes up, the next BPDU disables it again. Remove the device.
+
+(e) `show logging`, or `show interfaces status err-disabled`. Several features use err-disable, port security among them, and each has its own cause to remove before you bounce the port.
+:::
+
 ## Root guard and root-placement boundaries
 
 **Root guard** lets a downstream switch take part in spanning tree but never lets it become the root, or the path to the root, through the guarded port. You place it on the ports of your own switches that face switches which must stay subordinate. In Fig 15.1 that is ACCESS's port toward the lab switch. It never goes on ACCESS's uplink toward CORE, because that port must accept CORE's superior BPDUs.
@@ -228,6 +270,20 @@ Gi0/1               Desg BKN*4         128.25   P2p *ROOT_Inc  ← blocked by ro
 The role stays `Desg`: root guard keeps the port in the role you designed and refuses to let it become a root port. `BKN` means broken, and the asterisk points you to the reason in the Type column.
 
 Recovery is automatic. Once the superior BPDUs stop, the port leaves the root-inconsistent state, the switch logs `%SPANTREE-2-ROOTGUARD_UNBLOCK: Root guard unblocking port GigabitEthernet0/1 on VLAN0010.`, and STP returns the port to forwarding with no `shutdown` and `no shutdown`. The fix therefore belongs on the downstream switch: correct its priority or its cabling, and leave the guard in place. Root guard only reacts to BPDUs that arrive. BPDUs that go missing are loop guard's job.
+
+**Try it.** SW1 Gi0/1 has root guard and faces SW3. The root, SW2, has priority `24576` in VLANs 10 and 20. (a) SW3 is given priority `4096` in VLAN 10 only. What happens on SW1 Gi0/1 in VLAN 10, and in VLAN 20? (b) What does `show interfaces status` report for Gi0/1 meanwhile? (c) How does `show spanning-tree vlan 10` list the port? (d) SW3's priority is put back to `32768`. What do you have to do on SW1? (e) Suppose instead that SW3 had been given `28672` in VLAN 10. Does root guard act?
+
+:::solution
+(a) In VLAN 10 the port becomes root-inconsistent and blocks. VLAN 20 keeps forwarding, because root guard acts per VLAN.
+
+(b) `connected`. The link stays up; only the VLAN is blocked.
+
+(c) As `Desg BKN*`, with `*ROOT_Inc` in the Type column.
+
+(d) Nothing. When the superior BPDUs stop, SW1 logs `ROOTGUARD_UNBLOCK` and the port returns to forwarding by itself.
+
+(e) No. `28682` is worse than the root's `24586`, so SW3's BPDUs are not superior, and root guard reacts to superior BPDUs only.
+:::
 
 ## Loop guard and missing BPDUs
 
@@ -274,6 +330,20 @@ The interface command `spanning-tree bpdufilter enable` is unconditional. The po
 The global command `spanning-tree portfast bpdufilter default` applies only to operational PortFast ports. Such a port sends a few BPDUs at link-up and then stops sending. If it receives a BPDU, it loses PortFast status, filtering ends and normal STP runs on the port. A switch plugged into that port is still detected, which makes the global form the safer of the two.
 
 Do not add the interface filter to a host-port template that also has BPDU guard. The filter wins: BPDUs are dropped before BPDU guard sees them, so the port never err-disables. And when BPDUs seem to be missing on a link, which is loop guard's symptom, look for a filter on the sending switch and remove it.
+
+**Try it.** (a) Loop guard is on SW3 Gi0/1, and someone unplugs the cable to SW1. Does loop guard act? (b) `spanning-tree loopguard default` is entered globally. Host ports never hear BPDUs. Do they become loop-inconsistent? (c) A port has `spanning-tree guard loop`, and you add `spanning-tree guard root`. Which is active? (d) A host port has both `spanning-tree bpdufilter enable` and `spanning-tree bpduguard enable`, and a user plugs in a switch. What happens? (e) Which form of BPDU filter still notices a switch on a PortFast port, and how?
+
+:::solution
+(a) No. The link goes down, and spanning tree reconverges in the normal way. Loop guard is for BPDUs that stop while the link stays up.
+
+(b) No. A host port is designated. Loop guard acts on root and alternate ports that were receiving BPDUs.
+
+(c) Root guard only. The two cannot be active on one port, and enabling one replaces the other.
+
+(d) Nothing visible. The filter drops the BPDUs before BPDU guard sees them, so the port stays up. Spanning tree is in effect off on that port, and a loop through it would not be blocked.
+
+(e) The global form, `spanning-tree portfast bpdufilter default`. When such a port receives a BPDU it loses PortFast status, the filtering ends and normal spanning tree runs on it.
+:::
 
 ## Verify and troubleshoot
 

@@ -5,7 +5,7 @@ title: NTP, syslog and SNMP
 subtitle: Synchronize clocks, interpret events, and read management data with the right context.
 part: services
 domain: aiops
-minutes: { lesson: 125, lab: 55 }
+minutes: { lesson: 135, lab: 55 }
 summary: Configure NTP client and server roles, interpret syslog content and thresholds, and explain how SNMP polling, notifications and security support network operations.
 objectives:
   v1: ["4.2", "4.4", "4.5"]
@@ -81,6 +81,20 @@ An IOS device takes part in NTP in one of three roles, and each is set by a diff
 | Peer | `ntp peer 10.60.0.3` | Two devices at a similar level exchange time, and either can synchronize the other |
 
 Peers suit two core routers that each have their own upstream servers: if one router loses its upstream, it can take time from the other. A client is one-way by design, so a faulty client can never pull its server off the right time.
+
+**Try it.** (a) R1 synchronizes to a stratum 2 server, and R2 synchronizes to R1. What stratum does each report? (b) R3 is eight router hops from a stratum 1 server and synchronizes to it directly. What is R3's stratum? (c) A router reports stratum 16. What does that say, and can a client synchronize to it? (d) A clock was set with `clock set` and shows the right time. Is the router synchronized? (e) Two core routers each have their own upstream server and should back each other up. Which command links them, and why not `ntp server` in both directions?
+
+:::solution
+(a) R1 reports 3 and R2 reports 4. Each device reports its server's stratum plus one.
+
+(b) 2. Stratum counts NTP associations, not routers on the path.
+
+(c) It is unsynchronized. A client cannot use it as a source.
+
+(d) No. A clock set by hand is not synchronized to anything. `show clock detail` reads `Time source is user configuration`.
+
+(e) `ntp peer`, with the other router's address. Peers exchange time, and either can synchronize the other. A client takes time and never gives any back.
+:::
 
 ## Configure and verify NTP
 
@@ -236,6 +250,28 @@ An asterisk before a timestamp, as in `*Mar  1 00:04:12`, means the router does 
 
 The word **facility** has a second meaning. When a message is sent to a syslog server, the packet carries a numeric syslog facility that the server uses to sort messages, and this is separate from the `SYS` or `LINK` in the text. Cisco devices send as `local7` (facility 23) unless `logging facility` changes it. The packet combines both numbers into one priority value, `facility × 8 + severity`, so a severity 5 message sent as local7 arrives marked `<189>`: `23 × 8 + 5 = 189`.
 
+Here are three more messages for you to read on your own, two from R2's log and one from R3's:
+
+```output Log excerpts
+R2  000112: Sep 20 14:02:09.412 UTC: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/1, changed state to down
+R2  000115: Sep 20 14:02:31.870 UTC: %SYS-5-CONFIG_I: Configured from console by admin on vty0 (10.60.0.60)
+R3  *Mar  1 00:04:12.006: %LINK-3-UPDOWN: Interface GigabitEthernet0/2, changed state to up
+```
+
+**Try it.** For the messages above: (a) Name the facility, the severity number with its keyword, and the mnemonic of the first message. (b) R2's sequence numbers jump from `000112` to `000115`. What does the gap tell you? (c) What does the asterisk before R3's timestamp mean? (d) Suppose the link behind the first message is the site's only WAN link. Does that make the message more severe than level 5? (e) R3's message is sent to the server as `local7`. Which priority value does the packet carry?
+
+:::solution
+(a) Facility `LINEPROTO`, severity 5 (notifications), mnemonic `UPDOWN`.
+
+(b) Messages `000113` and `000114` were generated and are missing here: lost or filtered.
+
+(c) R3 does not consider its clock authoritative. The time has not been set or synchronized, so the timestamp cannot be compared with R2's. Check `show clock detail` on R3.
+
+(d) No. The severity is fixed by the message type, not by the damage done.
+
+(e) It is a level 3 message, so `23 × 8 + 3 = 187`, shown as `<187>`.
+:::
+
 ## Select logging destinations and thresholds
 
 IOS can send each message to four places, and each has its own on/off setting and severity threshold. `show logging` lists all four.
@@ -291,6 +327,20 @@ Read the level on each destination line against your intent: here the console st
 Console messages appear on the console port automatically. An SSH or Telnet session shows nothing until you type `terminal monitor` in that session, which is why a remote engineer can miss messages that a console user sees; `terminal no monitor` turns the display off again. `logging synchronous`, a line command, reprints the command you were typing after a message interrupts it. It does not change what is logged.
 
 The buffer lives in RAM. It has a fixed size, so new messages overwrite the oldest, and a reload empties it. A syslog server keeps messages off the device, which is the reason to configure one. Messages travel to it over UDP 514 with no acknowledgment, so the router cannot tell whether they arrived. Check on the server.
+
+**Try it.** (a) With `logging trap errors`, which of a level 2, a level 3 and a level 5 message reach the server? (b) No `logging trap` line is configured, and you run a `debug` command. Do the debug messages reach the server? (c) You are connected by SSH, shut an interface, and see no message. A colleague on the console sees it. What is missing? (d) After a reload, yesterday's messages are gone from `show logging`. Why, and where should they have been kept? (e) `show logging` reports `15 message lines logged` under the host. Does that prove the server holds 15 messages?
+
+:::solution
+(a) Levels 2 and 3. `errors` is level 3, and a message passes when its number is 3 or lower.
+
+(b) No. The server's default threshold is 6, informational, and debug messages are level 7. `logging trap debugging` would send them.
+
+(c) `terminal monitor` in your session. Console messages appear automatically; a remote session has to ask for them.
+
+(d) The buffer is in RAM and a reload empties it. A syslog server keeps messages off the device.
+
+(e) No. It counts what the router sent. Syslog over UDP 514 has no acknowledgment, so check on the server.
+:::
 
 ## Understand SNMP operations and security
 
@@ -368,6 +418,22 @@ R2(config)# snmp-server host 10.60.0.60 version 2c LABTRAP
 
 `snmp-server enable traps` turns on the notification types the image supports. `snmp-server host` names the receiver, the version and the community carried in each Trap. Add `informs` after the address, as in `snmp-server host 10.60.0.60 informs version 2c LABTRAP`, to send acknowledged Informs instead. Without a host line, no notification leaves the router, however many types are enabled.
 
+**Try it.** (a) A manager reads a counter from an agent. Which operation is it, and which destination port does the request use? (b) An agent reports a link failure without being asked and expects no reply. Which operation and which destination port? (c) The same report has to be acknowledged. Which operation, and which version first offered it? (d) A manager is set to authNoPriv and the group on the router ends in `priv`. What happens? (e) "SNMPv3 is always encrypted." What is wrong with that sentence? (f) A manager at `10.60.0.99` sends a Get with the community `LABREAD` to R2 as configured above. Is it answered?
+
+:::solution
+(a) Get, to UDP 161 on the agent.
+
+(b) Trap, to UDP 162 on the receiver.
+
+(c) Inform, added in SNMPv2c. The receiver answers with a Response, and the sender repeats the Inform if none arrives.
+
+(d) The manager is refused. The group demands authentication and encryption, and the manager offers authentication only.
+
+(e) Version 3 encrypts at authPriv only. At noAuthNoPriv and authNoPriv the contents travel unencrypted.
+
+(f) No. The community is right, but ACL 10 on it permits `10.60.0.60` only, and every other source reaches the implicit deny.
+:::
+
 The classic faults across the three services:
 
 | Symptom | Check | Likely cause |
@@ -379,6 +445,20 @@ The classic faults across the three services:
 | Server receives severity 0–4 only | `show logging`, Trap logging line | `logging trap warnings` set |
 | SNMP Get times out | Community, version, ACL on the community, UDP 161 | Wrong community or the manager's address not permitted |
 | Polling works, no traps arrive | `snmp-server host` and `snmp-server enable traps` | No host line, or UDP 162 blocked |
+
+**Try it.** Name the likely cause and the check. (a) R2 pings its NTP server, but the association shows reach 0. (b) Reach is 377, no association has a `*`, and R2 stays at stratum 16. (c) The same outage is logged at 09:15 on one router and 10:15 on another. (d) The syslog server holds R2's level 3 messages and none of its level 5 messages. (e) The manager polls R2 without trouble, but no trap arrived when an interface went down.
+
+:::solution
+(a) NTP itself does not get through: UDP 123 blocked, a wrong server address, or an authentication key that does not match. Check the ACLs on the path and the `ntp server` line.
+
+(b) Replies arrive, but the server is itself unsynchronized. Run `show ntp status` on the server.
+
+(c) One router is not synchronized, or the two have different `clock timezone` settings. Compare `show ntp status` and `show clock detail` on both.
+
+(d) A `logging trap` threshold of 3 or 4, such as `logging trap warnings`. The Trap logging line of `show logging` shows the level.
+
+(e) No `snmp-server host` line, traps not enabled, or UDP 162 blocked on the path. Polling proves only port 161.
+:::
 
 ## Reading the output
 

@@ -5,7 +5,7 @@ title: Spanning tree
 subtitle: Build a redundant LAN and predict its root, forwarding paths, and standby ports.
 part: switching
 domain: switching
-minutes: { lesson: 125, lab: 60 }
+minutes: { lesson: 135, lab: 60 }
 summary: Learn how Rapid PVST+ prevents Ethernet loops, compare bridge IDs and path costs, select port roles, and verify a deliberate primary and secondary root design.
 objectives:
   v1: ["2.5", "2.5.a", "2.5.b"]
@@ -77,6 +77,20 @@ For example, SW1 advertises `32778` with MAC `0001.0001.0001`, while SW2 adverti
 Set root placement deliberately near the intended traffic paths. The root is the reference point used to construct the tree; it is not a requirement that every frame travel through that switch. Once the tree is established, normal destination-MAC forwarding still applies. Two hosts on the same access switch can communicate locally without sending their traffic to the root first.
 
 The classic mistake is leaving every priority at `32768`. The lowest MAC then wins, which is often the oldest, slowest access switch, and the fast links that should carry the load are blocked. Set the priority on the intended root and backup root in every VLAN.
+
+**Try it.** (a) `show spanning-tree vlan 20` prints `Priority 4116`. Which priority was configured? (b) Which of `8192`, `10000`, `61440` and `65536` can be configured as a priority? (c) In VLAN 10, SW-A shows `32778` with MAC `00aa.0000.0009`, SW-B shows `32778` with `00aa.0000.0002`, and SW-C shows `28682` with `00ff.0000.0001`. Which is root? (d) SW-C is switched off. Which is root now? (e) SW-C was given its priority for VLAN 10 only. Is it also the root for VLAN 20?
+
+:::solution
+(a) `4096`. The display adds the VLAN number: `4096 + 20`.
+
+(b) `8192` and `61440`. `10000` is not a multiple of `4096`, and `65536` is above the highest value, `61440`.
+
+(c) SW-C. Its priority is the lowest, so the MAC addresses are never compared.
+
+(d) SW-B. The two priorities tie, and SW-B has the lower MAC address.
+
+(e) Not for that reason. VLAN 20 is a separate instance with its own priorities. If all three are at the default there, SW-B wins on its MAC address.
+:::
 
 ## Port roles and path selection
 
@@ -202,6 +216,20 @@ When a non-edge port moves to forwarding, the switch has detected a **topology c
 
 **Edge ports**, configured using PortFast, can forward immediately when connected to end devices. A PC cannot answer a proposal, so without PortFast an RSTP host port waits through discarding and learning on the forward-delay timer, about `30` seconds, before the PC can send traffic. With PortFast the port shows Type `P2p Edge` and forwards as soon as the link comes up. Receiving a BPDU removes operational edge status unless another feature, such as BPDU guard, shuts the port down. RSTP detects topology changes when non-edge ports enter forwarding; an edge port's ordinary link transitions do not create those changes. Chapter 15 explains safe edge configuration and protection. A legacy PVST+ neighbor can also cause classic interoperability behavior on the connecting port.
 
+**Try it.** The timers are at their defaults. (a) In classic STP, a new link between two switches comes up. How long is it before the port forwards, and where does the time go? (b) In classic STP, what is the longest wait after an indirect failure? (c) An RSTP switch stops hearing BPDUs from a neighbor while the link stays up. After how long does it treat the neighbor as lost? (d) A port between two RSTP switches shows `Shr` in the Type column. What does that mean for convergence? (e) A PC is connected to an RSTP port without PortFast. How long does it wait, and why does the handshake not help?
+
+:::solution
+(a) `30` seconds: `15` in listening and `15` in learning.
+
+(b) `50` seconds: max age of `20`, then the same `30`.
+
+(c) About six seconds, which is three missed hellos at two seconds each.
+
+(d) The port is half duplex, so the link type is shared. Proposal/agreement is not used on it, and the port moves to forwarding on the timers.
+
+(e) About `30` seconds. A PC cannot answer a proposal, so the port waits out the forward delay in discarding and again in learning. PortFast makes it an edge port, which forwards as soon as the link comes up.
+:::
+
 ## Configure the root and path preferences
 
 Configure Rapid PVST+ explicitly when building the lab rather than relying on a platform default. Cisco documents PVST+ as the older 2960 default and Rapid PVST+ on current Catalyst 9300 software. The operational mode in `show spanning-tree summary` is the useful evidence. All switches in the example use VLAN 10, matching trunks, and known priorities.
@@ -256,6 +284,20 @@ STP has two cost scales. The **short** method is the original 16-bit scale and t
 | 10 Gbps | 2 | 2,000 |
 
 The arithmetic is the same with either scale. With long costs, SW1 in Figure 14.1 would compare 20,000 + 20,000 = 40,000 through SW3 with 200,000 on the direct FastEthernet link and still choose the Gigabit path. Read the displayed costs before you calculate, and never mix the two tables.
+
+**Try it.** Use the Figure 14.1 design, with SW2 as root and short costs. (a) SW1 has the `cost 2` line on Fa0/24 shown above. Work out SW1's two path costs. Which port is its root port now? (b) After that change, which port in the triangle is blocked? (c) The current root of VLAN 10 has priority `8192`, and you enter `spanning-tree vlan 10 root primary` on another switch. Which priority does it take? (d) SW1 has two parallel links to the root SW2. SW2 sends port priority `64` on Gi0/1 and `128` on Gi0/2. Which link does SW1 choose, and on which rung of the ladder? (e) In (d), would lowering the port priority on SW1's own ports have had the same effect?
+
+:::solution
+(a) Direct to SW2: `0 + 2 = 2`. Through SW3: `4 + 4 = 8`. Fa0/24 is the root port, with a root cost of `2`.
+
+(b) SW3 Gi0/1. On the SW1–SW3 link SW1 now advertises `2` and SW3 advertises `4`, so SW1 is designated. SW3 keeps Gi0/2 as its root port (`4` against `2 + 4 = 6`), which leaves its Gi0/1 as the alternate. One override on SW1 moved the blocked port to another switch.
+
+(c) `4096`. The macro's usual `24576` would not win against `8192`, so it goes `4096` below the current root. Check the result with `show spanning-tree vlan 10`.
+
+(d) The link to SW2 Gi0/1. Root, cost and sender bridge ID are all equal, so rung 4, the sender port ID, decides, and `64` is lower than `128`.
+
+(e) No. SW1's own port ID is rung 5. It is consulted only when the sender port IDs are also equal, and here they differ.
+:::
 
 ## Reading the output
 
@@ -317,6 +359,42 @@ Gi0/1               Desg FWD 4         128.25   P2p  ← toward SW3
 
 Read the VLAN and protocol first, compare Root ID with Bridge ID, then inspect root cost and root port. Matching IDs and the message `This bridge is the root` identify the local root. The priority `24586` proves a configurable value of `24576` plus VLAN 10; it does not prove whether someone used a macro or an explicit priority command.
 
+Here is SW3's view of the same design, without notes, for you to read:
+
+```output SW3# show spanning-tree vlan 10
+VLAN0010
+  Spanning tree enabled protocol rstp
+  Root ID    Priority    24586
+             Address     0002.0002.0002
+             Cost        4
+             Port        26 (GigabitEthernet0/2)
+             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec
+
+  Bridge ID  Priority    28682  (priority 28672 sys-id-ext 10)
+             Address     0003.0003.0003
+             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec
+             Aging Time  300 sec
+
+Interface           Role Sts Cost      Prio.Nbr Type
+------------------- ---- --- --------- -------- --------------------------------
+Gi0/1               Desg FWD 4         128.25   P2p
+Gi0/2               Root FWD 4         128.26   P2p
+```
+
+**Try it.** For SW3's output above: (a) Is SW3 the root? Give two signs. (b) Which priority is configured on SW3? (c) The root cost is `4`, and so is the cost of Gi0/2. What does that tell you about where the root is? (d) Gi0/1 leads to SW1. Why is SW3 the designated end of that link? (e) No port on SW3 is blocking. Is that a fault?
+
+:::solution
+(a) No. The Root ID address is not SW3's own address, and the Root ID part has Cost and Port lines where a root prints `This bridge is the root`.
+
+(b) `28672`, the displayed `28682` less VLAN 10. That is the value `root secondary` sets, but the output cannot tell you which command was typed.
+
+(c) The root is the neighbor on Gi0/2. The total equals the port's own cost, so the neighbor advertised a cost of `0`, and only the root does that.
+
+(d) SW3 advertises a root cost of `4` onto that link. SW1's best cost is `8`, and it reaches that through this very link, so SW1's end is its root port.
+
+(e) No. A triangle needs one blocked port, and it is SW1 Fa0/24. A switch can have every port forwarding.
+:::
+
 :::trap A blocked path is not automatically a fault
 Check whether an alternate forwarding path exists before changing STP. If every redundant port were forced to forward, the original Ethernet loop would return. Diagnose the intended root and cost calculation before treating `Altn BLK` as the cause of an outage.
 :::
@@ -332,7 +410,21 @@ Use `show spanning-tree root` for a per-VLAN root summary and `show spanning-tre
 | PCs take about 30 seconds to get a connection | Type column on the host port shows `P2p`, not `P2p Edge` | No PortFast on the host port (chapter 15) |
 | Port shows `BKN` | `show spanning-tree inconsistentports` | A guard has blocked it (chapter 15) |
 
-The last two rows lead into chapter 15: once the tree is where you want it, the next job is to stop unexpected devices and failures from moving it.
+**Try it.** Name the likely cause and the check. (a) SW2 has `root primary` for VLAN 10 and is root there, but an old access switch is root for VLAN 20. (b) SW2 is root, yet SW3 blocks Gi0/1 and SW1 Fa0/24 forwards. (c) VLAN 30 is absent from `show spanning-tree` on SW1. (d) SW1 Gi0/1 is `Root` in VLAN 10 and `Altn` in VLAN 20. (e) A colleague sees `Altn BLK` on SW1 Fa0/24 and proposes turning spanning tree off for VLAN 10 so that the port forwards.
+
+:::solution
+(a) The priority was set for VLAN 10 only. VLAN 20 is still at `32768` everywhere, so the lowest MAC address won. Compare the Root ID in `show spanning-tree vlan 20` on each switch.
+
+(b) A cost override, such as a leftover `spanning-tree vlan 10 cost 2` on SW1 Fa0/24, or one switch using the long method. Read the Cost column on each interswitch port and the running configuration of those interfaces.
+
+(c) VLAN 30 does not exist on SW1, is not allowed on the trunk, or has no active port. `show vlan brief` and `show interfaces trunk` separate the three.
+
+(d) Nothing is wrong. Each VLAN has its own root and costs in Rapid PVST+, so one trunk can have a different role in each.
+
+(e) The blocked port is the protocol working. With every port in the triangle forwarding, the loop returns and broadcasts circulate without end. Leave it, and check the root and the costs if the blocked port is in the wrong place.
+:::
+
+The last two rows of the table lead into chapter 15: once the tree is where you want it, the next job is to stop unexpected devices and failures from moving it.
 
 ## Exam focus
 
