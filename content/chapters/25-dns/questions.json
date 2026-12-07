@@ -808,5 +808,87 @@
       "2": "A successful query prints a Translating line with the server address.",
       "3": "An authoritative answer still needs a query, which prints the line."
     }
+  },
+  {
+    "id": "dns-q38",
+    "type": "single",
+    "objectives": [
+      "v1:4.3",
+      "v2:4.4"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "diagram",
+      "spec": {
+        "type": "sequence",
+        "title": "A completed lookup of www.example.com",
+        "caption": "Before this lookup the resolver's cache was empty. It uses no forwarder.",
+        "actors": [
+          "Client",
+          "Recursive resolver",
+          "Root",
+          "TLD server",
+          "Authoritative server"
+        ],
+        "steps": [
+          {
+            "from": 0,
+            "to": 1,
+            "label": "www.example.com A?"
+          },
+          {
+            "from": 1,
+            "to": 2,
+            "label": "www.example.com A?"
+          },
+          {
+            "from": 2,
+            "to": 1,
+            "label": "Referral to the .com servers"
+          },
+          {
+            "from": 1,
+            "to": 3,
+            "label": "www.example.com A?"
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "label": "Referral to the example.com servers"
+          },
+          {
+            "from": 1,
+            "to": 4,
+            "label": "www.example.com A?"
+          },
+          {
+            "from": 4,
+            "to": 1,
+            "label": "A 203.0.113.10"
+          },
+          {
+            "from": 1,
+            "to": 0,
+            "label": "A 203.0.113.10"
+          }
+        ]
+      }
+    },
+    "prompt": "Every record from this lookup is still cached. Another client now asks the same resolver for the A record of `www.another-example.com`. Which server does the resolver query first?",
+    "options": [
+      "A root server",
+      "A `.com` TLD server",
+      "The authoritative server for `example.com`",
+      "None; it answers from its cache"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The resolver cached every answer it received, including the root's referral: the NS records for `.com`. The new name is also under `.com`, so the resolver skips the root and starts at a `.com` server. It cannot start any lower, because it holds no delegation for `another-example.com`, and it has no A record for the new name.",
+    "whyWrong": {
+      "0": "The root would only repeat the referral to `.com`, which the resolver already holds in its cache.",
+      "2": "That server is authoritative for `example.com` only. It holds nothing about `another-example.com`.",
+      "3": "The cache holds the A record for `www.example.com`, not for this name."
+    }
   }
 ]

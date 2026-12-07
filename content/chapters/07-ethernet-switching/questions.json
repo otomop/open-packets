@@ -1094,5 +1094,110 @@
       "2": "Entries are learned from received frames, never reassigned.",
       "3": "Only configuration creates a static entry."
     }
+  },
+  {
+    "id": "ethernet-switching-q40",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.a",
+      "v1:1.13.c"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "diagram",
+      "spec": {
+        "type": "topology",
+        "title": "Two switches, four PCs",
+        "caption": "All ports are in VLAN 1. Both MAC address tables start empty.",
+        "nodes": [
+          {
+            "id": "SW1",
+            "kind": "switch",
+            "label": "SW1",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "SW2",
+            "kind": "switch",
+            "label": "SW2",
+            "x": 9,
+            "y": 2
+          },
+          {
+            "id": "A",
+            "kind": "pc",
+            "label": "PC-A",
+            "x": 1.5,
+            "y": 5
+          },
+          {
+            "id": "B",
+            "kind": "pc",
+            "label": "PC-B",
+            "x": 4.5,
+            "y": 5
+          },
+          {
+            "id": "C",
+            "kind": "pc",
+            "label": "PC-C",
+            "x": 7.5,
+            "y": 5
+          },
+          {
+            "id": "D",
+            "kind": "pc",
+            "label": "PC-D",
+            "x": 10.5,
+            "y": 5
+          }
+        ],
+        "links": [
+          {
+            "from": "SW1",
+            "to": "SW2",
+            "fromLabel": "Gi0/1",
+            "toLabel": "Gi0/1"
+          },
+          {
+            "from": "SW1",
+            "to": "A",
+            "fromLabel": "Fa0/1"
+          },
+          {
+            "from": "SW1",
+            "to": "B",
+            "fromLabel": "Fa0/2"
+          },
+          {
+            "from": "SW2",
+            "to": "C",
+            "fromLabel": "Fa0/1"
+          },
+          {
+            "from": "SW2",
+            "to": "D",
+            "fromLabel": "Fa0/2"
+          }
+        ]
+      }
+    },
+    "prompt": "PC-A sends one frame addressed to PC-C's MAC address, and PC-C replies. Which PCs receive the reply?",
+    "options": [
+      "PC-A, PC-B and PC-D",
+      "PC-A and PC-B",
+      "PC-A only",
+      "PC-A and PC-D"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The first frame is an unknown unicast, so SW1 floods it and so does SW2. Both switches learn PC-A's MAC address from it: SW1 on `Fa0/1` and SW2 on `Gi0/1`. When PC-C replies, the destination is PC-A, which both switches now know. SW2 forwards the reply only out of `Gi0/1`, and SW1 only out of `Fa0/1`. PC-B and PC-D saw the first frame but not the reply.",
+    "whyWrong": {
+      "0": "PC-B and PC-D received the first frame, which was flooded. The reply is a known unicast, so nothing floods it.",
+      "1": "SW1 learned PC-A on `Fa0/1` from the first frame, so it does not flood the reply to PC-B.",
+      "3": "SW2 learned PC-A on `Gi0/1` from the flooded first frame, so it does not send the reply to PC-D."
+    }
   }
 ]

@@ -973,5 +973,67 @@
       "2": "The console never asks the server, and `netadmin` is not in the local database.",
       "3": "Attempts 2 and 4 each fail on the first method of their list, and neither list goes further in these conditions."
     }
+  },
+  {
+    "id": "aaa-tacacs-radius-q36",
+    "type": "single",
+    "objectives": [
+      "v1:5.8",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "diagram",
+      "spec": {
+        "type": "sequence",
+        "title": "An 802.1X login on SW1 Fa0/5",
+        "caption": "The challenge rounds between steps 2 and 3 are left out.",
+        "actors": [
+          "Laptop",
+          "SW1",
+          "ISE"
+        ],
+        "steps": [
+          {
+            "from": 0,
+            "to": 1,
+            "label": "EAPoL: identity netadmin"
+          },
+          {
+            "from": 1,
+            "to": 2,
+            "label": "?",
+            "dashed": true,
+            "accent": true
+          },
+          {
+            "from": 2,
+            "to": 1,
+            "label": "Access-Accept"
+          },
+          {
+            "from": 1,
+            "to": 0,
+            "label": "EAP Success"
+          }
+        ]
+      }
+    },
+    "prompt": "Which message is step 2, from SW1 to the server?",
+    "options": [
+      "The laptop's EAPoL frame, forwarded unchanged",
+      "A RADIUS Access-Request carrying the EAP answer",
+      "A TACACS+ authentication START packet",
+      "A RADIUS Access-Challenge asking for the password"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "EAPoL exists only between the laptop and the switch. The switch, as authenticator, takes the EAP answer out of the Ethernet frame and places it in a RADIUS Access-Request to the server. The switch does not judge the credential itself. It relays the exchange, and it opens the port when the server returns Access-Accept.",
+    "whyWrong": {
+      "0": "EAPoL is a LAN frame format and does not travel to the server. The switch re-wraps the EAP message in RADIUS.",
+      "2": "802.1X uses RADIUS, because EAP rides inside RADIUS packets. TACACS+ is for device administration.",
+      "3": "Access-Challenge travels the other way, from the server to the switch."
+    }
   }
 ]
