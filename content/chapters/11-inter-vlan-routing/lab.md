@@ -8,7 +8,7 @@ The core lab, Steps 1–6, takes about 45 minutes: you build router-on-a-stick i
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Open device CLI tabs for console access. The 2960 does not ask the initial-configuration question; the 2911 does, and so does the 3650 in Part B: answer `no`. Interface names below match the selected Packet Tracer models; inspect yours before cabling. Command support, output formatting and state transitions can vary by simulator release. A 2960 is used as a Layer 2 switch here; the SVI-routing portion specifically requires a multilayer model.
+Open device CLI tabs for console access. The 2960 does not ask the initial-configuration question; the 2911 does, and so does the 3650 in Part B: answer `no`. Interface names below match the selected Packet Tracer models; inspect yours before cabling. The output quoted in this lab is what the 2911, 2960 and 3650 print in Packet Tracer 9.0.1; other versions may word it differently. A 2960 is used as a Layer 2 switch here; the SVI-routing portion specifically requires a multilayer model.
 
 ## Topology
 
@@ -65,7 +65,7 @@ SW1# show interfaces gigabitethernet0/1 switchport
 ```
 
 :::expected
-The PC ports belong to VLANs 10 and 20. Gi0/1 has the intended administrative trunk configuration. Its physical connection may remain down until R1 Gi0/0 is enabled in step 2. Hosts cannot reach gateways that have not yet been configured.
+The PC ports belong to VLANs 10 and 20: `show vlan brief` lists Fa0/1 beside USERS10 and Fa0/2 beside USERS20. Gi0/1 has the intended administrative trunk configuration: `Administrative Mode: trunk`, `Negotiation of Trunking: Off`, `Trunking Native Mode VLAN: 99 (UNUSED-NATIVE)` and `Trunking VLANs Enabled: 10,20,99`. The link stays down until R1 Gi0/0 is enabled in step 2, so the same output reads `Operational Mode: down`, and `show vlan brief` still lists Gig0/1 beside VLAN 1. The switchport output pauses at `--More--`; press the space bar for the rest. Hosts cannot reach gateways that have not yet been configured.
 :::
 
 ```state
@@ -103,7 +103,7 @@ R1# show ip route
 ```
 
 :::expected
-Once the link is operational, Gi0/0 and its enabled subinterfaces should be up/up. The parent and native subinterface remain unassigned, intentionally. R1 has connected routes for 192.168.10.0/24 and 192.168.20.0/24. Modern IOS also shows local /32 routes for its own gateway addresses; do not diagnose an older simulator's lack of separate L entries as a fault.
+As you create each subinterface, Packet Tracer logs `%LINK-3-UPDOWN: Interface GigabitEthernet0/0.10, changed state to down` and then `Line protocol on Interface GigabitEthernet0/0.10, changed state to up`. The second line is the one that counts. `show ip interface brief` lists Gi0/0 and its three subinterfaces as `up` and `up`. The parent and native subinterface remain `unassigned`, intentionally. R1 has connected (`C`) routes for 192.168.10.0/24 through GigabitEthernet0/0.10 and 192.168.20.0/24 through GigabitEthernet0/0.20, and a local (`L`) /32 route for each of its own gateway addresses.
 :::
 
 ```state
@@ -137,7 +137,7 @@ R1# show ip route
 ```
 
 :::expected
-All four tests succeed after resolution. For the PC-A-to-PC-B request, the incoming destination MAC identifies R1 on VLAN 10 and the outgoing destination MAC identifies PC-B on VLAN 20. The destination IP remains 192.168.20.12; no NAT is configured. R1's ARP information associates PC-A with its VLAN 10 interface and PC-B with its VLAN 20 interface. To see the addresses, switch Packet Tracer to Simulation mode, filter for ARP and ICMP, and repeat a ping; if the ARP entries are already cached, no new ARP appears. Compare the fields with your prediction. Save the file as `11A-router-stick-working.pkt` before introducing a fault.
+All four tests succeed after resolution. The gateway replies carry `TTL=255` and the replies from the other PC `TTL=127`, one less than the PC's starting value of 128 because R1 routed them. The first ping between the PCs usually prints one `Request timed out.` while R1 resolves the destination with ARP. `show interfaces trunk` lists `Gig0/1`, mode `on`, `802.1q`, `trunking`, native VLAN 99, with VLANs 10,20,99 allowed. The MAC address table shows R1's one MAC address on Gig0/1 in VLANs 10, 20 and 99, PC-A on Fa0/1 in VLAN 10 and PC-B on Fa0/2 in VLAN 20. For the PC-A-to-PC-B request, the incoming destination MAC identifies R1 on VLAN 10 and the outgoing destination MAC identifies PC-B on VLAN 20. The destination IP remains 192.168.20.12; no NAT is configured. R1's ARP information associates PC-A with its VLAN 10 interface and PC-B with its VLAN 20 interface: `show ip arp` lists 192.168.10.11 on `GigabitEthernet0/0.10` and 192.168.20.12 on `GigabitEthernet0/0.20`. To see the addresses, switch Packet Tracer to Simulation mode, filter for ARP and ICMP, and repeat a ping; if the ARP entries are already cached, no new ARP appears. Compare the fields with your prediction. Save the file as `11A-router-stick-working.pkt` before introducing a fault.
 :::
 
 ```state
@@ -160,7 +160,7 @@ R1# show running-config
 Repeat the gateway and cross-VLAN tests from step 3.
 
 :::expected
-PC-A can still reach 192.168.10.1, but PC-B cannot reach 192.168.20.1 and inter-VLAN traffic fails. The subinterface may remain up/up because the parent link is operational. The decisive mismatch is encapsulation VLAN 200 on R1 versus the client's VLAN 20 on SW1, not the .20 suffix. Record the running configuration and test results before recovery.
+PC-A can still reach 192.168.10.1, but PC-B cannot reach 192.168.20.1 and inter-VLAN traffic fails; both failures print `Request timed out.` four times. `show ip interface brief` still lists GigabitEthernet0/0.20 as `up` and `up`, because the parent link is operational. To read only that subinterface, use `show running-config | section 0/0.20`: it shows `encapsulation dot1Q 200` above the unchanged `ip address` line. The decisive mismatch is encapsulation VLAN 200 on R1 versus the client's VLAN 20 on SW1, not the .20 suffix. Record the running configuration and test results before recovery.
 :::
 
 ```state
@@ -181,7 +181,7 @@ R1# show ip route
 ```
 
 :::expected
-The encapsulation again matches VLAN 20, and `show running-config` shows that Gi0/0.20 kept its `ip address` line through both encapsulation changes. Repeat all four pings from step 3; they should succeed after any needed resolution. Confirm that VLAN 10 was not altered. The repair changes the actual VLAN mapping, not the subinterface's name.
+The encapsulation again matches VLAN 20, and `show running-config` shows that Gi0/0.20 kept its `ip address` line through both encapsulation changes. Repeat all four pings from step 3; they succeed as soon as the encapsulation is restored. Confirm that VLAN 10 was not altered. The repair changes the actual VLAN mapping, not the subinterface's name.
 :::
 
 ```state
@@ -268,7 +268,7 @@ DSW1# show ip route
 Predict whether the same four pings from step 3 will all pass before routing is enabled. Run those four commands in the new Part B PC windows and record local-gateway and cross-VLAN results separately.
 
 :::expected
-With both PC links up and forwarding, the two SVIs should be operational. Each PC reaches its own SVI address, but PC-A cannot reach PC-B: with IP routing off the switch answers for its own addresses and does not forward packets between VLANs. `show ip route` prints `Default gateway is not set` instead of a routing table. Giving a switch IP addresses does not make it a router.
+With both PC links up and forwarding, the two SVIs are operational: `show ip interface brief` lists Vlan10 and Vlan20 as `up` and `up`. Each PC reaches its own SVI address, but PC-A cannot reach PC-B and the ping prints `Request timed out.`: with IP routing off the switch answers for its own addresses and does not forward packets between VLANs. `show ip route` prints `Default gateway is not set` and `ICMP redirect cache is empty` instead of a routing table. Giving a switch IP addresses does not make it a router.
 :::
 
 ```state
@@ -289,7 +289,7 @@ DSW1# show ip arp
 ```
 
 :::expected
-The two connected subnet routes are present and PC-A and PC-B communicate in both directions. No router trunk, static route or default route is needed between these directly connected VLANs. Save `11B-svi-working.pkt` as the working checkpoint. The uncabled R2 is not involved.
+The two connected subnet routes are present, `C 192.168.10.0/24 is directly connected, Vlan10` and `C 192.168.20.0/24 is directly connected, Vlan20`, each with a local /32 route for the SVI address. PC-A and PC-B communicate in both directions, and `tracert 192.168.20.12` from PC-A lists 192.168.10.1 and then 192.168.20.12. `show ip arp` lists both PCs and the two SVI addresses; the switch's own entries show `-` in the Age column. No router trunk, static route or default route is needed between these directly connected VLANs. Save `11B-svi-working.pkt` as the working checkpoint. The uncabled R2 is not involved.
 :::
 
 ```state
@@ -312,7 +312,7 @@ DSW1# show ip route
 ```
 
 :::expected
-PC-B loses its link. Under normal SVI autostate behavior, Vlan20's line protocol goes down because there is no eligible forwarding member port, and its connected route is withdrawn. VLAN 20 still exists and the SVI is not administratively shut down. PC-A should still reach its own VLAN 10 gateway. Record the status fields you see for Vlan20.
+PC-B loses its link. Under normal SVI autostate behavior, Vlan20's line protocol goes down because there is no eligible forwarding member port, and its connected route is withdrawn. The switch logs `Line protocol on Interface Vlan20, changed state to down` as soon as the port is shut. `show interfaces status` lists Gig1/0/2 as `disabled`, and `show ip interface brief` lists Vlan20 with Status `up` and Protocol `down`. VLAN 20 still exists and the SVI is not administratively shut down; `show vlan brief` still lists Gig1/0/2 beside it. Only the 192.168.10.0/24 connected route remains. PC-A still reaches its own VLAN 10 gateway, and its ping to PC-B now prints `Reply from 192.168.10.1: Destination host unreachable.`, because the switch has no route to 192.168.20.0/24.
 :::
 
 ```state
@@ -333,7 +333,7 @@ DSW1# show ip route
 ```
 
 :::expected
-Vlan20 becomes operational and its connected route returns once its member port is forwarding. Repeat PC-A to PC-B and the reverse ping. Both should work. Applying `no shutdown` to Vlan20 would not have fixed the physical member port that you actually shut down.
+In Packet Tracer 9.0.1 the switch logs `Line protocol on Interface Vlan20, changed state to up` as soon as the port is enabled, and the connected route returns with it. The port still spends about 30 seconds in its spanning-tree listening and learning states, so a ping to PC-B sent straight away prints `Request timed out.`. Wait half a minute, then repeat PC-A to PC-B and the reverse ping. Both work. Applying `no shutdown` to Vlan20 would not have fixed the physical member port that you actually shut down.
 :::
 
 ```state
@@ -372,7 +372,7 @@ DSW1# show ip route
 ```
 
 :::expected
-The switch reports that Gi1/0/24 is not a switchport, and its table includes connected network 10.0.12.0/30. The two link-address pings succeed. R2 has no routes to the PC subnets in this exercise, so a PC-to-R2 ping fails: the request arrives, but R2 has no route back to the PC's subnet. Static routes in chapter 18 fix that.
+The switch reports that Gi1/0/24 is not a switchport, printing `Switchport: Disabled`, and its table includes `C 10.0.12.0/30 is directly connected, GigabitEthernet1/0/24`. The two link-address pings succeed; R2's first one prints `.!!!!` while ARP resolves. PC-A can ping DSW1's end of the link, 10.0.12.2, because the switch owns that address. R2 has no routes to the PC subnets in this exercise, so a PC-to-R2 ping to 10.0.12.1 prints `Request timed out.`: the request arrives, but R2 has no route back to the PC's subnet. Static routes in chapter 18 fix that.
 :::
 
 ```state
@@ -441,5 +441,5 @@ DSW1# show ip interface brief
 DSW1# show ip route
 ```
 
-Once PC-C's port forwards, Vlan30 is operational and 192.168.30.0/24 appears as connected. PC-C should ping 192.168.10.11 and 192.168.20.12, and both existing PCs should ping 192.168.30.11. DSW1 should still ping 10.0.12.1. R2 still lacks return routes to the PC subnets, so do not use PC-to-R2 success as this challenge's completion criterion.
+Once PC-C's port forwards, about 30 seconds after you cable it, Vlan30 is operational and the table gains `C 192.168.30.0/24 is directly connected, Vlan30`. PC-C should ping 192.168.10.11 and 192.168.20.12, and both existing PCs should ping 192.168.30.11. DSW1 should still ping 10.0.12.1. R2 still lacks return routes to the PC subnets, so do not use PC-to-R2 success as this challenge's completion criterion.
 :::
