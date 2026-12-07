@@ -10,7 +10,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 You will trigger each protection from the lesson and then recover from it: BPDU guard on a host port, root guard against a downstream switch that claims root, and loop guard on an uplink that stops hearing BPDUs. Build a new project from the configuration below; no saved file from another chapter is needed. The three switches form a line with no redundant link, so nothing you do here can create a real loop.
 
-Steps 1–6 (PortFast, BPDU guard, root guard) are written for Packet Tracer. Packet Tracer does not accept `spanning-tree guard loop` or the `errdisable recovery` commands on any of its switches, so Steps 7–9 (loop guard and the BPDU-filter fault) and Step 10 (errdisable recovery) need CML or real switches; in Packet Tracer, follow each step's paper path. Those expected results follow Cisco's documented behaviour.
+Steps 1–6 (PortFast, BPDU guard, root guard) are written for Packet Tracer. Packet Tracer does not accept `spanning-tree guard loop` or the `errdisable recovery` commands on any of its switches, so Steps 7–9 (loop guard and the BPDU-filter fault) and Step 10 (errdisable recovery) need CML or real switches; in Packet Tracer, follow each step's paper path. Those expected results follow Cisco's documented behaviour. Steps 1–6, the Packet Tracer parts of Steps 7 and 9, and Step 11 were run in Packet Tracer 9.0.1, and the output quoted for them is what its 2960 and PCs print. One difference matters: in Step 5 Packet Tracer reports the root-guard block but keeps forwarding data across the blocked port, so one ping that fails on real switches still succeeds there. The step tells you what to look at instead.
 
 ## Topology
 
@@ -137,6 +137,8 @@ SW3# show spanning-tree vlan 10
 
 :::expected
 SW2 displays `This bridge is the root` for VLAN 10 and priority 24586 including the VLAN ID. SW1's Fa0/24 is root port at total cost 19; SW1 Gi0/1 is designated. SW3's Gi0/1 is root port at cost 19 + 4 = 23. No VLAN 10 interswitch port needs to be alternate in this nonredundant topology. Record VLAN 10 only; VLAN 999 has its own election.
+
+While one end of a link is a trunk and the other end is not configured yet, both consoles print `%CDP-4-NATIVE_VLAN_MISMATCH`, `%SPANTREE-2-RECV_PVID_ERR` and `%SPANTREE-2-BLOCK_PVID_LOCAL`, sometimes in the middle of a command you are typing. Keep typing; the command is not damaged, and `%SPANTREE-2-UNBLOCK_CONSIST_PORT` follows once both ends match. A port that has just come up can read `LRN` for a few seconds before it reads `FWD`.
 :::
 
 ```state
@@ -168,7 +170,11 @@ SW2# show spanning-tree interface fastethernet0/5 detail
 ```
 
 :::expected
-PC-A can reach PC-B and SW3's SVI. SW1 Fa0/5 becomes forwarding as an edge after the controlled bounce; BPDU guard is configured and no violation exists with PC-A attached. SW2's global defaults apply to Fa0/5 but not its trunk Fa0/24.
+PC-A can reach PC-B and SW3's SVI: PC-B answers with `TTL=128` and the switch with `TTL=255`, and the first echo to a new address can print `Request timed out.` while ARP resolves.
+
+`spanning-tree portfast` prints a warning that begins `%Warning: portfast should only be enabled on ports connected to a single host`; that is normal. SW1 Fa0/5 becomes forwarding as an edge after the controlled bounce: the `detail` output reads `is designated forwarding` and ends with `The port is in the portfast mode` and `Link type is point-to-point by default`. Packet Tracer's `detail` output has no BPDU guard line, and its `show spanning-tree vlan 10` lists the port as plain `P2p` where a real switch adds `Edge`. Confirm the guard in the configuration instead: `show running-config | begin 0/5` lists `spanning-tree portfast` and `spanning-tree bpduguard enable` under FastEthernet0/5. No violation exists with PC-A attached.
+
+On SW2, `show spanning-tree summary` reads `Portfast Default is enabled` and `PortFast BPDU Guard Default is enabled`, and the `detail` output for Fa0/5 reads `The port is in the portfast mode by default`. The global defaults apply to Fa0/5 but not its trunk Fa0/24. In Packet Tracer, ignore the Blocking column of the summary's per-VLAN table: it can count a port that `show spanning-tree vlan 999` lists as forwarding.
 :::
 
 ```state
@@ -179,7 +185,7 @@ PC-A can reach PC-B and SW3's SVI. SW1 Fa0/5 becomes forwarding as an edge after
 
 SW3 has priority 28672 and SW2 has 24576, so SW3 cannot win the root election. Before changing cables, predict whether BPDU guard will still fire when SW3 is plugged into the host port, and what state SW1 Fa0/5 will show.
 
-Disconnect SW3 Gi0/1 from SW1 Gi0/1 first. Verify that SW3 now has no interswitch cable. Disconnect PC-A from SW1 Fa0/5. Prepare SW3 Fa0/1 as an access port in VLAN 10, then connect it to SW1 Fa0/5 using a crossover cable. This temporary connection has no alternate physical return path.
+Disconnect SW3 Gi0/1 from SW1 Gi0/1 first. Verify that SW3 now has no interswitch cable. Disconnect PC-A from SW1 Fa0/5. Prepare SW3 Fa0/1 as an access port in VLAN 10, then connect it to SW1 Fa0/5 using a crossover cable. This temporary connection has no alternate physical return path. In Packet Tracer, click an empty part of the workspace before you pick the Delete tool, then click the cable. If a `Confirm Delete` box asks whether to delete a switch, a device was still selected: choose Cancel and try again.
 
 ```ios SW3
 SW3# configure terminal
@@ -198,12 +204,14 @@ SW1# show logging
 ```
 
 :::expected
-SW3 sends BPDUs, and BPDU guard puts SW1 Fa0/5 into err-disabled. SW3 did not need a better priority: any received BPDU is enough. The log names the cause:
+With its uplink removed, SW3 has no active port in VLAN 10, and until Fa0/1 is cabled its `show spanning-tree vlan 10` answers `No spanning tree instance exists.` Once the temporary cable comes up, SW3 sends BPDUs, and BPDU guard puts SW1 Fa0/5 into err-disabled. SW3 did not need a better priority: any received BPDU is enough. The log names the cause:
 
 ```output SW1 evidence
 %SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port FastEthernet0/5 with BPDU Guard enabled. Disabling port.
 %PM-4-ERR_DISABLE: bpduguard error detected on Fa0/5, putting Fa0/5 in err-disable state
 ```
+
+Packet Tracer 9.0.1 prints both messages within a few seconds of the link coming up. It writes the port as `0/5` in the second message and adds `%LINK-5-CHANGED: Interface FastEthernet0/5, changed state to administratively down`. Both ends of the temporary cable turn red, and `show interfaces status` lists Fa0/5 as `err-disabled` in VLAN 10. Both commands pause at `--More--`; press the space bar. `show logging` opens with a settings summary, which in Packet Tracer says the buffer holds `0 messages logged`, and then lists every console message anyway.
 
 If the port stays up, check that the cable is in SW1 Fa0/5, that SW3 Fa0/1 is up, and that `spanning-tree bpduguard enable` is in SW1's running configuration.
 :::
@@ -234,7 +242,7 @@ SW1# show spanning-tree vlan 10
 ```
 
 :::expected
-Fa0/5 returns to connected/forwarding with PC-A attached. Repeat PC-A's pings to 10.0.10.12 and 10.0.10.3. SW2 is still root and SW3's root cost is 23. If the port err-disables again, a switch is still attached to it.
+Before the reset, PC-A's link stays red and `show interfaces status` still lists Fa0/5 as `err-disabled`, although the switch that caused the violation is gone: the state does not clear by itself. After `shutdown` and `no shutdown`, Fa0/5 returns to connected/forwarding with PC-A attached, and the status column reads `connected`. Repeat PC-A's pings to 10.0.10.12 and 10.0.10.3. SW2 is still root and SW3's root cost is 23. If the port err-disables again, a switch is still attached to it.
 :::
 
 ```state
@@ -267,11 +275,15 @@ SW1# show spanning-tree vlan 10
 ```
 
 :::expected
-SW1 Gi0/1 becomes root-inconsistent for VLAN 10, often displayed with `*ROOT_Inc`; it does not become BPDU-guard err-disabled. `show spanning-tree inconsistentports` names Gi0/1 for VLAN 10. SW1 still identifies SW2 as root. PC-A can reach PC-B but cannot reach SW3's 10.0.10.3 address across the blocked VLAN. SW3 lists itself as root, but only of its own isolated segment: root guard holds the boundary and leaves SW3's configuration alone.
+On a real switch, SW1 Gi0/1 becomes root-inconsistent for VLAN 10, often displayed with `*ROOT_Inc`; it does not become BPDU-guard err-disabled. `show spanning-tree inconsistentports` names Gi0/1 for VLAN 10. SW1 still identifies SW2 as root. PC-A can reach PC-B but cannot reach SW3's 10.0.10.3 address across the blocked VLAN. SW3 lists itself as root, but only of its own isolated segment: root guard holds the boundary and leaves SW3's configuration alone.
+
+Packet Tracer 9.0.1 shows the same decision with less detail. Within a few seconds SW1's console prints `%SPANTREE-2-ROOTGUARDBLOCK: Port 0/1 tried to become non-designated in VLAN 10.` and `Moved to root-inconsistent state`. `show spanning-tree vlan 10` on SW1 still names SW2 as root through Fa0/24 and lists `Gi0/1 Desg BLK 4`, with no `*ROOT_Inc` label. SW3 reads `This bridge is the root` with priority 10, which is 0 plus the VLAN number, and `Gi0/1 Desg FWD`.
+
+Two things differ from a real switch, so do not treat them as your mistake. `show spanning-tree inconsistentports` prints an empty table and `Number of inconsistent ports (segments) in the system : 0`. And the simulator goes on forwarding data across the port it lists as `BLK`, so PC-A's ping to 10.0.10.3 still gets replies. In Packet Tracer the evidence of root guard is the console message, the `BLK` state and the unchanged Root ID on SW1; the failed ping belongs to real switches.
 :::
 
 ```state
-{"status":"Gi0/1 root-inconsistent","tone":"bad","focus":["SW1","SW3"],"flows":[{"path":["SW3","SW1"],"wait":1.2,"label":"Superior BPDU","tags":{"SW3":"VLAN 10 priority 0"},"stop":"SW1","stopText":"Root guard · superior BPDU"},{"path":["PCA","SW1","SW2","PCB"],"back":true,"label":"ping 10.0.10.12"},{"path":["PCA","SW1","SW3"],"label":"ping 10.0.10.3","stop":"SW1","stopText":"VLAN 10 blocked · Gi0/1 ROOT_Inc"}],"chips":[{"node":"SW2","text":"Root · 24576","tone":"accent"},{"node":"SW1","text":"Gi0/1 root guard"},{"node":"SW3","text":"May claim root · isolated","tone":"warn","from":1}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Root FWD"},{"node":"SW1","peer":"PCA","text":"Edge FWD","tone":"ok"},{"node":"SW1","peer":"SW3","text":"Desg FWD","until":1},{"node":"SW1","peer":"SW3","text":"*ROOT_Inc","from":1,"tone":"warn"},{"node":"SW3","peer":"SW1","text":"Root FWD","until":0}],"rows":[["SW1 Gi0/1","Root-inconsistent · not err-disabled","bad"],["SW1's root","Still SW2","ok"],["PC-A → PC-B","Replies","ok"],["PC-A → 10.0.10.3","Fails","bad"]]}
+{"status":"Gi0/1 root-inconsistent","tone":"bad","focus":["SW1","SW3"],"flows":[{"path":["SW3","SW1"],"wait":1.2,"label":"Superior BPDU","tags":{"SW3":"VLAN 10 priority 0"},"stop":"SW1","stopText":"Root guard · superior BPDU"},{"path":["PCA","SW1","SW2","PCB"],"back":true,"label":"ping 10.0.10.12"},{"path":["PCA","SW1","SW3"],"label":"ping 10.0.10.3","stop":"SW1","stopText":"VLAN 10 blocked · Gi0/1 ROOT_Inc"}],"chips":[{"node":"SW2","text":"Root · 24576","tone":"accent"},{"node":"SW1","text":"Gi0/1 root guard"},{"node":"SW3","text":"May claim root · isolated","tone":"warn","from":1}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Root FWD"},{"node":"SW1","peer":"PCA","text":"Edge FWD","tone":"ok"},{"node":"SW1","peer":"SW3","text":"Desg FWD","until":1},{"node":"SW1","peer":"SW3","text":"*ROOT_Inc","from":1,"tone":"warn"},{"node":"SW3","peer":"SW1","text":"Root FWD","until":0}],"rows":[["SW1 Gi0/1","Root-inconsistent · not err-disabled","bad"],["SW1's root","Still SW2","ok"],["PC-A → PC-B","Replies","ok"],["PC-A → 10.0.10.3","Fails · Packet Tracer still replies","bad"]]}
 ```
 
 ## Step 6: Correct the downstream priority
@@ -291,7 +303,7 @@ SW1# show spanning-tree vlan 10
 ```
 
 :::expected
-The root-inconsistent condition clears without a manual port bounce. SW3 again learns SW2's root ID and uses Gi0/1 at cost 23; PC-A can again ping 10.0.10.3. If the inconsistency persists, check that the priority command named VLAN 10.
+The root-inconsistent condition clears without a manual port bounce. SW3 again learns SW2's root ID and uses Gi0/1 at cost 23; PC-A can again ping 10.0.10.3. In Packet Tracer the change is complete by the time you can type the next `show`: SW3 reads `Cost 23` and `Gi0/1 Root FWD`, SW1 lists `Gi0/1 Desg FWD 4` again, and no console message announces the recovery. If the inconsistency persists, check that the priority command named VLAN 10.
 
 This completes the core lab. Save each switch with `copy running-config startup-config`, pressing Enter at the filename prompt, and save the project as `stp-protected-core.pkt`. Step 11 of the extension saves the fully protected version as `stp-protected.pkt`.
 :::
@@ -322,6 +334,8 @@ SW3# show spanning-tree inconsistentports
 
 :::expected
 SW3 Gi0/1 is still root/forwarding for VLAN 10 and receives BPDUs before the fault. The `detail` output shows loop guard as enabled, and its received-BPDU counter rises each time you repeat the command. The inconsistent-port list is empty.
+
+In Packet Tracer, `no spanning-tree guard` is accepted without a message. If you try the loop-guard command on a Packet Tracer 2960 anyway, `spanning-tree guard loop` is refused with `% Invalid input detected at '^' marker.`, and `spanning-tree guard ?` offers only `root`.
 :::
 
 ```state
@@ -382,7 +396,7 @@ SW3# show spanning-tree vlan 10
 ```
 
 :::expected
-If a fault was executed, BPDUs resume and loop inconsistency clears automatically; SW3 returns to root/forwarding on Gi0/1 with cost 23. PC-A's pings to SW3 and PC-B succeed. No interface BPDU filter remains in the running configuration.
+If a fault was executed, BPDUs resume and loop inconsistency clears automatically; SW3 returns to root/forwarding on Gi0/1 with cost 23. PC-A's pings to SW3 and PC-B succeed. No interface BPDU filter remains in the running configuration. In Packet Tracer, `no spanning-tree bpdufilter` is accepted although no filter was set, and `show running-config | begin 0/24` shows `spanning-tree guard root` back under GigabitEthernet0/1 with no `bpdufilter` line.
 :::
 
 ```state
@@ -430,7 +444,7 @@ SW3# copy running-config startup-config
 ```
 
 :::expected
-No deliberate fault remains: SW3 priority is 28672, its temporary Fa0/1 is shut, filtering is absent, and SW2 remains root. All three management IPs and both PCs are reachable within VLAN 10. Press Enter at each `Destination filename [startup-config]?` prompt.
+No deliberate fault remains: SW3 priority is 28672, its temporary Fa0/1 is shut, filtering is absent, and SW2 remains root. All three management IPs and both PCs are reachable within VLAN 10. Press Enter at each `Destination filename [startup-config]?` prompt. Each save answers `Building configuration...` and `[OK]`. From PC-A, 10.0.10.12 replies with `TTL=128` and the three switch addresses reply with `TTL=255`; the first echo to an address can time out while ARP resolves.
 
 Check yourself: for BPDU guard, root guard and loop guard, state from memory the trigger, the state it left, how much traffic stopped, the command that showed the cause, and how the port recovered. If you took the paper path for loop guard, note that you have not yet seen it run.
 :::
@@ -441,8 +455,8 @@ Check yourself: for BPDU guard, root guard and loop guard, state from memory the
 
 ## Troubleshooting
 
-- Fa0/5 stays err-disabled after restoring the PC: remove the BPDU source first, then issue both `shutdown` and `no shutdown`; a lone `no shutdown` is not the complete recovery sequence.
-- Root guard does not trigger: confirm it is on SW1 Gi0/1, the SW3 priority change is for VLAN 10, and the correct trunk carries that VLAN.
+- Fa0/5 stays err-disabled after restoring the PC: remove the BPDU source first, then issue both `shutdown` and `no shutdown`; a lone `no shutdown` is not the complete recovery sequence. In Packet Tracer a lone `no shutdown` prints `%LINK-5-CHANGED: Interface FastEthernet0/5, changed state to down` and the port stays `err-disabled`.
+- Root guard does not trigger: confirm it is on SW1 Gi0/1, the SW3 priority change is for VLAN 10, and the correct trunk carries that VLAN. In Packet Tracer, look for the `%SPANTREE-2-ROOTGUARDBLOCK` console message and `Desg BLK` on SW1 Gi0/1; its inconsistent-ports list stays empty, and pings across the port keep working.
 - SW3 unexpectedly becomes root of the main network: the boundary guard was absent or the switch was attached through a different port. Disconnect the temporary source, correct placement, and restore priority before reconnecting.
 - Loop inconsistency does not appear: Packet Tracer has no loop guard, so this check applies to CML or real switches. There, verify prior BPDU reception, correct interface, point-to-point status, enabled loop guard, and the exact BPDU-suppression location.
 - A management SVI cannot be pinged: check its address and operational line protocol as well as STP. A VLAN without an active forwarding member can make its SVI unavailable.
