@@ -306,7 +306,7 @@ tcp 198.51.100.1:1024       10.20.30.11:51000       203.0.113.10:443      203.0.
 tcp 198.51.100.1:51001      10.20.30.12:51001       203.0.113.20:80       203.0.113.20:80
 ```
 
-**Try it.** Using the table above, where does EDGE deliver (a) a packet from `203.0.113.10:443` to `198.51.100.1:1024`, (b) a packet from `203.0.113.20:80` to `198.51.100.1:51001`, and (c) a packet from `203.0.113.99:50500` to `198.51.100.1:3389`?
+**Try it.** Using the table above, say where EDGE delivers each packet. (a) A packet from `203.0.113.10:443` to `198.51.100.1:1024`. (b) A packet from `203.0.113.20:80` to `198.51.100.1:51001`. (c) A packet from `203.0.113.99:50500` to `198.51.100.1:3389`.
 
 :::solution
 (a) Row 2: destination rewritten to `10.20.30.11:51000`, so PC-B receives it. The address `198.51.100.1` is shared, and only the port `1024` separates PC-B from PC-A.

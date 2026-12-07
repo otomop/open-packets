@@ -88,7 +88,7 @@ A quick test sorts most cases. Traffic passing *through* the device is data plan
 
 Two worked cases show the test in use. First, PC-A in the chapter's topology pings PC-B, and the echo crosses R1. R1 is neither the source nor the destination, so for R1 this is data plane: a FIB lookup and a rewrite. Second, R1 receives an OSPF hello from R2, notices a change and reruns SPF. The hello is addressed to R1 (to the OSPF multicast group) and its purpose is to build R1's tables, so it is control plane. The route SPF installs is control-plane output; the packets that later use it are data-plane work.
 
-**Try it.** Name the plane for each activity on SW1: (a) SW1 adds a VLAN 20 tag to a frame leaving a trunk; (b) SW1 sends BPDUs out of its ports; (c) a controller reads SW1's interface counters with SNMP; (d) SW1's SVI uses ARP to learn its gateway's MAC address.
+**Try it.** Name the plane for each activity on SW1. (a) SW1 adds a VLAN 20 tag to a frame leaving a trunk. (b) SW1 sends BPDUs out of its ports. (c) A controller reads SW1's interface counters with SNMP. (d) SW1's SVI uses ARP to learn its gateway's MAC address.
 
 :::solution
 (a) Data plane: tagging is part of forwarding a user's frame.

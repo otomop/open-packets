@@ -243,7 +243,7 @@ S   2001:DB8:20:1F::/64 [5/0]
      via FE80::3, GigabitEthernet0/1
 ```
 
-**Try it.** Using R1's static routes above, give the route used and the exit interface for each destination: (a) `2001:db8:20:1a::9`, (b) `2001:db8:20:1f::9`, (c) `2001:db8:20:20::9`, (d) `2001:db8:2::9`.
+**Try it.** Using R1's static routes above, give the route used and the exit interface for each destination. (a) `2001:db8:20:1a::9`. (b) `2001:db8:20:1f::9`. (c) `2001:db8:20:20::9`. (d) `2001:db8:2::9`.
 
 :::solution
 The /60 fixes the fourth hextet's first three digits at `001`, so it covers fourth hextets `0010` to `001f`.
