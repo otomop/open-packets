@@ -313,6 +313,24 @@ Stop and analyze a mistake the second time you make it: one failure you can expl
 
 The lab below is a small independent build with a checklist and a separate reference solution. Attempt the specification before you open the solution and record how long it took. Wireless, IPv6 and automation are not in its topology, so they need their own evidence.
 
+**Try it.** (a) Four weeks before the appointment, what do you sit first, and what should you have when the week ends? (b) Which two simulations form the consecutive pair, and which score must both reach? (c) Why is day 4 the last full simulation, and not day 2? (d) Two weeks out, whole configuration objectives are still unpracticed. What do you do, and what do you check first? (e) You make the same mistake a second time. What do you do? (f) What do you do on the day before the exam? (g) The lab below passes its checklist. Which three areas still need their own evidence?
+
+:::solution
+(a) A first Exam simulation, cold. By the end of the week you have a list of weak objectives, ranked by weight × (3 − level).
+
+(b) The simulations on day 7 and day 4. Both must reach 85% or better.
+
+(c) A poor result two days before the exam leaves time only for worry. A poor result on day 4 still leaves time to reschedule.
+
+(d) Move the appointment; do not keep repeating the same question bank. Check the rescheduling deadline in your appointment confirmation first.
+
+(e) Stop and analyze it. Explain the failure, then solve a changed example correctly.
+
+(f) Brief retrieval only, and stop by early evening. Prepare your ID and the confirmation, then rest.
+
+(g) Wireless, IPv6 and automation, which are not in its topology.
+:::
+
 ## Exam day and next steps
 
 Review your appointment instructions before leaving or beginning check-in. At a test center, check-in includes the ID check and storing your personal belongings, so arrive as early as your confirmation asks. For online delivery, Pearson currently asks candidates to start check-in 30 minutes early. Follow the proctor's rules, and check the appointment instructions before you plan on any break. If the exam computer or connection misbehaves, report it through the help channel straight away instead of spending exam time on it.

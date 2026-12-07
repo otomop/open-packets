@@ -5,7 +5,7 @@ title: VPNs & IPsec
 subtitle: Understand which endpoints are protected, how peers establish trust, and what VPN evidence can prove.
 part: security
 domain: services
-minutes: { lesson: 70, lab: 60 }
+minutes: { lesson: 90, lab: 60 }
 summary: Describe site-to-site and remote-access IPsec, compare ESP and AH, distinguish tunnel and transport modes, explain IKEv2 and NAT traversal, and separate successful negotiation from working application traffic.
 objectives:
   v1: ["5.5"]

@@ -5,7 +5,7 @@ title: "CDP & LLDP"
 subtitle: "Identify adjacent devices, verify both ends of a link, and correct network documentation."
 part: switching
 domain: switching
-minutes: { lesson: 80, lab: 50 }
+minutes: { lesson: 85, lab: 50 }
 summary: "Configure CDP and LLDP, interpret local and remote neighbor fields, assess cached evidence and management reachability, and build an accurate link inventory."
 objectives:
   v1: ["2.3"]
@@ -314,6 +314,22 @@ Suppose the existing drawing says SW1 Gi0/1 connects to R1 Gi0/0, while SW1 Gi0/
 If a link appears from only one end, the cable is not dead: frames arrived in at least one direction. With LLDP, the silent side is not sending or the listening side is not receiving, so check `lldp run`, `lldp transmit` and `lldp receive` on both devices. CDP has one setting for both directions. The device that lists nothing has CDP off, globally (`cdp run`) or on that port (`cdp enable`), so it neither sends nor listens, and the entry on the other device is a leftover that expires with its holdtime. If the same Device ID appears on two unrelated ports, two devices may share a hostname; tell them apart by platform, management address or, in LLDP, chassis ID.
 
 Interface descriptions are typed by people and go stale; neighbor tables are rebuilt every minute. When a description disagrees with a fresh two-way neighbor pair, correct the description. One exception: a neighbor's hostname is whatever its administrator configured, so a device you do not manage can advertise any name.
+
+**Try it.** (a) List the four steps for checking a diagram against the network. (b) SW1's table lists SW2 with local interface Gi0/1 and neighbor port Gi0/2. What should SW2's table show for the same cable? (c) The diagram says SW1 Gi0/1 connects to R1 Gi0/0. SW1 lists R1 on local Gi0/2 with port Gi0/0, and R1 lists SW1 on local Gi0/0 with port Gi0/2. What do you correct? (d) With LLDP, a link appears from one end only. Which three settings do you check on both devices? (e) An interface description says `to SW3`, and a fresh two-way neighbor pair says SW2. Which do you trust, and why? (f) Why can you not fully trust a neighbor's hostname?
+
+:::solution
+(a) Run `show cdp neighbors` or `show lldp neighbors` on every device and copy the rows into one table. Pair the rows. Compare each confirmed pair with the diagram. Correct the diagram and the descriptions on both interfaces.
+
+(b) SW1 as the neighbor, with local interface Gi0/2 and neighbor port Gi0/1: the same cable with the ports swapped.
+
+(c) Both ends agree on SW1 Gi0/2 to R1 Gi0/0. Change the SW1 end of that link on the diagram to Gi0/2, and correct the descriptions on both interfaces.
+
+(d) `lldp run`, `lldp transmit` and `lldp receive`.
+
+(e) The neighbor pair. Descriptions are typed by people and go stale, and neighbor tables are rebuilt every minute. Correct the description.
+
+(f) It is whatever the device's administrator configured, so a device you do not manage can advertise any name.
+:::
 
 ## Choose where discovery should operate
 

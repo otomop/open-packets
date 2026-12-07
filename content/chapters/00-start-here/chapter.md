@@ -5,7 +5,7 @@ title: Start here
 subtitle: Choose your exam track, prepare your lab, and learn a reliable configuration workflow.
 part: start
 domain: none
-minutes: { lesson: 50, lab: 45 }
+minutes: { lesson: 65, lab: 45 }
 summary: Set up Packet Tracer, build a first LAN, navigate Cisco IOS, and distinguish the active configuration, the saved configuration, and the lab project. Establish a repeatable method for studying and verifying your work.
 objectives:
   v1: []
@@ -52,6 +52,26 @@ The verbs tell you how to prepare. Cisco may assess "configure and verify" and "
 This opening chapter teaches prerequisite skills rather than a separate exam domain. Foundation chapters remain part of your study path even when a blueprint does not name a concept, such as the OSI model, as its own objective.
 :::
 
+**Try it.** (a) You plan to sit the exam on 10 March 2027. Which track do you select? (b) Which v1.1 domain carries the most weight? Which two v2.0 domains do? (c) A domain is worth only 10%. Should you skip it? (d) An objective begins "Configure and verify". What must you be able to do, and how do you prepare for it? (e) What is the difference between an objective that says "Describe" and one that says "Troubleshoot"? (f) Are Cisco's exam topics a list of the exam's questions? (g) How long is the v1.1 exam, and where do you check the current format before you book? (h) A blueprint does not name the OSI model as an objective. Should you skip that foundation chapter?
+
+:::solution
+(a) v2.0. The last testing day for v1.1 is 2 February 2027, and v2.0 begins on 3 February 2027. Recheck Cisco's exam page before you book.
+
+(b) In v1.1, IP Connectivity at 25%. In v2.0, Network Infrastructure and Connectivity, and Switching and Network Access, at 25% each.
+
+(c) No. Use the weights to divide your study time, and still study every domain.
+
+(d) Turn requirements into a configuration, then prove that the intended behavior occurs. Do the labs and the output-reading exercises, not only the quizzes, because Cisco may assess these objectives with practical tasks.
+
+(e) "Describe" asks you to explain a function accurately and relate it to a practical example. "Troubleshoot" asks you to interpret evidence, identify the cause, make a correction and test again.
+
+(f) No. They describe the knowledge and skills that can be assessed.
+
+(g) 120 minutes. Check Cisco's exam page.
+
+(h) No. Foundation chapters remain part of your study path.
+:::
+
 ## Install Packet Tracer and learn its workspace
 
 **Cisco Packet Tracer** is a network simulator. It lets you build a topology, configure simulated devices, and inspect selected protocol events without buying equipment. It implements a subset of device features and commands. A command supported on a physical Catalyst switch or a current IOS XE router may be unavailable or behave differently in a particular Packet Tracer device.
@@ -85,6 +105,26 @@ For the first lab, use a **2960 switch** and two **PC-PT** devices. The lab spec
 Every lab in this course names the Packet Tracer device models it is written for. The output printed in a lab is in the format Cisco IOS uses, but counters, timers, MAC addresses and some wording will differ on your screen, and a few commands are missing from some Packet Tracer versions. Compare the fields the step tells you to read, not the whole screen. When a step says a command may be unavailable, it also gives another way to see the same result. The last chapter gathers every difference the labs met into one review list, [Where Packet Tracer and real IOS disagree](#/chapter/exam-readiness?section=packet-tracer-versus-real-ios), for the weeks before your exam.
 
 Packet Tracer draws a small indicator at each end of a cable. Green means the link is up. Amber on a switch port means the switch is still checking the new connection before it forwards traffic, which takes about 30 seconds. Red means the link is down: the cable is in the wrong port, it is the wrong cable type, or the interface has been disabled. Later chapters show how to tell these causes apart.
+
+**Try it.** (a) A command that works on a physical Catalyst switch is rejected in Packet Tracer. Does that mean you typed it wrong? (b) Where do you download Packet Tracer, and which kind of download do you avoid? (c) What is the difference between Realtime mode and Simulation mode? (d) In the first lab the default gateway and the DNS server stay blank on both PCs. Why does the ping still work, and what does Packet Tracer show in a blank field? (e) What does `ping` send, and what does it report? (f) You connect a PC to a switch, and the indicator at the switch end is amber. Is something wrong? (g) A link indicator is red. Name three possible causes. (h) Your screen shows different MAC addresses and counters from the output printed in a lab. Is that a problem? What do you compare?
+
+:::solution
+(a) Not necessarily. Packet Tracer implements a subset of device features and commands, so a command may be unavailable or behave differently.
+
+(b) From the lab downloads in the Networking Academy Resource Hub, after you sign in. Avoid unofficial downloads.
+
+(c) In Realtime mode the simulation runs normally while you configure and test. In Simulation mode you filter events and step through selected packet exchanges.
+
+(d) Neither setting is needed when two PCs on one LAN test each other by address. A blank field shows `0.0.0.0`.
+
+(e) It sends ICMP echo requests and reports whether replies come back.
+
+(f) No. The switch is still checking the new connection before it forwards traffic. Wait about 30 seconds.
+
+(g) The cable is in the wrong port, it is the wrong cable type, or the interface has been disabled.
+
+(h) No. Counters, timers, MAC addresses and some wording differ. Compare the fields the step tells you to read, not the whole screen.
+:::
 
 ## The command line: modes, help and the pager
 

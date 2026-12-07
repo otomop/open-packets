@@ -5,7 +5,7 @@ title: Configuration and software files
 subtitle: Back up safely, choose the correct transfer protocol, and distinguish a staged file from an active configuration.
 part: services
 domain: services
-minutes: { lesson: 80, lab: 50 }
+minutes: { lesson: 85, lab: 50 }
 summary: Read IOS storage and copy destinations, explain TFTP and FTP, perform isolated SCP/SFTP backups and staging, and verify files without blindly replacing configuration or activating software.
 objectives:
   v1: ["4.9"]

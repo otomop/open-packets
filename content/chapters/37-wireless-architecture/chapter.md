@@ -63,6 +63,24 @@ Take an AP with management address `192.168.10.21` and a wireless client in `192
 
 Now change the WLAN to local switching. The AP must put the client's frames directly into VLAN 20. If management stays untagged in VLAN 10, the link needs a trunk with native VLAN 10 and tagged VLAN 20. No IP address changed. The place where client traffic leaves the wireless system did.
 
+**Try it.** (a) Name the three kinds of traffic that every AP handles, and give an example of each. (b) Do the three planes need three cables? (c) Which UDP ports does CAPWAP use for control and for data? (d) An AP with the management address `192.168.10.21` tunnels its clients, in `192.168.20.0/24`, to the controller. Which VLAN do the packets on the AP's cable belong to, and why would a trunk add nothing here? (e) The WLAN changes to local switching, and management stays untagged in VLAN 10. What must the switch port become? Did an IP address change? (f) Is CAPWAP control traffic encrypted? Is CAPWAP data traffic encrypted by default? (g) What decides whether a port is an access port or a trunk: the name of the architecture, or the frames on the cable?
+
+:::solution
+(a) The management plane, such as SSH or a dashboard connection to the AP. The control plane, such as the AP reporting its clients and receiving its channel and power settings. The data plane, the users' own traffic.
+
+(b) No. They are functions, not cables. One Ethernet cable normally carries all three, and the design question is which VLAN each one uses.
+
+(c) UDP 5246 for control and UDP 5247 for data.
+
+(d) VLAN 10, because the switch sees only the outer packets of the tunnel. No VLAN 20 frame ever appears on the cable, so an access port in VLAN 10 is enough, and a trunk would add configuration that carries nothing.
+
+(e) A trunk with native VLAN 10 and tagged VLAN 20. No IP address changed. The place where client traffic leaves the wireless system did.
+
+(f) Control traffic is encrypted with DTLS once the AP starts to join; discovery comes first and is unencrypted. Data encryption is optional and off by default.
+
+(g) The frames on the cable. Use an access port for one untagged VLAN, and a trunk when the device must carry tagged VLANs.
+:::
+
 ## Compare the three architectures
 
 One AP is easy to run by hand. Fifty are not: every SSID, security setting and channel choice must be repeated on each AP, and nothing coordinates the clients that roam between them. The three architectures differ in where that configuration and coordination live.

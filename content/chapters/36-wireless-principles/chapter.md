@@ -5,7 +5,7 @@ title: Wireless principles
 subtitle: Understand shared airtime, signal measurements, channel selection and the network name a client joins.
 part: wireless
 domain: infra
-minutes: { lesson: 70, lab: 60 }
+minutes: { lesson: 80, lab: 60 }
 summary: Explain RF and interference, choose sensible band and channel plans, distinguish SSID from BSSID, and read wireless evidence without confusing signal strength with successful connectivity.
 objectives:
   v1: ["1.11", "1.11.a", "1.11.b", "1.11.c", "1.11.d"]

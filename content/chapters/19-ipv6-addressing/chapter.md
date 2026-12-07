@@ -61,6 +61,26 @@ Finally, keep one distinction from Chapter 17. A router that answers a ping to i
 - Neighbor Discovery uses **ICMPv6**, not ARP. It resolves neighbors, finds the default router and supports automatic addressing.
 :::
 
+**Try it.** (a) How many bits are in an IPv6 address, and how many bits does one hexadecimal digit represent? (b) What is dual stack, and why do networks need it? (c) PC-A shows an address that begins `fe80` and the address `2001:db8:acad:1::10`. What is each one for? (d) IPv6 has no broadcast. Which three kinds of address does it have, and what does it use for jobs that IPv4 gives to broadcast? (e) Which protocol replaces ARP, and which two other things does it let a host do? (f) The last 64 bits of a host's address look long and random. Is that an error, and what is that part of the address called? (g) Which prefix length does an ordinary Ethernet LAN use with SLAAC? (h) R1 answers a ping to its own IPv6 address. Does that prove that R1 forwards IPv6 packets between its interfaces?
+
+:::solution
+(a) 128 bits. One hexadecimal digit represents 4 bits.
+
+(b) Running IPv4 and IPv6 on the same interfaces. IPv4 and IPv6 hosts cannot talk to each other directly, so networks run both while they move across.
+
+(c) The `fe80` address is link-local, for talking to devices on PC-A's own LAN, including its default gateway. `2001:db8:acad:1::10` is a global unicast address, which can cross routers.
+
+(d) Unicast, anycast and multicast. Multicast does those jobs, and it reaches only the devices that have joined a group.
+
+(e) Neighbor Discovery. It also lets a host find its router and build its own address without a DHCP server, which is SLAAC.
+
+(f) No. It is the interface identifier, and many operating systems use a random value for it.
+
+(g) /64.
+
+(h) No. Answering a ping is acting as an endpoint. Forwarding between interfaces is a separate job, and on IOS it needs its own command.
+:::
+
 ## Read and compress an address
 
 Written in full, an IPv6 address is eight groups of four hexadecimal digits: 39 characters with the colons. Two rules shorten it, and the exam expects you to apply them in both directions.
