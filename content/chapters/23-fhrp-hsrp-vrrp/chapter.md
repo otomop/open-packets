@@ -45,7 +45,7 @@ A **first hop redundancy protocol (FHRP)** closes that gap. Two routers share on
 
 Picture VLAN 10 with two routers: R1 at `192.168.10.2` and R2 at `192.168.10.3`. Suppose PC-A's gateway is `192.168.10.2` and R1 fails. PC-A keeps sending ARP requests for `.2` and nobody answers. R2 is healthy, but PC-A has no reason to use it.
 
-An FHRP gives the hosts a gateway address that no single router owns. R1 and R2 join a group that shares a **virtual IP**, here `192.168.10.1`, and a matching **virtual MAC**. PC-A uses `192.168.10.1` as its gateway. One router at a time answers ARP for that address and forwards the frames sent to the virtual MAC. If it fails, the other takes over the same IP and MAC, and PC-A notices only a few lost packets.
+An FHRP gives the hosts a gateway address that no single router owns. R1 and R2 join a group that shares a **virtual IP** (often shortened to VIP), here `192.168.10.1`, and a matching **virtual MAC**. PC-A uses `192.168.10.1` as its gateway. One router at a time answers ARP for that address and forwards the frames sent to the virtual MAC. If it fails, the other takes over the same IP and MAC, and PC-A notices only a few lost packets.
 
 ```diagram
 { "type": "topology", "title": "Fig 23.1 — One host gateway, two forwarding candidates", "caption": "The PC uses the virtual address .1; each router keeps its own .2 or .3 address and needs a working upstream path.", "nodes": [

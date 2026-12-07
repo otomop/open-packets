@@ -266,7 +266,7 @@ Four details in this table carry exam questions. Messages 1 and 4 have the same 
 
 R1 also sends unsolicited RAs to `ff02::1` on a timer, every 200 seconds by default on IOS, so a host that misses one answer still learns the prefix.
 
-Two flags in the RA tell hosts whether to use DHCPv6 as well. **M** (managed) means get the address from a DHCPv6 server. **O** (other) means get other settings, such as DNS, from DHCPv6 while the address still comes from SLAAC. Either way, the default gateway comes from the RA: DHCPv6 has no default-gateway option.
+Two flags in the RA tell hosts whether to use DHCPv6 as well. **M** (managed) means get the address from a DHCPv6 server. This is **stateful DHCPv6**, because the server keeps a record of each address it gives out. **O** (other) means get other settings, such as DNS, from DHCPv6 while the address still comes from SLAAC. This is **stateless DHCPv6**, because the server keeps no record of addresses. Either way, the default gateway comes from the RA: DHCPv6 has no default-gateway option.
 
 Each advertised prefix has its own flags, on by default: **A** (autonomous) allows SLAAC with that prefix, and **L** (on-link) says its addresses can be reached directly on this link. A router lifetime of zero in the RA means "use my prefix, but not me as a default router". Because all of this is ICMPv6, blocking ICMPv6 breaks IPv6 on a LAN even when every address is correct.
 

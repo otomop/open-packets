@@ -454,7 +454,7 @@
       "v2:1.4"
     ],
     "difficulty": 2,
-    "prompt": "Build a link-local address with prefix FE80::/64 and a modified EUI-64 IID from MAC 00:1A:2B:3C:4D:5E. Which is correct?",
+    "prompt": "Build a link-local address with prefix FE80::/64 and a modified EUI-64 interface ID from MAC 00:1A:2B:3C:4D:5E. Which is correct?",
     "options": [
       "FE80::21A:2BFF:FE3C:4D5E",
       "FE80::1A:2BFF:FE3C:4D5E",
