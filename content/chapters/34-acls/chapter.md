@@ -175,6 +175,20 @@ A named standard ACL holds the same source-only entries under `ip access-list st
 
 The number itself tells IOS the type: 1–99 and 1300–1999 are standard, 100–199 and 2000–2699 are extended. A name tells it nothing, so the `standard` or `extended` keyword is required. In a standard entry, an address with no wildcard means one host: `access-list 10 permit 10.100.10.10` is the same as `permit host 10.100.10.10`, and `show access-lists` displays it without the `host` keyword. Add `remark` lines (`access-list 10 remark Admin PC only`, or `remark` inside named mode) to record why an entry exists; a remark matches nothing.
 
+**Try it.** (a) Say whether each list is standard or extended: ACL 50, ACL 150, ACL 1350 and ACL 2100. (b) Write numbered standard ACL 20 so that it permits only the `10.100.10.0/24` clients. Which entry do you not have to type? (c) What does `access-list 20 permit 10.100.10.10` match? (d) ACL 10 above is applied outbound on G0/1, toward the server LAN. What would go wrong if it were applied inbound on the client LAN's interface? (e) PC-B must reach one server on the server LAN but not the other. Can a standard ACL do that?
+
+:::solution
+(a) Standard, extended, standard and extended.
+
+(b) `access-list 20 permit 10.100.10.0 0.0.0.255`. The deny is implicit. Typing `access-list 20 deny any` changes nothing that is forwarded; it adds an entry whose counter you can read.
+
+(c) The single host `10.100.10.10`. In a standard entry an address with no wildcard means one host.
+
+(d) A standard ACL reads the source only, so there it would block the denied clients from every destination, not only from the servers.
+
+(e) No. A standard ACL cannot tell one destination from another. That needs an extended ACL.
+:::
+
 ## Extended ACLs and return traffic
 
 An extended ACL can match the protocol, the source, the destination and, for TCP and UDP, the ports, so it can express “HTTP to this server only”. Read an extended ACE in this order: action, protocol, source, optional source-port test, destination, optional destination-port test, additional options. Use `ip` for all IPv4 protocols, `tcp` or `udp` when ports matter, and `icmp` when matching messages such as `echo` or `echo-reply`.
@@ -233,6 +247,20 @@ On IOS supporting ACL sequence editing, `15 permit icmp host 10.100.10.10 host 1
 Numbered ACLs can also be edited through named-list configuration mode on supported IOS: `ip access-list extended 101`. In contrast, the global command `no access-list 101` deletes the whole ACL, and so does `no access-list 101` followed by the text of one entry. To remove one line, go into the list's configuration mode and use `no` with its sequence number.
 
 For a substantial change, build a complete replacement under a new name, review it, then change the interface reference. Keep console access while changing management rules. Do not delete the live list first and create an unfiltered interval. Simulator support for individual editing commands varies; if resequencing is unavailable, keep the existing numbers or build a replacement list offline.
+
+**Try it.** Use CLIENTS-IN as configured above. (a) PC-A (`10.100.10.10`) must be able to ping `10.100.20.20`. Which sequence number do you give the new permit, and what happens to the same entry typed without a number? (b) Which command removes only entry 20, and in which mode do you type it? (c) What does `no access-list 101` followed by the text of one entry remove? (d) After `ip access-list resequence CLIENTS-IN 100 10`, what are the three sequence numbers, and has the policy changed? (e) You must rewrite most of a list that is filtering live traffic. In what order do you work?
+
+:::solution
+(a) Any unused number below 20, such as 15, so that the permit is read before the deny. Without a number the entry goes after entry 30. The ping is denied by entry 20 first, so the new line is never reached.
+
+(b) `no 20`, typed in the list's own mode after `ip access-list extended CLIENTS-IN`.
+
+(c) The whole of ACL 101, not the one entry.
+
+(d) 100, 110 and 120. No: the entries keep their order, so the list filters exactly as before.
+
+(e) Build the complete replacement under a new name and review it. Then change the interface's `ip access-group` command to the new name. Do not delete the live list first, because that leaves the interface unfiltered in between.
+:::
 
 ## Interfaces, direction and VTY access
 

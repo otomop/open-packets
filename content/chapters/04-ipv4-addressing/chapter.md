@@ -299,6 +299,22 @@ Worked through once: PC-B `192.168.44.194` cannot reach PC-A, but reaches R1's `
 
 A wrong mask can sometimes remain unnoticed because of **proxy ARP**: a router may answer an ARP request on behalf of a remote destination and then route the packet. A successful ping therefore does not prove that the mask is right; read the configuration. Proxy ARP is on by default on Cisco IOS router interfaces and is often turned off, so never rely on it to cover a bad address plan.
 
+**Try it.** Use the outputs above. (a) Which command shows the mask on R1's Gi0/0, and why is `show ip interface brief` not enough? (b) `show ip interface gigabitethernet0/0` prints `Broadcast address is 255.255.255.255`. What is the broadcast address of that interface's subnet? (c) The routing table shows `L 192.168.44.193/32` on Gi0/1. Does LAN-B use a /32 mask? Which line gives LAN-B's prefix? (d) PC-A is `192.168.44.130/26` with gateway `192.168.44.193`. It reaches other hosts on LAN-A but nothing on LAN-B. What is wrong, and what is the repair? (e) You enter `ip address 192.168.44.192 255.255.255.224` on Gi0/1 and IOS answers with `Bad mask`. Why? (f) A PC with a wrong mask still pings a remote host. What may be hiding the fault?
+
+:::solution
+(a) `show ip interface gigabitethernet0/0`, on its `Internet address` line, or the `ip address` line in `show running-config`. The brief table lists addresses and state but no masks.
+
+(b) `192.168.44.191`. A /26 has a block of 64, so `.129` is in `.128–.191`.
+
+(c) No. The `L` route is R1's own address written as a /32. The `C` line gives the LAN's prefix, `192.168.44.192/27`.
+
+(d) The gateway. `.193` is R1's address on LAN-B, outside PC-A's subnet `.128–.191`. Set the gateway to `192.168.44.129`.
+
+(e) `.192` is the network address of that /27, not a host address. Use a host address such as `.193`.
+
+(f) Proxy ARP. The router answers the PC's ARP request for the remote host and then routes the packet.
+:::
+
 Every skill in this chapter comes down to the same habit: read the address and the mask together, calculate the range, and then confirm it against the device. The exam tests that habit from both ends, as arithmetic and as faults in exhibits.
 
 ## Exam focus

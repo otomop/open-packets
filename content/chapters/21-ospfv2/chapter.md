@@ -128,6 +128,22 @@ Updates and acknowledgments are sent again whenever a link changes.
 
 The timers are set per interface with `ip ospf hello-interval 5` and `ip ospf dead-interval 20`. If you change only the Hello interval, IOS sets the dead interval to four times the new value, but a dead interval you typed yourself stays as typed. Both numbers must match the neighbor's, so set both on both ends and read the values in effect with `show ip ospf interface`.
 
+**Try it.** R1 and R2 share an Ethernet link in area 0. For (a) to (d), say whether they become neighbors, and why. (a) R1 runs `router ospf 1` and R2 runs `router ospf 20`. (b) R1's interface is `10.0.12.1/30` and R2's is `10.0.12.2/24`. (c) R1 has `ip ospf hello-interval 5` on the link and R2 keeps the defaults. (d) Both routers have the router ID `1.1.1.1`. (e) R1 lists R2 in `EXSTART` for several minutes. What do you compare on the two ends? (f) On a LAN with four routers, R3 lists R4 as `2WAY/DROTHER`. Is that a fault?
+
+:::solution
+(a) Yes. The process ID is local to each router and may differ.
+
+(b) No. The masks differ, so each router rejects the other's Hellos.
+
+(c) No. R1 now sends a Hello every 5 seconds with a dead interval of 20, and R2 expects 10 and 40. Both timers must match.
+
+(d) No. Router IDs must be different.
+
+(e) The interface MTU. A mismatch stops the pair in ExStart or Exchange, because the size is compared when the database descriptions begin.
+
+(f) No. R3 and R4 are both DROTHERs, and two DROTHERs stay at 2-Way with each other. Each should be Full with the DR and the BDR.
+:::
+
 ## Broadcast and point-to-point networks
 
 A link with two routers needs one adjacency. An Ethernet segment can hold many routers, and if each synchronized with every other, ten routers would need 45 adjacencies. OSPF avoids that by electing one router per segment as a hub for LSA exchange.

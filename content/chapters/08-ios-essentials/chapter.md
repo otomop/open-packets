@@ -199,6 +199,20 @@ The same reasoning explains why you use `enable secret` and not the older `enabl
 Setting `enable secret` does not create a local username or configure line authentication. Creating a local username does not make a line use it. Read the user, privilege and line settings together before deciding how a login will behave.
 :::
 
+**Try it.** (a) `admin` and `trainee` each log in on a line that uses the local database. At which privilege level does each start, and how does `trainee` reach privileged EXEC? (b) Which command confirms the level you are at now? (c) A configuration contains `password 7 080243401A1609123E0A0E342B383770`. How well is that password protected? (d) What does `service password-encryption` change about an `enable secret`? What does it change about a password typed during a Telnet login? (e) A router has both `enable password` and `enable secret` configured. Which one does IOS check?
+
+:::solution
+(a) `admin` starts at 15 and `trainee` at 1. `trainee` types `enable` and then the enable secret.
+
+(b) `show privilege`.
+
+(c) Hardly at all. Type 7 is a published scrambling with no secret key, and free tools turn the string back into the password at once.
+
+(d) Nothing, in both cases. The command only converts cleartext passwords in the configuration to type 7. A secret is already stored as a hash, and Telnet still sends the typed password in cleartext.
+
+(e) The secret. IOS ignores `enable password` when both exist.
+:::
+
 ## Console and VTY line settings
 
 IOS calls each way into the CLI a **line**, and each line carries its own login settings. The **console line** (`line console 0`) is the physical console port. The **VTY** lines, or virtual terminal lines, are the remote sessions that arrive over IP by Telnet or SSH; each concurrent remote session occupies one VTY. Some routers also have an auxiliary port. The default console settings are 9600 baud, 8 data bits, no parity and 1 stop bit.
@@ -340,6 +354,20 @@ From a Packet Tracer PC, use the following command and enter the configured pass
 ```text
 ssh -l admin 10.8.0.1
 ```
+
+**Try it.** (a) A router is still named `Router` and has no domain name. You enter `crypto key generate rsa`. What happens, and which two commands must come first? (b) After the key is generated, the log says `SSH 1.99 has been enabled`. What does 1.99 mean, and which command changes it? (c) The VTY lines have `login local` but no `transport input ssh`. Which remote protocols does R1 accept? (d) The configuration above is complete, and an admin PC on another subnet still cannot open an SSH session. What else does the session need? (e) What is the smallest key that SSHv2 accepts, and which size should you use?
+
+:::solution
+(a) IOS refuses to generate the key, because it names the key pair from the hostname and the domain name. Enter `hostname R1` and `ip domain-name lab.test` first.
+
+(b) The server accepts both SSHv1 and SSHv2. `ip ssh version 2` makes it refuse version 1.
+
+(c) SSH and Telnet. `transport input ssh` is what makes the lines refuse Telnet.
+
+(d) A routed path from the PC's subnet to R1 and back again.
+
+(e) 768 bits. Use 2048.
+:::
 
 ## Verify and troubleshoot
 
