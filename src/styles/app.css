@@ -128,6 +128,7 @@ h2.display { font-size: clamp(28px, 4vw, 44px); }
 .md td code, .md th code, .md td a, .md th a { overflow-wrap: normal; }
 /* A short one-word term such as err-disabled never splits at its hyphen. */
 .md code.tok { white-space: nowrap; }
+.nb { white-space: nowrap; }
 .scrim { display: none; }
 .shell.bp-switch .sidenav, .shell.bp-switch .sidenav-inner { transition: none !important; }
 @media not all and (max-width: 800px) {

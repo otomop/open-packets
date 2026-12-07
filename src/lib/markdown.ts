@@ -23,6 +23,9 @@ function polish(html: string): string {
     .replace(/<\/table>/g, "</table></div>")
     // A short one-word code span (a keyword, a state, an address) is marked so CSS can keep it on one line.
     .replace(/<code>([^<\s]{1,20})<\/code>/g, '<code class="tok">$1</code>')
+    // A short number range such as 1–15 or 2000–2699 stays on one line. Only text between tags is touched, never an attribute.
+    .replace(/(^|>)([^<]+)/g, (_m, lead: string, text: string) =>
+      lead + text.replace(/(?<![\w:.,])\d(?:[\d.,]{0,4}\d)?–\d(?:[\d.,]{0,4}\d)?(?![\w:]|[.,]\d)/g, (range) => `<span class="nb">${range}</span>`))
     .replace(/<h([12])>/g, "<h3>")
     .replace(/<\/h[12]>/g, "</h3>");
 }

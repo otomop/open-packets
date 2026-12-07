@@ -79,6 +79,24 @@ test("repeated diagram instances have unique, correctly linked description IDs",
   assert.deepEqual(references, ids);
 });
 
+test("a bare example address stays plain text while a written link opens in a new tab", () => {
+  const bare = parser.inlineHtml("Browse to http://192.0.2.20 and read the page.");
+  assert.equal(bare.includes("<a "), false);
+  assert.equal(bare.includes("http://192.0.2.20"), true);
+  const linked = parser.inlineHtml("See the [exam page](https://www.cisco.com/ccna).");
+  assert.equal(linked.includes('<a href="https://www.cisco.com/ccna" target="_blank" rel="noreferrer">exam page</a>'), true);
+});
+
+test("a short number range is kept on one line and a link address is left alone", () => {
+  const prose = parser.inlineHtml("Standard lists use 1–99 and 1300–1999.");
+  assert.equal(prose.includes('<span class="nb">1–99</span> and <span class="nb">1300–1999</span>.'), true);
+  assert.equal(parser.inlineHtml("Use `2000–2699` here.").includes('<code class="tok"><span class="nb">2000–2699</span></code>'), true);
+  const linked = parser.inlineHtml("[ports 1–15](https://example.com/a/1–15)");
+  assert.equal(linked.split('class="nb"').length - 1, 1);
+  assert.equal(parser.inlineHtml("From 2001:db8:acad:1::1–2001:db8:acad:1::ffff.").includes("nb"), false);
+  assert.equal(parser.inlineHtml("Hosts 10.0.0.1–10.0.0.254 answer.").includes("nb"), false);
+});
+
 test("IOS copy removes the same teaching annotations that the renderer hides", () => {
   const text = [
     "<!-- author-only note -->",
