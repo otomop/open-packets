@@ -5,7 +5,7 @@ title: QoS
 subtitle: How a device identifies traffic, allocates a busy link, and enforces a rate.
 part: services
 domain: none
-minutes: { lesson: 90, lab: 55 }
+minutes: { lesson: 100, lab: 55 }
 summary: Explain classification, marking, queuing, congestion avoidance, policing and shaping, then trace their effects using packet fields, counters and a small optional marking experiment.
 objectives:
   v1: ["4.7"]
@@ -74,6 +74,20 @@ Voice needs little bandwidth but cannot wait; the backup is the opposite. Lettin
 Each limit comes from how a call is played out. Beyond about 150 ms one way, people talk over each other. Queues delay some packets more than others, so the 20 ms packets arrive unevenly. The receiving phone holds them in a **jitter buffer** and plays them out at a steady pace; the buffer absorbs variation up to its size, and that size adds to the delay. A packet that misses its playout time is discarded, so for voice a late packet is a lost one, and RTP over UDP never resends it. The codec hides an occasional missing packet; above about 1% loss the gaps are audible.
 
 The rest of this chapter follows two packets through a branch: a 200-byte voice packet from an IP phone and a 1,500-byte backup packet from PC-A, which TCP can resend and which can afford to wait. Both are heading for the headquarters link.
+
+**Try it.** (a) How long does a 1,500-byte packet take to serialize at 2 Mb/s, and at 512 kb/s? Ignore framing. (b) How much Layer 3 bandwidth do four G.711 calls need in one direction? (c) A call measures 180 ms of one-way delay, 12 ms of jitter and 0.4% loss. Which planning limit is broken? (d) A link is overloaded all day by backups. Does a QoS policy give it more capacity? (e) Why does jitter hurt a voice call and not a file backup?
+
+:::solution
+(a) The packet is `1,500 × 8 = 12,000` bits. At 2 Mb/s that is 6 ms. At 512 kb/s it is about 23 ms.
+
+(b) `4 × 80 = 320` kb/s. Each call is 80 kb/s at Layer 3, not the codec's 64 kb/s.
+
+(c) Delay. The limit is 150 ms one way. Jitter (30 ms) and loss (1%) are within their limits.
+
+(d) No. QoS redistributes the service the link already has. It decides who waits and who is dropped.
+
+(e) A voice packet that misses its playout time is discarded, and the jitter buffer absorbs only so much variation. A backup has no playout time: TCP delivers every byte in order, a little later.
+:::
 
 ## Classification: identify the traffic
 
@@ -180,6 +194,20 @@ A useful troubleshooting example comes from older Catalyst 2960 IOS software. Wi
 
 Similarly, a legacy default CoS-to-DSCP map of `0 8 16 24 32 40 48 56` maps CoS 5 to DSCP 40, not EF 46. The map's position starts at CoS 0. If preserving received IP DSCP is the design, trusting CoS with that map does something different. Inspect the actual platform's trust and mapping configuration.
 
+**Try it.** (a) A PC sends an untagged frame into an access port. Which CoS does the frame carry? (b) A voice frame arrives at R1 on a trunk with CoS 5 and DSCP 46, and R1 routes it out of another interface. Which marking survives? (c) A PC plugged into a phone marks its game traffic EF. What does the phone do with it, and what does the switch do? (d) The phone is unplugged and a laptop is connected to the same port, which uses conditional trust. Are the laptop's markings accepted? (e) A switch trusts CoS and uses the legacy map `0 8 16 24 32 40 48 56`. Which DSCP does a CoS 5 frame receive, and is that EF?
+
+:::solution
+(a) None. CoS lives in the 802.1Q tag, and an untagged frame has no tag.
+
+(b) DSCP 46. Routing removes the Ethernet header and the CoS with it. The DSCP is in the IP header and stays.
+
+(c) The phone resets any CoS from the PC to 0 and passes the frame on in the data VLAN; the DSCP still says EF. The switch gives the PC's frame the untrusted treatment and rewrites the DSCP to 0.
+
+(d) No. The switch trusts the port only while it detects a phone through CDP.
+
+(e) DSCP 40, which is CS5. EF is 46, so voice trusted this way is not marked EF.
+:::
+
 ## Queuing: decide what goes next
 
 Queuing matters only during congestion. While the output link is free, each packet is sent as it arrives and no queuing policy has any effect. **Queuing** holds packets that cannot immediately transmit. A scheduler selects packets from those queues. Queue size and service order are separate decisions: adding buffer space can reduce short-burst drops but also allow more waiting time.
@@ -242,6 +270,22 @@ Congestion management (queuing and scheduling) decides which packet leaves next;
 
 WRED does not determine which queue transmits next; that is scheduling. Nor does it guarantee loss-free service. Where supported and configured, ECN can mark congestion for capable transports rather than dropping selected packets. Persistent overload can still cause drops. WRED helps only traffic that slows down when it loses packets, which in practice means TCP. A voice stream over UDP keeps sending at the same rate, so WRED is not used on the voice queue.
 
+**Try it.** (a) The output link is idle. Does an LLQ policy change the order in which packets leave? (b) Which scheduler in the table starves the lower queues, and how does LLQ avoid that? (c) A class has `bandwidth 512`. Can it send 800 kb/s while the rest of the link is free? (d) The priority class is set to `priority 128`, and during congestion voice arrives at 200 kb/s. What happens? (e) On a 1 Mb/s link with one FIFO queue, a voice packet arrives behind five queued 1,500-byte packets. How long does it wait? What is the longest wait with LLQ? (f) Twenty TCP flows rise and fall together on a link with tail drop. What is the effect called, and which tool spreads the drops out?
+
+:::solution
+(a) No. Queuing has an effect only during congestion. On a free link each packet is sent as it arrives.
+
+(b) Priority queuing. LLQ keeps the strict-priority queue and polices it to its configured rate, so the other classes still get service.
+
+(c) Yes. `bandwidth` is a minimum during congestion, not a cap.
+
+(d) The built-in policer drops the voice above 128 kb/s, and every call in the class suffers. Size the priority rate for the calls you carry.
+
+(e) `5 × 12 = 60` ms in the FIFO queue. With LLQ it waits for the one frame already in transmission, 12 ms at most.
+
+(f) TCP global synchronization. WRED drops a few packets early, at random, so the flows slow down at different times.
+:::
+
 ## Policing and shaping: enforce a rate
 
 A **policer** measures traffic against a rate and burst allowance, then applies an action. Conforming traffic might transmit; excess traffic might be dropped or remarked and transmitted. A policer does not hold excess traffic in a queue to wait for permission to send.
@@ -282,6 +326,22 @@ On the 20 Mb/s contract, if R1 does not shape, the provider's policer may re-mar
 8. **Transmission** at the physical link rate.
 
 A policer or shaper in step 5 acts whenever traffic exceeds its rate, busy link or not. Steps 6 and 7 act only during congestion; on an idle link the packet goes straight from step 5 to the wire, carrying whatever DSCP the ingress policy wrote.
+
+**Try it.** (a) The shaper in the worked scenario is changed to Tc = 25 ms. How many bits may it send in each interval, and how long do they take on the 100 Mb/s line? (b) Which of the two tools can run on input, and why not the other? (c) Which adds delay? Which can re-mark the excess? (d) The provider polices at 20 Mb/s. Who shapes, and what does that achieve? (e) A packet crosses R1 while the output link is idle. Which of the eight steps still act on it? (f) Why can R1's output policy not classify on the CoS the frame arrived with?
+
+:::solution
+(a) `20,000,000 × 0.025 = 500,000` bits. They leave in 5 ms, and the shaper holds the queue for the other 20 ms.
+
+(b) The policer. A shaper needs an output queue to hold the excess, so it runs outbound only.
+
+(c) The shaper adds delay, because packets wait. The policer can re-mark, for example to a higher AF drop precedence.
+
+(d) The customer shapes to 20 Mb/s on its own router. The provider's policer then finds nothing to drop, and TCP sees delay where it would have seen loss.
+
+(e) Steps 1 to 5 and step 8: classification, marking, routing, and any policer or shaper. WRED and queuing, steps 6 and 7, act only during congestion.
+
+(f) Routing, step 3, discards the Ethernet header and the CoS with it. Only the DSCP is left to match.
+:::
 
 ## Verify the behavior, not just the configuration
 

@@ -5,7 +5,7 @@ title: AAA with TACACS+ and RADIUS
 subtitle: Configure management authentication, interpret policy decisions, and retain a tested recovery path.
 part: security
 domain: services
-minutes: { lesson: 95, lab: 55 }
+minutes: { lesson: 105, lab: 55 }
 summary: Compare authentication, authorization, and accounting; configure IOS TACACS+ and RADIUS management clients; and distinguish a rejected login from an unavailable authentication method.
 objectives:
   v1: ["5.8"]
@@ -62,6 +62,20 @@ Follow one complete session to see each stage at work. The administrator `netadm
 A week later someone asks why Gi0/1 went down. The accounting records answer it: `netadmin`, from 10.0.0.50, at a stated time. With one shared local account you would know only that "admin" did it.
 
 The v1.1 objective asks you to compare the three. The v2.0 objective adds configuring a device with local usernames and as a TACACS+ or RADIUS client. A working central login depends on a chain of six links, and the rest of this chapter builds them in order: SSH to the device, IP reachability from the device to the server, the server's record of the device and their shared key, the server definition and group on the device, the method list, and the line that uses the list.
+
+**Try it.** Say which of the three A's each event belongs to. (a) R1 sends `netadmin`'s username and password to the server, and the server answers PASS. (b) The server tells R1 that `netadmin` gets a shell at privilege 15. (c) R1 prints `Command authorization failed.` after `reload`. (d) The server stores a record that the session lasted 14 minutes. (e) A user logs in without trouble and is refused `configure terminal`. Which stage worked, and which said no?
+
+:::solution
+(a) Authentication. It settles who the user is.
+
+(b) Authorization. It settles what the user may do, here a shell and its privilege level.
+
+(c) Authorization again, this time for one command.
+
+(d) Accounting, the stop record sent at logout.
+
+(e) Authentication succeeded, and authorization denied the command. They are separate questions with separate answers.
+:::
 
 ## Local accounts versus a central server
 
@@ -135,6 +149,22 @@ Walk one login. A PC plugs into SW1 Fa0/5, a port configured for 802.1X:
 
 That is why RADIUS, not TACACS+, is the protocol of network access: EAP rides in RADIUS, and the server's answer can carry the VLAN or other attributes the switch needs.
 
+**Try it.** (a) A firewall sits between your routers and the TACACS+ server. Which protocol and port must it permit? (b) A RADIUS server listens on 1812 and 1813, and a router uses the legacy `radius-server host` command with no ports. What happens? (c) A capture of an AAA exchange shows the username in clear text and the password hidden. Which protocol is it? (d) The design calls for the server to approve each command an administrator types. Which protocol, and why not the other? (e) In 802.1X, a PC connects to a switch that uses Cisco ISE. Name the three roles. (f) Can that PC obtain a DHCP address before it has authenticated?
+
+:::solution
+(a) TCP 49, from each router's source address to the server.
+
+(b) The router sends to 1645 and 1646, where nothing listens. The requests time out, exactly as if the server were unreachable. State the ports on the router.
+
+(c) RADIUS. It encrypts only the password. TACACS+ encrypts the whole body of the packet.
+
+(d) TACACS+. Its authorization is a separate exchange, so the device can ask about each command. RADIUS delivers authorization once, inside the Access-Accept.
+
+(e) The PC's client is the supplicant, the switch is the authenticator, and ISE is the authentication server.
+
+(f) No. An unauthorized port passes only EAPoL frames from the PC. DHCP works after the server's Access-Accept.
+:::
+
 ## Enable AAA with a tested recovery path
 
 `aaa new-model` switches a device from the simple line commands (`login`, `login local`) to the AAA framework, where **method lists** decide how each line authenticates. It takes effect at once. With no lists defined, the VTY lines fall back to the local username database, so a device with no local user can lock you out the moment you enter the command. Decide what the console and the VTY lines should use, and configure both explicitly.
@@ -167,6 +197,20 @@ A method list is an ordered list of places to check a login. Read `aaa authentic
 The list named `default` applies to every line that has no other list bound to it. A **named** list, such as `CONSOLE` or `VTY-AUTH` here, applies only to the lines where `login authentication <name>` selects it. Defining a named list does nothing until a line uses it. Many devices have VTY lines beyond 0–4, often `line vty 5 15`; bind the list on those as well.
 
 Then test with new sessions. Open a fresh SSH login, and keep it open while you log out of the console and back in. A session that was already open before the change proves nothing, because it authenticated under the old rules. If the console login fails, the open SSH session lets you fix it.
+
+**Try it.** (a) A router has a local user and `login local` on its VTY lines. You enter `aaa new-model` and define no lists. Can that user still log in by SSH? (b) The same command is entered on a router with no local username. What happens to SSH logins? (c) You define `aaa authentication login MGMT local` and bind it to no line. What does it change? (d) Lines `vty 5 15` have no `login authentication` command. Which list do they use? (e) After the change, the SSH session you already had open still works. Does that prove the new configuration?
+
+:::solution
+(a) Yes. With no `default` list, VTY logins check the local username database, and the user is in it.
+
+(b) Every SSH login is refused. The lines check a local database that is empty. This is the lock-out, and the console is the way back in.
+
+(c) Nothing. A named list has no effect until a line selects it with `login authentication MGMT`.
+
+(d) The `default` list. Bind every VTY range you use, or make sure the default is the policy you want.
+
+(e) No. That session authenticated under the old rules. Open a new SSH session, and keep the old one open until the new login works.
+:::
 
 ## Servers and server groups
 
@@ -214,6 +258,20 @@ The key on the device must match, character for character, the key entered for t
 The device sends AAA requests from the address of the interface it uses to reach the server, here R1's `10.0.0.1`. On a router with several interfaces that address can change when routing changes, and the server will not recognise it. `ip tacacs source-interface Loopback0` or `ip radius source-interface Loopback0` fixes the source to one address, which you then register on the server.
 
 A group can hold several servers. If the first does not answer, the device tries the next one. If a server answers with a rejection, that answer is final and no other server is asked.
+
+**Try it.** (a) A method list says `group tacacs+`, and the configuration has no `aaa group server` block. Is the list valid? (b) The key on R1 differs from the server's by one character. What does R1 report, and where do you find the cause? (c) The server knows R1 as `10.0.0.1`. After a routing change, R1's requests leave from another interface. What happens, and which command prevents it? (d) A group holds TAC1 and TAC2. TAC1 answers that the password is wrong. Is TAC2 asked? (e) A group lists `server name TAC-1`, and the definition is `tacacs server TAC1`. What is wrong?
+
+:::solution
+(a) Yes. Every defined TACACS+ server belongs to the built-in group `tacacs+`.
+
+(b) No clear error. Neither side can read the other's packets, so every central login fails. The server's own log names the cause.
+
+(c) The server does not recognise the new source address and ignores the requests, so logins fall to the next method. `ip tacacs source-interface Loopback0` fixes the source address, and the server must list that address.
+
+(d) No. A rejection is an answer, and it is final. The next server is tried only when the first does not answer.
+
+(e) The names do not match, so the group has no usable member. The names are what link the definition, the group and the method list.
+:::
 
 ## Build and apply method lists
 
@@ -342,6 +400,20 @@ The classic faults, from the most damaging down:
 The lock-out in the first row is the reason for the order this chapter uses: local account first, tested console second, server last. If it happens anyway, the console is your way back in; if the console is bound to the same broken list, only password recovery or a reload without the saved change will help, which is why you save only after the four tests pass.
 
 The change is finished when four tests pass in new sessions: a server account logs in over SSH, a wrong password is refused, a local account logs in over SSH while the server is unreachable, and the console accepts the local account. Save the configuration only then.
+
+**Try it.** Name the likely cause and the check. (a) A local user with `privilege 15` logs in and lands at `R1>`. (b) The counters in `show tacacs` do not move while someone logs in by SSH. (c) Failed Connect Attempts rises with every login. (d) Packets Sent and Packets Recv rise together, and every central user is refused. (e) A login is accepted, and the session closes at once.
+
+:::solution
+(a) No `aaa authorization exec` list, so no privilege level is applied. `show running-config | section aaa` shows the gap. Add the list, or use `enable`.
+
+(b) The line is not using this server. Check the list on the line with `show running-config | section line vty`, then the group in that list.
+
+(c) R1 cannot open TCP 49 to the server. Ping the server, then check ACLs on the path and the source interface.
+
+(d) The server answers and says no: a key mismatch, an unregistered client address or unknown users. Read the server's log and compare the key on both sides.
+
+(e) Authentication passed, and EXEC authorization refused the shell. Check the user's authorization policy on the server.
+:::
 
 ## Exam focus
 

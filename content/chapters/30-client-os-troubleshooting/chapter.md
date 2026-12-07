@@ -5,7 +5,7 @@ title: Client OS troubleshooting
 subtitle: Read the endpoint, test a specific path, and separate symptoms from causes.
 part: services
 domain: infra
-minutes: { lesson: 95, lab: 60 }
+minutes: { lesson: 105, lab: 60 }
 summary: Verify IP configuration on Windows, macOS and Linux, diagnose address, mask, gateway and DNS faults, and check wireless connection and security evidence without overclaiming what a ping or connection icon proves.
 objectives:
   v1: ["1.10"]
@@ -119,6 +119,20 @@ The test tools are also nearly the same on all three systems, with a few differe
 
 Traceroute works by sending probes with a time-to-live of 1, then 2, then 3. Each router that decrements the TTL to 0 discards the probe and returns an ICMP Time Exceeded message, which reveals its address. A line of asterisks means a hop did not answer in time, often a firewall dropping the probes rather than a broken path; because the probe types differ, the same path can look different from a Windows and a Linux client.
 
+**Try it.** (a) Which of the mask, the gateway and the DNS server does a ping to a numeric address on the host's own subnet need? And a ping to a numeric address on another subnet? (b) Give the command that shows the default route on Windows, on macOS and on Linux. (c) PC-A exchanges traffic all day with a server on another subnet. Does `arp -a` on PC-A list that server? (d) How many echoes does a plain `ping` send on Windows, and on Linux? (e) Which kind of probe does `tracert` send, and which does `traceroute` send by default?
+
+:::solution
+(a) On its own subnet: the mask, to know the address is on-link. No gateway and no DNS. On another subnet: the mask and the gateway, still no DNS.
+
+(b) `route print -4` on Windows, `route -n get default` or `netstat -rn` on macOS, and `ip route` on Linux.
+
+(c) No. A host has ARP entries only for its own subnet. Traffic for the remote server goes to the gateway's MAC address, so the gateway is the entry to look for.
+
+(d) Four on Windows. On Linux and macOS it repeats until Ctrl+C, unless `-c 4` limits it.
+
+(e) `tracert` sends ICMP echoes. `traceroute` sends UDP by default, and `-I` switches it to ICMP.
+:::
+
 ## Read Windows configuration and routes
 
 Plain `ipconfig` prints the address, mask and default gateway of each adapter. `ipconfig /all` adds the MAC address, whether DHCP is enabled, the DHCP server, the lease times and the DNS servers, so it is the command to start with. Find the adapter the user is actually connected through and ignore disconnected ones.
@@ -156,6 +170,20 @@ Three more `ipconfig` options change state, so know exactly what each does:
 - `ipconfig /release` gives up the DHCP lease. The adapter has no address until you renew.
 - `ipconfig /renew` asks the DHCP server for a lease. Add the adapter name, as in `ipconfig /renew "Ethernet"`, to leave other adapters alone.
 - `ipconfig /flushdns` empties the DNS resolver cache (`ipconfig /displaydns` shows it). It has nothing to do with the lease. Use it after a DNS record has been corrected, so the client stops using the old answer.
+
+**Try it.** Use the `ipconfig /all` excerpt above for (a) and (b). (a) Which address would you look for in the switch's MAC address table to find this PC's port? (b) The DHCP server, `10.1.10.5`, is not in the PC's subnet. Is that a fault? (c) Another PC shows `Autoconfiguration IPv4 Address . . : 169.254.17.3`. What happened, and what can that PC reach? (d) A laptop has a default route on Ethernet and another on Wi-Fi. Which one does Windows use? (e) Which `ipconfig` option do you use after a DNS record has been corrected? Which asks for a new lease on the Ethernet adapter only?
+
+:::solution
+(a) The Physical Address, `00-1B-21-3A-4F-57`. A Cisco switch prints the same address as `001b.213a.4f57`.
+
+(b) No. The router on the PC's subnet relays the DHCP broadcasts to the server.
+
+(c) No DHCP server answered, so Windows gave itself an APIPA address with the mask 255.255.0.0 and no gateway. It can reach, at most, other self-addressed hosts on the same link. The address does not tell you why DHCP failed.
+
+(d) The one with the lower metric. Both have the same prefix length, and a wired adapter does not win automatically. `route print -4` shows the metrics.
+
+(e) `ipconfig /flushdns` for the record. `ipconfig /renew "Ethernet"` for the lease.
+:::
 
 ## Read macOS and Linux configuration
 
@@ -212,6 +240,22 @@ The full `ip address` form shows more about the same interface:
 Linux DNS settings depend on the resolver in use. On a system running systemd-resolved, `/etc/resolv.conf` usually lists only `127.0.0.53`. That is a local stub that forwards queries; `resolvectl status` shows the real upstream servers for each link. With NetworkManager, `nmcli device show` prints the addresses, gateway and DNS servers together.
 
 When DHCP fails on Linux, the interface usually ends up with no IPv4 address at all rather than a 169.254 one.
+
+**Try it.** (a) `ifconfig en0` on a Mac shows `netmask 0xfffffe00`. Write the mask in dotted decimal and as a prefix length. (b) In the Linux line `default via 10.1.20.1 dev enp0s3 proto dhcp src 10.1.20.59`, which address is the gateway, and what is the other one? (c) A Linux interface shows `UP` in its flags and no `LOWER_UP`. What does that mean? (d) An `inet` line ends with `valid_lft forever` and has no `dynamic`. Did DHCP supply the address? (e) `/etc/resolv.conf` on a Linux PC lists only `127.0.0.53`. Is that the DNS server the PC uses? (f) On a Mac, `netstat -rn` shows `192.168.40` with `link#6` in the Gateway column. What does that say?
+
+:::solution
+(a) `255.255.254.0`, which is /23. `ff ff fe` is 8 + 8 + 7 one-bits.
+
+(b) `10.1.20.1`, after `via`, is the gateway. `10.1.20.59`, after `src`, is the host's own source address.
+
+(c) The interface is enabled but has no physical link, as with an unplugged cable.
+
+(d) No. It was set by hand. A DHCP address shows `dynamic` and a lifetime in seconds.
+
+(e) Not the real one. It is a local stub that forwards queries. `resolvectl status` shows the upstream servers for each link.
+
+(f) The subnet is on-link. The Mac sends to those addresses directly, without a gateway.
+:::
 
 ## Recognize fault patterns and their limits
 
@@ -329,6 +373,20 @@ When a client fails, match what you see to one check:
 | Old address returned after a DNS fix | `ipconfig /displaydns` | Cached answer; run `ipconfig /flushdns` |
 | Ping and DNS work; the application fails | `Test-NetConnection server -Port 443` | Service not listening, or a firewall blocking the port |
 | `tracert` stops at the same hop every time | The routing table of the last router that answered | Missing route or ACL beyond that hop |
+
+**Try it.** Say what each result proves, or what you check next. (a) A user pings `127.0.0.1` and the PC's own address, gets replies, and concludes that the cable is fine. (b) The ping to the gateway fails, but the ping to a remote address works. (c) Ping by address and `nslookup` both work, and the web application still does not open. (d) You corrected the DNS server address, and the name that failed now resolves at once. Is the new resolver proven? (e) `tracert` stops at the same hop on every run.
+
+:::solution
+(a) Only that the PC's TCP/IP software works. Those pings never touch the cable, the AP or the gateway.
+
+(b) The gateway forwards packets and is set not to answer ping. The later step passed, so move on.
+
+(c) Reachability and DNS are proven, not the service. `Test-NetConnection` with the server and `-Port 443` shows whether the port answers. A firewall or a stopped service is likely.
+
+(d) Not yet. The answer may have come from the cache. Query a name the client has not looked up before, or query the server directly with `nslookup`.
+
+(e) The path is good as far as the last router that answered. Look at that router's routing table for a missing route, or at an ACL beyond it.
+:::
 
 ## Exam focus
 

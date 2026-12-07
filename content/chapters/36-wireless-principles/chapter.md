@@ -5,7 +5,7 @@ title: Wireless principles
 subtitle: Understand shared airtime, signal measurements, channel selection and the network name a client joins.
 part: wireless
 domain: infra
-minutes: { lesson: 60, lab: 60 }
+minutes: { lesson: 70, lab: 60 }
 summary: Explain RF and interference, choose sensible band and channel plans, distinguish SSID from BSSID, and read wireless evidence without confusing signal strength with successful connectivity.
 objectives:
   v1: ["1.11", "1.11.a", "1.11.b", "1.11.c", "1.11.d"]
@@ -64,6 +64,22 @@ Collisions still happen, for example when two stations cannot hear each other, b
 **Airtime** is the time a transmission occupies the channel. Frames, ACKs, backoff and retries all use it. A client far from the AP uses a slow data rate, so its traffic takes more airtime and leaves less for everyone else. A cell with many active clients can be slow even when each shows a strong signal, because they spend their time waiting for one another. That is one explanation for the freezing video call.
 
 Three bodies set the rules. The **IEEE** writes the 802.11 standard. The **Wi-Fi Alliance** certifies products and names them, as in Wi-Fi 6 and WPA3. National regulators decide which frequencies and power levels are legal, so the usable channels differ by country.
+
+**Try it.** (a) Why can a Wi-Fi radio not detect collisions as shared Ethernet did? (b) A station with a frame to send finds the channel quiet. Does it transmit at once? (c) A sender receives no ACK for a frame. What does it assume, and what does it do? (d) Is a broadcast frame acknowledged? (e) Forty clients in one cell all show a strong signal, and the WLAN is slow. Why? (f) Which body writes 802.11, and which gives products names such as Wi-Fi 6?
+
+:::solution
+(a) It is half duplex. It cannot listen while it transmits on the same channel, so it avoids collisions and cannot detect them.
+
+(b) No. It waits a random backoff time first, so that several waiting stations do not start together.
+
+(c) That the frame was lost. It sends the frame again, which uses more airtime.
+
+(d) No. Broadcast and multicast frames are sent without an ACK.
+
+(e) They share one channel's airtime. Each frame, ACK, backoff and retry takes a turn, and signal strength does not add airtime.
+
+(f) The IEEE writes the standard. The Wi-Fi Alliance certifies and names products.
+:::
 
 ## Read frequency, power and noise
 
@@ -171,6 +187,22 @@ Every doubling of width halves the number of nonoverlapping channels. With the c
 
 Read the table as a design trade-off. A building with 30 APs on 5 GHz can give every neighbor a different channel at 20 or 40 MHz, but at 80 MHz only six channels exist and neighbors start sharing airtime, which can cost more than the wider channel gains. Enterprise designs therefore commonly use 20 or 40 MHz on 5 GHz, and save 80 MHz and wider for 6 GHz, where far more channels exist.
 
+**Try it.** (a) Work out the center frequency of 2.4 GHz channel 9 and the range a 20 MHz transmission occupies. Does it overlap channel 6? (b) Three APs use channels 1, 6 and 11. Which channel do you give a fourth? (c) Why are channels 1, 2 and 3 on three neighboring APs worse than channel 1 on all three? (d) How many 20 MHz channels does one 80 MHz channel use, and how many 80 MHz channels fit in the United States 5 GHz set? (e) An AP on channel 100 changes channel without warning, and its clients drop for a moment. What is the likely reason? (f) Can a WLAN at 6 GHz use WPA2?
+
+:::solution
+(a) `2407 + 5 × 9 = 2452` MHz, occupying 2442–2462 MHz. Channel 6 occupies 2427–2447 MHz, so the two share 2442–2447 and overlap.
+
+(b) The channel of the AP it hears least, as a site survey measures it. One of the three has to be reused.
+
+(c) On one channel the radios decode each other's frames and take turns. On overlapping channels each hears the others as noise, so frames are damaged and sent again.
+
+(d) Four. Six 80 MHz channels fit, against 25 at 20 MHz.
+
+(e) DFS. Channels 52–144 are shared with radar, and an AP that detects radar must move to another channel.
+
+(f) No. A 6 GHz WLAN must use WPA3 or Enhanced Open.
+:::
+
 ## Recognize Wi-Fi generations
 
 Each amendment to 802.11 brought higher speeds or a new band, and the Wi-Fi Alliance gave the recent ones generation numbers. Learn which bands each one uses, because a client and an AP can connect only on a band and a standard that both support.
@@ -211,6 +243,22 @@ The client finds the WLAN by listening for the AP's **beacons** (a passive scan)
 
 An **independent BSS (IBSS)**, or ad hoc network, has no AP: the stations talk to each other directly. Enterprise WLANs and this course's labs use infrastructure mode, with an AP.
 
+**Try it.** (a) A client supports 802.11ac only. Can it join a WLAN offered only at 2.4 GHz? (b) One AP offers three SSIDs on each of its two radios. How many BSSIDs does it use? (c) A laptop moves from AP-A's cell to AP-B's cell inside the STAFF WLAN. What changes, what stays the same, and when does the laptop keep its IP address? (d) An AP is set not to broadcast its SSID. How much security does that add? (e) Are `STAFF` and `Staff` the same WLAN? (f) A laptop reports a rate of 866.7 Mb/s. Will a file copy run at that speed?
+
+:::solution
+(a) No. 802.11ac works at 5 GHz only.
+
+(b) Six. An AP creates one BSS, with its own BSSID, for each SSID on each radio.
+
+(c) The BSSID changes, because the laptop reassociates with AP-B. The SSID stays the same. It keeps its address only if both APs put STAFF clients in the same VLAN and subnet.
+
+(d) None. The name still appears in other frames.
+
+(e) No. An SSID is case sensitive.
+
+(f) No. That is the PHY rate of the radio link. The throughput an application sees is lower.
+:::
+
 ## Investigate interference and coverage
 
 Return to the user with full signal bars and a freezing call. The signal is strong, so something else is using the airtime or raising the noise. Three kinds of interference do that, and each leaves different evidence.
@@ -226,6 +274,18 @@ A symptom suggests a cause without proving it: lunchtime also brings more client
 A weak signal can look like interference: distance, walls, metal shelving or a badly placed AP. Raising the AP's transmit power often fails to fix it. The client hears the AP better, but the client's own transmitter is no stronger, so the AP hears the client no better and uploads still fail. A site survey measures coverage in both directions. On a controller, **radio resource management (RRM)** adjusts AP channels and power automatically.
 
 When you investigate, record the same evidence each time: BSSID, band, channel and width, signal, noise, channel utilization and retries. Change one setting, then measure again from the same place. Packet Tracer does not model interference, so the lab gives you readings to work from.
+
+**Try it.** Name the kind of interference, or the other cause, and the evidence to collect. (a) A cell is slow at busy times. Channel utilization is high, retries are few, and a neighbor's AP uses the same channel. (b) Your AP is on channel 1 and a neighbor's is on channel 3. The retry rate is high. (c) Calls drop near the break room around noon, at 2.4 GHz only, and the noise floor rises at the same time. (d) At the edge of a cell, downloads work and uploads fail. Someone raised the AP's transmit power, and nothing improved. Why?
+
+:::solution
+(a) Co-channel interference. The radios decode each other and take turns, so nothing is corrupted but everyone waits. Record channel utilization over the day, then improve the channel plan or move clients to 5 GHz.
+
+(b) Adjacent-channel interference. The channels overlap, the radios cannot decode each other, and frames are damaged. Record the retry rate, then use channels 1, 6 and 11 only.
+
+(c) Non-Wi-Fi interference, most likely a microwave oven. Confirm it by switching the suspect off and on while you watch the noise floor and the retries. More clients at lunchtime could look similar.
+
+(d) The fault is coverage in one direction. The client now hears the AP better, but the client's own transmitter is no stronger, so the AP hears it no better. A site survey has to measure both directions.
+:::
 
 ## Recognize the security choices
 
@@ -249,6 +309,20 @@ WPA3-Personal replaces the PSK exchange with **SAE**, Simultaneous Authenticatio
 
 :::trap WPA3 is not simply “GCMP”
 Summary tables often pair WPA3 with GCMP. WPA3-Personal's required cipher is AES-CCMP, the same as WPA2; GCMP-256 belongs to the optional 192-bit mode of WPA3-Enterprise. What separates WPA3-Personal from WPA2-Personal is SAE and mandatory PMF.
+:::
+
+**Try it.** (a) Which generation uses TKIP, and what is its status? (b) Which protocol does WPA2 require for encryption and integrity? (c) How does WPA2-Personal authenticate a client, and how does WPA2-Enterprise? (d) A café wants a guest WLAN with no password, and still wants the frames encrypted. Which option fits? (e) Someone says that WPA3-Personal is stronger than WPA2-Personal because of its cipher. Correct the statement.
+
+:::solution
+(a) WPA. It was a stopgap for old hardware and is deprecated.
+
+(b) CCMP, which uses AES for both.
+
+(c) Personal: one passphrase for everyone produces the PSK, and the four-way handshake proves both sides hold it. Enterprise: each user or device is authenticated separately with 802.1X.
+
+(d) Enhanced Open (OWE). It encrypts without authenticating anyone.
+
+(e) The required cipher is the same, AES-CCMP. What WPA3-Personal adds is SAE, which resists offline guessing of the password, and mandatory Protected Management Frames.
 :::
 
 [Chapter 38](#/chapter/wireless-security-config) configures WPA2-Personal in a controller GUI and explains the handshakes in detail.
