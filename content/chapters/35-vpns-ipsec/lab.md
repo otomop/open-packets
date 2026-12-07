@@ -110,7 +110,7 @@ R-HQ# show ip route 198.51.100.1
 Now predict: can ISP forward a packet addressed to `10.2.2.20` using the routes it has? Then ping `10.2.2.20` from PC-BR and record the result. Do not add a private route to ISP.
 
 :::expected
-The gateway pings and the edge-to-edge public pings succeed (the first may time out while ARP resolves). The PC-BR to PC-HQ ping fails. R-BR's default route gets the packet to ISP, but ISP has no route to `10.2.2.0/24` and drops it, so PC-BR shows a timeout or “Destination host unreachable”. This is the problem a tunnel-mode VPN solves: ISP only ever has to route the public addresses. Save the file as `vpn-underlay.pkt`.
+The gateway pings and the edge-to-edge public pings succeed (the first may time out while ARP resolves). The PC-BR to PC-HQ ping fails. R-BR's default route gets the packet to ISP, but ISP has no route to `10.2.2.0/24` and drops it. ISP has no route back to `10.1.1.0/24` either, so its unreachable message cannot reach PC-BR, which shows “Request timed out”. This is the problem a tunnel-mode VPN solves: ISP only ever has to route the public addresses. Save the file as `vpn-underlay.pkt`.
 :::
 
 ```state

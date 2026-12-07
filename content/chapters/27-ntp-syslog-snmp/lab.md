@@ -94,7 +94,7 @@ R1# show clock detail
 ```
 
 :::expected
-R1 reports stratum 8 with a local reference such as `127.127.1.1`, the name IOS gives its own clock. The time is only as accurate as what you typed, which is fine for an isolated lab.
+R1 reports stratum 8 with a local reference such as `127.127.1.1`, the name IOS gives its own clock. The time is only as accurate as what you typed, which is fine for an isolated lab. If your Packet Tracer version rejects `ntp master 8`, R1 cannot serve time: still enter the R2 commands in Steps 3–5, and use the supplied alternative in Step 3 as your synchronization evidence.
 :::
 
 ```state

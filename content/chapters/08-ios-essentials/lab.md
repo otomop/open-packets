@@ -288,6 +288,7 @@ R1# configure terminal
 R1(config)# line vty 0 4
 R1(config-line)# transport input none
 R1(config-line)# end
+R1# show ip ssh
 ```
 
 If VTY 5–15 exists, apply `transport input none` to that range too. From ADMIN, run the ping and SSH tests again.

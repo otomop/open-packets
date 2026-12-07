@@ -200,7 +200,7 @@ SW1# show ip arp inspection statistics vlan 10
 Ping the gateway from both PCs. On PC-B run `arp -d` to clear its ARP cache, so the next test uses a fresh ARP exchange, then ping the printer and read the statistics again.
 
 :::expected
-Both PCs reach the gateway: their ARP matches their bindings, and R1's ARP enters on trusted Gi0/1. The ping to the printer fails and the dropped count rises, because the printer's ARP reply enters untrusted Fa0/3 and matches no binding. Nothing is attacking the network; a static host needs an explicit permit.
+Both PCs reach the gateway: their ARP matches their bindings, and R1's ARP enters on trusted Gi0/1. The ping to the printer fails and the dropped count rises, because the printer's ARP reply enters untrusted Fa0/3 and matches no binding. Nothing is attacking the network; a static host needs an explicit permit. If your Packet Tracer version rejects `ip arp inspection`, read Steps 6 and 7 as a worked example and go on to Step 8.
 :::
 
 ```state
@@ -221,6 +221,8 @@ SW1(config)# end
 SW1# show ip arp inspection vlan 10
 SW1# copy running-config startup-config
 ```
+
+If your Packet Tracer version accepts `ip arp inspection` but rejects `arp access-list`, enter `ip arp inspection trust` on Fa0/3 instead. That trusts every ARP message arriving on the printer's port, a looser control than the exact pair an ARP ACL permits, so note the difference.
 
 Clear PC-B's ARP cache, ping the printer and repeat both gateway pings. Save R1 too, and save the project as `16-l2-security.pkt`.
 

@@ -178,7 +178,7 @@ R1(config)# end
 R1# show running-config
 ```
 
-If the classic server command is rejected but named TACACS+ objects are available, use the complete TACACS+ translation in Step 12 and substitute group `MGMT-TAC` in this list. Do not configure both alternatives. If the image has no usable server-client syntax, keep the local baseline and perform the central tests as a paper exercise with the lesson's documented method results.
+If your Packet Tracer version rejects only the inline `key`, enter the server and the key as two commands: `tacacs-server host 10.0.0.100`, then `tacacs-server key Lab-Tacacs-Key-2026!`. If the classic server command is rejected altogether but named TACACS+ objects are available, use the complete TACACS+ translation in Step 12 and substitute group `MGMT-TAC` in this list. Do not configure both alternatives. If the image has no usable server-client syntax, keep the local baseline and perform the central tests as a paper exercise with the lesson's documented method results.
 
 :::expected
 The VTY list now selects the one defined TACACS+ server before local. The default and CONSOLE lists remain local-only. R1 is the server's client at .1; .50 is the SSH user endpoint and would be the wrong client IP for the AAA server entry.

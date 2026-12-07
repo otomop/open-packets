@@ -207,7 +207,7 @@ Both pings get replies, and the settings match the plan.
 :::
 
 ```state
-{"status":"Restored","tone":"ok","cabled":true,"addressed":true,"focus":["PCB"],"flows":[{"event":["PCB"],"wait":1.6,"tags":{"PCB":"Gateway back to 192.168.20.1"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings PC-B","backTags":{"PCB":"Reply via gateway 192.168.20.1"}},{"path":["PCB","SW2","R1","SW1","PCA"],"back":true,"label":"PC-B pings PC-A"}],"chips":[{"node":"PCB","text":"gateway 192.168.20.254","tone":"bad","until":0},{"node":"PCB","text":"gateway 192.168.20.1","tone":"ok","from":0}],"rows":[["PC-A ↔ PC-B","Replies both ways","ok"],["PC-B gateway","192.168.20.1, as planned","ok"],["Project file","01-models-complete.pkt"]]}
+{"status":"Restored","tone":"ok","cabled":true,"addressed":true,"focus":["PCB"],"flows":[{"event":["PCB"],"wait":1.6,"tags":{"PCB":"Gateway back to 192.168.20.1"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings PC-B","backTags":{"PCB":"Reply via gateway 192.168.20.1"}},{"path":["PCB","SW2","R1","SW1","PCA"],"back":true,"label":"PC-B pings PC-A"}],"chips":[{"node":"PCB","text":"gateway 192.168.20.254","tone":"bad","until":0},{"node":"PCB","text":"gateway 192.168.20.1","tone":"ok","from":0}],"rows":[["PC-A ↔ PC-B","Replies both ways","ok"],["PC-B gateway","192.168.20.1, as planned","ok"],["Project file","01-models-extension.pkt"]]}
 ```
 
 ## Troubleshooting

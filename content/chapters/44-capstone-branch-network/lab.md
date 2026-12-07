@@ -316,7 +316,7 @@ R2# show ip route ospf
 On R1 also run `show ip ospf neighbor`, `show ip route` and `ping 10.255.12.2`. From staff ping `10.255.20.10`. Check SRV-HQ's gateway if the return test fails.
 
 :::expected
-`show ip ospf neighbor` shows the peer in state `FULL/  -` on each router: point-to-point links elect no DR or BDR. R2's `show ip route ospf` lists the three branch /24s. R1 learns 10.255.20.0/24 and an `O*E2` default through 10.255.12.2. Staff's ping to 10.255.20.10 replies. A staff ping to 198.51.100.10 still fails at this point: the request reaches the server, but the ISP has no route back to 10.10.10.0/24 until PAT replaces that source address in Step 6.
+`show ip ospf neighbor` shows the peer in state `FULL/  -` on each router: point-to-point links elect no DR or BDR. If your Packet Tracer version rejects `ip ospf network point-to-point`, leave the link as broadcast at both ends; the neighbors then show `FULL/DR` and `FULL/BDR`, and everything after this step works the same. R2's `show ip route ospf` lists the three branch /24s. R1 learns 10.255.20.0/24 and an `O*E2` default through 10.255.12.2. Staff's ping to 10.255.20.10 replies. A staff ping to 198.51.100.10 still fails at this point: the request reaches the server, but the ISP has no route back to 10.10.10.0/24 until PAT replaces that source address in Step 6.
 :::
 
 ```state

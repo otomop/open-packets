@@ -140,7 +140,7 @@ R2(config-line)# end
 R2# show ip ssh
 ```
 
-If the model exposes VTY 5–15, apply the same `login local` and `transport input ssh` settings to that range too. Inspect `show running-config` to determine the available ranges. If the one-line RSA command is rejected, enter `crypto key generate rsa` and answer its modulus prompt.
+If the model exposes VTY 5–15, apply the same `login local` and `transport input ssh` settings to that range too. Inspect `show running-config` to determine the available ranges. If the one-line RSA command is rejected, enter `crypto key generate rsa` and answer its modulus prompt. If your Packet Tracer version rejects `ip domain name`, enter the older form `ip domain-name ccna.example` and then repeat the RSA command; both forms set the domain the key needs.
 
 From PC-A:
 

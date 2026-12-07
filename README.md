@@ -66,7 +66,7 @@ There is no account and no server. Your progress is saved in your browser, and y
 
 The course treats you as ready when you score 85% or better on two exam simulations in a row and can rebuild the chapter 44 capstone network without the instructions. Cisco does not publish its passing score; the 85% bar is this course's own.
 
-The labs name the Packet Tracer device models they are written for and were checked against Cisco's documentation. Not every lab has been run end to end in Packet Tracer, so if a step does not behave as written, please [report it](https://github.com/otomop/open-packets/issues).
+The labs name the Packet Tracer device models they are written for and were checked against Cisco's documentation. Every lab was traced step by step on paper against its topology, addresses and expected results, but the labs have not been run end to end in Packet Tracer, so if a step does not behave as written, please [report it](https://github.com/otomop/open-packets/issues).
 
 ## Quick start
 

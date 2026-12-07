@@ -267,7 +267,7 @@ SW1# show spanning-tree vlan 10
 ```
 
 :::expected
-SW1 Gi0/1 becomes root-inconsistent for VLAN 10, often displayed with `*ROOT_Inc`; it does not become BPDU-guard err-disabled. SW1 still identifies SW2 as root. PC-A can reach PC-B but cannot reach SW3's 10.0.10.3 address across the blocked VLAN. SW3 lists itself as root, but only of its own isolated segment: root guard holds the boundary and leaves SW3's configuration alone.
+SW1 Gi0/1 becomes root-inconsistent for VLAN 10, often displayed with `*ROOT_Inc`; it does not become BPDU-guard err-disabled. If your Packet Tracer version rejects `show spanning-tree inconsistentports`, here and in later steps, read the same fact from the port's line in `show spanning-tree vlan 10`: a blocked port marked `*ROOT_Inc` or `*LOOP_Inc`. SW1 still identifies SW2 as root. PC-A can reach PC-B but cannot reach SW3's 10.0.10.3 address across the blocked VLAN. SW3 lists itself as root, but only of its own isolated segment: root guard holds the boundary and leaves SW3's configuration alone.
 :::
 
 ```state

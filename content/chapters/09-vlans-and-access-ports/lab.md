@@ -98,7 +98,7 @@ SW1# show interfaces fastethernet0/2 switchport
 ```
 
 :::expected
-The two same-VLAN pings succeed; repeat one if its first echo times out. The ping from PC-A to PC-C fails because nothing routes between VLAN 10 and VLAN 20. The MAC table shows PC-A and PC-B learned in VLAN 10, and PC-C and the printer in VLAN 20.
+The two same-VLAN pings succeed; repeat one if its first echo times out. The ping from PC-A to PC-C fails: PC-C is off PC-A's subnet, PC-A has no gateway, and nothing routes between VLAN 10 and VLAN 20. The MAC table shows PC-A and PC-B learned in VLAN 10, and PC-C and the printer in VLAN 20.
 :::
 
 ```state

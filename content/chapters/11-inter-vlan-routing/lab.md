@@ -181,7 +181,7 @@ R1# show ip route
 ```
 
 :::expected
-The encapsulation again matches VLAN 20. Repeat all four pings from step 3; they should succeed after any needed resolution. Confirm that VLAN 10 was not altered. The repair changes the actual VLAN mapping, not the subinterface's name.
+The encapsulation again matches VLAN 20. If `show running-config` shows that Gi0/0.20 lost its `ip address` line when the encapsulation changed, enter the address from the address table again. Repeat all four pings from step 3; they should succeed after any needed resolution. Confirm that VLAN 10 was not altered. The repair changes the actual VLAN mapping, not the subinterface's name.
 :::
 
 ```state
