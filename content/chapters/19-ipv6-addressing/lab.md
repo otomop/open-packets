@@ -239,7 +239,7 @@ R1# show ipv6 interface brief
 Repeat PC-A's ping to its local router address `2001:db8:acad:1::1`, then to remote PC-B `2001:db8:acad:2::20`. On PC-B, separately ping **R1-LAN2**.
 
 :::expected
-Each PC still reaches the router address on its own LAN, but the PC-to-PC ping fails. `show ipv6 interface brief` shows the same addresses as before. R1 now behaves as an IPv6 host: it answers for its own addresses and forwards nothing.
+Each PC still reaches the router address on its own LAN, but the PC-to-PC ping fails. `show ipv6 interface brief` shows the same addresses as before. R1 now behaves as an IPv6 host: it answers for its own addresses and forwards nothing. If the PC-to-PC ping still succeeds in your Packet Tracer version, record that as a simulator difference; a real router stops forwarding.
 
 R1 has also stopped sending Router Advertisements, so a SLAAC host would lose its default gateway. The static PC addresses keep that second effect out of this test.
 :::

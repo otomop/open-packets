@@ -219,7 +219,7 @@ SW1# show mac address-table dynamic vlan 20
 ```
 
 :::expected
-Fa0/24 is trunking with native VLAN 10 and allows VLANs 10 and 20. The ping succeeds and SW1 learns the controller's MAC address in VLAN 20 on Fa0/24, so one cable carries untagged management and tagged `users` traffic. That is why the controller port is a trunk while the AP port is not. If your version does not answer the ping, record that; chapter 38 tests a real wireless client.
+Fa0/24 is trunking with native VLAN 10 and allows VLANs 10 and 20. The ping succeeds and SW1 learns the controller's MAC address in VLAN 20 on Fa0/24, so one cable carries untagged management and tagged `users` traffic. That is why the controller port is a trunk while the AP port is not. If your version does not answer the ping, record that; chapter 38 tests a real wireless client. If SW1 rejects the `dynamic vlan 20` form, run `show mac address-table` and read the VLAN 20 rows.
 :::
 
 ```state

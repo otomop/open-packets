@@ -201,7 +201,7 @@ ping 10.0.10.1
 ping 10.0.10.20
 ```
 
-Open `http://10.0.10.20` in LT1's browser. Then find LT1 in the controller's Monitor → Clients list and in `show ip dhcp binding` on R1, and check that the MAC and IP addresses agree. Note the state the controller shows for the client.
+Open `http://10.0.10.20` in LT1's browser. Then find LT1 in the controller's Monitor → Clients list and in `show ip dhcp binding` on R1, and check that the MAC and IP addresses agree. Note the state the controller shows for the client. If your controller has no Monitor → Clients list, match the MAC address from `ipconfig /all` on LT1 against R1's binding instead.
 
 :::expected
 LT1 has an address in `10.0.10.21–254/24` with gateway `10.0.10.1`. The gateway and WEB1 reply and the page loads. The SSID in the list proved only that the WLAN is advertised. The new lease proved that security completed and DHCP works. The page proved the data path.

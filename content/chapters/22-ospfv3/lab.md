@@ -139,6 +139,8 @@ Each PC can ping its own global gateway address. R1 can ping 2001:db8:13::3 and 
 
 Each router gets a process, a manual router ID, `passive-interface default` with exceptions for its transit links, and one `ipv6 ospf PROCESS area 0` line on every interface, including the client LANs. When you create the process, IOS warns that it could not pick a router ID. That is expected on a router with no IPv4 address, and the `router-id` line answers it.
 
+Two of these commands may be missing from your Packet Tracer version. If it rejects `passive-interface default`, enter `passive-interface gigabitethernet0/2` on R1 and R3 instead and leave out the `no passive-interface` lines; R2 has no client LAN and needs neither. If your version rejects `ipv6 ospf network point-to-point`, leave the R1–R3 link as broadcast at both ends: that neighbor then shows a DR or BDR role instead of `-`, and the routes and costs are unchanged.
+
 The process numbers are 10, 20 and 30 to show that the process ID is local. The priorities on the shared segment are 100, 50 and 0, so R1 should become DR, R2 the BDR and R3 a DROTHER. The direct link is set to point-to-point on both ends, so it elects nothing.
 
 Order matters, because the election is not preemptive. Configure R1 first and wait until `show ipv6 ospf interface gigabitethernet0/0` reports State DR. This takes about 40 seconds, the time a lone router waits before electing itself. Then configure R2, wait until it is Full with R1 and shows as BDR, and configure R3 last.

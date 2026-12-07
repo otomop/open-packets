@@ -36,7 +36,7 @@ The PCs share a subnet, so this exercise needs no default gateway. The Layer 2 t
 
 ## Step 1: Prepare the switches before connecting both uplinks
 
-Place SW1, SW2, and the PCs. Connect the PC cables now; leave the two switch-to-switch cables disconnected until the selected members have been shut down below. This avoids creating temporary independent parallel links during configuration. Configure each device from its console.
+Place SW1, SW2, and the PCs. Connect the PC cables now; leave the two switch-to-switch cables disconnected until the selected members have been shut down below. This avoids creating temporary independent parallel links during configuration. Configure each device from its console. If your Packet Tracer version rejects `vlan 99` at the `(config-vlan)#` prompt, type `exit` first and enter it from global configuration.
 
 ```ios SW1
 Switch> enable
