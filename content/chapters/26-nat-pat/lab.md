@@ -10,11 +10,11 @@ Build this in a new Packet Tracer project with unconfigured devices. Both 4331 r
 
 The core lab, Steps 1–7, takes about 45 minutes: you see why private sources need translation, configure static NAT and its return route, exhaust a two-address dynamic pool, and recover with interface PAT, then save. The optional extension, Steps 8–12, adds about 40 minutes: pool PAT, a wrong NAT ACL and its repair, entry aging and clearing, and a final saved baseline.
 
-The 4331 routers use the three-part interface names you will meet on IOS XE: GigabitEthernet0/0/0, 0/0/1 and 0/0/2, all administratively down until you enable them. Packet Tracer accepts the interface-overload rule and the static TCP mapping used here. If it rejects one of the other NAT forms, work that step from its expected observations and mark it as not executed.
+The 4331 routers use the three-part interface names you will meet on IOS XE: GigabitEthernet0/0/0, 0/0/1 and 0/0/2, all administratively down until you enable them. Only the first two are copper ports, and the lab uses those. Packet Tracer accepts every NAT command in this lab. Where it prints something different from a real router, the step says so.
 
 ## Topology
 
-Use the Packet Tracer automatic connection tool for the router–router and router–server links if cable selection is uncertain. All addresses are confined to this lab.
+Use the Packet Tracer automatic connection tool for the router–router and router–server links if cable selection is uncertain. It takes the first free port on each device, so cable SW1 to EDGE Gi0/0/0 first; the tool then joins EDGE Gi0/0/1 to ISP Gi0/0/0 and ISP Gi0/0/1 to WEB. All addresses are confined to this lab.
 
 ```diagram
 {"type":"topology","title":"An inside LAN and a separately routed translation block","caption":"The outside /30 link does not contain the /28 pool. ISP needs a separate return route for that pool.","nodes":[{"id":"A","kind":"pc","label":"PC-A","sub":"10.20.30.10","x":0.5,"y":1},{"id":"B","kind":"pc","label":"PC-B","sub":"10.20.30.11","x":0.5,"y":3},{"id":"C","kind":"pc","label":"PC-C","sub":"10.20.30.12","x":0.5,"y":5},{"id":"SW","kind":"switch","label":"SW1","x":3,"y":3},{"id":"EDGE","kind":"router","label":"EDGE","sub":"inside / outside","x":5.5,"y":3,"highlight":true},{"id":"ISP","kind":"router","label":"ISP","x":8.5,"y":3},{"id":"WEB","kind":"server","label":"WEB","sub":"203.0.113.10","x":11.5,"y":3}],"links":[{"from":"A","to":"SW","toLabel":"Fa0/1"},{"from":"B","to":"SW","toLabel":"Fa0/2"},{"from":"C","to":"SW","toLabel":"Fa0/3"},{"from":"SW","to":"EDGE","fromLabel":"Gi0/1","toLabel":"Gi0/0/0"},{"from":"EDGE","to":"ISP","fromLabel":"Gi0/0/1","toLabel":"Gi0/0/0","accent":true},{"from":"ISP","to":"WEB","fromLabel":"Gi0/0/1"}]}
@@ -30,7 +30,7 @@ Use the Packet Tracer automatic connection tool for the router–router and rout
 
 ## Step 1: Establish the interfaces and endpoints
 
-Set each PC and WEB address, mask and gateway under Desktop → IP Configuration. On WEB, open Services → HTTP, enable HTTP and retain a page you can identify. DNS is unnecessary because the tests use literal addresses. Configure the switch and routers:
+Set each PC and WEB address, mask and gateway under Desktop → IP Configuration. On WEB, open Services → HTTP and check that HTTP is On. Packet Tracer starts it that way, with a default page headed Cisco Packet Tracer. DNS is unnecessary because the tests use literal addresses. Configure the switch and routers:
 
 ```ios SW1
 Switch> enable
@@ -81,7 +81,7 @@ ISP# show ip interface brief
 ```
 
 :::expected
-Both used interfaces on each router become up/up after links settle. Each PC can ping `10.20.30.1`; WEB can ping `203.0.113.1`. If these fail persistently, fix local addressing, VLAN or cabling before introducing NAT.
+Both used interfaces on each router become up/up after links settle; EDGE Gi0/0/1 reads up/down until ISP's end is enabled. Each PC can ping `10.20.30.1`; WEB can ping `203.0.113.1`. If these fail persistently, fix local addressing, VLAN or cabling before introducing NAT.
 :::
 
 ```state
@@ -104,7 +104,9 @@ ISP# show ip route 10.20.30.10
 ```
 
 :::expected
-EDGE's own ping succeeds: its source is the outside-link address `198.51.100.1`, which ISP knows as connected. PC-A's ping fails: ISP has no route to `10.20.30.10` and no default route, so the reply is dropped there. Routers forward private addresses like any others; the return route is simply missing, as it would be on the Internet. In Simulation mode, filter for ICMP and watch where the reply stops.
+EDGE's own ping succeeds: its source is the outside-link address `198.51.100.1`, which ISP knows as connected. The first attempt may print `..!!!` while ARP resolves on two links. PC-A's ping prints `Request timed out.` four times: ISP has no route to `10.20.30.10` and no default route, so the reply is dropped there. Routers forward private addresses like any others; the return route is simply missing, as it would be on the Internet. In Simulation mode, filter for ICMP and watch where the reply stops.
+
+Both `show ip route` commands answer `% Network not in table`, for different reasons. ISP really has no route for `10.20.30.10`. EDGE does forward to `203.0.113.10`, by its default route, but `show ip route` followed by an address reports only a specific route and never the default. Plain `show ip route` on EDGE shows it: `Gateway of last resort is 198.51.100.2 to network 0.0.0.0` and the line `S*   0.0.0.0/0 [1/0] via 198.51.100.2`.
 :::
 
 ```state
@@ -129,10 +131,12 @@ EDGE# show ip nat translations
 EDGE# show ip nat statistics
 ```
 
-Ping WEB from PC-A again. Look at the configured static entry and, where the simulator shows them, the packets on EDGE's outside link. Inspect ISP's route for `198.51.100.17`.
+Ping WEB from PC-A again and, while the ping is still running, repeat `show ip nat translations` on EDGE. Then inspect ISP's route with `show ip route 198.51.100.17`.
 
 :::expected
-The static address mapping is visible before traffic. The translated source is `.17`, but ISP still lacks a route toward it: `.17` lies outside the connected `.0/30` link. An address row is `--- 198.51.100.17 10.20.30.10 --- ---`. The entry shows that the mapping is configured; it does not show that replies can return.
+The static mapping is in the table before any traffic, as the row `--- 198.51.100.17 10.20.30.10 --- ---`, and `show ip nat statistics` counts `1 static` and names the inside and outside interfaces. The ping still prints `Request timed out.`: the translated source is `.17`, and ISP has no route toward it, because `.17` lies outside the connected `.0/30` link. ISP answers `% Subnet not in table`.
+
+During the ping the table gains one `icmp` row for each echo, such as `icmp 198.51.100.17:10 10.20.30.10:10 203.0.113.10:10 203.0.113.10:10`. Those rows show that EDGE translated the outgoing packets. They do not show that replies can return.
 :::
 
 ```state
@@ -153,7 +157,7 @@ ISP# show ip route 198.51.100.17
 Repeat PC-A's ping and open `http://203.0.113.10` in its browser. Record the four NAT address terms from the resulting entry. If using packet inspection, compare the source before/after EDGE and the destination on the reply.
 
 :::expected
-ISP selects the `/28` via EDGE; PC-A receives replies and can load WEB when HTTP is enabled. Inside local/global are `10.20.30.10` and `198.51.100.17`. Outside local/global are both `203.0.113.10`. PC-B/C do not yet have mappings. A successful HTTP test verifies more than the translation table alone.
+ISP now answers `Routing entry for 198.51.100.16/28`, `Known via "static"`, with `198.51.100.1` as the next hop. PC-A receives replies and loads WEB's page. The browser's row reads like `tcp 198.51.100.17:1025 10.20.30.10:1025 203.0.113.10:80 203.0.113.10:80`, with the columns in the order inside global, inside local, outside local, outside global. Inside local/global are `10.20.30.10` and `198.51.100.17`. Outside local/global are both `203.0.113.10`. PC-B/C do not yet have mappings. A successful HTTP test verifies more than the translation table alone.
 :::
 
 ```state
@@ -162,7 +166,7 @@ ISP selects the `/28` via EDGE; PC-A receives replies and can load WEB when HTTP
 
 ## Step 5: Prepare a two-address dynamic pool
 
-Close the browsers and stop any pings. IOS will not remove a mapping that still has active entries, so clear the table first and then replace the static rule. The ACL here only selects which sources the rule translates. It is not applied to an interface and filters nothing.
+Close the browsers and stop any pings. IOS will not remove a mapping that still has active entries, so clear the table first and then replace the static rule. Packet Tracer removes the rule either way; a real router refuses with a message that the static entry is in use. The ACL here only selects which sources the rule translates. It is not applied to an interface and filters nothing.
 
 ```ios EDGE
 EDGE# clear ip nat translation *
@@ -177,7 +181,7 @@ EDGE# show ip nat statistics
 ```
 
 :::expected
-The static `.17` rule is gone and the active dynamic rule references ACL 1 and PUBPOOL without overload. Both addresses belong to the already-routed `/28`; the inclusive pool size is two.
+The static `.17` rule is gone and the active dynamic rule references ACL 1 and PUBPOOL without overload: `show ip nat statistics` lists `access-list 1 pool PUBPOOL` under `Dynamic mappings`, with `total addresses 2 , allocated 0 (0%)`. Both addresses belong to the already-routed `/28`; the inclusive pool size is two.
 :::
 
 ```state
@@ -196,7 +200,9 @@ EDGE# show ip nat statistics
 ```
 
 :::expected
-Two inside hosts can hold two distinct global addresses. A fresh third host cannot get another plain dynamic translation while both remain allocated. Look for total addresses 2 and allocated 2 (100%), together with PC-C's missing mapping. Pool allocation-failure counters may also increase; exact wording and counts vary. If an allocation expires before PC-C tests, repeat with the two earlier hosts active. Do not require `.20` to belong to a particular PC.
+Two inside hosts can hold two distinct global addresses. A fresh third host cannot get another plain dynamic translation while both remain allocated: PC-C's ping prints `Request timed out.` and its browser shows `Request Timeout`. Look for `total addresses 2 , allocated 2 (100%)` and a `misses` count above zero in `show ip nat statistics`, together with no row for `10.20.30.12`.
+
+Packet Tracer lists only the flow rows, one for each echo or TCP connection. A real router also shows a plain `---` row for each allocated address. Packet Tracer removes an `icmp` row about a minute after its ping, while a browser's `tcp` row stays much longer, which is why this step uses the browser as well. If an allocation expires before PC-C tests, repeat with the two earlier hosts active. Do not require `.20` to belong to a particular PC.
 :::
 
 ```state
@@ -220,7 +226,9 @@ EDGE(config)# end
 Have all three PCs ping WEB, then open its HTTP page. Inspect translations promptly while traffic is active.
 
 :::expected
-All three clients can use inside global address `198.51.100.1`, with separate flow mappings. TCP/UDP rows identify ports; ICMP rows can show query identifiers. Compare inside local and inside global fields to see any translated port or identifier.
+All three clients can use inside global address `198.51.100.1`, with separate flow mappings. TCP/UDP rows identify ports; ICMP rows can show query identifiers. Compare inside local and inside global fields to see any translated port or identifier. In one Packet Tracer run the rows read `tcp 198.51.100.1:1025 10.20.30.11:1025` and `tcp 198.51.100.1:1024 10.20.30.12:1025`: two PCs had chosen source port 1025, so EDGE rewrote one of them. That rewrite is the port translation in PAT.
+
+In Packet Tracer, `show ip nat statistics` lists nothing under `Dynamic mappings` for an interface rule. `show running-config | include nat` shows the rule.
 :::
 
 Complete this short packet worksheet independently of the simulator's chosen ports. A mapping associates PC-B `10.20.30.11:51000` with global `198.51.100.1:1025` for TCP to WEB `203.0.113.10:80`. Write source and destination tuples for the outbound packet before/after EDGE and the reply before/after EDGE.
@@ -250,7 +258,7 @@ EDGE(config)# end
 Repeat the three client requests. Read both the translation table and ISP's route toward the selected global address.
 
 :::expected
-The global addresses come from `.20–.21`, and sharing permits three clients to communicate through two addresses. The exact address distribution is not a pass/fail condition. ISP's `/28` route remains necessary for the pool in this topology. Compare this to Step 6: the address range stayed the same; the overload behavior changed.
+The global addresses come from `.20–.21`, and sharing permits three clients to communicate through two addresses. The exact address distribution is not a pass/fail condition: in testing, Packet Tracer put all three clients on one pool address and `show ip nat statistics` reported `allocated 1 (50%)`. A router moves to the next pool address only when it runs short of ports on the first. ISP's `/28` route remains necessary for the pool in this topology. Compare this to Step 6: the address range stayed the same; the overload behavior changed.
 :::
 
 ```state
@@ -273,7 +281,7 @@ EDGE# show access-lists 1
 From PC-C, send a fresh ping to WEB and inspect translations. Compare the source with the displayed wildcard match.
 
 :::expected
-`10.20.30.12` does not match `10.20.3.0/24`. This NAT rule creates no new translation for it. With the given routes and no interface filters, the untranslated source lacks a return path on ISP. The ACL did not drop the packet: it left EDGE untranslated, and the reply had no route back.
+`10.20.30.12` does not match `10.20.3.0/24`. This NAT rule creates no new translation for it: the ping prints `Request timed out.` and `show ip nat translations` prints nothing. With the given routes and no interface filters, the untranslated source lacks a return path on ISP. The ACL did not drop the packet: it left EDGE untranslated, and the reply had no route back.
 :::
 
 ```state
@@ -304,7 +312,7 @@ The selector matches `10.20.30.12`; its global address is in PUBPOOL, and the te
 
 ## Step 11: Extension: Observe aging and deliberate clearing
 
-Stop test traffic and record the dynamic table at two different times. On images supporting it, use `show ip nat translations verbose` to inspect lifetimes. If Packet Tracer omits this form, use the ordinary table and the worksheet below; simulator timing is not a certification of IOS XE defaults. Finally clear the dynamic table in this isolated project:
+Stop test traffic and record the dynamic table at two different times, about a minute apart. On a real router, `show ip nat translations verbose` adds each entry's remaining lifetime. Packet Tracer rejects the `verbose` keyword, so use the ordinary table and the worksheet below. Simulator timing says nothing about IOS XE defaults. Finally clear the dynamic table in this isolated project:
 
 ```ios EDGE
 EDGE# show ip nat translations
@@ -313,7 +321,7 @@ EDGE# show ip nat translations
 ```
 
 :::expected
-Idle dynamic entries age out on their own. After the clear, the table is empty and the NAT rule is still in the configuration, so the next matching packet creates a new entry. Worksheet: an entry showing 45 seconds left shows about 25 seconds when you look again 20 seconds later, provided no packet has used it. A static mapping would survive the clear command.
+Idle dynamic entries age out on their own: in Packet Tracer the `icmp` rows disappear about a minute after the ping, while a browser's `tcp` row is still there. After the clear, the table is empty and the NAT rule is still in the configuration, so the next matching packet creates a new entry. Worksheet: an entry showing 45 seconds left shows about 25 seconds when you look again 20 seconds later, provided no packet has used it. A static mapping would survive the clear command.
 :::
 
 ```state
@@ -330,12 +338,13 @@ EDGE(config)# no ip nat inside source list 1 pool PUBPOOL overload
 EDGE(config)# ip nat inside source list 1 interface gigabitethernet0/0/1 overload
 EDGE(config)# end
 EDGE# show ip nat statistics
+EDGE# show running-config | include nat
 ```
 
 Repeat the client HTTP tests. Once all three work, individually save SW1, EDGE and ISP with `copy running-config startup-config` at each privileged EXEC prompt. Complete each offered destination filename prompt with Enter before moving on. Save the project as `nat-baseline.pkt`. Retain the unused pool definition and ISP `/28` route for the independent challenge.
 
 :::expected
-The active rule uses Gi0/0/1 overload; new client entries use `198.51.100.1`. Inside/outside roles and ACL 1 remain correct. Running and saved configurations contain this final mode rather than one of the temporary faults.
+The active rule uses Gi0/0/1 overload; new client entries use `198.51.100.1`. `show ip nat statistics` names the inside and outside interfaces. Packet Tracer lists no dynamic mapping there for an interface rule, so read the rule from the filtered running configuration: `ip nat inside source list 1 interface GigabitEthernet0/0/1 overload`, with the two interface roles and the unused pool above it. ACL 1 remains correct. Running and saved configurations contain this final mode rather than one of the temporary faults.
 :::
 
 
@@ -368,5 +377,5 @@ EDGE(config)# end
 EDGE# show ip nat translations
 ```
 
-WEB can request `http://198.51.100.17` when HTTP, routes and interfaces are correct. For a browser source port P, the outside request is TCP 203.0.113.10:P → 198.51.100.17:80; after translation it is 203.0.113.10:P → 10.20.30.50:80. The reply source changes back from 10.20.30.50:80 to 198.51.100.17:80 on its outside leg. Read the actual source port rather than expecting a fixed value. ISP already routes `.17` within `198.51.100.16/28` to EDGE. Client PAT still uses `.1`; the static PAT entry associates `.17:80` with `.50:80`. Other policies and services need separate review. Remove this exact static-PAT command with its `no` form after ending the challenge's traffic if returning to the saved baseline; keep the challenge in a separate project copy if desired.
+The table shows the mapping as `tcp 198.51.100.17:80 10.20.30.50:80 --- ---` before any traffic. WEB can request `http://198.51.100.17` when HTTP, routes and interfaces are correct, and a second row then adds WEB's address and source port. Both servers start with the same default page, so the table is your proof of which server answered; to see it in the browser too, first change a line of `index.html` on INSIDE-WEB under Services → HTTP. For a browser source port P, the outside request is TCP 203.0.113.10:P → 198.51.100.17:80; after translation it is 203.0.113.10:P → 10.20.30.50:80. The reply source changes back from 10.20.30.50:80 to 198.51.100.17:80 on its outside leg. Read the actual source port rather than expecting a fixed value. ISP already routes `.17` within `198.51.100.16/28` to EDGE. Client PAT still uses `.1`; the static PAT entry associates `.17:80` with `.50:80`. Other policies and services need separate review. Remove this exact static-PAT command with its `no` form after ending the challenge's traffic if returning to the saved baseline; keep the challenge in a separate project copy if desired.
 :::
