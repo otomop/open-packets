@@ -927,5 +927,99 @@
       "2": "Every static route has metric 0; that is normal.",
       "3": "A default is a different prefix and does not remove a more specific route."
     }
+  },
+  {
+    "id": "static-routing-ipv4-q35",
+    "type": "single",
+    "objectives": [
+      "v1:3.3",
+      "v2:3.2"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "diagram",
+      "spec": {
+        "type": "topology",
+        "title": "Three routers, static routes only",
+        "caption": "R1 and R3 each have only a default route to R2. R2 has one static route: 10.1.1.0/24 through R1.",
+        "nodes": [
+          {
+            "id": "R1",
+            "kind": "router",
+            "label": "R1",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "id": "R2",
+            "kind": "router",
+            "label": "R2",
+            "x": 6,
+            "y": 1
+          },
+          {
+            "id": "R3",
+            "kind": "router",
+            "label": "R3",
+            "x": 10,
+            "y": 1
+          },
+          {
+            "id": "A",
+            "kind": "pc",
+            "label": "PC-A",
+            "sub": "10.1.1.10",
+            "x": 2,
+            "y": 4
+          },
+          {
+            "id": "C",
+            "kind": "pc",
+            "label": "PC-C",
+            "sub": "10.3.3.10",
+            "x": 10,
+            "y": 4
+          }
+        ],
+        "links": [
+          {
+            "from": "A",
+            "to": "R1",
+            "label": "10.1.1.0/24"
+          },
+          {
+            "from": "R1",
+            "to": "R2",
+            "label": "10.0.12.0/30"
+          },
+          {
+            "from": "R2",
+            "to": "R3",
+            "label": "10.0.23.0/30"
+          },
+          {
+            "from": "R3",
+            "to": "C",
+            "label": "10.3.3.0/24"
+          }
+        ]
+      }
+    },
+    "prompt": "All interfaces are up and each PC uses its router as gateway. PC-A pings PC-C. What happens?",
+    "options": [
+      "The ping succeeds",
+      "R2 drops the echo request",
+      "PC-C answers, and R2 drops the echo reply",
+      "PC-C answers, and R3 drops the echo reply"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Follow the request hop by hop. R1 sends it to R2 on its default route. R2 has connected routes for the two transit links and one static route, to `10.1.1.0/24`. Nothing matches `10.3.3.10` and R2 has no default route, so R2 drops the request and PC-C never sees it. One static route on R2, to `10.3.3.0/24` through R3, fixes the ping.",
+    "whyWrong": {
+      "0": "A ping needs a route at every hop in both directions, and R2 has no route toward `10.3.3.0/24`.",
+      "2": "PC-C never receives the request, so it has nothing to answer.",
+      "3": "The request does not get as far as PC-C. R3 also has a default route for anything it sends back."
+    }
   }
 ]

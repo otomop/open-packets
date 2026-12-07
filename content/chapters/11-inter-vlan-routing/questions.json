@@ -902,5 +902,89 @@
       "1": "A routing device puts its own outgoing interface MAC in the source field.",
       "3": "A routed port is in no VLAN and does not use a native VLAN."
     }
+  },
+  {
+    "id": "inter-vlan-routing-q39",
+    "type": "single",
+    "objectives": [
+      "v1:2.1.c",
+      "v2:2.1.d"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "diagram",
+      "spec": {
+        "type": "topology",
+        "title": "Router on a stick",
+        "caption": "All masks are /24. Each PC uses the .1 address of its own subnet as gateway.",
+        "nodes": [
+          {
+            "id": "R1",
+            "kind": "router",
+            "label": "R1",
+            "sub": "G0/0.10 192.168.10.1 · G0/0.20 192.168.20.1",
+            "x": 6,
+            "y": 1
+          },
+          {
+            "id": "SW1",
+            "kind": "switch",
+            "label": "SW1",
+            "x": 6,
+            "y": 3.4
+          },
+          {
+            "id": "A",
+            "kind": "pc",
+            "label": "PC-A",
+            "sub": "VLAN 10 · 192.168.10.11",
+            "x": 3,
+            "y": 5.6
+          },
+          {
+            "id": "B",
+            "kind": "pc",
+            "label": "PC-B",
+            "sub": "VLAN 20 · 192.168.20.12",
+            "x": 9,
+            "y": 5.6
+          }
+        ],
+        "links": [
+          {
+            "from": "R1",
+            "to": "SW1",
+            "label": "trunk · allowed 10",
+            "fromLabel": "G0/0",
+            "toLabel": "Gi0/1",
+            "accent": true
+          },
+          {
+            "from": "SW1",
+            "to": "A"
+          },
+          {
+            "from": "SW1",
+            "to": "B"
+          }
+        ]
+      }
+    },
+    "prompt": "SW1's trunk port `Gi0/1` allows only VLAN 10. Which ping succeeds?",
+    "options": [
+      "PC-A to PC-B",
+      "PC-B to `192.168.20.1`",
+      "PC-B to `192.168.10.1`",
+      "PC-A to `192.168.10.1`"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "VLAN 10 frames cross the trunk, so PC-A reaches its gateway on `G0/0.10`. VLAN 20 is not allowed on the trunk, so nothing from PC-B reaches R1: not its own gateway, and not any address beyond it. PC-A's ping to PC-B gets as far as R1, but R1 cannot deliver it into VLAN 20 over this trunk.",
+    "whyWrong": {
+      "0": "R1 would have to send the packet into VLAN 20, and the trunk does not carry VLAN 20.",
+      "1": "PC-B's frames are in VLAN 20, which SW1 does not send on the trunk.",
+      "2": "PC-B cannot reach any router address, because its own gateway is unreachable."
+    }
   }
 ]

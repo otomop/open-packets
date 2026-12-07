@@ -1106,5 +1106,97 @@
       "1": "On a point-to-point interface the timers stay at 10 and 40 seconds.",
       "2": "Point-to-point Hellos still go to 224.0.0.5, the all-OSPF-routers address."
     }
+  },
+  {
+    "id": "ospfv2-q43",
+    "type": "single",
+    "objectives": [
+      "v1:3.4",
+      "v2:3.3"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "diagram",
+      "spec": {
+        "type": "topology",
+        "title": "OSPF area 0 · interface costs",
+        "caption": "Each label is the cost of the interfaces at both ends of that link. R4's LAN interface has cost 1.",
+        "nodes": [
+          {
+            "id": "R1",
+            "kind": "router",
+            "label": "R1",
+            "x": 1,
+            "y": 3
+          },
+          {
+            "id": "R2",
+            "kind": "router",
+            "label": "R2",
+            "x": 6,
+            "y": 1
+          },
+          {
+            "id": "R3",
+            "kind": "router",
+            "label": "R3",
+            "x": 6,
+            "y": 5
+          },
+          {
+            "id": "R4",
+            "kind": "router",
+            "label": "R4",
+            "sub": "LAN 10.4.4.0/24",
+            "x": 11,
+            "y": 3,
+            "highlight": true
+          }
+        ],
+        "links": [
+          {
+            "from": "R1",
+            "to": "R2",
+            "label": "cost 10"
+          },
+          {
+            "from": "R2",
+            "to": "R4",
+            "label": "cost 10"
+          },
+          {
+            "from": "R1",
+            "to": "R3",
+            "label": "cost 1"
+          },
+          {
+            "from": "R3",
+            "to": "R4",
+            "label": "cost 19"
+          },
+          {
+            "from": "R1",
+            "to": "R4",
+            "label": "cost 25"
+          }
+        ]
+      }
+    },
+    "prompt": "All five links are in area 0 and all adjacencies are full. What does R1 install for `10.4.4.0/24`?",
+    "options": [
+      "One route through R3, metric 20",
+      "Two routes, through R2 and R3, each metric 21",
+      "One route straight to R4, metric 26",
+      "Two routes, through R2 and R3, each metric 20"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The metric is the sum of the outgoing interface costs along the path, including the interface on the destination LAN. Through R2 that is 10 + 10 + 1 = 21. Through R3 it is 1 + 19 + 1 = 21. The direct link gives 25 + 1 = 26. The two paths at 21 tie, and OSPF installs equal-cost paths side by side, up to four by default.",
+    "whyWrong": {
+      "0": "The cheap first link does not decide it. The whole path through R3 costs 1 + 19 + 1 = 21, the same as the path through R2.",
+      "2": "OSPF compares total cost and not hop count. The direct path costs 26.",
+      "3": "The cost of R4's LAN interface counts too, so each path is 21."
+    }
   }
 ]

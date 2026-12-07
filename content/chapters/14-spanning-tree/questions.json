@@ -913,5 +913,99 @@
       "2": "A PortFast port forwards immediately and shows Edge.",
       "3": "Priority decides the root, not the link type or how quickly the port forwards."
     }
+  },
+  {
+    "id": "spanning-tree-q35",
+    "type": "single",
+    "objectives": [
+      "v1:2.5.a",
+      "v2:2.5.a"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "diagram",
+      "spec": {
+        "type": "topology",
+        "title": "VLAN 10 · four switches in a ring",
+        "caption": "Each switch shows its priority and MAC address. Every link is Gigabit, cost 4.",
+        "nodes": [
+          {
+            "id": "SW1",
+            "kind": "switch",
+            "label": "SW1 · root",
+            "sub": "4106 · 0c11.1111.1111",
+            "x": 2,
+            "y": 1,
+            "highlight": true
+          },
+          {
+            "id": "SW2",
+            "kind": "switch",
+            "label": "SW2",
+            "sub": "32778 · 0c55.5555.5555",
+            "x": 10,
+            "y": 1
+          },
+          {
+            "id": "SW3",
+            "kind": "switch",
+            "label": "SW3",
+            "sub": "32778 · 0c33.3333.3333",
+            "x": 2,
+            "y": 5
+          },
+          {
+            "id": "SW4",
+            "kind": "switch",
+            "label": "SW4",
+            "sub": "32778 · 0c44.4444.4444",
+            "x": 10,
+            "y": 5
+          }
+        ],
+        "links": [
+          {
+            "from": "SW1",
+            "to": "SW2",
+            "fromLabel": "Gi0/1",
+            "toLabel": "Gi0/1"
+          },
+          {
+            "from": "SW1",
+            "to": "SW3",
+            "fromLabel": "Gi0/2",
+            "toLabel": "Gi0/1"
+          },
+          {
+            "from": "SW2",
+            "to": "SW4",
+            "fromLabel": "Gi0/2",
+            "toLabel": "Gi0/1"
+          },
+          {
+            "from": "SW3",
+            "to": "SW4",
+            "fromLabel": "Gi0/2",
+            "toLabel": "Gi0/2"
+          }
+        ]
+      }
+    },
+    "prompt": "SW1 is the root for VLAN 10. Which port is the one that does not forward?",
+    "options": [
+      "SW4 Gi0/2",
+      "SW3 Gi0/2",
+      "SW4 Gi0/1",
+      "SW2 Gi0/2"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "SW2 and SW3 each reach the root directly at cost 4, so their ports toward SW1 are root ports. SW4 has two paths at cost 8, and the tie goes to the lower sender bridge ID. The priorities are equal and SW3's MAC address is lower than SW2's, so SW4's root port is `Gi0/2`, toward SW3. On the SW2 to SW4 link, SW2 advertises root cost 4 against SW4's 8, so SW2's `Gi0/2` is designated and SW4's `Gi0/1` is the alternate port that blocks.",
+    "whyWrong": {
+      "0": "SW4 `Gi0/2` is the root port. It faces SW3, whose bridge ID is lower than SW2's.",
+      "1": "SW3 `Gi0/2` is designated on its link, because SW3 is closer to the root than SW4.",
+      "3": "SW2 `Gi0/2` is designated on its link: SW2 advertises cost 4, and SW4 would advertise 8."
+    }
   }
 ]

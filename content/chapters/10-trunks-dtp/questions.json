@@ -800,5 +800,121 @@
       "2": "add appends to the current list, which already held 30.",
       "3": "The second command added VLANs 10 and 20."
     }
+  },
+  {
+    "id": "trunks-dtp-q35",
+    "type": "single",
+    "objectives": [
+      "v1:2.2.a",
+      "v2:2.1.b"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "diagram",
+      "spec": {
+        "type": "topology",
+        "title": "Two trunks and their allowed lists",
+        "caption": "VLANs 10, 20 and 30 exist on all three switches. PC-A and PC-C share one subnet; PC-B and PC-D share another.",
+        "nodes": [
+          {
+            "id": "SW1",
+            "kind": "switch",
+            "label": "SW1",
+            "x": 2,
+            "y": 2
+          },
+          {
+            "id": "SW2",
+            "kind": "switch",
+            "label": "SW2",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "SW3",
+            "kind": "switch",
+            "label": "SW3",
+            "x": 10,
+            "y": 2
+          },
+          {
+            "id": "A",
+            "kind": "pc",
+            "label": "PC-A",
+            "sub": "VLAN 10",
+            "x": 1,
+            "y": 5
+          },
+          {
+            "id": "B",
+            "kind": "pc",
+            "label": "PC-B",
+            "sub": "VLAN 20",
+            "x": 3,
+            "y": 5
+          },
+          {
+            "id": "C",
+            "kind": "pc",
+            "label": "PC-C",
+            "sub": "VLAN 10",
+            "x": 9,
+            "y": 5
+          },
+          {
+            "id": "D",
+            "kind": "pc",
+            "label": "PC-D",
+            "sub": "VLAN 20",
+            "x": 11,
+            "y": 5
+          }
+        ],
+        "links": [
+          {
+            "from": "SW1",
+            "to": "SW2",
+            "label": "allowed 10,20"
+          },
+          {
+            "from": "SW2",
+            "to": "SW3",
+            "label": "allowed 10,30"
+          },
+          {
+            "from": "SW1",
+            "to": "A"
+          },
+          {
+            "from": "SW1",
+            "to": "B"
+          },
+          {
+            "from": "SW3",
+            "to": "C"
+          },
+          {
+            "from": "SW3",
+            "to": "D"
+          }
+        ]
+      }
+    },
+    "prompt": "Both trunks are up, and each label is the allowed list at both ends of that trunk. Which PCs can ping their partner in the same VLAN?",
+    "options": [
+      "Both pairs",
+      "PC-A and PC-C only",
+      "PC-B and PC-D only",
+      "Neither pair"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A frame stays in its VLAN from end to end, so the VLAN must be allowed on every trunk in the path. VLAN 10 is on both allowed lists, so PC-A reaches PC-C. VLAN 20 is allowed between SW1 and SW2 but not between SW2 and SW3, so PC-B's frames stop at SW2.",
+    "whyWrong": {
+      "0": "VLAN 20 is missing from the SW2 to SW3 allowed list.",
+      "2": "It is the other way round: VLAN 10 is on both trunks and VLAN 20 is not.",
+      "3": "VLAN 10 is allowed on both trunks, so PC-A and PC-C can talk."
+    }
   }
 ]

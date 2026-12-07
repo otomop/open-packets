@@ -956,5 +956,98 @@
       "2": "10.80.0.0 is the next network; the broadcast is one address before it.",
       "3": "That applies the block calculation to the third octet, where the mask is 0."
     }
+  },
+  {
+    "id": "subnetting-vlsm-q37",
+    "type": "single",
+    "objectives": [
+      "v1:1.6",
+      "v2:1.3"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "diagram",
+      "spec": {
+        "type": "topology",
+        "title": "One LAN, three PCs",
+        "caption": "Every PC is configured with gateway 192.168.10.65.",
+        "nodes": [
+          {
+            "id": "R1",
+            "kind": "router",
+            "label": "R1",
+            "sub": "192.168.10.65/27",
+            "x": 6,
+            "y": 1
+          },
+          {
+            "id": "SW1",
+            "kind": "switch",
+            "label": "SW1",
+            "x": 6,
+            "y": 3.2
+          },
+          {
+            "id": "A",
+            "kind": "pc",
+            "label": "PC-A",
+            "sub": "192.168.10.62/27",
+            "x": 2,
+            "y": 5.5
+          },
+          {
+            "id": "B",
+            "kind": "pc",
+            "label": "PC-B",
+            "sub": "192.168.10.94/27",
+            "x": 6,
+            "y": 5.5
+          },
+          {
+            "id": "C",
+            "kind": "pc",
+            "label": "PC-C",
+            "sub": "192.168.10.66/27",
+            "x": 10,
+            "y": 5.5
+          }
+        ],
+        "links": [
+          {
+            "from": "R1",
+            "to": "SW1",
+            "fromLabel": "G0/0"
+          },
+          {
+            "from": "SW1",
+            "to": "A"
+          },
+          {
+            "from": "SW1",
+            "to": "B"
+          },
+          {
+            "from": "SW1",
+            "to": "C"
+          }
+        ]
+      }
+    },
+    "prompt": "Which PC is addressed outside the gateway's subnet?",
+    "options": [
+      "PC-A",
+      "PC-B",
+      "PC-C",
+      "None of them; all three addresses fit"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A /27 has a block size of 32, so R1's interface `192.168.10.65/27` is in the subnet `192.168.10.64/27`, with hosts `.65` to `.94` and broadcast `.95`. PC-A's `.62` belongs to the subnet before it, `192.168.10.32/27`, so PC-A treats the gateway as off-link and cannot use it. PC-B has the last usable address, and PC-C has the one after the gateway.",
+    "whyWrong": {
+      "1": "`.94` is the last usable host of `192.168.10.64/27`. The broadcast address is `.95`.",
+      "2": "`.66` is inside the host range `.65` to `.94`.",
+      "3": "PC-A's `.62` is in `192.168.10.32/27`, a different subnet from the gateway."
+    }
   }
 ]

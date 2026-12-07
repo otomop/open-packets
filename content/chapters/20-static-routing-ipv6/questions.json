@@ -979,5 +979,103 @@
       "1": "This address is also in the /64 covered by the floating route.",
       "3": "The floating route backs up only its own /64, not the default route."
     }
+  },
+  {
+    "id": "static-routing-ipv6-q34",
+    "type": "single",
+    "objectives": [
+      "v1:3.3",
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "diagram",
+      "spec": {
+        "type": "topology",
+        "title": "R1 and two neighbors",
+        "caption": "The address under each router is its link-local address on the links shown.",
+        "nodes": [
+          {
+            "id": "R1",
+            "kind": "router",
+            "label": "R1",
+            "sub": "fe80::1",
+            "x": 2,
+            "y": 3,
+            "highlight": true
+          },
+          {
+            "id": "R2",
+            "kind": "router",
+            "label": "R2",
+            "sub": "fe80::2",
+            "x": 6.5,
+            "y": 1
+          },
+          {
+            "id": "R3",
+            "kind": "router",
+            "label": "R3",
+            "sub": "fe80::2",
+            "x": 6.5,
+            "y": 5
+          },
+          {
+            "id": "LB",
+            "kind": "switch",
+            "label": "LAN-B",
+            "sub": "2001:db8:20::/64",
+            "x": 11,
+            "y": 1
+          },
+          {
+            "id": "LC",
+            "kind": "switch",
+            "label": "LAN-C",
+            "sub": "2001:db8:30::/64",
+            "x": 11,
+            "y": 5
+          }
+        ],
+        "links": [
+          {
+            "from": "R1",
+            "to": "R2",
+            "fromLabel": "Gi0/0"
+          },
+          {
+            "from": "R1",
+            "to": "R3",
+            "fromLabel": "Gi0/1"
+          },
+          {
+            "from": "R2",
+            "to": "LB"
+          },
+          {
+            "from": "R3",
+            "to": "LC"
+          }
+        ]
+      }
+    },
+    "prompt": "R1 is given `ipv6 route 2001:db8:30::/64 gigabitethernet0/0 fe80::2`. Where does R1 send a packet for `2001:db8:30::10`?",
+    "options": [
+      "Out `Gi0/0` to R2",
+      "Out `Gi0/1` to R3",
+      "Nowhere, because IOS rejected the route",
+      "Out both interfaces, sharing the load"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "IOS accepts the command: the exit interface makes the link-local next hop unambiguous, and the same `fe80::2` may exist on two different links. But on `Gi0/0` that address is R2, and LAN-C is behind R3. R1 follows its route and hands the packet to the wrong neighbor. The route should name `gigabitethernet0/1`.",
+    "whyWrong": {
+      "1": "R1 does not know which router is attached to LAN-C. It follows the route, and the route names `Gi0/0`.",
+      "2": "Two neighbors may share a link-local address on different links. The exit interface tells them apart, so the command is accepted.",
+      "3": "There is one route with one exit interface. Nothing sends this traffic out of `Gi0/1`."
+    }
   }
 ]
