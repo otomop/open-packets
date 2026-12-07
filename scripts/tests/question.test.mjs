@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runtime, plain } from "./runtime.mjs";
 
-const { MATCH_BASE, matchCode, matchChoice, withMatchChoice, isComplete, isCorrect } = runtime().load("src/lib/question.ts");
+const { MATCH_BASE, matchCode, matchChoice, withMatchChoice, isComplete, isCorrect, seriesOrder } = runtime().load("src/lib/question.ts");
 
 const single = { type: "single", options: ["a", "b", "c", "d"], answer: [2] };
 const multi = { type: "multi", options: ["a", "b", "c", "d"], answer: [0, 3] };
@@ -60,4 +60,21 @@ test("saved matching answers fit what saved progress accepts: distinct integers 
       for (let item = 0; item < items; item++) assert.equal(matchChoice(picked, item), (item * 3) % options);
     }
   }
+});
+
+test("options that differ only in one number are listed in ascending order", () => {
+  assert.deepEqual(plain(seriesOrder(["Prompt 3", "Prompt 1", "Prompt 4", "Prompt 2"])), [1, 3, 0, 2]);
+  assert.deepEqual(plain(seriesOrder(["3rd", "1st", "2nd", "10th"])), [1, 2, 0, 3]);
+  assert.deepEqual(plain(seriesOrder(["600 seconds", "60 seconds", "300 seconds"])), [1, 2, 0]);
+  assert.deepEqual(plain(seriesOrder(["/64", "/48", "/128", "/56"])), [1, 3, 0, 2]);
+  assert.deepEqual(plain(seriesOrder(["443", "22", "161"])), [1, 2, 0]);
+});
+
+test("any other set of options is left to be shuffled", () => {
+  assert.equal(seriesOrder(["TCP", "UDP"]), null);
+  assert.equal(seriesOrder(["VLAN 10", "Port 20"]), null);
+  assert.equal(seriesOrder(["10 Mb/s", "1 Gb/s"]), null);
+  assert.equal(seriesOrder(["192.168.1.0/26", "192.168.1.64/26"]), null);
+  assert.equal(seriesOrder(["1.5", "2.5"]), null);
+  assert.equal(seriesOrder(["Standard", "100"]), null);
 });

@@ -5,7 +5,7 @@ import { chapterHref, href, useRoute } from "@/lib/router";
 import { logActivity, recordPracticeAttempt, recordQuestionResult, updateChapter, useProgress } from "@/lib/store";
 import { mistakeIds } from "@/lib/mastery";
 import { pickExamMix } from "@/lib/exam-mix";
-import { hasAnswer, isComplete, isCorrect, matchChoice, withMatchChoice } from "@/lib/question";
+import { hasAnswer, isComplete, isCorrect, matchChoice, seriesOrder, withMatchChoice } from "@/lib/question";
 import { inlineHtml } from "@/lib/markdown";
 import { ExhibitView, LETTERS, Reveal, fmtDate, shuffle } from "@/components/ui";
 import { JumpGrid, TabLayout, jumpToId } from "@/components/ChapterLayout";
@@ -16,7 +16,7 @@ import type { BankQuestion, ChapterSummary, Progress, Question } from "@/lib/typ
 export interface QState { order: number[]; picked: number[]; revealed: boolean }
 
 export function newQState(q: Question): QState {
-  return { order: shuffle(q.options.map((_, i) => i)), picked: [], revealed: false };
+  return { order: seriesOrder(q.options) ?? shuffle(q.options.map((_, i) => i)), picked: [], revealed: false };
 }
 
 export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, total, anchorId }: { q: Question; state: QState; onPick: (picked: number[]) => void; onCheck?: () => void; anchorId?: string; chapterLink?: { id: string; title: string }; index?: number; total?: number }) {

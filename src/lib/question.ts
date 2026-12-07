@@ -41,3 +41,16 @@ export function isCorrect(q: Question, picked: number[]): boolean {
   if (q.type === "match") return q.answer.length > 0 && picked.length === q.answer.length && q.answer.every((option, item) => picked.includes(matchCode(item, option)));
   return picked.length === q.answer.length && q.answer.every((a) => picked.includes(a));
 }
+
+const SERIES = /^(\D*)(\d+)(?:st|nd|rd|th)?(\D*)$/;
+
+/**
+ * The display order for options that differ only in one number, such as "Prompt 1" to "Prompt 4",
+ * "1st" to "5th" or "30 seconds" and "60 seconds": ascending, as a printed exam lists them.
+ * Null for any other set of options, which is shuffled.
+ */
+export function seriesOrder(options: string[]): number[] | null {
+  const parts = options.map((o) => SERIES.exec(o));
+  if (parts.length < 2 || parts.some((p) => !p || p[1] !== parts[0]![1] || p[3] !== parts[0]![3])) return null;
+  return options.map((_, i) => i).sort((a, b) => Number(parts[a]![2]) - Number(parts[b]![2]));
+}
