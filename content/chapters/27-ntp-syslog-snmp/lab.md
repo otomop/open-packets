@@ -361,7 +361,7 @@ Do not mark an unsupported operation as observed merely because its supplied ans
 
 Investigate this separate branch using the supplied evidence. Do not paste its addresses into the earlier project. No packet loss percentage, clock accuracy or unique physical fault is supplied.
 
-```output Authored branch incident
+```output Branch incident
 R5: Clock is unsynchronized, stratum 16.
 R6: configured association to R5; peer st 16; reach 377; no selected source.
 R6: Clock is unsynchronized, stratum 16.

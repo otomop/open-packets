@@ -749,7 +749,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Authored evidence for this case",
+      "title": "Evidence for this case",
       "text": "Approved design: both capable NIC and switch port use autonegotiation.\nNIC configuration: forced 100 Mb/s, full duplex.\nSW1 port: auto speed/duplex; operational 100 Mb/s, half duplex.\nDuring the same transfer, switch late-collision counters increase. Cable test passes."
     }
   },
@@ -778,7 +778,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Authored evidence for this case",
+      "title": "Evidence for this case",
       "text": "Approved portal.example.test IPv4 address: 192.0.2.25\nAuthoritative query now: A 192.0.2.25, TTL 300\nClient’s recursive resolver now: A 192.0.2.15, remaining TTL 120\nHTTP to 192.0.2.25 returns the expected page."
     }
   },
@@ -807,7 +807,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Authored evidence for this case",
+      "title": "Evidence for this case",
       "text": "Task: cisco.ios.ios_command, commands: [show ip route]\nR1: ok; stdout contains connected and OSPF routes\nR2: UNREACHABLE; SSH connection timed out; no command output\nRecap: R1 ok=1 changed=0 unreachable=0; R2 ok=0 changed=0 unreachable=1"
     }
   },
@@ -838,7 +838,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Authored evidence for this case",
+      "title": "Evidence for this case",
       "text": "Approved policy: deny TCP/80 from 172.20.40.0/24 to 10.220.30.10; allow its other IPv4 traffic.\nACL inbound on the client subinterface:\n10 permit ip 172.20.40.0 0.0.0.255 any\n20 deny tcp 172.20.40.0 0.0.0.255 host 10.220.30.10 eq 80\n30 permit ip any any\nNew client HTTP succeeds and increments line 10; line 20 remains unchanged."
     }
   },
@@ -869,7 +869,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Authored evidence for this case",
+      "title": "Evidence for this case",
       "text": "WLAN LAB-STAFF: client associated; WPA2 key exchange successful; mapped to VLAN 30.\nClient: repeated DHCP Discover, no Offer; no static address configured.\nSame client on LAB-TEST/VLAN 10 obtains a lease and browses normally.\nChange record: LAB-STAFF was remapped from VLAN 10 to VLAN 30."
     }
   }

@@ -501,7 +501,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Authored FTP client/capture observations",
+      "title": "FTP client/capture observations",
       "text": "Control: TCP 21 connected; login accepted\nPASV reply: data endpoint 10.29.0.100:50010\nLIST requested\nClient sends repeated SYNs to 10.29.0.100:50010; no SYN-ACK observed\nDirectory listing times out"
     },
     "prompt": "Which failure do these FTP observations show?",

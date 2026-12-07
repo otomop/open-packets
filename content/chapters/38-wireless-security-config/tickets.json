@@ -7,7 +7,7 @@
       "v1:5.10",
       "v2:1.5.c"
     ],
-    "scenario": "Staff clients are configured for WPA2-Personal/AES on CCNA-Lab, with the issued lab passphrase StudyLab-2026!. They can see the SSID but cannot establish a working connection. The site has no external RADIUS server or local EAP configuration. The following are records.",
+    "scenario": "Staff clients are configured for WPA2-Personal/AES on CCNA-Lab, with the issued lab passphrase StudyLab-2026!. They can see the SSID but cannot establish a working connection. The site has no external RADIUS server or local EAP configuration.",
     "exhibits": [
       {
         "title": "AireOS WLAN 2 security",

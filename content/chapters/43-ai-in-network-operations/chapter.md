@@ -127,7 +127,7 @@ Cisco's Catalyst Center Assurance is a concrete example. Its AI Network Analytic
 
 A **hallucination**, also called confabulation, is generated content that is false or unsupported, delivered in the same fluent tone as correct content. Typical forms are a command from the wrong operating system, an invented output field, or a diagnosis that the evidence does not establish. NIST's generative AI profile identifies this risk and calls for evaluating outputs and their sources. Verification should be proportional to the proposed action: explaining a term and changing a core routing policy have different consequences.
 
-Read this authored example:
+Read this example:
 
 ```output Fictional assistant answer to a DNS access ticket
 Evidence: PC-A can ping 192.168.20.20.  ← evidence supplied by the technician

@@ -7,7 +7,7 @@ minutes: 45
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-This lab makes the three planes visible on two routers. You build OSPF (control plane), ping across it (data plane), then block one SSH source with a VTY ACL (management plane) and see that forwarding and OSPF carry on untouched. The core lab, Steps 1–6, takes about 45 minutes and ends with management access restored and verified. The optional extension, Steps 7–10, adds about 30 minutes: you find and fix configuration drift, work a paper exercise on controller APIs and VXLAN overhead, and save the result. The OSPF and SSH configuration is revision from chapters 21 and 08. Packet Tracer cannot emulate a controller or VXLAN, so those parts stay on paper. Sample
+This lab makes the three planes visible on two routers. You build OSPF (control plane), ping across it (data plane), then block one SSH source with a VTY ACL (management plane) and see that forwarding and OSPF carry on untouched. The core lab, Steps 1–6, takes about 45 minutes and ends with management access restored and verified. The optional extension, Steps 7–10, adds about 30 minutes: you find and fix configuration drift, work a paper exercise on controller APIs and VXLAN overhead, and save the result. The OSPF and SSH configuration is revision from chapters 21 and 08. Packet Tracer cannot emulate a controller or VXLAN, so those parts stay on paper.
 
 ## Topology
 

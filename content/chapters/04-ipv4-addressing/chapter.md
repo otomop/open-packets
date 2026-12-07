@@ -252,8 +252,8 @@ Use different commands for different questions. Running configuration shows the 
 
 ```output R1# show ip interface brief
 Interface              IP-Address      OK? Method Status                Protocol
-GigabitEthernet0/0      192.168.44.129  YES manual up                    up  ← LAN-A is operational
-GigabitEthernet0/1      192.168.44.193  YES manual administratively down down  ← administrative shutdown
+GigabitEthernet0/0     192.168.44.129  YES manual up                    up  ← LAN-A is operational
+GigabitEthernet0/1     192.168.44.193  YES manual administratively down down  ← administrative shutdown
 ```
 
 The brief table shows addresses and state, but not masks. Use `show ip interface gigabitethernet0/0` to read the prefix, or `show running-config` to find the interface's `ip address` line. Some simulator images support fewer filtered forms of these commands; the full running configuration remains a useful fallback.

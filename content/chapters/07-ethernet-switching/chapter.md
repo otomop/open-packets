@@ -241,7 +241,7 @@ FastEthernet0/24 is up, line protocol is up (connected)
   Half-duplex, 100Mb/s, media type is 10/100BaseTX   ← the half-duplex side
      0 runts, 0 giants, 0 throttles
      0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored
-     0 output errors, 2314 collisions, 0 interface resets   ← collisions on a switch-to-switch link
+     187 output errors, 2314 collisions, 0 interface resets   ← collisions on a switch-to-switch link; late collisions count as output errors
      0 babbles, 187 late collision, 0 deferred   ← collision after the first 64 bytes: the classic mismatch sign
 ```
 

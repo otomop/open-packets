@@ -14,7 +14,7 @@
         "text": "R1 neighbor 2.2.2.2: EXSTART\nR1 Gi0/0/1 IP MTU: 1400\nR2 Gi0/0/0 IP MTU: 1500"
       },
       {
-        "title": "Authored packet observation",
+        "title": "Packet observation",
         "text": "R2 database-description packet advertises interface MTU 1500.\nR1 rejects that DBD under its 1400-byte interface-MTU check.\nApproved direct-link IP MTU: 1500 on both routers."
       }
     ],
@@ -45,7 +45,7 @@
         "text": "ip dhcp snooping\nip dhcp snooping vlan 20\ninterface GigabitEthernet0/1\n switchport mode trunk\n ! no ip dhcp snooping trust configured"
       },
       {
-        "title": "Authored observation record",
+        "title": "Observation record",
         "text": "Snooping operational VLANs: 20\nClient DISCOVER: leaves Gi0/1 toward approved server\nLegitimate DHCPOFFER: received on Gi0/1\nDrop reason: DHCP server message on untrusted ingress port"
       }
     ],

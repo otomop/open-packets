@@ -5,7 +5,7 @@
     "objectives": [
       "v2:3.3.d"
     ],
-    "scenario": "R2 was rebuilt without IPv4 addresses and reloaded. IPv6 forwarding and addressed transit Gi0/0 are configured, but the classic OSPFv3 process never establishes neighbors. The supplied",
+    "scenario": "R2 was rebuilt without IPv4 addresses and reloaded. IPv6 forwarding and addressed transit Gi0/0 are configured, but the classic OSPFv3 process never establishes neighbors.",
     "exhibits": [
       {
         "title": "R2 configuration",

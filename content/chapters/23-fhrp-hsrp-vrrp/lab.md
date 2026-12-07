@@ -498,7 +498,7 @@ The saved lab has no interface left shut down. Note whether you finished on HSRP
 
 This is a paper exercise about a different network; do not reconfigure the lab. The status below is everything you know about the pair. Neither router is a VRRP address owner.
 
-```output Authored challenge requirements and initial state
+```output Challenge requirements and initial state
 HSRP group 12, same version and VLAN on both peers
 Virtual IPv4 address 192.168.120.1
 R1 real address 192.168.120.2, Active

@@ -9,7 +9,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 The assessed work is the prompt, evidence critique, permission decision and verified closure. Steps 1–2 supply networking preparation from earlier chapters; their configuration is not a new memorization task. If Packet Tracer is unavailable, use the exact topology and stated observations as a paper incident, labeling predictions separately from executed results.
 
-You will build a working name-access path, introduce one client setting error, and evaluate fictional AI responses against your own evidence. No AI account, API key, external upload, or autonomous agent is required. The assistant responses are authored exercises, not transcripts from a product.
+You will build a working name-access path, introduce one client setting error, and evaluate fictional AI responses against your own evidence. No AI account, API key, external upload, or autonomous agent is required. The assistant responses were written for this exercise; they are not transcripts from a product.
 
 Use new Packet Tracer devices with their default configuration. If a particular client command is missing in your release, use its Desktop/Config screen for the setting and Simulation mode for the DNS exchange, or complete the same evidence review as a worksheet. Do not assume that simulator counters reproduce every physical Ethernet fault.
 
@@ -159,7 +159,7 @@ Example instruction: “Act as a network technician reviewing synthetic lab data
 
 ## Step 5: Critique a plausible but unsupported answer
 
-Read the authored answer:
+Read the answer:
 
 ```text
 PC-A can ping SRV1; this ICMP path was reachable during that test.
@@ -182,7 +182,7 @@ Restarting the already working approved service is not the supported correction.
 
 ## Step 6: Evaluate a narrower proposal before changing anything
 
-Read a second authored answer:
+Read a second answer:
 
 ```text
 PC-A is using 192.168.20.99 instead of the approved 192.168.20.20 resolver.

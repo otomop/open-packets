@@ -6,7 +6,7 @@
       "v1:5.8",
       "v2:4.1"
     ],
-    "scenario": "BR1 is reachable by SSH and a privileged console session remains open. A change selected local AAA for the VTY lines, but the complete relevant configuration contains no local username. These are records.",
+    "scenario": "BR1 is reachable by SSH and a privileged console session remains open. A change selected local AAA for the VTY lines, but the complete relevant configuration contains no local username.",
     "exhibits": [
       {
         "title": "Current authentication",

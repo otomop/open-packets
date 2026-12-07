@@ -235,7 +235,7 @@ R1# traceroute 192.168.20.12
 
 The source must be an address R1 owns. Some simulator images do not accept the inline `source` keyword. There, enter `ping` with no destination at privileged EXEC, accept protocol `ip`, enter target `192.168.20.12`, accept the count, size and timeout defaults, answer `y` to extended commands, and enter `192.168.10.1` at the source prompt. Accept the remaining defaults.
 
-Traceroute, introduced in Chapter 01, sends probes with increasing TTL values and lists the routers that answer. Use it to see which link traffic takes: from PC-A, the second hop is normally `10.0.12.2` on the primary and `10.0.13.2` on the backup. An unanswered hop, shown as `*`, means that router sent no response. It does not prove the path stops there.
+Traceroute, covered fully in Chapter 31, sends probes with increasing TTL values and lists the routers that answer. Use it to see which link traffic takes: from PC-A, the second hop is normally `10.0.12.2` on the primary and `10.0.13.2` on the backup. An unanswered hop, shown as `*`, means that router sent no response. It does not prove the path stops there.
 
 For a working PC-to-PC exchange, check these decisions in order: PC-A's gateway, R1's remote-LAN route, R2's connected delivery to PC-B, PC-B's gateway, R2's return route, and R1's connected delivery to PC-A. ARP must resolve each local neighbor along the way. A missing route is one possible fault among several; a wrong address, a wrong gateway or a down interface produces the same failed ping.
 

@@ -344,7 +344,7 @@
     "exhibit": {
       "kind": "cli",
       "title": "Supplied security scenario evidence",
-      "text": "labels; values omitted:\nenable password 7 [value]\nusername admin password 7 [value]\nline password 7 [value]"
+      "text": "Labels; values omitted:\nenable password 7 [value]\nusername admin password 7 [value]\nline password 7 [value]"
     },
     "prompt": "What is exposed if this configuration is broadly readable?",
     "options": [

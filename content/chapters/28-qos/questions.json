@@ -426,7 +426,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Authored correlated observations",
+      "title": "Correlated observations",
       "text": "Local router: verified voice classification; priority allowance not exceeded.\nLocal voice-drop counter unchanged during the complaint.\nCapture before/after downstream switch: the same voice stream retains EF.\nDownstream shared egress queue: depth rises and drops increase during the complaint.\nThe downstream class mapping and scheduler have not yet been inspected."
     },
     "prompt": "Local classification is correct and the EF mark arrives intact downstream, yet voice is impaired. What should you check next?",

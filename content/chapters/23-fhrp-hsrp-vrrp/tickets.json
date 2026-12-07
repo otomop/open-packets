@@ -6,7 +6,7 @@
       "v1:3.5",
       "v2:3.4"
     ],
-    "scenario": "R1 and R2 are a healthy IPv4 HSRP pair for 192.168.10.1. R1's priority is 110 and R2 is 100; both have preempt. R1's only upstream link Gi0/1 failed. R2 still has a working path and a verified return route. R1 configuration has no HSRP track command. evidence follows.",
+    "scenario": "R1 and R2 are a healthy IPv4 HSRP pair for 192.168.10.1. R1's priority is 110 and R2 is 100; both have preempt. R1's only upstream link Gi0/1 failed. R2 still has a working path and a verified return route. R1 configuration has no HSRP track command.",
     "exhibits": [
       {
         "title": "R1 HSRP detail",

@@ -195,7 +195,7 @@ A gateway does not encrypt everything it forwards. Something must tell it which 
 
 A **policy-based VPN** uses an ACL. A **crypto map** applied to the WAN interface names the peer, the algorithms and a **crypto ACL**. In a crypto ACL, `permit` means “encrypt this” and `deny` means “do not encrypt this”. Unlike an ACL applied with `ip access-group`, it drops nothing: a packet that does not match is forwarded normally, unencrypted, if a route exists.
 
-On R-BR the crypto ACL permits source `10.1.1.0/24` to destination `10.2.2.0/24`. R-HQ needs the mirror image, `10.2.2.0/24` to `10.1.1.0/24`; if the two ACLs are not mirror images, the IPsec SAs fail to form. The ACL also sets a trap when you test. A plain `ping 10.2.2.20` from R-BR is sourced from its WAN address `198.51.100.1`, which the ACL does not match, so the packet is never encrypted. Test from PC-BR, or use `ping 10.2.2.20 source 10.1.1.1`.
+On R-BR the crypto ACL permits source `10.1.1.0/24` to destination `10.2.2.0/24`. R-HQ needs the mirror image, `10.2.2.0/24` to `10.1.1.0/24`; if the two ACLs are not mirror images, the IPsec SAs fail to form. The ACL also sets a trap when you test. A plain `ping 10.2.2.20` from R-BR is sourced from its WAN address `198.51.100.1`, which the ACL does not match, so the packet is never encrypted. Test from the branch PC (PC-BR, `10.1.1.10`), or use `ping 10.2.2.20 source 10.1.1.1`.
 
 A **route-based VPN** uses the routing table instead. The gateway has a logical **tunnel interface** (on IOS, a virtual tunnel interface or VTI), and every packet routed out of that interface is encrypted. A static route or a routing protocol decides what enters the tunnel, with no crypto ACL to maintain. IKE and the IPsec SAs work exactly as before.
 

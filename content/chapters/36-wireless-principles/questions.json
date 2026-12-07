@@ -421,7 +421,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Authorized diagnostic observations — authored worksheet",
+      "title": "Authorized diagnostic observations",
       "text": "2.4 GHz client: strong received level, heavy retries while nearby microwave runs\nSpectrum observation: non-Wi-Fi energy increases during operation\nControlled appliance off/on trials: impairment repeatedly disappears/returns\n5 GHz comparison client: unaffected"
     },
     "prompt": "What do the controlled observations show?",

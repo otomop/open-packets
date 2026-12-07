@@ -216,7 +216,7 @@ First `O 10.50.0.0/16 [110/20]`: OSPF has the lowest AD. Without OSPF, `R 10.50.
 
 Read this entry:
 
-```output Authored ECMP worksheet
+```output ECMP worksheet
 O    10.70.0.0/16 [110/20] via 10.0.12.2, 00:00:30, GigabitEthernet0/0
                 [110/20] via 10.0.13.2, 00:00:30, GigabitEthernet0/2
 ```

@@ -39,7 +39,7 @@
       "v2:3.3.b",
       "v2:2.4"
     ],
-    "scenario": "R1 and R2 are the only routers on a dedicated Ethernet transit. The approved design uses point-to-point at both ends. Both required LAN interfaces are enabled in area 0 and passive. HQ access failed after an image migration. The following authored evidence was collected.",
+    "scenario": "R1 and R2 are the only routers on a dedicated Ethernet transit. The approved design uses point-to-point at both ends. Both required LAN interfaces are enabled in area 0 and passive. HQ access failed after an image migration. The following evidence was collected.",
     "exhibits": [
       {
         "title": "R1 observations",
@@ -78,7 +78,7 @@
         "text": "10 permit udp any eq 68 any eq 67\n20 permit icmp 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255 echo-reply\n35 deny ip 10.10.20.0 0.0.0.255 any\n40 deny ip 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255\n70 permit ip 10.10.20.0 0.0.0.255 any"
       },
       {
-        "title": "Authored before/after probe record",
+        "title": "Before/after probe record",
         "text": "Guest DHCP renewal: succeeds\nLine 35 count before new gateway/external probes: 40\nLine 35 count after probes: 48\nStaff external HTTP: succeeds"
       }
     ],

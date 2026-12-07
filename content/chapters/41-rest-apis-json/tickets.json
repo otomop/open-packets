@@ -8,7 +8,7 @@
     "scenario": "A documented controller API requires X-Auth-Token. This deployment's issued credential includes expires_at 03:00:00 UTC. The service obtained it at 02:00 and never renews it. The server reports token_expired after the stated expiry; no fixed lifetime for other products is assumed.",
     "exhibits": [
       {
-        "title": "Authored credential metadata and request log",
+        "title": "Credential metadata and request log",
         "text": "Issued credential expiry: 2026-09-20T03:00:00Z\n02:45:00 GET /inventory → 200\n03:15:00 GET /inventory → 401 {\"error\":\"token_expired\"}\n03:30:00 GET /inventory → 401 {\"error\":\"token_expired\"}\nEvery request uses the same X-Auth-Token value."
       }
     ],
@@ -34,7 +34,7 @@
     "scenario": "The API contract says POST /vlans creates a VLAN and returns 409 if that VLAN ID already exists. A network interruption makes the first response unavailable to the client. The supplied server audit and follow-up GET establish what happened.",
     "exhibits": [
       {
-        "title": "Authored server/client evidence",
+        "title": "Server/client evidence",
         "text": "Server 09:00:00: POST VLAN 30 committed; response 201 generated\nClient 09:00:01: response timeout\nServer 09:00:02: repeated POST VLAN 30 → 409 already_exists\nFollow-up GET /vlans/30 → 200 {\"id\":30,\"name\":\"LAB\"}"
       }
     ],

@@ -604,7 +604,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Authored controlled observations",
+      "title": "Controlled observations",
       "text": "Agent 10.60.0.2: snmp-server community LABREAD ro 10\nComplete ACL 10: permit host 10.60.0.60\nManager now sends from 10.60.0.61; valid v2c Get reaches agent, no value returned.\nSame version/community/object from .60 succeeds.\nNo separate network filter or other ACL 10 use; .61 is the approved replacement."
     },
     "prompt": "The approved manager moved from .60 to .61. Which change keeps read-only access for that manager only?",
@@ -665,7 +665,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Authored incident evidence; clocks verified in UTC",
+      "title": "Incident evidence; clocks verified in UTC",
       "text": "09:00:00 SNMP ifOperStatus: up\n09:00:10 %SYS-5-CONFIG_I: configuration session by admin\n09:00:20 %LINEPROTO-5-UPDOWN: Gi0/1 changed state to down\n09:00:35 %LINEPROTO-5-UPDOWN: Gi0/1 changed state to up\n09:01:00 SNMP ifOperStatus: up\nSame device and verified interface index; no command accounting supplied."
     },
     "prompt": "Which conclusion do all three records support before blaming a user?",

@@ -606,7 +606,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Authored evidence for this case",
+      "title": "Evidence for this case",
       "text": "Guest: http://198.51.100.10 loads the expected page; http://portal.capstone.test fails to resolve.\nStaff: both URLs load.\nR2: a fresh guest TCP/80 translation appears during the numeric request."
     }
   },
@@ -637,7 +637,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Authored evidence for this case",
+      "title": "Evidence for this case",
       "text": "R1–R2: FULL; matching area, timers and point-to-point type.\nR1 route: HQ 10.255.20.0/24 via R2.\nR1 OSPF-enabled interfaces: Gi0/1 and Gi0/0.20 only; passive-interface default.\nR2: guest 10.10.20.0/24 learned; no staff-prefix route; lookup for 10.10.10.50 selects the ISP default.\nStaff ping to HQ fails; guest-to-HQ policy is intentionally denied."
     }
   },

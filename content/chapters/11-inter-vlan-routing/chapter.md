@@ -304,7 +304,7 @@ The three methods side by side:
 
 Verify in layers. First inspect the host's IP address, mask and gateway. Then prove its access VLAN and local gateway reachability. For router-on-a-stick, inspect the switch trunk, router parent state, subinterface VLAN identifiers and gateway addresses. For SVIs, inspect VLAN existence, member-port forwarding, interface state and `ip routing`. Finally, verify a route to the destination and a return path.
 
-Two narrower displays help. `show interfaces vlan 10` reports the SVI's state and MAC address. `show ip route connected` shows only connected routes. On a switch with IP routing off, `show ip route` prints a single line such as `Default gateway is not set` instead of a routing table: the switch is acting as a host and will not route between its SVIs.
+Two narrower displays help. `show interfaces vlan 10` reports the SVI's state and MAC address. `show ip route connected` shows only connected routes. On a switch with IP routing off, `show ip route` prints `Default gateway is not set` and an ICMP redirect cache instead of a routing table: the switch is acting as a host and will not route between its SVIs.
 
 R1's routing table with VLANs 10 and 20 working (older IOS releases omit the `L` lines):
 
@@ -364,7 +364,7 @@ The table condenses the faults into a symptom, the check that separates it, and 
 | One host fails off-subnet; its neighbors in the same VLAN work | `ipconfig` on that host | Wrong or missing default gateway, or wrong mask |
 | Traffic works in one direction only | The other host's gateway and mask | The replying host's gateway is wrong |
 
-**Try it.** Router-on-a-stick is built as in this chapter. PC-A and PC-B each ping their own gateway successfully. PC-A cannot ping PC-B, and PC-B cannot ping PC-A. R1's `show ip route` lists both connected subnets. What do you check first, and what is the likely cause?
+**Try it.** Router-on-a-stick is built as in this chapter. PC-A pings `192.168.10.1` and PC-B pings `192.168.20.1` successfully. PC-A cannot ping PC-B, and PC-B cannot ping PC-A. R1's `show ip route` lists both connected subnets. What do you check first, and what is the likely cause?
 
 :::solution
 Both hosts reach their gateways, so tags, the trunk and R1's subinterfaces all work, and R1 has routes to both subnets. What is left is the hosts' own settings: check `ipconfig` on both. The likely cause is a wrong default gateway or mask on one host, for example PC-B with gateway `192.168.20.254`. PC-A's request then reaches PC-B, but PC-B's reply has nowhere to go, so both pings fail. A host firewall on PC-B dropping ICMP would look the same, so check it once the addressing is right.

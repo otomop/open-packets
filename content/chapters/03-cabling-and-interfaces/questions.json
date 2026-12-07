@@ -678,7 +678,7 @@
     ],
     "difficulty": 2,
     "exhibit": null,
-    "prompt": "Two 2960 switches are joined with a straight-through cable and the link works through auto-MDIX. An administrator enters `speed 100` and `duplex full` on one end, and the link goes down. Why?",
+    "prompt": "Two 2960 switches are joined with a straight-through cable and the link works through auto-MDIX. An administrator enters `speed 100` and `duplex full` on both ends, and the link goes down. Why?",
     "options": [
       "Auto-MDIX works only while both speed and duplex are automatic",
       "100 Mbps needs all four pairs, which a straight-through cable lacks",

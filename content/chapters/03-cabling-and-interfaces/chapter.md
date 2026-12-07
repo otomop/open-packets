@@ -208,12 +208,12 @@ The excerpts below come from 2960 switches; other platforms order some columns a
 
 ```output SW1# show interfaces status
 Port      Name               Status       Vlan       Duplex  Speed Type
-Fa0/24    To-SW2              connected    1          a-half  a-100 10/100BaseTX  ← Automatically selected half duplex
+Fa0/24    To-SW2             connected    1          a-half  a-100 10/100BaseTX  ← Automatically selected half duplex
 ```
 
 ```output SW2# show interfaces status
 Port      Name               Status       Vlan       Duplex  Speed Type
-Fa0/24    To-SW1              connected    1          full    100   10/100BaseTX  ← Forced full duplex at the other end
+Fa0/24    To-SW1             connected    1          full    100   10/100BaseTX  ← Forced full duplex at the other end
 ```
 
 Both ends report `connected` at 100 Mbps, yet SW1 runs half duplex and SW2 full duplex. The `a-` prefix means the value was chosen automatically rather than configured. You find a duplex mismatch only by reading both ends.
@@ -222,11 +222,11 @@ Both ends report `connected` at 100 Mbps, yet SW1 runs half duplex and SW2 full 
 FastEthernet0/24 is up, line protocol is up (connected)
   Half-duplex, 100Mb/s, media type is 10/100BaseTX
      0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored
-     12 output errors, 86 collisions, 12 interface resets
-     0 babbles, 0 late collision, 0 deferred
+     12 output errors, 86 collisions, 0 interface resets
+     0 babbles, 12 late collision, 0 deferred
 ```
 
-These are the half-duplex end's counters: collisions and output errors, but no receive errors. Counters accumulate from the last reset, so a number alone does not tell you whether errors are still happening. Record a baseline, generate controlled traffic and compare a later reading. A **CRC error** means a received frame failed its error check; damaged cabling, interference, hardware faults or duplex issues can contribute. A **late collision** is one detected after the first 64 bytes of a frame have been sent, later than a correctly built half-duplex segment allows. Its usual causes are a duplex mismatch or a cable that is too long.
+These are the half-duplex end's counters: collisions, late collisions and output errors, but no receive errors. Counters accumulate from the last reset, so a number alone does not tell you whether errors are still happening. Record a baseline, generate controlled traffic and compare a later reading. A **CRC error** means a received frame failed its error check; damaged cabling, interference, hardware faults or duplex issues can contribute. A **late collision** is one detected after the first 64 bytes of a frame have been sent, later than a correctly built half-duplex segment allows. Its usual causes are a duplex mismatch or a cable that is too long.
 
 **Runts** are frames shorter than the 64-byte minimum, usually the remains of a collision. **Giants** are longer than the port's maximum, which is 1518 bytes for a standard frame and larger where VLAN tags or jumbo frames are configured. **Output drops** mean the port's output queue was full and frames were discarded: a sign of congestion, not of a bad cable.
 

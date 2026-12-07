@@ -220,9 +220,9 @@ The log names the port and the VLAN, once when the guard blocks and once when it
 ```output SW1# show spanning-tree vlan 10 (excerpt)
 Interface           Role Sts Cost      Prio.Nbr Type
 ------------------- ---- --- --------- -------- --------------------------------
+Fa0/5               Desg FWD 19        128.5    P2p Edge
 Fa0/24              Root FWD 19        128.24   P2p
 Gi0/1               Desg BKN*4         128.25   P2p *ROOT_Inc  ← blocked by root guard, link still up
-Fa0/5               Desg FWD 19        128.5    P2p Edge
 ```
 
 The role stays `Desg`: root guard keeps the port in the role you designed and refuses to let it become a root port. `BKN` means broken, and the asterisk points you to the reason in the Type column.

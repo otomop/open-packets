@@ -244,6 +244,7 @@ R1          Gig 0/2        158      R           C2911     Gig 0/1
 :::solution
 There are three cables, in a triangle. SW1 Gi0/1 connects to R1 Gi0/0. SW1 Gi0/2 connects to SW2 Gi0/1; this link appears in both tables with the ports swapped, so it is confirmed from both ends. SW2 Gi0/2 connects to R1 Gi0/1. The two links to R1 each appear from one switch only, so run `show cdp neighbors` on R1: it should list SW1 on local Gi0/0 and SW2 on local Gi0/1. The trap is reading `Gig 0/1` in SW2's R1 row as SW2's port; it is R1's.
 :::
+
 ## Check and correct network documentation
 
 Validating a diagram is a four-step routine:
@@ -253,7 +254,7 @@ Validating a diagram is a four-step routine:
 3. Compare each confirmed pair with the diagram.
 4. Correct the diagram, and the `description` on both interfaces, from the confirmed pairs.
 
-Suppose the existing drawing says SW1 Gi0/1 connects to R1 Gi0/0, while SW1 Gi0/2 connects to SW2 Gi0/1. SW1's CDP table above disagrees with both links. R1's table shows local Gi0/0 to SW1 Gi0/2, and SW2's shows local Gi0/2 to SW1 Gi0/1. Both pairs match from both ends, so the corrections are SW1 Gi0/2 to R1 Gi0/0 and SW1 Gi0/1 to SW2 Gi0/2.
+Suppose the existing drawing says SW1 Gi0/1 connects to R1 Gi0/0, while SW1 Gi0/2 connects to SW2 Gi0/1. SW1's lab-topology CDP table, the first one in the previous section, disagrees with both links. R1's table shows local Gi0/0 to SW1 Gi0/2, and SW2's shows local Gi0/2 to SW1 Gi0/1. Both pairs match from both ends, so the corrections are SW1 Gi0/2 to R1 Gi0/0 and SW1 Gi0/1 to SW2 Gi0/2.
 
 | Existing drawing | Current SW1 observation | Proposed correction |
 |---|---|---|

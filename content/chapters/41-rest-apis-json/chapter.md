@@ -501,7 +501,7 @@ With curl, `-i` prints the **response** headers above the body; it does not prin
 ## Exam focus
 
 - REST is an architectural style with six constraints. HTTP carries the requests, JSON encodes the data and HTTPS (TLS) protects them.
-- CRUD: POST creates, GET reads, PUT replaces, PATCH modifies, DELETE removes. GET, PUT and DELETE are idempotent; POST and PATCH are not.
+- CRUD: POST creates, GET reads, PUT replaces, PATCH modifies, DELETE removes. GET, PUT and DELETE are idempotent; POST is not, and PATCH is not guaranteed to be.
 - 2xx is success, 4xx a client error, 5xx a server error. 201 means created and 204 success with no body; 400 means a malformed request, 401 is about authentication, 403 about authorization, 404 means not found, and 202 means accepted but not finished.
 - JSON starts with `{` or `[`, XML with `<`, and YAML is indented `key: value` lines; only YAML gives indentation meaning, and JSON alone allows no comments.
 - Authentication types: Basic (Base64, which is not encryption), API key, bearer token and OAuth 2.0.

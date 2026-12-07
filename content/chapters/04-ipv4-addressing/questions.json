@@ -474,7 +474,7 @@
     "exhibit": {
       "kind": "cli",
       "title": "R1# show ip interface brief excerpt",
-      "text": "Interface              IP-Address      OK? Method Status                Protocol\nGigabitEthernet0/0      192.168.44.129  YES manual up                    up\nGigabitEthernet0/1      192.168.44.193  YES manual administratively down down"
+      "text": "Interface              IP-Address      OK? Method Status                Protocol\nGigabitEthernet0/0     192.168.44.129  YES manual up                    up\nGigabitEthernet0/1     192.168.44.193  YES manual administratively down down"
     },
     "prompt": "LAN-B uses Gi0/1. Which action directly addresses the condition shown?",
     "options": [

@@ -37,12 +37,12 @@ Without aggregation, two parallel switch links are separate Layer 2 paths. Ether
 
 An **EtherChannel**, also called a **port channel**, groups its physical **member interfaces** into one logical link. STP sees one interface, so it has nothing to block between the two switches and every member forwards. STP still runs on the port channel and blocks the whole bundle if it forms a loop with some other path.
 
-Two 1-Gbps members provide up to 2 Gbps of total capacity in each direction. A single transfer still runs at 1 Gbps, for reasons explained under traffic distribution below. If one member fails, the bundle continues through the surviving member with less capacity.
+The two 100-Mbps members in the figure provide up to 200 Mbps of total capacity in each direction. A single transfer still runs at 100 Mbps, for reasons explained under traffic distribution below. If one member fails, the bundle continues through the surviving member with less capacity.
 
 Port channels connect switches to switches, switches to routers, and switches to servers or appliances. A **NIC** is a network interface card. **NIC teaming** (called bonding on Linux) makes several server NICs act as one connection, and the team's mode decides the switch configuration. An LACP team needs an LACP port channel on the switch. A switch-independent team, the common default on servers and hypervisors, needs ordinary separate switch ports and no port channel at all.
 
 ```diagram
-{"type":"topology","title":"Two physical members, one logical port channel","caption":"Several traffic flows may use different members of Po1; an individual hash result selects one member.","nodes":[{"id":"A","kind":"switch","label":"SW1","sub":"Po1","x":3,"y":3},{"id":"B","kind":"switch","label":"SW2","sub":"Po1","x":9,"y":3}],"links":[{"from":"A","to":"B","label":"Po1: two 1-Gbps members","fromLabel":"Gi0/1 + Gi0/2","toLabel":"Gi0/1 + Gi0/2","accent":true}]}
+{"type":"topology","title":"Two physical members, one logical port channel","caption":"Several traffic flows may use different members of Po1; an individual hash result selects one member.","nodes":[{"id":"A","kind":"switch","label":"SW1","sub":"Po1","x":3,"y":3},{"id":"B","kind":"switch","label":"SW2","sub":"Po1","x":9,"y":3}],"links":[{"from":"A","to":"B","label":"Po1: two 100-Mbps members","fromLabel":"Fa0/23 + Fa0/24","toLabel":"Fa0/23 + Fa0/24","accent":true}]}
 ```
 
 ## LACP negotiation and the alternatives

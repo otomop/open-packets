@@ -523,7 +523,7 @@
     ],
     "explanation": "The window is counted in bytes from the acknowledgment number: 6001 + 3000 − 1 = 9000. That is three 1,000-byte segments.",
     "whyWrong": {
-      "1": "That treats the window as ending at ack + 1,000; it allows 3,000 bytes from 6001.",
+      "1": "That allows only 999 bytes; the window allows 3,000 bytes from 6001, through 9000.",
       "2": "The window is a byte count advertised by the receiver, not a fixed segment count.",
       "3": "Bytes up to 6000 are already acknowledged and are not in flight."
     }

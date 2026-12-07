@@ -259,7 +259,7 @@ The arithmetic is the same with either scale. With long costs, SW1 in Figure 14.
 
 ## Reading the output
 
-The output below is 2960 output for the Figure 14.1 design, using the lesson's illustrative MAC addresses; yours will show real ones. The block has three parts: the root the switch believes in, the switch's own identity, and one line per port in the VLAN.
+The output below is from a 2960 in the Figure 14.1 design, using the lesson's illustrative MAC addresses; yours will show real ones. The block has three parts: the root the switch believes in, the switch's own identity, and one line per port in the VLAN.
 
 ```output SW1# show spanning-tree vlan 10
 VLAN0010  ← one instance per VLAN; VLAN0001 and VLAN0999 have their own
@@ -277,9 +277,9 @@ VLAN0010  ← one instance per VLAN; VLAN0001 and VLAN0999 have their own
 
 Interface           Role Sts Cost      Prio.Nbr Type
 ------------------- ---- --- --------- -------- --------------------------------
-Gi0/1               Root FWD 4         128.25   P2p  ← best path to SW2: 4 + 4
-Fa0/24              Altn BLK 19        128.24   P2p  ← intended standby path
 Fa0/5               Desg FWD 19        128.5    P2p  ← PC-A's port, no PortFast yet
+Fa0/24              Altn BLK 19        128.24   P2p  ← intended standby path
+Gi0/1               Root FWD 4         128.25   P2p  ← best path to SW2: 4 + 4
 ```
 
 The interface table has six columns:
@@ -310,9 +310,9 @@ VLAN0010
 
 Interface           Role Sts Cost      Prio.Nbr Type
 ------------------- ---- --- --------- -------- --------------------------------
-Gi0/1               Desg FWD 4         128.25   P2p  ← toward SW3
-Fa0/24              Desg FWD 19        128.24   P2p  ← toward SW1, whose end blocks
 Fa0/5               Desg FWD 19        128.5    P2p
+Fa0/24              Desg FWD 19        128.24   P2p  ← toward SW1, whose end blocks
+Gi0/1               Desg FWD 4         128.25   P2p  ← toward SW3
 ```
 
 Read the VLAN and protocol first, compare Root ID with Bridge ID, then inspect root cost and root port. Matching IDs and the message `This bridge is the root` identify the local root. The priority `24586` proves a configurable value of `24576` plus VLAN 10; it does not prove whether someone used a macro or an explicit priority command.

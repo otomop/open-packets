@@ -173,6 +173,7 @@ Walk both frames through a desk with a phone and a PC on one switch port, the co
 5. Beyond the access switch every device trusts the markings, so voice is EF to the WAN and the game is best effort.
 
 Trusting a port only while a phone is detected is called conditional trust: unplug the phone and connect a laptop, and the switch stops trusting the port.
+
 The branch's backup packet takes the same path as the PC's game traffic and arrives at R1 as DSCP 0. On the trunk to R1 the voice frame still carries CoS 5. R1 routes the packet, which strips the Ethernet header and the CoS with it; DSCP 46 stays in the IP header for R1 to classify on.
 
 A useful troubleshooting example comes from older Catalyst 2960 IOS software. With QoS disabled and other relevant settings at defaults, markings pass unchanged. Enabling `mls qos` with the remaining defaults classifies traffic as best effort and can rewrite DSCP to zero on untrusted ports. That is a **platform-specific example**, not a command to apply to every Cisco switch.

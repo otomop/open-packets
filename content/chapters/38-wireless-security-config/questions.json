@@ -764,7 +764,7 @@
     ],
     "difficulty": 2,
     "exhibit": null,
-    "prompt": "A new AireOS WLAN uses WPA2 with AKM 802.1X. A RADIUS server has been added under Security → AAA → RADIUS → Authentication, and the server lists the WLC as a client with the matching secret. Every client stays in 8021X_REQD and the server logs no requests. What is missing?",
+    "prompt": "A new AireOS WLAN uses WPA2 with AKM 802.1X. A RADIUS server has been added under Security → AAA → RADIUS → Authentication, and the server lists the WLC as a client with the matching secret. Which remaining step makes this WLAN send its 802.1X logins to that server?",
     "options": [
       "Selecting the server on the WLAN's AAA Servers tab",
       "Changing the WLAN's AKM from 802.1X to PSK",
@@ -774,7 +774,7 @@
     "answer": [
       0
     ],
-    "explanation": "Defining a RADIUS server on the controller does not attach it to a WLAN. The WLAN's AAA Servers tab selects which server its 802.1X logins use.",
+    "explanation": "Defining a RADIUS server makes it available on the controller. The WLAN's AAA Servers tab selects which server this WLAN's 802.1X logins use.",
     "whyWrong": {
       "1": "PSK would replace individual logins with a shared key, which is not the requirement.",
       "2": "QoS sets traffic priority and has no part in authentication.",

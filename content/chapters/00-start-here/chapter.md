@@ -216,9 +216,9 @@ A lab has **core** steps, about 45 minutes, which cover what the exam objectives
 
 ```output show ip interface brief
 Interface              IP-Address      OK? Method Status                Protocol
-FastEthernet0/1         unassigned      YES unset  up                    up  ← The local interface reports operational physical and line-protocol states.
-FastEthernet0/2         unassigned      YES unset  down                  down  ← No operational link is reported; inspect the connection and peer.
-FastEthernet0/3         unassigned      YES unset  administratively down down  ← The interface has been disabled in configuration.
+FastEthernet0/1        unassigned      YES unset  up                    up  ← The local interface reports operational physical and line-protocol states.
+FastEthernet0/2        unassigned      YES unset  down                  down  ← No operational link is reported; inspect the connection and peer.
+FastEthernet0/3        unassigned      YES unset  administratively down down  ← The interface has been disabled in configuration.
 Vlan1                  unassigned      YES unset  administratively down down  ← The switch's own management interface: shut down by default.
 ```
 

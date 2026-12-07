@@ -289,7 +289,7 @@ Use a short evidence chain: physical state, operational port mode, active VLAN m
 
 Three VLAN faults account for most "link is up but the host cannot reach its neighbor" tickets on a single switch. Each one leaves a different fingerprint in the same two commands, so learn to tell them apart.
 
-**VLAN missing.** Someone enters `no vlan 20`. `Fa0/3` and `Fa0/4` keep `switchport access vlan 20`, but VLAN 20 is gone from `show vlan brief` and so are both ports: they appear under no VLAN at all. `show interfaces fastethernet0/3 switchport` shows `Access Mode VLAN: 20 (Inactive)`. `show interfaces status` still reports the link as `connected`, which is why this fault hides. The fix is `vlan 20` with its name; the ports return to service without any interface change.
+**VLAN missing.** Someone enters `no vlan 20`. `Fa0/3` and `Fa0/4` keep `switchport access vlan 20`, but VLAN 20 is gone from `show vlan brief` and so are both ports: they appear under no VLAN at all. `show interfaces fastethernet0/3 switchport` shows `Access Mode VLAN: 20 (Inactive)`. `show interfaces status` reports the ports as `inactive` instead of `connected`: the link is up, but there is no VLAN to forward in. Nothing is shut down or err-disabled, which is why this fault hides. The fix is `vlan 20` with its name; the ports return to service without any interface change.
 
 **Port in the wrong VLAN.** A technician types `switchport access vlan 20` on `Fa0/2` instead of `Fa0/4`. Everything looks healthy: the port is `connected`, VLAN 20 is `active`, and `Fa0/2` is listed under VLAN 20 in `show vlan brief`. The evidence is the mismatch between that row and the address plan: PC-B's `192.168.10.12` belongs to VLAN 10. `show mac address-table` shows PC-B's MAC learned in VLAN 20. PC-B can no longer reach PC-A and cannot reach the printer either, because the printer is in a different subnet. The fix is `switchport access vlan 10` on `Fa0/2`.
 
@@ -297,7 +297,7 @@ Three VLAN faults account for most "link is up but the host cannot reach its nei
 
 | Symptom | Check | Cause | Fix |
 |---|---|---|---|
-| Link `connected`, port missing from every row of `show vlan brief`, switchport shows `(Inactive)` | `show vlan brief`, `show interfaces … switchport` | The access VLAN does not exist (deleted, never created, or typed wrong) | Create the VLAN |
+| Link up but `show interfaces status` says `inactive`, port missing from every row of `show vlan brief`, switchport shows `(Inactive)` | `show vlan brief`, `show interfaces … switchport` | The access VLAN does not exist (deleted, never created, or typed wrong) | Create the VLAN |
 | Port listed under an unexpected VLAN; host MAC learned in that VLAN | `show vlan brief` against the address plan, `show mac address-table` | Wrong `switchport access vlan` | Set the intended access VLAN |
 | VLAN listed with its ports, status `act/lshut` or `suspended` | `show vlan brief` status column | VLAN shut down or suspended | `no shutdown` or `state active` under the VLAN |
 | Port missing from `show vlan brief`, but the VLAN exists | `show interfaces trunk`, `show interfaces … switchport` | The port negotiated a trunk because it was left in a dynamic mode | `switchport mode access` |

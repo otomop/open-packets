@@ -148,6 +148,8 @@ Take PC-A, **192.168.10.10/24**. The `/24` is another way of writing the mask **
 | 192.168.10.20 (local) | The destination host itself | MAC of 192.168.10.20 |
 | 192.168.20.20 (remote) | Gateway 192.168.10.1 | MAC of 192.168.10.1 |
 
+An Ethernet frame needs a destination MAC address, and **ARP** (Address Resolution Protocol) finds it. The host broadcasts an ARP request to **ff:ff:ff:ff:ff:ff**, asking in effect "who has 192.168.10.1?", and the owner of that address sends back a unicast reply with its MAC. The host keeps the answer in its **ARP cache**, so it does not ask again for every packet. For a remote destination, the host asks for the gateway's MAC, but the packet still carries the final destination IP, 192.168.20.20.
+
 **Worked example 1.** PC-A sends to 192.168.10.77. Compare the first three numbers: 192.168.10 matches PC-A's own 192.168.10, so the destination is local. PC-A ARPs for 192.168.10.77 and puts that host's MAC in the frame. R1 is not involved.
 
 **Worked example 2.** PC-A sends to 192.168.100.10. The first three numbers are 192.168.100, not 192.168.10. One differing digit makes it a different subnet, so the destination is remote. PC-A puts the MAC of its gateway, 0001.9641.7a01, in the frame and leaves 192.168.100.10 as the IP destination. Whether R1 can reach 192.168.100.10 is R1's problem, decided by its routing table.
@@ -157,8 +159,6 @@ Take PC-A, **192.168.10.10/24**. The `/24` is another way of writing the mask **
 :::solution
 The destination is remote: 192.168.10 is not Server-B's 192.168.20. The frame's destination MAC is R1 Gi0/1, 0001.9641.7a02, the gateway on Server-B's LAN, and the packet's destination IP stays 192.168.10.10. Each host uses its own gateway on its own LAN.
 :::
-
-An Ethernet frame needs a destination MAC address, and **ARP** (Address Resolution Protocol) finds it. The host broadcasts an ARP request to **ff:ff:ff:ff:ff:ff**, asking in effect "who has 192.168.10.1?", and the owner of that address sends back a unicast reply with its MAC. The host keeps the answer in its **ARP cache**, so it does not ask again for every packet. For a remote destination, the host asks for the gateway's MAC, but the packet still carries the final destination IP, 192.168.20.20.
 
 A **broadcast** reaches every device on one LAN, and that set of devices is a **broadcast domain**. Switches pass broadcasts on; routers do not. Each router interface starts a new broadcast domain, and an ARP request never leaves its LAN. When the router needs a MAC address on its other LAN, it sends its own ARP request there. Chapter 04 teaches ARP in full.
 

@@ -258,7 +258,7 @@ R1# show ip interface gigabitethernet0/1
 R1# show ip route
 ```
 
-Abbreviated output for the completed lab:
+Abbreviated output for the lab's core build, before the optional Operations move:
 
 ```output R1# show ip route
 ...

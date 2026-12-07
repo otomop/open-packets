@@ -209,8 +209,8 @@ This excerpt comes from a router that joins two LANs. The lab itself needs no ro
 
 ```output R1# show ip interface brief — excerpt
 Interface              IP-Address      OK? Method Status                Protocol
-GigabitEthernet0/0     192.0.2.1        YES manual up                    up   ← LAN containing PC-A and Server-A
-GigabitEthernet0/1     198.51.100.1     YES manual up                    up   ← LAN containing PC-B
+GigabitEthernet0/0     192.0.2.1       YES manual up                    up   ← LAN containing PC-A and Server-A
+GigabitEthernet0/1     198.51.100.1    YES manual up                    up   ← LAN containing PC-B
 ```
 
 The address column identifies the local router interface on each LAN. The two state columns show that the interfaces are operational. These are not PC addresses, and an interface address is not a list of every destination the router knows. `show ip route` is the separate view of its forwarding information.

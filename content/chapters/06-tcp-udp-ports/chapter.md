@@ -234,13 +234,13 @@ DHCP has to use UDP. A client with no address sends from `0.0.0.0:68` to the bro
 
 ## Reading the output
 
-Read a transport exhibit in this order: protocol, addresses, ports, flags or state, then sequence details if needed. Establish which device initiated the connection before deciding whether a displayed port is local or remote. The summary below uses values.
+Read a transport exhibit in this order: protocol, addresses, ports, flags or state, then sequence details if needed. Establish which device initiated the connection before deciding whether a displayed port is local or remote. The summary below uses the absolute sequence numbers from Fig 6.1.
 
 ```output TCP exchange · absolute sequence numbers
 Client 192.168.40.10:51514 -> Server 192.168.40.20:80  SYN      Seq=1000  Len=0  ← request to the listening port
 Server 192.168.40.20:80 -> Client 192.168.40.10:51514  SYN,ACK  Seq=5000  Ack=1001  ← reverse ports; acknowledges client SYN
 Client 192.168.40.10:51514 -> Server 192.168.40.20:80  ACK      Seq=1001  Ack=5001  ← completes the ordinary opening
-Client 192.168.40.10:51514 -> Server 192.168.40.20:80  ACK      Seq=1001  Len=200  ← data occupies bytes 1001 through 1200
+Client 192.168.40.10:51514 -> Server 192.168.40.20:80  PSH,ACK  Seq=1001  Ack=5001  Len=200  ← data occupies bytes 1001 through 1200
 Server 192.168.40.20:80 -> Client 192.168.40.10:51514  ACK      Seq=5001  Ack=1201  ← next client byte expected
 ```
 

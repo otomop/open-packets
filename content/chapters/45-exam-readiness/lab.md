@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["2 × ISR 4331 (R1, R2)", "1 × 2960 (SW1)", "2 × PC-PT (PC-A, PC-B)", "1 × Server-PT (SRV)"]
 minutes: 120
 ---
-Use the specification for an independent attempt, then compare with the reference configuration. The suggested 50-minute attempt plus 10-minute verification is a practice budget, not the length, content or scoring of an actual CCNA lab item. Allow additional time for reference review and the fault exercise. These instructions are documentation-reviewed; no simulator run is claimed.
+Use the specification for an independent attempt, then compare with the reference configuration. The suggested 50-minute attempt plus 10-minute verification is a practice budget, not the length, content or scoring of an actual CCNA lab item. Allow additional time for reference review and the fault exercise.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. The closed reference panels are for after the first attempt, not part of its evidence.
 

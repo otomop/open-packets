@@ -93,7 +93,7 @@ A resolver passes on the **remaining** TTL, not the original one. When DNS1 answ
 
 Changing a record therefore does not change what caches already hold. If you move `app.lab.example` to a new address, resolvers that cached the old address keep giving it out until their copy expires.
 
-**Try it.** `app.lab.example` has a TTL of 300. DNS1 cached it at 10:00:00 when PC-A asked. At 10:01:00 the administrator changes the A record. PC-A asks again at 10:03:00, and PC-B asks for the first time at 10:04:30. Which address does each receive, and when is the new address first handed out?
+**Try it.** `app.lab.example` has a TTL of 300. DNS1 cached it at 10:00:00 when PC-A asked. At 10:01:00 the administrator changes the A record. PC-A, restarted and with an empty cache, asks DNS1 again at 10:03:00, and PC-B asks for the first time at 10:04:30. Which address does each receive, and when is the new address first handed out?
 
 :::solution
 Both receive the old address. At 10:03:00 DNS1's copy has 120 seconds left; at 10:04:30 it has 30 seconds left, and PC-B caches the old address for those 30 seconds. The entry expires at 10:05:00, and the first query after that fetches the new record.

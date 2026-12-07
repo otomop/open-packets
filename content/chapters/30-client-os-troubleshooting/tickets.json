@@ -37,7 +37,7 @@
       "v1:1.10",
       "v2:1.6"
     ],
-    "scenario": "A single-homed client cannot open intranet.example. The approved plan names Server-A at 192.168.40.20 as its DNS resolver and 192.168.50.20 as the intranet server. There is no VPN, hosts-file override, browser DNS override or proxy in this isolated case. The observations below are authored and fresh.",
+    "scenario": "A single-homed client cannot open intranet.example. The approved plan names Server-A at 192.168.40.20 as its DNS resolver and 192.168.50.20 as the intranet server. There is no VPN, hosts-file override, browser DNS override or proxy in this isolated case. The observations below are fresh.",
     "exhibits": [
       {
         "title": "Client and numeric path",

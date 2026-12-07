@@ -186,7 +186,7 @@
   {
     "id": "cabling-and-interfaces-c28",
     "front": "When does auto-MDIX work on a Catalyst switch port?",
-    "back": "Only while the port's speed and duplex are both auto. Forcing either turns pinout correction off, so like ports then need a crossover cable.",
+    "back": "Only while the port's speed and duplex are both auto. Forcing either turns pinout correction off on that port, so if both ends are forced, like ports need a crossover cable.",
     "tags": [
       "concept"
     ]

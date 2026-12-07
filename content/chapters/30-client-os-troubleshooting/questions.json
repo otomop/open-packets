@@ -510,7 +510,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Authored dual-stack tests",
+      "title": "Dual-stack tests",
       "text": "portal.example: A 192.0.2.40; AAAA 2001:db8:40::40\nTCP 443 to 192.0.2.40: succeeds\nTCP 443 to 2001:db8:40::40: times out\nClient IPv6 routes have not yet been inspected."
     },
     "prompt": "Which two conclusions are correct? Choose two.",
@@ -597,7 +597,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Authored client incident timeline",
+      "title": "Client incident timeline",
       "text": "09:00 Laptop joined CCNA-LAB and obtained 192.168.40.120/24.\n09:10 Saved WPA2-Personal passphrase was edited; laptop disconnected.\n09:11 New connection attempt: key exchange failed; old IPv4 address still displayed.\n09:12 Wired control PC reaches the gateway and lab web service."
     },
     "prompt": "What should you check next?",
@@ -627,7 +627,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Authored macOS investigation",
+      "title": "macOS investigation",
       "text": "Active en0 address and intended default route are correct.\nResolver configuration: corp.example uses VPN DNS 10.8.0.53.\nExplicit query: host.corp.example at LAN DNS 192.168.40.20 returns expected 10.70.8.25.\nObserved fresh application lookup instead goes to 10.8.0.53 and returns NXDOMAIN.\nThe VPN is required for approved access to this internal domain."
     },
     "prompt": "What should you check next to explain the different DNS results?",
