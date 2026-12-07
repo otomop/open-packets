@@ -76,7 +76,7 @@ Both pages load and the name returns `192.168.40.20`. HTTP uses TCP destination 
 
 ## Step 3: Inspect one TCP opening
 
-Enter **Simulation** mode. Click **Show All/None** to clear the filters. In **Edit Filters**, select ARP, TCP, HTTP and DNS; also select UDP if your release lists it separately. ARP and DNS are on the IPv4 tab, and the others are on the Misc tab. Clear old events with **Reset Simulation**. This clears the event list; ARP and DNS caches on the devices may remain.
+Enter **Simulation** mode. Click **Show All/None** to clear the filters. In **Edit Filters**, select ARP, TCP, HTTP and DNS; also select UDP if your release lists it separately. ARP and DNS are on the IPv4 tab and HTTP is on the Misc tab; tick TCP and UDP on whichever of the tabs lists them. Clear old events with **Reset Simulation**. This clears the event list; ARP and DNS caches on the devices may remain.
 
 Close and reopen PC-A's browser and request `http://192.168.40.20`. Advance using **Capture/Forward** and inspect the TCP PDUs. Read source/destination IP, source/destination port, flags, and the sequence and acknowledgment numbers in the TCP header.
 

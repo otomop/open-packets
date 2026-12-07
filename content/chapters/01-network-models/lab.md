@@ -154,7 +154,7 @@ Add a **Server-PT** named Server-B and connect its FastEthernet0 to SW2 Fa0/2 wi
 
 Before you browse, predict for the request from PC-A: the TCP destination port, which device chooses the source port, and which of these R1 will change: MAC addresses, IP addresses, TTL, TCP ports.
 
-In **Simulation** mode, set the event filters to **ARP**, **TCP** and **HTTP**: in **Edit Filters**, ARP is on the IPv4 tab, and TCP and HTTP are on the Misc tab. On PC-A, open **Desktop → Web Browser** and go to `http://192.168.20.30`. Step through the events. Click the first TCP envelope (the SYN) while it rests on PC-A and open the **OSI Model** tab to note the highest layer used now. Step on until the same envelope rests on R1, then compare **Inbound PDU Details** (LAN-A) with **Outbound PDU Details** (LAN-B). Record on each side the source and destination MAC, IP and TCP port.
+In **Simulation** mode, set the event filters to **ARP**, **TCP** and **HTTP**: in **Edit Filters**, ARP is on the IPv4 tab and HTTP is on the Misc tab; tick TCP on whichever of the tabs lists it. On PC-A, open **Desktop → Web Browser** and go to `http://192.168.20.30`. Step through the events. Click the first TCP envelope (the SYN) while it rests on PC-A and open the **OSI Model** tab to note the highest layer used now. Step on until the same envelope rests on R1, then compare **Inbound PDU Details** (LAN-A) with **Outbound PDU Details** (LAN-B). Record on each side the source and destination MAC, IP and TCP port.
 
 | Location of the same TCP segment | Ethernet source → destination | IPv4 source → destination | TCP source → destination port |
 |---|---|---|---|
