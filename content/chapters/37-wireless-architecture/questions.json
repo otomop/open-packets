@@ -711,5 +711,291 @@
       "2": "The AP already discovered both controllers; option 43 is only one way to learn addresses.",
       "3": "An AP joins one controller, and both CAPWAP tunnels go to it."
     }
+  },
+  {
+    "id": "wireless-architecture-q33",
+    "type": "single",
+    "objectives": [
+      "v1:2.7",
+      "v2:2.2.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An engineer enables LAG on an AireOS controller that has four distribution ports. Which statement is correct?",
+    "options": [
+      "Two of the ports join the LAG and two stay separate",
+      "The change takes effect after the controller reboots",
+      "The switch must run LACP in active mode",
+      "Each WLAN can be given its own LAG"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "An AireOS controller supports one LAG, enabling it places every distribution port in it, and the change takes effect only after a reboot. The switch side uses `channel-group` mode `on`.",
+    "whyWrong": {
+      "0": "Enabling LAG places all the distribution ports in it.",
+      "2": "An AireOS LAG runs neither LACP nor PAgP, so the switch uses mode `on`.",
+      "3": "The controller supports a single LAG."
+    }
+  },
+  {
+    "id": "wireless-architecture-q34",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which address suits the virtual interface of an AireOS controller?",
+    "options": [
+      "The clients' default gateway address",
+      "An unused, non-routed address such as 192.0.2.1",
+      "The same address as the management interface",
+      "Any address in the AP management VLAN"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The virtual interface is an address the controller presents to clients for jobs such as DHCP relay and web authentication. It should be unused and not routed anywhere in the network.",
+    "whyWrong": {
+      "0": "The virtual interface is not the default gateway. That is a router or SVI in the client VLAN.",
+      "2": "The management interface has its own address, which the APs join.",
+      "3": "An address in a live subnet could collide with a real host or route."
+    }
+  },
+  {
+    "id": "wireless-architecture-q35",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v2:2.2.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On a Catalyst 9800 controller, which object pairs a WLAN profile with a policy profile and is then assigned to APs?",
+    "options": [
+      "A dynamic interface",
+      "A policy tag",
+      "A virtual interface",
+      "An AP-manager interface"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The WLAN profile holds the SSID and security settings and the policy profile holds the VLAN and the switching choice. A policy tag pairs the two and is assigned to APs.",
+    "whyWrong": {
+      "0": "A dynamic interface is the AireOS way to map a WLAN to a VLAN.",
+      "2": "The virtual interface is an AireOS address presented to clients.",
+      "3": "The AP-manager interface is an older AireOS address that APs joined."
+    }
+  },
+  {
+    "id": "wireless-architecture-q36",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A lightweight AP has received discovery responses and chosen a controller. What happens next?",
+    "options": [
+      "It downloads its configuration in clear text",
+      "It sets up DTLS, and each side checks a certificate",
+      "It starts serving clients on its default WLAN",
+      "It asks DHCP for a new address in the client VLAN"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "After discovery the AP and controller build the DTLS session for the control tunnel and authenticate each other with certificates. Only then does the AP join, match its software image and download its configuration.",
+    "whyWrong": {
+      "0": "Configuration travels in the control tunnel, which is encrypted with DTLS.",
+      "2": "A lightweight AP has no WLANs until it has joined and received its configuration.",
+      "3": "The AP keeps its management address. Client VLANs are a separate matter."
+    }
+  },
+  {
+    "id": "wireless-architecture-q37",
+    "type": "single",
+    "objectives": [
+      "v1:2.7",
+      "v2:2.2.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "After a switch change, every AP is still listed in `show ap summary`, but clients of a centrally switched WLAN in VLAN 20 get no DHCP address. Which finding explains both facts?",
+    "options": [
+      "The AP access ports were moved out of VLAN 10",
+      "The controller's trunk now allows only VLAN 10",
+      "UDP 5246 is blocked between the APs and the controller",
+      "The APs were changed to monitor mode"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The APs join over the management VLAN, which still works. Client traffic leaves the controller tagged with VLAN 20, and the trunk no longer carries it. `switchport trunk allowed vlan add 20` restores it.",
+    "whyWrong": {
+      "0": "With the AP ports in the wrong VLAN the APs would lose their addresses and drop out of the summary.",
+      "2": "Without UDP 5246 the APs could not stay joined.",
+      "3": "A monitor-mode AP serves no clients at all, so none would even associate."
+    }
+  },
+  {
+    "id": "wireless-architecture-q38",
+    "type": "single",
+    "objectives": [
+      "v1:2.7",
+      "v2:2.2.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A FlexConnect AP switches WLAN GUEST locally into VLAN 30 and sends management untagged in VLAN 10. Its switch port is an access port in VLAN 10. What is the result?",
+    "options": [
+      "The AP cannot join its controller",
+      "The AP joins, but GUEST clients get no address",
+      "Everything works, because CAPWAP carries VLAN 30",
+      "The switch port goes err-disabled"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "CAPWAP control travels untagged in VLAN 10, so the AP joins. Locally switched client frames leave the AP tagged with VLAN 30, and an access port drops them. The port needs a trunk with native VLAN 10 that allows 10 and 30.",
+    "whyWrong": {
+      "0": "Joining needs only the management VLAN, which the access port provides.",
+      "2": "With local switching the client frames are not tunnelled. They leave the AP as tagged Ethernet.",
+      "3": "Tagged frames on an access port are dropped. Nothing disables the port."
+    }
+  },
+  {
+    "id": "wireless-architecture-q39",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A branch laptop prints to a printer in the same room. The WLAN is centrally switched to a controller at headquarters, so each packet crosses the WAN twice. Which change removes the detour?",
+    "options": [
+      "Change the AP to monitor mode",
+      "Enable CAPWAP data encryption",
+      "Use FlexConnect with local switching",
+      "Add a second controller at headquarters"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A FlexConnect AP with local switching puts client traffic straight into a branch VLAN, so traffic between two branch devices stays at the branch.",
+    "whyWrong": {
+      "0": "A monitor-mode AP serves no clients.",
+      "1": "Encrypting the tunnel does not shorten the path.",
+      "3": "A second controller at headquarters leaves the traffic crossing the WAN just the same."
+    }
+  },
+  {
+    "id": "wireless-architecture-q40",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A capture is taken on a switch between a centrally switched AP (192.168.10.21) and its controller (192.168.10.5) while client 192.168.20.50 browses to 192.168.30.10. Which addresses are in the outer IP header?",
+    "options": [
+      "192.168.20.50 and 192.168.30.10",
+      "192.168.10.21 and 192.168.10.5",
+      "192.168.20.50 and 192.168.10.5",
+      "192.168.10.21 and 192.168.30.10"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The AP wraps the client's frame in a CAPWAP packet from its own address to the controller's, on UDP 5247. The client's packet is carried inside, and devices on the path forward on the outer addresses only.",
+    "whyWrong": {
+      "0": "Those are the inner addresses, which appear on the wire only after the controller unwraps the packet.",
+      "2": "The tunnel runs between the AP and the controller, not from the client.",
+      "3": "The tunnel ends at the controller, not at the server."
+    }
+  },
+  {
+    "id": "wireless-architecture-q41",
+    "type": "single",
+    "objectives": [
+      "v1:2.7",
+      "v2:2.2.b"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "An AireOS controller has a service port. Which rule applies to the service-port interface's address?",
+    "options": [
+      "It must be in the same subnet as the management interface",
+      "It must be in a different subnet from the management interface",
+      "It must be the default gateway of the AP VLAN",
+      "It must match the virtual interface address"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The service port is for out-of-band management, and its interface must be in a different subnet from the management interface.",
+    "whyWrong": {
+      "0": "The redundancy management interface is the one that shares the management subnet.",
+      "2": "The controller is not the gateway of the AP VLAN.",
+      "3": "The virtual interface uses an unused, non-routed address of its own."
+    }
+  },
+  {
+    "id": "wireless-architecture-q42",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A Meraki AP in bridge mode loses its connection to the cloud dashboard. What happens to its connected clients?",
+    "options": [
+      "They are disconnected until the dashboard returns",
+      "They keep reaching the local network",
+      "Their traffic is rerouted through another AP",
+      "They fall back to an open SSID"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The dashboard is the management connection only. In bridge mode the AP bridges client traffic into the local VLAN itself, so forwarding continues. What is lost is the ability to change and monitor the AP.",
+    "whyWrong": {
+      "0": "Client traffic never passed through the dashboard.",
+      "2": "Nothing needs rerouting, because the data path is local.",
+      "3": "The AP keeps its configured SSIDs and security."
+    }
+  },
+  {
+    "id": "wireless-architecture-q43",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Two buildings have no cable between them. APs on each roof carry the traffic between the two networks by radio. Which AP mode is this?",
+    "options": [
+      "Local mode",
+      "Sniffer mode",
+      "Bridge/mesh mode",
+      "Monitor mode"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Bridge or mesh mode links networks or mesh APs over a wireless backhaul.",
+    "whyWrong": {
+      "0": "A local-mode AP serves clients and tunnels their data to the controller over its wired port.",
+      "1": "A sniffer captures 802.11 frames for an analyzer.",
+      "3": "A monitor-mode AP is a dedicated sensor and carries no traffic."
+    }
   }
 ]

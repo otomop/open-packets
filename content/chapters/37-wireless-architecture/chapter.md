@@ -5,7 +5,7 @@ title: Wireless architectures
 subtitle: Follow AP management, client data and VLANs through each deployment model.
 part: wireless
 domain: switching
-minutes: { lesson: 65, lab: 60 }
+minutes: { lesson: 75, lab: 60 }
 summary: Compare autonomous, controller-based and cloud-managed WLANs, follow CAPWAP discovery and forwarding, and choose AP and controller switchport settings from the traffic they actually carry.
 objectives:
   v1: ["2.6", "2.7"]
@@ -90,6 +90,12 @@ A **cloud-managed AP** gets its configuration from a cloud service; Cisco's exam
 | Meraki bridge mode | Cloud dashboard | Client → AP → local VLAN | Access or trunk, according to tagging |
 
 Because management and forwarding are separate, they fail separately. If a bridge-mode AP loses its dashboard connection, its clients keep reaching the local network; you only lose the ability to change and monitor it.
+
+**Try it.** For each AP, say where client traffic enters the wired network and what the AP's switch port must be. (a) A lightweight AP in local mode with one WLAN. (b) An autonomous AP with three SSIDs in three VLANs. (c) A Meraki AP in bridge mode with SSIDs in VLANs 20 and 30 and untagged management in VLAN 10.
+
+:::solution
+(a) At the controller, so the AP's cable carries only CAPWAP in the AP management VLAN: an access port. (b) At the AP, which tags each SSID into its own VLAN: a trunk that carries the management VLAN and the three client VLANs. (c) At the AP again: a trunk with native VLAN 10 that allows 10, 20 and 30. The dashboard manages the AP but carries none of this traffic.
+:::
 
 ```diagram
 {"type":"topology","title":"Fig 37.1 — The same client VLAN can leave at different devices","caption":"The central WLAN reaches VLAN 20 at WLC1; the locally switched WLAN reaches VLAN 20 at AP2.","nodes":[{"id":"C1","kind":"laptop","label":"Central client","x":1,"y":1},{"id":"AP1","kind":"ap","label":"AP1","sub":"untagged management","x":4,"y":1},{"id":"SW","kind":"switch","label":"SW1","x":7,"y":3},{"id":"WLC","kind":"wlc","label":"WLC1","sub":"client VLAN 20","x":11,"y":1},{"id":"AP2","kind":"ap","label":"AP2","sub":"local VLAN 20","x":4,"y":5},{"id":"C2","kind":"laptop","label":"Local client","x":1,"y":5}],"links":[{"from":"C1","to":"AP1","style":"wireless"},{"from":"AP1","to":"SW","label":"access VLAN 10"},{"from":"SW","to":"WLC","label":"trunk 10,20","accent":true},{"from":"C2","to":"AP2","style":"wireless"},{"from":"AP2","to":"SW","label":"native 10; tagged 20","accent":true}],"trace":{"flows":[{"path":["C1","AP1","SW","WLC"],"label":"Centrally switched client traffic","tags":{"AP1":"Into CAPWAP · UDP 5247 to WLC1","SW":"Outer packet in VLAN 10","WLC":"Leaves the tunnel into VLAN 20"}},{"path":["C2","AP2","SW"],"tone":"alt","label":"Locally switched client traffic","tags":{"AP2":"Local switching · tagged VLAN 20","SW":"Received tagged in VLAN 20"}}]}}
@@ -176,6 +182,27 @@ Option 43 supplies only an address. The AP still needs a route to the controller
 ```
 
 Once the AP is running, centrally switched client traffic uses the data tunnel. The AP removes the wireless encryption from the client's frame, wraps the frame in a CAPWAP packet and sends it to the controller on UDP `5247`. The controller unwraps it and forwards it into the client's VLAN. Return traffic takes the reverse path.
+
+Follow one frame to see every header. A client on WLAN `STAFF`, `192.168.20.50`, sends to a server at `192.168.30.10`. The AP is `192.168.10.21`, the controller is `192.168.10.5`, and the controller maps `STAFF` to VLAN 20.
+
+```output One client frame, centrally switched
+1. Radio, client to AP, encrypted by WPA2 or WPA3:
+   [802.11] [IP 192.168.20.50 → 192.168.30.10] [data]
+
+2. AP to its switch port, untagged in VLAN 10:
+   [IP 192.168.10.21 → 192.168.10.5] [UDP 5247] [CAPWAP]
+   [802.11] [IP 192.168.20.50 → 192.168.30.10] [data]
+
+3. Switches and routers read the outer addresses only.
+
+4. Controller removes the outer headers and sends the
+   frame out of its trunk, tagged VLAN 20:
+   [tag 20] [IP 192.168.20.50 → 192.168.30.10] [data]
+
+5. The VLAN 20 gateway routes it to 192.168.30.10.
+```
+
+Two things follow from the walk. The switch port facing the AP only ever sees frames between `192.168.10.21` and `192.168.10.5`, which is why it is an access port in VLAN 10. And the client's subnet, `192.168.20.0/24`, has to exist in only one place, on the controller's trunk and its gateway, however many APs serve it.
 
 :::trap Radio encryption is not tunnel encryption
 WPA2 and WPA3 protect the radio link, and that protection ends at the AP. On the wired path to the controller, client data is encrypted only if CAPWAP data DTLS is enabled or the application encrypts it, as HTTPS does. Only the control tunnel is always encrypted.
@@ -309,6 +336,28 @@ Fa0/24  10,20                                       ← both required VLANs admi
 Read the two together. The controller sends management untagged, and the switch places untagged frames on Fa0/24 into native VLAN 10. The controller tags `users` with VLAN 20, and the trunk allows VLAN 20. If the trunk allowed only VLAN 10, APs would still join, but no client would get a VLAN 20 address.
 
 Each check proves only its own layer. `show cdp neighbors detail` identifies the AP on a port, not that it joined a controller. An AP listed in `show ap summary`, a command on both AireOS and Catalyst 9800, has joined, but no client has been tested.
+
+Each layer has its own typical fault, and the check for it:
+
+| Symptom | Check | Likely cause |
+|---|---|---|
+| AP has no power or no link | `show power inline` and the port's status | PoE standard or budget, the cable, or a port that is shut down |
+| AP has no IP address | `show ip dhcp binding`; the port's access or native VLAN | Wrong VLAN on the port, or no DHCP pool or relay for the AP's subnet |
+| AP has an address but is missing from `show ap summary` | Whether the lease carries option 43 or the DNS name resolves; a route to the controller | A new AP in another subnet with no way to learn the controller's address, or UDP 5246 and 5247 blocked on the path |
+| APs joined; centrally switched clients get no address | `show interfaces trunk` on the controller's switch port | The client VLAN is missing from the trunk to the controller, or there is no DHCP for it |
+| AP joined; clients of a locally switched WLAN get no address | The mode of the AP's own switch port | The AP is on an access port, so its tagged client frames are dropped |
+| During a WAN outage connected branch clients keep working but new 802.1X users cannot join | Where the RADIUS server is | FlexConnect standalone mode with authentication that depends on headquarters |
+| AP joined, radios at reduced capability | `show power inline` | The port grants less power than the AP needs |
+
+**Worked diagnosis 1.** A new AP is installed at a branch in `192.168.50.0/24`; the controller is `192.168.10.5` at headquarters. The port is up and delivering power, and `show ip dhcp binding` lists a lease for the AP, yet `show ap summary` never shows it. The first three layers pass, so the fault is discovery. The AP's broadcast stays in the branch subnet, it has no stored controller address, and the branch pool has no option 43. Add `option 43 hex f104.c0a8.0a05` to that pool, or create the `CISCO-CAPWAP-CONTROLLER` record in the domain the lease supplies. The AP joins after it renews its lease.
+
+**Worked diagnosis 2.** After a change window every AP is still listed in `show ap summary`, but `STAFF` clients get `169.254.x.x` addresses. The APs joined, so the management VLAN works end to end. `STAFF` is centrally switched into VLAN 20, so look where VLAN 20 leaves the controller: `show interfaces trunk` on Fa0/24 lists only VLAN 10 as allowed. Someone entered `switchport trunk allowed vlan 10` without `add`. Restore the list with `switchport trunk allowed vlan add 20`, then renew a client's lease to prove it.
+
+**Try it.** A FlexConnect AP at a branch serves WLAN `GUEST` with local switching into VLAN 30 and sends its management untagged in VLAN 10. Its switch port has `switchport mode access` and `switchport access vlan 10`. Predict what works and what fails, then write the port configuration that fixes it.
+
+:::solution
+The AP gets its address and joins the controller, because CAPWAP travels untagged in VLAN 10. Clients associate and authenticate, but the AP sends their frames tagged with VLAN 30 and an access port drops tagged frames, so they never get a DHCP address. The port must be a trunk: `switchport mode trunk`, `switchport trunk native vlan 10`, `switchport trunk allowed vlan 10,30` and `spanning-tree portfast trunk`. VLAN 30 must also exist on the switch and have a gateway and DHCP at the branch.
+:::
 
 ## Exam focus
 

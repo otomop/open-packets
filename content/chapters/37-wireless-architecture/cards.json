@@ -176,5 +176,61 @@
     "tags": [
       "command"
     ]
+  },
+  {
+    "id": "wireless-architecture-c34",
+    "front": "What are the three AireOS LAG rules?",
+    "back": "One LAG per controller; enabling it places every distribution port in it; the change takes effect only after a reboot. The switch uses channel-group mode on.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "wireless-architecture-c35",
+    "front": "Which address do you give the AireOS virtual interface?",
+    "back": "An unused, non-routed address such as 192.0.2.1. It is not the default gateway of the clients.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "wireless-architecture-c36",
+    "front": "On a Catalyst 9800: WLAN profile, policy profile, policy tag?",
+    "back": "WLAN profile: SSID and security. Policy profile: VLAN and central or local switching. Policy tag: pairs the two and is assigned to APs.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "wireless-architecture-c37",
+    "front": "In what order does a lightweight AP join a controller?",
+    "back": "Get an IP address, send CAPWAP discovery, choose a controller and set up DTLS, join and match the software image, download the configuration.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "wireless-architecture-c38",
+    "front": "Between a centrally switched AP and its WLC, which addresses are in the outer IP header?",
+    "back": "The AP's address and the controller's address, on UDP 5247. The client's own packet is carried inside.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "wireless-architecture-c39",
+    "front": "An AP has a DHCP lease but never appears in show ap summary. What do you check?",
+    "back": "Discovery: option 43 in its lease or the CISCO-CAPWAP-CONTROLLER DNS record, a route to the controller, and UDP 5246 and 5247 open on the path.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "wireless-architecture-c40",
+    "front": "APs are joined, but centrally switched clients get no IP address. Where do you look?",
+    "back": "On the trunk between the controller and its switch: the client VLAN must be allowed there, and DHCP must serve that VLAN.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]
