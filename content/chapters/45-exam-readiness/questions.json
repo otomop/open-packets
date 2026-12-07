@@ -872,5 +872,124 @@
       "title": "Evidence for this case",
       "text": "WLAN LAB-STAFF: client associated; WPA2 key exchange successful; mapped to VLAN 30.\nClient: repeated DHCP Discover, no Offer; no static address configured.\nSame client on LAB-TEST/VLAN 10 obtains a lease and browses normally.\nChange record: LAB-STAFF was remapped from VLAN 10 to VLAN 30."
     }
+  },
+  {
+    "id": "exam-readiness-q31",
+    "type": "single",
+    "objectives": [
+      "v1:1.4",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "prompt": "Packet Tracer took this link down. What happens on real devices with the same settings?",
+    "options": [
+      "Both interfaces go down/down until the duplex settings match again",
+      "The link stays up/up; late collisions grow on SW1, CRC errors and runts on R1",
+      "The link stays up/up and both ends quietly renegotiate to full duplex",
+      "The link stays up/up and works normally, because the speed matches"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A duplex mismatch does not take a real link down. The half-duplex end counts late collisions, the full-duplex end counts CRC errors and runts, and throughput is poor. Packet Tracer does not model this and drops the link instead.",
+    "whyWrong": {
+      "0": "That is what Packet Tracer shows. On real devices a speed mismatch takes a link down; a duplex mismatch does not.",
+      "2": "Hard-set ports do not negotiate, so nothing corrects the setting.",
+      "3": "Matching speed keeps the link up, but the duplex difference still damages frames."
+    },
+    "exhibit": {
+      "kind": "cli",
+      "title": "Evidence for this case",
+      "text": "SW1 Fa0/24: speed 100, duplex half (hard-set)\nR1 Gi0/0:   speed 100, duplex full (hard-set)\nThe cable and both devices are healthy."
+    }
+  },
+  {
+    "id": "exam-readiness-q32",
+    "type": "single",
+    "objectives": [
+      "v1:5.8",
+      "v2:4.1"
+    ],
+    "difficulty": 3,
+    "prompt": "On a real IOS router, what happens to a new SSH login as recovery and a new SSH login as morgan?",
+    "options": [
+      "Both are refused, because the server answered and its rejection is final",
+      "Both are accepted, because a failed key check skips authentication",
+      "morgan is accepted by the server, and recovery is refused",
+      "recovery is accepted by the local method, and morgan is refused"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "R1 cannot read a reply protected with a different key, so the TACACS+ method returns ERROR, not FAIL, and IOS moves on to local. The recovery account exists locally and is accepted; morgan has no local account and is refused. Packet Tracer refuses both logins, which is the one result of the AAA lab that differs from real IOS.",
+    "whyWrong": {
+      "0": "That is Packet Tracer's result. On real IOS an unreadable reply counts as ERROR, not as a rejection.",
+      "1": "ERROR moves IOS to the next method; it never grants access by itself.",
+      "2": "The server cannot authenticate anyone while the keys differ."
+    },
+    "exhibit": {
+      "kind": "cli",
+      "title": "Evidence for this case",
+      "text": "aaa authentication login VTY-AUTH group tacacs+ local\nline vty 0 4\n login authentication VTY-AUTH\nThe TACACS+ server is reachable and its service is running.\nThe key on R1 does not match the key the server holds for R1.\nLocal user on R1: recovery. User on the server only: morgan."
+    }
+  },
+  {
+    "id": "exam-readiness-q33",
+    "type": "single",
+    "objectives": [
+      "v1:1.4",
+      "v2:2.4"
+    ],
+    "difficulty": 2,
+    "prompt": "What does a real R1 report for Gi0/1 in show ip interface brief, and what happens to its routes through that interface?",
+    "options": [
+      "up / down, and the routes through Gi0/1 stay in the table",
+      "administratively down / down, and the routes are removed",
+      "down / down, and the routes through Gi0/1 are removed",
+      "up / up, and the routes stay until a dead timer expires"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "With the far end shut down, R1 receives no signal, so Gi0/1 is down/down and its connected and static routes leave the table. Packet Tracer shows up/down on R1 in this case; treat it as the same fault. Administratively down appears only on the router where shutdown was typed.",
+    "whyWrong": {
+      "0": "That is Packet Tracer's display. A real interface with no signal is down/down, and its routes are removed.",
+      "1": "Administratively down is shown on R2, where the command was entered.",
+      "3": "With no signal on the cable the interface cannot stay up/up."
+    },
+    "exhibit": {
+      "kind": "cli",
+      "title": "Evidence for this case",
+      "text": "R1 Gi0/1 ---- R2 Gi0/1 (direct copper Ethernet link, no switch between)\nR2(config)# interface gigabitethernet0/1\nR2(config-if)# shutdown"
+    }
+  },
+  {
+    "id": "exam-readiness-q34",
+    "type": "single",
+    "objectives": [
+      "v1:5.7"
+    ],
+    "difficulty": 3,
+    "prompt": "On a real switch, what happens to the printer's ARP messages that arrive on Fa0/5?",
+    "options": [
+      "They are dropped, because no binding or ARP ACL entry matches them",
+      "They are forwarded, because DAI checks only addresses leased by DHCP",
+      "They are forwarded, but each one is counted as a violation and logged",
+      "They are dropped only after the port exceeds its ARP rate limit"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "On an untrusted port, dynamic ARP inspection compares every ARP message with the DHCP snooping binding table or an ARP ACL and drops what matches neither. A host with a static address therefore needs an ARP ACL entry or a trusted port. Packet Tracer accepts the commands but forwards the printer's ARP anyway, so you cannot see this drop there.",
+    "whyWrong": {
+      "1": "DAI inspects all ARP on untrusted ports; a static host simply has no binding to match.",
+      "2": "DAI drops invalid ARP messages; it does not forward them.",
+      "3": "Rate limiting is a separate check. An unmatched ARP message is dropped at once."
+    },
+    "exhibit": {
+      "kind": "cli",
+      "title": "Evidence for this case",
+      "text": "ip dhcp snooping\nip dhcp snooping vlan 10\nip arp inspection vlan 10\nFa0/24 (uplink): ip dhcp snooping trust, ip arp inspection trust\nFa0/5 (access, untrusted): printer with a static address\nNo snooping binding and no ARP ACL entry exists for the printer."
+    }
   }
 ]
