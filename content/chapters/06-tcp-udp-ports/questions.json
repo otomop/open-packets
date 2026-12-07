@@ -108,7 +108,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative TCP opening",
+      "title": "TCP opening",
       "text": "10.20.0.15:51514 -> 10.20.0.5:22  SYN      Seq=3000\n10.20.0.5:22 -> 10.20.0.15:51514  SYN,ACK  Seq=9000 Ack=3001\n10.20.0.15:51514 -> 10.20.0.5:22  ACK      Seq=3001 Ack=9001"
     },
     "prompt": "Which endpoint interpretation follows from this TCP opening?",
@@ -187,7 +187,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative application writes",
+      "title": "Application writes",
       "text": "Write 1: 200 bytes\nWrite 2: 300 bytes\nTransport: TCP"
     },
     "prompt": "The application makes the writes shown. What must its receiving application assume?",
@@ -296,7 +296,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative Windows netstat -an excerpt",
+      "title": "Windows netstat -an excerpt",
       "text": "Proto  Local Address         Foreign Address        State\nTCP    0.0.0.0:22            0.0.0.0:0              LISTENING\nTCP    172.16.5.20:22        172.16.5.99:50210       ESTABLISHED\nTCP    172.16.5.20:50344     198.51.100.10:443       ESTABLISHED\nTCP    172.16.5.20:50351     198.51.100.10:443       TIME_WAIT"
     },
     "prompt": "SSH uses local TCP 22 and HTTPS uses remote TCP 443. Which reading of this snapshot is correct?",
@@ -325,7 +325,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative client capture",
+      "title": "Client capture",
       "text": "10.6.0.10:51000 -> 10.6.0.20:23  SYN\n10.6.0.20:23 -> 10.6.0.10:51000  RST,ACK"
     },
     "prompt": "What does this client-side observation establish about the connection attempt?",
@@ -354,7 +354,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative receive state",
+      "title": "Receive state",
       "text": "1001–1100: received\n1101–1200: missing\n1201–1300: received and retained"
     },
     "prompt": "The receiver has all earlier bytes and retains the shown later range. Which cumulative acknowledgment stays in place, and when may it advance to 1301?",
@@ -383,7 +383,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative combined client evidence",
+      "title": "Combined client evidence",
       "text": "Approved server: 192.168.40.20, HTTP on TCP 80\nFresh DNS answer www.lab.test: 192.168.40.20\nPing 192.168.40.20: replies received\nTCP capture at client: SYN to 192.168.40.20:80; retry SYN; no reply seen\nFresh HTTP request: fails"
     },
     "prompt": "All tests are fresh and target the intended server. Which next investigation best fits the combined evidence?",
@@ -501,6 +501,81 @@
       "1": "ICMP is not carried over TCP and has no ports.",
       "2": "ICMP is not carried over UDP and has no ports.",
       "3": "The SYN, SYN/ACK, ACK handshake belongs to TCP."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q22",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A server sends 1,000-byte segments. The client's latest segment carries ack 6001 and window 3000. Which data may the server have in flight before it must wait for another acknowledgment?",
+    "options": [
+      "Bytes 6001 through 9000",
+      "Bytes 6001 through 6999 only",
+      "Three more segments after every ACK, whatever the window",
+      "Bytes 1 through 9000"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The window is counted in bytes from the acknowledgment number: 6001 + 3000 − 1 = 9000. That is three 1,000-byte segments.",
+    "whyWrong": {
+      "1": "That treats the window as ending at ack + 1,000; it allows 3,000 bytes from 6001.",
+      "2": "The window is a byte count advertised by the receiver, not a fixed segment count.",
+      "3": "Bytes up to 6000 are already acknowledged and are not in flight."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q23",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "The last data segment from the server occupied bytes 6461–7000. The client then sends FIN, ACK with seq 1201. Which segment correctly acknowledges the client's FIN?",
+    "options": [
+      "ACK, seq 7001, ack 1201",
+      "ACK, seq 7000, ack 1202",
+      "ACK, seq 7001, ack 1202",
+      "RST, seq 7001, ack 1202"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The server's next sequence number follows its last data byte, 7001. The FIN consumed sequence number 1201, so the next byte expected from the client is 1202.",
+    "whyWrong": {
+      "0": "Ack 1201 ignores that FIN consumes one sequence number.",
+      "1": "7000 was the server's last data byte; its next sequence number is 7001.",
+      "3": "RST aborts a connection; an orderly close acknowledges the FIN with ACK."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q24",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On SRV1, `netstat -an` shows `TCP 0.0.0.0:80 0.0.0.0:0 LISTENING` and `TCP 192.168.40.20:80 192.168.40.10:51514 ESTABLISHED`. Which reading is correct?",
+    "options": [
+      "SRV1 is a client connected to a web server at 192.168.40.10",
+      "SRV1 serves port 80; one client is connected from port 51514",
+      "Port 51514 is SRV1's web service port",
+      "The LISTENING line means a connection to 0.0.0.0 has failed"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Local Address is SRV1's own socket. Port 80 is listening on all local addresses, and one established connection pairs SRV1:80 with the client's ephemeral port 51514.",
+    "whyWrong": {
+      "0": "SRV1's local port is the well-known 80, so SRV1 is the server.",
+      "2": "51514 is in the Foreign Address column: it is the client's ephemeral port.",
+      "3": "0.0.0.0 in a listening entry means every local address, not a failed connection."
     }
   }
 ]

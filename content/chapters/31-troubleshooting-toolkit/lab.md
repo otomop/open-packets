@@ -2,11 +2,13 @@
 title: Diagnose four faults on a two-router path
 environment: packet-tracer
 devices: ["2 × 2911 routers (R1, R2)", "2 × 2960 switches (SW1, SW2)", "1 × PC-PT (PC-A)", "1 × Server-PT (SRV)"]
-minutes: 85
+minutes: 45
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will build a working two-router network, record its baseline, then break it four ways, one at a time: a missing return route, a shut interface, a port in the wrong VLAN and a wrong DNS record. Each fault is the kind the lesson's tools are meant to find. For each one, record the symptom, the output that identifies the cause, the repair, and a retest from PC-A.
+
+The core lab, Steps 1–6, takes about 45 minutes: you build and record the baseline, then diagnose and repair the two routing-path faults (the missing return route and the shut interface), ending with a verified, saved network. The optional extension, Steps 7–12, adds about 40 minutes: the wrong access VLAN, the wrong DNS answer, a relayed DHCP transaction and the final save.
 
 The configuration blocks are given to you; the work is in the diagnosis. Keep a table with one row per test: source, destination, your prediction, and the result. The expected results were written from the design, not captured from a run, so wording and timing may differ in your Packet Tracer version.
 
@@ -251,7 +253,7 @@ R1# show ip route
 R1# ping 10.0.20.10 source 10.0.10.1
 ```
 
-Repeat the client's server ping and HTTP test after convergence.
+Repeat the client's server ping and HTTP test after convergence. This ends the core lab. If you stop here, save R1 and R2 with `copy running-config startup-config` and save the project as `toolkit-core.pkt`.
 
 :::expected
 The transit becomes up/up, the intended routes are installed, and both sourced and client tests work. Record restoration separately from the earlier fault evidence.
@@ -261,7 +263,7 @@ The transit becomes up/up, the intended routes are installed, and both sourced a
 {"status":"Transit restored","tone":"ok","focus":["R2","R1"],"flows":[{"event":["R2","R1"],"wait":1.6,"tags":{"R2":"no shutdown · Gi0/1 up/up","R1":"Gi0/1 up/up · routes installed"}},{"path":["R1","R2","S2","SRV"],"back":true,"label":"R1 pings 10.0.20.10 from 10.0.10.1","tags":{"R1":"Source 10.0.10.1 · LAN address"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"PC-A pings 10.0.20.10","tags":{"R1":"S 10.0.20.0/24 via 10.0.99.2"}}],"rows":[["Transit Gi0/1","Up/up at both ends","ok"],["Routes","Intended routes installed","ok"],["Sourced and client tests","Work","ok"]]}
 ```
 
-## Step 7: Move the client into the wrong access VLAN
+## Step 7: Extension: Move the client into the wrong access VLAN
 
 Predict the physical link state, VLAN used for new source-MAC learning, and gateway reachability before applying this one change. Do not change the PC address or clear tables to make the display match a prediction.
 
@@ -293,7 +295,7 @@ The physical PC link remains connected, but its port is now in VLAN 20 while R1'
 {"status":"PC-A in VLAN 20","tone":"bad","focus":["S1"],"flows":[{"event":["S1"],"wait":1.6,"tags":{"S1":"Fa0/1 → access VLAN 20"}},{"path":["PC","S1","R1"],"label":"PC-A pings its gateway 10.0.10.1","stop":"S1","stopText":"VLAN 20 · Fa0/24 is in VLAN 10"},{"path":["R1","S1","PC"],"label":"R1 pings 10.0.10.50","stop":"S1","stopText":"PC-A's Fa0/1 is now VLAN 20"}],"roles":[{"node":"S1","peer":"PC","text":"VLAN 10","until":0},{"node":"S1","peer":"PC","text":"VLAN 20","tone":"bad","from":0},{"node":"S1","peer":"R1","text":"VLAN 10"}],"chips":[{"node":"S1","text":"PC-A MAC learned in VLAN 20","tone":"bad","from":1}],"rows":[["PC link","Still connected · up"],["PC-A MAC","Learned in VLAN 20","bad"],["PC-A ↔ gateway","Fails despite link up","bad"],["R1 ARP for .50","Incomplete, absent or stale","dim"]]}
 ```
 
-## Step 8: Restore the client VLAN
+## Step 8: Extension: Restore the client VLAN
 
 ```ios SW1
 SW1# configure terminal
@@ -313,7 +315,7 @@ PC-A's new source frames appear in VLAN 10 on Fa0/1, and the intended service wo
 {"status":"Client VLAN restored","tone":"ok","focus":["S1"],"flows":[{"event":["S1"],"wait":1.6,"tags":{"S1":"Fa0/1 → access VLAN 10"}},{"path":["PC","S1","R1"],"back":true,"label":"PC-A pings its gateway 10.0.10.1"},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"PC-A pings 10.0.20.10"}],"roles":[{"node":"S1","peer":"PC","text":"VLAN 20","tone":"bad","until":0},{"node":"S1","peer":"PC","text":"VLAN 10","from":0},{"node":"S1","peer":"R1","text":"VLAN 10"}],"chips":[{"node":"S1","text":"PC-A MAC learned in VLAN 20","tone":"bad","until":0},{"node":"S1","text":"PC-A MAC in VLAN 10 · Fa0/1","tone":"ok","from":1}],"rows":[["PC-A MAC","VLAN 10 on Fa0/1","ok"],["Gateway and server pings","Work","ok"],["Old VLAN 20 entry","May age separately","dim"]]}
 ```
 
-## Step 9: Introduce a valid but wrong DNS answer
+## Step 9: Extension: Introduce a valid but wrong DNS answer
 
 Predict whether the direct-IP HTTP test, the new DNS answer, and the name-based HTTP test should agree. Choose a check that distinguishes a wrong received answer from a DNS timeout before changing the record.
 
@@ -327,7 +329,7 @@ The controlled IP-address service remains reachable. The fresh/direct DNS result
 {"status":"Wrong DNS answer","tone":"bad","focus":["SRV"],"flows":[{"event":["SRV"],"wait":1.6,"tags":{"SRV":"app.lab.example → 10.0.20.99"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"nslookup app.lab.example","backTags":{"SRV":"Answers A 10.0.20.99","PC":"Positive answer · wrong address"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"PC-A pings 10.0.20.10"}],"chips":[{"node":"SRV","text":"app.lab.example → 10.0.20.10","until":0},{"node":"SRV","text":"app.lab.example → 10.0.20.99","tone":"bad","from":0}],"rows":[["DNS answer","A 10.0.20.99 · not NXDOMAIN","bad"],["Ping 10.0.20.10","Works","ok"],["Connect by name","Cannot reach SRV","bad"],["fresh.lab.example","Unchanged"]]}
 ```
 
-## Step 10: Restore DNS and verify the complete service
+## Step 10: Extension: Restore DNS and verify the complete service
 
 Restore `app.lab.example` → `10.0.20.10` and delete optional `wrong.lab.example`. Repeat a direct query and browser test. If an application retains stale data, close and reopen it or use a new correctly configured test name, recording the cache limitation instead of changing unrelated routing.
 
@@ -339,9 +341,9 @@ The responsible DNS service returns .20.10 and the client's intended HTTP test w
 {"status":"DNS restored","tone":"ok","focus":["SRV"],"flows":[{"event":["SRV"],"wait":1.6,"tags":{"SRV":"app.lab.example → 10.0.20.10"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"nslookup app.lab.example","backTags":{"SRV":"Answers A 10.0.20.10"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"PC-A browses http://app.lab.example","tags":{"PC":"HTTP to 10.0.20.10"}}],"chips":[{"node":"SRV","text":"app.lab.example → 10.0.20.99","tone":"bad","until":0},{"node":"SRV","text":"app.lab.example → 10.0.20.10","tone":"ok","from":0}],"rows":[["DNS answer","A 10.0.20.10","ok"],["HTTP by name","Works","ok"],["Injected faults","All four restored","ok"]]}
 ```
 
-## Step 11: Trace a fresh DHCP transaction through the same path
+## Step 11: Extension: Trace a fresh DHCP transaction through the same path
 
-This optional integration exercise uses R2 as the DHCP server and R1 as relay; it reinforces the transaction evidence already taught in Chapter 24. Keep SRV DHCP Off. Before the client requests a lease, identify the relay address that should select the pool, the permitted address range, and the required reply path. Then use the supplied setup below. If omitting this extension, retain PC-A's verified static settings and record that choice in Step 12.
+This optional integration exercise uses R2 as the DHCP server and R1 as relay; it reinforces the transaction evidence already taught in Chapter 24. Keep SRV DHCP Off. Before the client requests a lease, identify the relay address that should select the pool, the permitted address range, and the required reply path. Then use the supplied setup below. If you skip this step, retain PC-A's verified static settings and record that choice in Step 12.
 
 ```ios R2
 R2# configure terminal
@@ -372,9 +374,9 @@ PC-A receives an available .100–.254 address, /24 mask, gateway .10.1, and DNS
 {"status":"DHCP through the relay","tone":"ok","addressed":false,"focus":["R1","R2"],"flows":[{"path":["PC","S1","R1","R2"],"back":true,"label":"PC-A's DHCP request, relayed","tags":{"R1":"helper 10.0.99.2 · giaddr .10.1"},"backTags":{"R2":"giaddr selects pool USERS","PC":"Lease .100–.254 · gw .10.1"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"PC-A HTTP from its leased address","tags":{"PC":"New source · leased address"}}],"chips":[{"node":"R1","text":"helper 10.0.99.2"},{"node":"R2","text":"DHCP pool USERS"},{"node":"PC","text":"DHCP lease · .100–.254","tone":"ok","from":1}],"rows":[["PC-A lease","A free .100–.254 · /24","ok"],["Gateway · DNS","10.0.10.1 · 10.0.20.10","ok"],["Relay giaddr","10.0.10.1"],["Offer/ACK delivery","Broadcast or unicast","dim"]]}
 ```
 
-## Step 12: Save the verified final state
+## Step 12: Extension: Save the verified final state
 
-Keep the verified DHCP client/relay/server configuration if you completed the optional extension; otherwise retain the static baseline addressing. Record PC-A's actual address and every intended difference from the initial baseline. Verify both router interfaces, routes, switch membership, DNS response, and HTTP. Save each Cisco device from privileged EXEC with `copy running-config startup-config`, completing its destination prompt before moving to the next device, then save the project as `toolkit-complete.pkt`. Preserve `toolkit-baseline.pkt` separately.
+Keep the verified DHCP client/relay/server configuration if you completed Step 11; otherwise retain the static baseline addressing. Record PC-A's actual address and every intended difference from the initial baseline. Verify both router interfaces, routes, switch membership, DNS response, and HTTP. Save each Cisco device from privileged EXEC with `copy running-config startup-config`, completing its destination prompt before moving to the next device, then save the project as `toolkit-complete.pkt`. Preserve `toolkit-baseline.pkt` separately.
 
 :::expected
 The final network has no outstanding injected fault. Four device startup configurations and the Packet Tracer project are saved; notes contain the original symptoms and the evidence supporting each repair. No debug or experimental capture is left running.

@@ -5,7 +5,7 @@ title: Inter-VLAN routing
 subtitle: "Build gateways with router subinterfaces and SVIs, then follow a packet between them."
 part: switching
 domain: switching
-minutes: { lesson: 65, lab: 45 }
+minutes: { lesson: 90, lab: 45 }
 summary: "Route between VLANs using a router trunk or a multilayer switch. Distinguish management addressing from packet forwarding, verify gateway prerequisites, and interpret SVI and subinterface failures."
 objectives:
   v1: ["2.1.c"]
@@ -114,6 +114,23 @@ Follow PC-A's echo request to PC-B, hop by hop:
 
 Every inter-VLAN packet crosses the Gi0/1 cable twice, once in each direction, so that one link carries all routed traffic for both VLANs.
 
+The same walk as a table shows what each link carries. The IP addresses never change, `192.168.10.11 → 192.168.20.12` on every row; the frame around them is rebuilt once, at R1:
+
+| Hop | Link | 802.1Q tag | Source MAC | Destination MAC |
+|---|---|---|---|---|
+| 1 | PC-A → SW1 Fa0/1 | none (access port) | PC-A | R1 Gi0/0 |
+| 2 | SW1 Gi0/1 → R1 Gi0/0 | 10 | PC-A | R1 Gi0/0 |
+| 3 | R1 Gi0/0 → SW1 Gi0/1 | 20 | R1 Gi0/0 | PC-B |
+| 4 | SW1 Fa0/2 → PC-B | none (access port) | R1 Gi0/0 | PC-B |
+
+Between hops 1 and 2, SW1 adds a tag and changes nothing else; a switch never rewrites MAC addresses. Between hops 2 and 3, R1 routes: the tag changes from 10 to 20 and both MAC addresses change. Hops 2 and 3 use the same cable in opposite directions. R1's MAC appears as the source on the VLAN 20 side as well because all subinterfaces share Gi0/0's MAC.
+
+**Try it.** PC-B answers with an echo reply to PC-A. List the tag, source MAC and destination MAC on each of the four links, and the source and destination IP addresses.
+
+:::solution
+The IP addresses are `192.168.20.12 → 192.168.10.11` throughout. Hop 1, PC-B → SW1 Fa0/2: no tag, PC-B → R1 Gi0/0. Hop 2, SW1 Gi0/1 → R1: tag 20, PC-B → R1 Gi0/0. Hop 3, R1 → SW1 Gi0/1: tag 10, R1 Gi0/0 → PC-A. Hop 4, SW1 Fa0/1 → PC-A: no tag, R1 Gi0/0 → PC-A. PC-B uses its own gateway, `192.168.20.1`, so the reply enters R1 on Gi0/0.20 and leaves on Gi0/0.10.
+:::
+
 ### Verify router-on-a-stick
 
 Start on R1 with `show ip interface brief`:
@@ -134,7 +151,23 @@ GigabitEthernet0/0.20 is up, line protocol is up
   Encapsulation 802.1Q Virtual LAN, Vlan ID  20.  ← the tag this subinterface accepts and sends
 ```
 
-Then check the switch end. On SW1, `show interfaces trunk` must list Gi0/1 as trunking with native VLAN 99, and VLANs 10 and 20 in all three VLAN lists.
+Then check the switch end. On SW1, `show interfaces trunk` must list Gi0/1 as trunking with native VLAN 99, and VLANs 10 and 20 in all three VLAN lists:
+
+```output SW1# show interfaces trunk
+Port        Mode             Encapsulation  Status        Native vlan
+Gi0/1       on               802.1q         trunking      99        ← static trunk; native matches R1's .99
+
+Port        Vlans allowed on trunk
+Gi0/1       10,20,99                                               ← allowed list from the configuration
+
+Port        Vlans allowed and active in management domain
+Gi0/1       10,20,99                                               ← allowed and existing on SW1
+
+Port        Vlans in spanning tree forwarding state and not pruned
+Gi0/1       10,20,99                                               ← actually carried
+```
+
+Mode `on` means `switchport mode trunk`; a port in `auto` toward a router would not appear here at all. A VLAN missing from the first list is not allowed, missing from the second list does not exist on SW1, and missing from the last is blocked by spanning tree or pruned. Any of the three leaves that VLAN's hosts unable to reach their subinterface, while R1 still shows the subinterface up/up.
 
 ## SVIs on a multilayer switch
 
@@ -174,6 +207,14 @@ PC-A is on DSW1 Gi1/0/1 in VLAN 10 and PC-B on Gi1/0/2 in VLAN 20:
 
 No external cable carries the packet between VLANs. The routing happens inside DSW1, in hardware, which is why SVIs replace router-on-a-stick in most campus networks.
 
+| Hop | Link | 802.1Q tag | Source MAC | Destination MAC |
+|---|---|---|---|---|
+| 1 | PC-A → DSW1 Gi1/0/1 | none (access port) | PC-A | DSW1 Vlan10 |
+| — | Routed inside DSW1, Vlan10 → Vlan20 | — | — | — |
+| 2 | DSW1 Gi1/0/2 → PC-B | none (access port) | DSW1 Vlan20 | PC-B |
+
+The IP addresses are again `192.168.10.11 → 192.168.20.12` on both links. No tag appears anywhere, because both hosts sit on access ports of the routing switch. If PC-B were on an access switch behind a trunk, the frame would leave DSW1 tagged 20 on that trunk, and the access switch would remove the tag, exactly as SW1 did in router-on-a-stick.
+
 ### Verify SVIs
 
 `show ip interface brief` on DSW1 shows each SVI's state. Here PC-B is unplugged:
@@ -188,6 +229,22 @@ GigabitEthernet1/0/2   unassigned      YES unset  down                  down  �
 ```
 
 Read the two state columns separately. `administratively down` in Status means `shutdown` is configured; fix it with `no shutdown`. `up` in Status with `down` in Protocol means the SVI is enabled but autostate holds it down: the VLAN is missing, or no port in it is forwarding. `no shutdown` does nothing for that; check `show vlan brief` for the VLAN and its ports, then the ports themselves. On some switches an SVI whose VLAN was never created shows `down` in both columns; the check is the same.
+
+`show vlan brief` answers the two autostate questions, does the VLAN exist and which ports are in it:
+
+```output DSW1# show vlan brief (excerpt)
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+1    default                          active    Gi1/0/3, Gi1/0/4, Gi1/0/5, Gi1/0/6
+10   USERS10                          active    Gi1/0/1                     ← PC-A's access port
+20   USERS20                          active    Gi1/0/2                     ← VLAN exists and has a member
+1002 fddi-default                     act/unsup
+1003 token-ring-default               act/unsup
+1004 fddinet-default                  act/unsup
+1005 trnet-default                    act/unsup
+```
+
+The list shows access ports only. Trunk ports and routed ports never appear in the Ports column, so a VLAN that is carried only on a trunk shows no ports here and still keeps its SVI up while the trunk forwards it. VLAN 20 is listed with Gi1/0/2, so the VLAN side is fine; Vlan20 is down only because Gi1/0/2 itself is down, which `show interfaces status` confirms as `notconnect`.
 
 :::trap Reachable SVI does not prove forwarding
 A host can ping its own SVI gateway address while the switch is not forwarding between VLANs. Check `ip routing` and the routing table. Once routing is enabled, the switch uses destination-matching routes instead of `ip default-gateway`. A default route is one possible route for otherwise unmatched destinations, not a requirement for communication between directly connected VLANs.
@@ -225,6 +282,24 @@ These designs combine. DSW1 in the lab uses SVIs toward its access VLANs and a r
 
 That last step is the routed port's limit in this chapter: DSW1 and R2 reach each other, but networks beyond need routes, which chapters 17 and 18 add.
 
+The frames on the way to R2, with IP addresses `192.168.10.11 → 10.0.12.1` throughout:
+
+| Hop | Link | 802.1Q tag | Source MAC | Destination MAC |
+|---|---|---|---|---|
+| 1 | PC-A → DSW1 Gi1/0/1 | none (access port) | PC-A | DSW1 Vlan10 |
+| 2 | DSW1 Gi1/0/24 → R2 Gi0/0 | none (routed port) | DSW1 Gi1/0/24 | R2 Gi0/0 |
+
+The three methods side by side:
+
+| | Router-on-a-stick | SVI on a multilayer switch | Routed port |
+|---|---|---|---|
+| Layer 3 interface | Subinterface such as Gi0/0.20 | `interface vlan 20` | Physical port after `no switchport` |
+| Selects its VLAN with | `encapsulation dot1Q 20` | The SVI number | None; the port is in no VLAN |
+| Frames on the link to the gateway | Tagged on the router trunk | Tagged only on trunks to other switches | Untagged |
+| Up/up depends on | The parent physical interface | VLAN exists, SVI not shut, one VLAN port forwarding | Its own link |
+| Needs `ip routing` | No; routers route by default | Yes, to route between SVIs | Yes, to route through it |
+| Typical use | Small site, router with few ports | Campus distribution, many VLANs | Switch-to-router or switch-to-switch Layer 3 link |
+
 ## Verify and troubleshoot
 
 Verify in layers. First inspect the host's IP address, mask and gateway. Then prove its access VLAN and local gateway reachability. For router-on-a-stick, inspect the switch trunk, router parent state, subinterface VLAN identifiers and gateway addresses. For SVIs, inspect VLAN existence, member-port forwarding, interface state and `ip routing`. Finally, verify a route to the destination and a return path.
@@ -242,6 +317,24 @@ L    192.168.20.1/32 is directly connected, GigabitEthernet0/0.20  ← Router's 
 
 The `C` route is the directly connected subnet; the `L` route is the router's own address. IOS installs both only while the interface is up/up, so they prove more than the running configuration does. They do not prove the trunk delivers the right tags or that hosts have the right gateway; a subinterface with the wrong VLAN number still has its `C` route.
 
+DSW1's table, once `ip routing` is on and the routed port to R2 is up, looks the same except that the interfaces are SVIs and a physical port:
+
+```output DSW1# show ip route (after the codes legend)
+Gateway of last resort is not set                                ← no default route; none is needed between local VLANs
+
+      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks
+C        10.0.12.0/30 is directly connected, GigabitEthernet1/0/24  ← routed port
+L        10.0.12.2/32 is directly connected, GigabitEthernet1/0/24
+      192.168.10.0/24 is variably subnetted, 2 subnets, 2 masks
+C        192.168.10.0/24 is directly connected, Vlan10            ← SVI, present only while Vlan10 is up/up
+L        192.168.10.1/32 is directly connected, Vlan10
+      192.168.20.0/24 is variably subnetted, 2 subnets, 2 masks
+C        192.168.20.0/24 is directly connected, Vlan20
+L        192.168.20.1/32 is directly connected, Vlan20
+```
+
+Unplug PC-B and the two Vlan20 lines disappear, because autostate takes the SVI down. No route to `192.168.20.0/24` then exists on DSW1, so traffic from PC-A to that subnet is dropped at DSW1 rather than switched anywhere.
+
 ### Classic faults
 
 Each of these faults produces a distinctive picture. Learn the picture and the fix.
@@ -254,15 +347,28 @@ Each of these faults produces a distinctive picture. Learn the picture and the f
 
 **SVI up/down with no active port.** Vlan20 shows `up` in Status but `down` in Protocol. `show vlan brief` shows either no VLAN 20, or VLAN 20 with no ports, or ports that are down. Fix: create the VLAN, assign the access port, or bring up the port. Until one VLAN 20 port forwards, Vlan20 stays down, `192.168.20.0/24` stays out of the routing table, and nothing routes to that subnet.
 
-The table condenses these into a first move for each symptom:
+**Trunk not allowing the VLAN.** SW1's Gi0/1 has `switchport trunk allowed vlan 10,99`. R1 is healthy and Gi0/0.20 is up/up, but PC-B cannot ping `192.168.20.1`, because SW1 never puts a VLAN 20 frame on the trunk. `show interfaces trunk` on SW1 shows `10,99` in the allowed list. Fix: `switchport trunk allowed vlan add 20`. Without `add`, the command replaces the list.
 
-| Evidence | What to investigate next |
-|---|---|
-| `administratively down` | The interface's `shutdown` setting and intended role |
-| SVI protocol down without administrative shutdown | VLAN existence/activity and eligible forwarding member ports |
-| Subinterface up/up, local gateway unreachable | Tag mapping, allowed list, access VLAN and host addressing |
-| Every host reaches its own SVI but cross-VLAN traffic fails | `ip routing`, routes, addressing and any actual filtering |
-| One-way or selective IP communication | Both hosts' masks/gateways and the return route |
+**Wrong host gateway.** PC-A has gateway `192.168.10.254`, an address no device owns. PC-A reaches every host in VLAN 10, because those are on-subnet and need no gateway, but nothing beyond. Its ARP request for `.254` gets no answer. `ipconfig` on the PC shows the mistake; R1 and the switches are all correct. A gateway in the wrong subnet, such as `192.168.20.1` on PC-A, fails the same way, because a host only uses a gateway inside its own subnet.
+
+The table condenses the faults into a symptom, the check that separates it, and the cause:
+
+| Symptom | Check | Cause |
+|---|---|---|
+| Interface shows `administratively down` | `show running-config interface` | `shutdown` configured |
+| Hosts in one VLAN cannot reach their subinterface; R1 shows it up/up | `show interfaces gigabitethernet0/0.20` (`Vlan ID`) | `encapsulation dot1Q` number does not match the VLAN |
+| Hosts in one VLAN cannot reach their subinterface; R1 correct | `show interfaces trunk` on SW1, allowed list | Trunk does not allow the VLAN |
+| Only the VLAN that is native on one end fails | `show interfaces trunk` (Native vlan) and the `native` subinterface on R1 | Native VLAN mismatch |
+| SVI `up` / `down` | `show vlan brief`, `show interfaces status` | VLAN missing, or no port in it up and forwarding |
+| Every host reaches its own SVI; cross-VLAN traffic fails | `show ip route` on the switch | `ip routing` missing |
+| One host fails off-subnet; its neighbors in the same VLAN work | `ipconfig` on that host | Wrong or missing default gateway, or wrong mask |
+| Traffic works in one direction only | The other host's gateway and mask | The replying host's gateway is wrong |
+
+**Try it.** Router-on-a-stick is built as in this chapter. PC-A and PC-B each ping their own gateway successfully. PC-A cannot ping PC-B, and PC-B cannot ping PC-A. R1's `show ip route` lists both connected subnets. What do you check first, and what is the likely cause?
+
+:::solution
+Both hosts reach their gateways, so tags, the trunk and R1's subinterfaces all work, and R1 has routes to both subnets. What is left is the hosts' own settings: check `ipconfig` on both. The likely cause is a wrong default gateway or mask on one host, for example PC-B with gateway `192.168.20.254`. PC-A's request then reaches PC-B, but PC-B's reply has nowhere to go, so both pings fail. A host firewall on PC-B dropping ICMP would look the same, so check it once the addressing is right.
+:::
 
 Interface states tell you where to look; `show vlan brief`, `show interfaces status` and the running configuration show the cause.
 

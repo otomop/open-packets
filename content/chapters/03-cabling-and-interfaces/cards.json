@@ -166,5 +166,29 @@
     "tags": [
       "number"
     ]
+  },
+  {
+    "id": "cabling-and-interfaces-c26",
+    "front": "On a 10/100 duplex mismatch, which counters rise at each end?",
+    "back": "Half-duplex end: collisions and late collisions. Full-duplex end: runts, CRC errors and input errors. Both ends show the same speed.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "cabling-and-interfaces-c27",
+    "front": "What is the input errors counter in `show interfaces`?",
+    "back": "The total of the receive-side errors: runts, giants, CRC, frame, overrun, ignored and no buffer. Read the individual counters to see which one is rising.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "cabling-and-interfaces-c28",
+    "front": "When does auto-MDIX work on a Catalyst switch port?",
+    "back": "Only while the port's speed and duplex are both auto. Forcing either turns pinout correction off, so like ports then need a crossover cable.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

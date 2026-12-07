@@ -10,7 +10,7 @@
     "scenario": "On an isolated Ethernet lab, R1 and R2 previously reached FULL. R1 was changed to ip mtu 1400 without a design requirement. Both NICs and the direct link support the approved 1500-byte IPv4 MTU. The router IDs are unique, area/timers match, and no mtu-ignore override is configured. Small transit pings still succeed.",
     "exhibits": [
       {
-        "title": "Representative neighbor and IP interface state",
+        "title": "Neighbor and IP interface state",
         "text": "R1 neighbor 2.2.2.2: EXSTART\nR1 Gi0/0/1 IP MTU: 1400\nR2 Gi0/0/0 IP MTU: 1500"
       },
       {
@@ -41,7 +41,7 @@
     "scenario": "After DHCP snooping is enabled for VLAN 20, client renewal fails while static clients still communicate. The approved DHCP server is reachable only through SW2 Gi0/1. The collected evidence explicitly identifies a legitimate server OFFER arriving there and being discarded; endpoint ports should remain untrusted.",
     "exhibits": [
       {
-        "title": "Representative configuration",
+        "title": "Configuration",
         "text": "ip dhcp snooping\nip dhcp snooping vlan 20\ninterface GigabitEthernet0/1\n switchport mode trunk\n ! no ip dhcp snooping trust configured"
       },
       {

@@ -193,5 +193,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "spanning-tree-c28",
+    "front": "Why can the bridge priority change only in steps of 4096?",
+    "back": "The 16-bit priority field was split: the top 4 bits are the configurable priority and the low 12 bits carry the VLAN ID (extended system ID). The lowest priority bit is worth 4096.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "spanning-tree-c29",
+    "front": "What happens in the RSTP proposal/agreement handshake?",
+    "back": "A new designated port sends a proposal. The neighbor makes that port its root port, puts its other non-edge designated ports into discarding (sync), and replies with an agreement. The proposing port then forwards at once, without timers.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "spanning-tree-c30",
+    "front": "What do `P2p`, `Shr` and `P2p Edge` mean in the Type column of `show spanning-tree`?",
+    "back": "P2p: full-duplex point-to-point link, so the rapid handshake works. Shr: half-duplex shared link, so RSTP falls back to timers. Edge: a PortFast port that forwards immediately.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

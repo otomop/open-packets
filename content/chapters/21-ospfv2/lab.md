@@ -11,7 +11,7 @@ You will build the lesson's three-router network from blank devices and watch OS
 
 The core lab, Steps 1–5, takes about 45 minutes: you build the network, watch the DR/BDR election and the point-to-point adjacency form, prove both client routes and their costs, test that a higher priority does not preempt, and save. The optional extension, Steps 6–9, adds about 50 minutes: you shut R1's shared link to force a failover and a new election, restore it, and mismatch the timers on the direct link so that you can see what a rejected Hello looks like. The challenge adds a LAN that you plan yourself.
 
-Use a new Packet Tracer file with **three 2911 routers**, **one 2960 switch**, and **two PCs**. The 2911 provides Gi0/0, Gi0/1, and Gi0/2. Use straight-through copper for router–switch links, and crossover or the auto-connect tool for router–router and PC–router links. On other platforms, map the interface names before typing. The results in this guide are representative; simulator wording and timing can differ.
+Use a new Packet Tracer file with **three 2911 routers**, **one 2960 switch**, and **two PCs**. The 2911 provides Gi0/0, Gi0/1, and Gi0/2. Use straight-through copper for router–switch links, and crossover or the auto-connect tool for router–router and PC–router links. On other platforms, map the interface names before typing. Simulator wording and timing can differ from the output shown.
 
 ## Topology
 

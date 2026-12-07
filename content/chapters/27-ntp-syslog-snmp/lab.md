@@ -2,13 +2,13 @@
 title: Synchronize two routers and investigate their management records
 environment: mixed
 devices: ["2 × Cisco 2911 routers (R1 time source, R2 client)", "1 × Catalyst 2960 (SW1)", "1 × Server-PT (LOG1)", "1 × PC-PT (PC1)"]
-minutes: 80
+minutes: 50
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 Use a new Packet Tracer project. R1 acts as the lab's time source, R2 synchronizes to it and sends its log messages to LOG1, and PC1 reads R2's name and location over SNMP. The expected results were written from IOS behaviour and have not been run end to end in Packet Tracer for this revision. Where your version lacks a command, use the worksheet evidence supplied in that step.
 
-The lab has three parts: NTP (Steps 1–5), syslog (Steps 6–9) and SNMP (Steps 10–13). NTP configuration is a v1.1 objective; reading syslog and explaining SNMP serve both exam versions. The SNMP commands are given to you and you do not need to memorise them.
+The core lab, Steps 1–9, takes about 50 minutes: NTP in Steps 1–5 (a time source, a client, a wrong server and its repair) and syslog in Steps 6–9 (a collector, two interface events and a threshold worksheet). The optional extension, Steps 10–13, adds about 30 minutes of SNMP: a read-only Get from PC1, a community mismatch, a counter calculation and a final save. NTP configuration is a v1.1 objective; reading syslog and explaining SNMP serve both exam versions. The SNMP commands are given to you and you do not need to memorise them.
 
 ## Topology
 
@@ -238,7 +238,7 @@ Loopback99 returns to up/up. On IOS the link message is `%LINK-3-UPDOWN` (severi
 
 ## Step 9: Apply severity thresholds to supplied evidence
 
-This worksheet is required even if the simulator cannot configure every threshold. Consider these representative records and a remote threshold of `logging trap warnings`:
+This worksheet is required even if the simulator cannot configure every threshold. Consider these records and a remote threshold of `logging trap warnings`:
 
 ```output Event worksheet
 %SYS-2-MALLOCFAIL: Memory allocation failed
@@ -254,11 +254,13 @@ List the records eligible for the remote destination. On an image supporting `lo
 Levels 2, 3 and 4 pass that threshold; levels 5 and 6 do not. Eligibility is not proof of successful delivery. In an existing SSH session with monitor logging enabled, `terminal monitor` would subscribe that session to eligible live messages; it would not change the collector threshold. `logging synchronous` would affect input presentation, not collection. Restore the lab's debugging threshold after any optional configuration test.
 :::
 
+This completes the core. To prove the build, run `show ntp status` and `show logging` on R2: the clock is synchronized at stratum 9 to 10.60.0.1, and the trap logging line names 10.60.0.50 at level debugging. If you stop here, run `copy running-config startup-config` on R1, R2 and SW1 and save the project as `management-services-core.pkt`.
+
 ```state
 {"status":"Threshold worksheet","focus":["R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"LOG","text":"SYSLOG On","tone":"ok"}],"rows":[["Worksheet threshold","logging trap warnings"],["Supplied records","Five · list the eligible ones"],["Lab threshold afterward","logging trap debugging"],["Do not generate","Memory failures or login attacks"]]}
 ```
 
-## Step 10: Read an SNMP object with limited access
+## Step 10: Extension: Read an SNMP object with limited access
 
 The selector below permits PC1's source address only. It is attached to a read-only community used exclusively in this isolated lab.
 
@@ -283,7 +285,7 @@ The name query identifies R2; the location query returns `Training rack`. Compar
 {"status":"Read-only Get works","tone":"ok","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD · ACL 10","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"MIB Browser · LABREAD"}],"flows":[{"path":["PC","SW","R2"],"back":true,"label":"Get sysName.0 · port 161","tags":{"PC":"v2c · community LABREAD","R2":"LABREAD ro · ACL 10 permits .60"},"backTags":{"PC":"sysName.0 = R2"}},{"path":["PC","SW","R2"],"back":true,"label":"Get sysLocation.0 · port 161","backTags":{"PC":"sysLocation.0 = Training rack"}}],"rows":[["Agent","10.60.0.2 · port 161 · v2c"],["sysName.0","R2","ok"],["sysLocation.0","Training rack","ok"],["Write requests","None · read-only","dim"]]}
 ```
 
-## Step 11: Observe a community mismatch
+## Step 11: Extension: Observe a community mismatch
 
 Change only PC1's read community to `WRONG-LAB` and repeat the same Get. Keep the target, object, port and version unchanged. Inspect R2's counters again where supported.
 
@@ -295,7 +297,7 @@ With the wrong community the agent does not answer, and the browser usually show
 {"status":"Community mismatch","tone":"bad","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD · ACL 10","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"Community WRONG-LAB","tone":"bad"}],"flows":[{"path":["PC","SW","R2"],"label":"Same Get · community WRONG-LAB","stop":"R2","stopText":"No value under WRONG-LAB"}],"rows":[["PC1 read community","WRONG-LAB","bad"],["Result","No value · may time out","bad"],["Bad-community counter","May rise"],["Changed","Community only"]]}
 ```
 
-## Step 12: Restore the read query and interpret a rate
+## Step 12: Extension: Restore the read query and interpret a rate
 
 Set PC1's read community back to `LABREAD` and repeat the same object query. Then calculate the average rate from these supplied values for the same interface counter, assuming no reset or wrap:
 
@@ -319,7 +321,7 @@ The difference is 37,500,000 octets, or 300,000,000 bits over 30 seconds: 10 Mbi
 {"status":"Read restored","tone":"ok","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD · ACL 10","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"Community WRONG-LAB","tone":"bad","until":0},{"node":"PC","text":"MIB Browser · LABREAD","tone":"ok","from":0}],"flows":[{"path":["PC","SW","R2"],"wait":1.6,"back":true,"label":"Same Get · community LABREAD","tags":{"R2":"LABREAD ro · ACL 10 permits .60"},"backTags":{"PC":"Expected value returned"}}],"rows":[["PC1 read community","LABREAD","ok"],["Same query","Expected value returned","ok"],["Record","Agent, source, version, OID, value"],["Counter worksheet","Assume no reset or wrap"]]}
 ```
 
-## Step 13: Verify the final state and save
+## Step 13: Extension: Verify the final state and save
 
 ```ios R2
 R2# show ntp status

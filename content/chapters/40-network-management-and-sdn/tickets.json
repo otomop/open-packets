@@ -40,7 +40,7 @@
     "scenario": "A controlled VXLAN design carries a 1500-byte inner IP packet with 14 bytes inner Ethernet, 8 VXLAN, 8 UDP and 20 outer IPv4 bytes. No inner VLAN tag is retained. A replacement underlay interface has an effective IP MTU of 1500. The design requires an outer IP MTU of at least 1550 along this path.",
     "exhibits": [
       {
-        "title": "Representative path evidence",
+        "title": "Path evidence",
         "text": "Small endpoint-locator ICMP tests: successful\n1550-byte outer IPv4 test with DF: ICMP fragmentation-needed received\nReported next-hop MTU: 1500\nReplacement interface effective IP MTU: 1500\nOther tested path interfaces: effective IP MTU at least 1550"
       }
     ],

@@ -5,7 +5,7 @@ title: STP protection
 subtitle: Configure edge ports and protect the topology against unexpected BPDUs and missing BPDUs.
 part: switching
 domain: switching
-minutes: { lesson: 65, lab: 65 }
+minutes: { lesson: 95, lab: 45 }
 summary: Choose PortFast, BPDU guard, root guard, and loop guard according to a port's purpose. Read their failure states, correct the cause, and restore service safely; distinguish the two BPDU-filter forms for v1.1.
 objectives:
   v1: ["2.5.c", "2.5.d"]
@@ -56,6 +56,18 @@ An access port is not automatically an edge port: it can still lead to another s
 
 In Fig 15.1, ACCESS uses all three ideas: loop guard on the uplink where CORE's BPDUs are expected, root guard on the port toward the lab switch, and PortFast with BPDU guard on the PC port. The lab triggers each feature in turn on three switches, so you see the state it leaves and practise the recovery.
 
+**Worked placement on the lab topology.** The lab is a line: SW2 (root, priority `24576`) connects to SW1 over Fa0/24, SW1 connects to the downstream SW3 over Gi0/1, and PC-A and PC-B hang off Fa0/5 on SW1 and SW2. Take each port, ask what is behind it and what role chapter 14's election gives it, then pick the feature:
+
+| Port | Behind it | STP role | Feature |
+|---|---|---|---|
+| SW1 Fa0/5, SW2 Fa0/5 | A PC | Designated, edge | PortFast + BPDU guard |
+| SW1 Gi0/1 | SW3, which must never become root | Designated | Root guard |
+| SW3 Gi0/1 | SW1, its path to the root | Root | Loop guard |
+| SW1 Fa0/24 | SW2, the root | Root | Loop guard, if you want it here as well |
+| SW2 Fa0/24 | SW1 | Designated, on the root | Root guard if SW1 must never become root |
+
+The role column is the check: root guard only ever goes on designated ports, and loop guard only ever on root or alternate ports. A port that needs both is a sign that you have misread what is behind it.
+
 ## PortFast and operational edge status
 
 :::facts
@@ -83,6 +95,26 @@ SW1# show spanning-tree interface fastethernet0/5 detail
 ```
 
 The command sets the configured state. **Operational edge status** is what the port is doing now. If a PortFast port receives a BPDU, it loses operational edge status and becomes a normal spanning-tree port, even though `spanning-tree portfast` is still in the configuration. That is the safety net when BPDU guard is absent. When BPDU guard is enabled, the port is shut down instead.
+
+When you enter `spanning-tree portfast`, IOS prints a warning that PortFast belongs only on ports connected to a single host, and that hubs, switches or bridges on such a port can cause temporary bridging loops. If the port is currently a trunk, a second message says the setting takes effect only when the interface is in non-trunking mode. Both are reminders, not errors: the command is accepted.
+
+The `detail` form shows what the port is really doing. With PC-A on SW1 Fa0/5 and SW2 as root, as in the lab, and chapter 14's illustrative MAC addresses, the useful lines are these:
+
+```output SW1# show spanning-tree interface fastethernet0/5 detail
+ Port 5 (FastEthernet0/5) of VLAN0010 is designated forwarding  ← role and state now
+   Port path cost 19, Port priority 128, Port Identifier 128.5.
+   Designated root has priority 24586, address 0002.0002.0002
+   Designated bridge has priority 32778, address 0001.0001.0001  ← SW1 itself
+   Designated port id is 128.5, designated path cost 19
+   Timers: message age 0, forward delay 0, hold 0
+   Number of transitions to forwarding state: 1  ← went straight to forwarding
+   The port is in the portfast mode  ← operational edge
+   Link type is point-to-point by default
+   Bpdu guard is enabled
+   BPDU: sent 412, received 0  ← an edge port should receive none
+```
+
+A host port sends BPDUs (here 412, one every two seconds) and receives none. A rising `received` count on a host port means something behind it speaks STP. In the summary view, `show spanning-tree vlan 10` shows the same port with Type `P2p Edge`.
 
 | IOS configuration | Scope |
 |---|---|
@@ -117,7 +149,17 @@ A violation puts the interface into the **err-disabled** state. The whole port s
 %PM-4-ERR_DISABLE: bpduguard error detected on Fa0/5, putting Fa0/5 in err-disable state
 ```
 
+Read the two lines in order. The first, severity 2 (critical), comes from spanning tree and says why: a BPDU arrived on a port with BPDU guard. The second, from the port manager (`PM`), says what happened to the port. `show interfaces fastethernet0/5` then reports `FastEthernet0/5 is down, line protocol is down (err-disabled)`, and `show interfaces status err-disabled` lists every err-disabled port with its reason.
+
 Read the log before you act. Several features use err-disable (port security in the next chapter is one), and only the message naming `bpduguard` tells you which one fired. Then remove the switch that sent the BPDU, or the violation repeats as soon as the port comes up. Finally, bounce the port: an err-disabled port stays down until you enter `shutdown` followed by `no shutdown`.
+
+Manual recovery is always the same five steps:
+
+1. `show interfaces status` finds the port in `err-disabled`.
+2. `show logging` (or `show interfaces status err-disabled`) names the cause: `bpduguard`.
+3. Remove the cause: unplug the switch, or move it to a properly configured interswitch port.
+4. `shutdown`, then `no shutdown` on the interface.
+5. `show interfaces status` shows `connected`, and the host can pass traffic again.
 
 ```ios SW1
 SW1# configure terminal
@@ -129,6 +171,25 @@ SW1# show interfaces status
 ```
 
 The alternative is automatic recovery, which takes two separate settings. `errdisable recovery cause bpduguard` tells the switch to re-enable ports that BPDU guard disabled once the recovery interval passes. `errdisable recovery interval 60` changes that interval for all causes; the range is `30`–`86400` seconds and the default is `300`. Recovery is off for every cause by default, and changing the interval does not turn it on. `show errdisable recovery` lists each cause as Enabled or Disabled.
+
+```output SW1# show errdisable recovery
+ErrDisable Reason            Timer Status
+-----------------            --------------
+arp-inspection               Disabled
+bpduguard                    Enabled  ← automatic recovery on for this cause only
+...
+psecure-violation            Disabled  ← port security still needs manual recovery
+
+Timer interval: 60 seconds  ← applies to every enabled cause
+
+Interfaces that will be enabled at the next timeout:
+
+Interface       Errdisable reason       Time left(sec)
+---------       -----------------       --------------
+Fa0/5           bpduguard                     41  ← retry in 41 seconds
+```
+
+When the timer expires the switch logs `%PM-4-ERR_RECOVER: Attempting to recover from bpduguard err-disable state on Fa0/5` and brings the port up. If the offending switch is still connected, its next BPDU err-disables the port again, so a port that flaps between up and err-disabled every interval tells you the cause is still there.
 
 :::trap Restoring the port is not correcting the cause
 Bouncing the port again, or shortening the recovery timer, does not make a prohibited switch acceptable on a host port. Remove the switch, or redesign the connection as an authorized interswitch link with the correct VLAN and STP policy.
@@ -150,13 +211,43 @@ Suppose the intended root has priority `24576` for VLAN 10 and a training switch
 
 Root guard acts per VLAN. In Rapid PVST+, if the training switch has priority 0 only in VLAN 10, VLAN 20 keeps forwarding on the same trunk. "VLAN 10 fails while VLAN 20 works" is therefore a root-guard clue, and it rules out BPDU guard, which takes down the whole port. In `show spanning-tree vlan 10` the port appears as `BKN*` with the type `*ROOT_Inc`.
 
-Recovery is automatic. Once the superior BPDUs stop, the port leaves the root-inconsistent state and STP returns it to forwarding with no `shutdown` and `no shutdown`. The fix therefore belongs on the downstream switch: correct its priority or its cabling, and leave the guard in place. Root guard only reacts to BPDUs that arrive. BPDUs that go missing are loop guard's job.
+The log names the port and the VLAN, once when the guard blocks and once when it releases:
+
+```output SW1 log when SW3 claims root in VLAN 10
+%SPANTREE-2-ROOTGUARD_BLOCK: Root guard blocking port GigabitEthernet0/1 on VLAN0010.
+```
+
+```output SW1# show spanning-tree vlan 10 (excerpt)
+Interface           Role Sts Cost      Prio.Nbr Type
+------------------- ---- --- --------- -------- --------------------------------
+Fa0/24              Root FWD 19        128.24   P2p
+Gi0/1               Desg BKN*4         128.25   P2p *ROOT_Inc  ← blocked by root guard, link still up
+Fa0/5               Desg FWD 19        128.5    P2p Edge
+```
+
+The role stays `Desg`: root guard keeps the port in the role you designed and refuses to let it become a root port. `BKN` means broken, and the asterisk points you to the reason in the Type column.
+
+Recovery is automatic. Once the superior BPDUs stop, the port leaves the root-inconsistent state, the switch logs `%SPANTREE-2-ROOTGUARD_UNBLOCK: Root guard unblocking port GigabitEthernet0/1 on VLAN0010.`, and STP returns the port to forwarding with no `shutdown` and `no shutdown`. The fix therefore belongs on the downstream switch: correct its priority or its cabling, and leave the guard in place. Root guard only reacts to BPDUs that arrive. BPDUs that go missing are loop guard's job.
 
 ## Loop guard and missing BPDUs
 
 A blocked port stays blocked only because it keeps hearing a better BPDU from the other side of the link. If those BPDUs stop while the link stays up, STP assumes the neighbour has gone, makes the port designated and moves it to forwarding. If the neighbour is in fact still there and still forwarding, the loop that the port was preventing is now open. The classic cause is a one-way fibre fault: one strand fails, so a switch can still send on the link but no longer hears anything.
 
 **Loop guard** stops that. On a point-to-point root or alternate port, when the expected BPDUs stop arriving, the port becomes **loop-inconsistent** instead of designated. It blocks that VLAN, logs `%SPANTREE-2-LOOPGUARD_BLOCK`, and returns to its normal role automatically when BPDUs resume.
+
+Step by step on the lab line, with loop guard on SW3 Gi0/1, SW3's root port toward SW1:
+
+1. SW1 stops sending BPDUs on Gi0/1, but the link stays up.
+2. SW3 keeps the last BPDU for three hello intervals, about `6` seconds in Rapid PVST+, then discards it.
+3. Without loop guard, SW3 would now make Gi0/1 designated and forward. With loop guard, Gi0/1 becomes loop-inconsistent and blocks VLAN 10 instead.
+4. When SW1's BPDUs arrive again, the inconsistency clears and Gi0/1 returns to root forwarding.
+
+```output SW3 log during and after the fault
+%SPANTREE-2-LOOPGUARD_BLOCK: Loop guard blocking port GigabitEthernet0/1 on VLAN0010.
+%SPANTREE-2-LOOPGUARD_UNBLOCK: Loop guard unblocking port GigabitEthernet0/1 on VLAN0010.
+```
+
+In `show spanning-tree vlan 10` the port shows `BKN*` with the type `*LOOP_Inc`, the loop-guard counterpart of root guard's `*ROOT_Inc`.
 
 Loop guard tells you that BPDUs are missing, not why. The cause can be a one-way link, a neighbour that stopped sending, or a BPDU filter on the neighbour's port. Unplugging the cable does not test loop guard, because that takes the link down and STP reconverges in the normal way.
 
@@ -213,7 +304,27 @@ Work through the evidence in this order:
 3. If the port is connected but a VLAN fails, use `show spanning-tree inconsistentports` and `show spanning-tree vlan 10`. For Root Inconsistent, find the downstream switch that is sending superior BPDUs. For Loop Inconsistent, find out why BPDUs stopped: check the neighbour's port for a BPDU filter, then the link itself.
 4. `show spanning-tree summary` shows which global defaults are on (PortFast, BPDU guard, BPDU filter, loop guard). `show spanning-tree interface fastethernet0/5 detail` shows what applies to one active port.
 
-After recovery, check two things: the root bridge and port roles are the ones you intended, and users can pass traffic. A port that is up again proves neither. Save the corrected configuration only, with any test settings removed.
+| Symptom | Check | Cause and fix |
+|---|---|---|
+| Host port `err-disabled`; log names `bpduguard` | `show logging`, then what is plugged in | A switch, or a PC bridging two NICs, sent BPDUs. Remove it, then `shutdown` / `no shutdown` |
+| Port comes back every 5 minutes, then err-disables again | `show errdisable recovery` | Timed recovery is on but the BPDU source is still connected |
+| Trunk up, one VLAN fails across it; `*ROOT_Inc` | `show spanning-tree inconsistentports` on the guarding switch | Downstream switch has a better priority in that VLAN. Raise its priority; keep root guard |
+| Trunk up, VLAN blocked; `*LOOP_Inc` | `show spanning-tree inconsistentports`, then the neighbor's port configuration | BPDUs stopped: interface BPDU filter on the neighbor, or a one-way link |
+| Host waits about 30 seconds for the network after link-up | Type column lacks `Edge` | PortFast missing, or the port is trunking without the `trunk` form |
+| PortFast configured, but Type no longer shows `Edge` | `BPDU: received` count in the `detail` output | A BPDU arrived and removed operational edge status; find the switch behind the port |
+| BPDU guard configured, a switch is connected, yet nothing happens | Running configuration of the port | Interface BPDU filter drops the BPDUs before BPDU guard sees them |
+
+**Worked diagnosis 1.** A user on SW1 Fa0/5 reports no network. `show interfaces status` shows Fa0/5 `err-disabled`; the log shows `%SPANTREE-2-BLOCK_BPDUGUARD ... FastEthernet0/5`. The whole port is down, so this is BPDU guard, not a VLAN problem. Under the desk you find a small switch the user added for a second PC. Remove it (or have the port reconfigured as an authorized uplink), then bounce Fa0/5 and confirm `connected`.
+
+**Worked diagnosis 2.** PC-A on SW1 reaches PC-B on SW2, but not SW3's SVI `10.0.10.3`. SW1 Gi0/1 is `connected`, so no port is err-disabled. `show spanning-tree inconsistentports` on SW1 lists `VLAN0010 GigabitEthernet0/1 Root Inconsistent`, and `show spanning-tree vlan 10` on SW3 says `This bridge is the root`. SW3 has a lower priority than SW2 in VLAN 10. Root guard has done its job; the fix is `spanning-tree vlan 10 priority 28672` on SW3, after which SW1 logs `ROOTGUARD_UNBLOCK` with no action on SW1.
+
+**Try it.** SW3 Gi0/1 is `connected`. On SW3, `show spanning-tree inconsistentports` lists `VLAN0010 GigabitEthernet0/1 Loop Inconsistent`, and SW1's running configuration shows `spanning-tree bpdufilter enable` under Gi0/1. Which feature acted, where is the fault, and what restores service?
+
+:::solution
+Loop guard on SW3 acted, because SW3 stopped receiving BPDUs on its root port. The fault is on SW1: its interface BPDU filter stops it sending BPDUs. Remove it with `no spanning-tree bpdufilter` on SW1 Gi0/1; BPDUs resume and SW3 unblocks automatically. Nothing on SW3 needs to change, and no port needs bouncing.
+:::
+
+After recovery, check two things: the root bridge and port roles are the ones you intended, and users can pass traffic. A port that is up again proves neither. Save the corrected configuration only, with any test settings removed. The exam points below sum up what to recall without the outputs in front of you.
 
 ## Exam focus
 
@@ -224,4 +335,5 @@ After recovery, check two things: the root bridge and port roles are the ones yo
 - Remove the cause before manual or automatic errdisable recovery. The interval defaults to 300 seconds, and recovery is off until you enable the cause.
 - Put root guard on designated ports facing switches that must not become root, and loop guard on point-to-point root and alternate ports.
 - Root guard and loop guard are mutually exclusive on one interface.
+- Recognise the logs: `BLOCK_BPDUGUARD` with `PM-4-ERR_DISABLE`, `ROOTGUARD_BLOCK`, `LOOPGUARD_BLOCK`, and `PM-4-ERR_RECOVER` for timed recovery.
 - For v1.1, the global BPDU filter stops when a BPDU arrives; the interface BPDU filter never does.

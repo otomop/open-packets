@@ -175,5 +175,37 @@
       "command",
       "number"
     ]
+  },
+  {
+    "id": "security-concepts-c29",
+    "front": "What is a buffer overflow, and what addresses it?",
+    "back": "Input longer than a program's memory buffer overwrites neighbouring memory, crashing the program or running the attacker's code. Patch the software and disable unused services.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "security-concepts-c30",
+    "front": "How do pharming and a watering hole attack differ?",
+    "back": "Pharming corrupts name resolution (DNS or hosts file) so a correct name leads to a fake site. A watering hole compromises a real site the targets already visit.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "security-concepts-c31",
+    "front": "R1 has both `enable password` and `enable secret` configured. Which one does it use?",
+    "back": "The `enable secret`. The `enable password` is ignored, so configure only the secret.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "security-concepts-c32",
+    "front": "What does `service password-encryption` do, and what does it not do?",
+    "back": "It turns type 0 passwords into reversible type 7. It does not touch `secret` hashes, and `no service password-encryption` does not decrypt existing type 7 strings.",
+    "tags": [
+      "command"
+    ]
   }
 ]

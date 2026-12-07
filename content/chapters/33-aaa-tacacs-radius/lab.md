@@ -2,9 +2,9 @@
 title: Configure and test TACACS+ and RADIUS management clients
 environment: mixed
 devices: ["1 × 2911 router (R1)", "1 × 2960 switch (SW1)", "1 × PC-PT (Admin-PC)", "1 × Server-PT (AAA)", "Modern IOS/IOS XE syntax worksheet"]
-minutes: 85
+minutes: 45
 ---
-You will give R1 a local account and a console login that never depends on a server, then make its SSH logins use a central AAA server: first with TACACS+, then, in a second copy of the project, with RADIUS. For each protocol you test the three outcomes the lesson describes: the server accepts the login, the server rejects it (no fallback), and the server does not answer (fallback to local). Packet Tracer uses the older `tacacs-server host` and `radius-server host` commands, so the last step translates the configuration to the named-server syntax of current IOS. The expected results were written from the IOS documentation, not captured from a run; where your version behaves differently, record what you see.
+You will give R1 a local account and a console login that never depends on a server, then make its SSH logins use a central AAA server: first with TACACS+, then, in a second copy of the project, with RADIUS. **Steps 1–7 are the core and take about 45 minutes in Packet Tracer 8.x:** local SSH, explicit AAA lists, and a TACACS+ client tested against the Server-PT AAA service, ending with a restored and saved working copy. **Steps 8–12 are an optional 40-minute extension:** the same tests with RADIUS (Steps 8–11) and a translation to current IOS named-server syntax (Step 12). For each protocol you test the three outcomes the lesson describes: the server accepts the login, the server rejects it (no fallback), and the server does not answer (fallback to local). Packet Tracer uses the older `tacacs-server host` and `radius-server host` commands, so the last step translates the configuration to the named-server syntax of current IOS. The expected results were written from the IOS documentation, not captured from a run; where your version behaves differently, record what you see.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -224,7 +224,7 @@ R1# show running-config
 R1# copy running-config startup-config
 ```
 
-Save as `aaa-tacacs-complete.pkt`. If remote policy must be rolled back, use the tested console and change only the VTY list to `aaa authentication login VTY-AUTH local`, test recovery SSH, and preserve the faulty evidence separately. Do not use `no aaa new-model` as a blind reset recipe.
+Save as `aaa-tacacs-complete.pkt`. If remote policy must be rolled back, use the tested console and change only the VTY list to `aaa authentication login VTY-AUTH local`, test recovery SSH, and preserve the faulty evidence separately. Do not use `no aaa new-model` as a blind reset recipe. This completes the core; Steps 8–12 are optional.
 
 :::expected
 The service is restored and central authentication works. The working TACACS+ copy and independent local baseline remain saved. No debug is intentionally left running.
@@ -234,7 +234,7 @@ The service is restored and central authentication works. The working TACACS+ co
 {"status":"TACACS+ restored and saved","tone":"ok","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: tacacs+ → local"},{"node":"A","text":"Service Off","tone":"bad","until":0},{"node":"A","text":"Service On · TACACS+ client .1","tone":"ok","from":0}],"flows":[{"event":["A"],"wait":1.6,"tags":{"A":"Service Off → On"}},{"path":["P","S","R"],"label":"New morgan SSH","tags":{"R":"VTY-AUTH → group tacacs+"}},{"path":["R","S","A"],"back":true,"label":"TACACS+ authentication","backTags":{"A":"morgan · PASS"}},{"path":["R","S","P"],"tone":"reply","label":"Login accepted","tags":{"R":"PASS · morgan session opens"}},{"path":["P","R"],"back":true,"label":"Fresh console login","backTags":{"R":"CONSOLE → local · recovery"}}],"rows":[["AAA service","Restored · On","ok"],["morgan via VTY","New login succeeds","ok"],["Console","recovery · CONSOLE local","ok"],["Saved","aaa-tacacs-complete.pkt","ok"]]}
 ```
 
-## Step 8: Open a clean copy for RADIUS and match its ports
+## Step 8: Extension: Open a clean copy for RADIUS and match its ports
 
 Predict whether changing from TACACS+ to RADIUS changes the FAIL-versus-ERROR rule. Before configuring a port, record the server's actual authentication listener and the corresponding router setting; do not use a successful ping as evidence that these match.
 
@@ -270,7 +270,7 @@ R1's server address, client source, shared key, and selected authentication port
 {"status":"RADIUS copy configured","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: radius → local"},{"node":"A","text":"Service On · RADIUS client .1","tone":"ok"}],"rows":[["Copy","aaa-radius-work.pkt, from baseline"],["Auth/acct ports","1812/1813, or verified 1645/1646"],["VTY-AUTH","group radius, then local"],["CONSOLE","Still local only"]]}
 ```
 
-## Step 9: Verify RADIUS success and rejection
+## Step 9: Extension: Verify RADIUS success and rejection
 
 Repeat fresh Morgan authentication, then a wrong Morgan password. Test local-only recovery while central service is On and inspect the actual result. Use `show radius statistics` or `show aaa servers` where supported; otherwise use the controlled accounts, service configuration, and Simulation evidence with a stated limit. A direct `test aaa` command, if available, does not replace the SSH binding test.
 
@@ -282,7 +282,7 @@ A valid central account can authenticate. An Access-Reject is a completed denial
 {"status":"Accept and Reject verified","tone":"ok","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: radius → local"},{"node":"A","text":"Service On · RADIUS client .1","tone":"ok"}],"flows":[{"path":["P","S","R"],"label":"ssh -l morgan 10.0.0.1","tags":{"R":"VTY-AUTH → group radius"}},{"path":["R","S","A"],"back":true,"label":"Access-Request","backTags":{"A":"morgan · Access-Accept"}},{"path":["R","S","P"],"tone":"reply","label":"Login accepted","tags":{"R":"Accept · morgan session opens"}},{"path":["P","S","R"],"label":"morgan, wrong password","tags":{"R":"VTY-AUTH → group radius"}},{"path":["R","S","A"],"back":true,"label":"Access-Request","backTags":{"A":"Wrong password → Access-Reject"},"backStop":"R","backStopText":"Reject is final · no local"}],"rows":[["morgan, central password","Authenticates","ok"],["morgan, wrong password","Access-Reject · no local","ok"],["Access-Challenge","Continues; not pass or error"],["Tested","Login only · no authz or acct","dim"]]}
 ```
 
-## Step 10: Observe RADIUS unavailability
+## Step 10: Extension: Observe RADIUS unavailability
 
 Set the AAA service Off, close prior test sessions, and attempt a new recovery login. Try the central-only Morgan account separately. Observe the supported request/timeout evidence from the console or Simulation.
 
@@ -294,7 +294,7 @@ An unavailable RADIUS method can return ERROR and advance to local, where recove
 {"status":"RADIUS Off: ERROR → local","tone":"warn","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: radius → local"},{"node":"A","text":"Service On · RADIUS client .1","tone":"ok","until":0},{"node":"A","text":"Service Off","tone":"bad","from":0}],"flows":[{"event":["A"],"wait":1.6,"tags":{"A":"Service On → Off"}},{"path":["P","S","R"],"label":"Fresh recovery SSH","tags":{"R":"VTY-AUTH → group radius"}},{"path":["R","S","A"],"label":"Access-Request","stop":"A","stopText":"Service Off · method unavailable"},{"path":["R","S","P"],"tone":"reply","label":"recovery accepted","tags":{"R":"ERROR → local accepts recovery"}},{"path":["P","S","R"],"label":"ssh -l morgan 10.0.0.1","stop":"R","stopText":"Group ERROR · no local morgan"}],"rows":[["AAA service","Off for this step only","warn"],["recovery","ERROR → local · succeeds","ok"],["morgan","No local account · fails"],["Timing","Retries and timers vary","dim"]]}
 ```
 
-## Step 11: Restore RADIUS and save its working copy
+## Step 11: Extension: Restore RADIUS and save its working copy
 
 Turn the service On, verify a new Morgan session, and confirm the console recovery path. Stop any optional debug, inspect the selected list and complete VTY bindings, and save R1 with `copy running-config startup-config`. Save the project as `aaa-radius-complete.pkt`.
 
@@ -306,7 +306,7 @@ RADIUS service is restored, its configured authentication port is documented, an
 {"status":"RADIUS restored and saved","tone":"ok","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: radius → local"},{"node":"A","text":"Service Off","tone":"bad","until":0},{"node":"A","text":"Service On · RADIUS client .1","tone":"ok","from":0}],"flows":[{"event":["A"],"wait":1.6,"tags":{"A":"Service Off → On"}},{"path":["P","S","R"],"label":"New morgan SSH","tags":{"R":"VTY-AUTH → group radius"}},{"path":["R","S","A"],"back":true,"label":"Access-Request","backTags":{"A":"morgan · Access-Accept"}},{"path":["R","S","P"],"tone":"reply","label":"Login accepted","tags":{"R":"Accept · morgan session opens"}},{"path":["P","R"],"back":true,"label":"Fresh console login","backTags":{"R":"CONSOLE → local · recovery"}}],"rows":[["AAA service","On · no induced outage","ok"],["morgan via VTY","New session","ok"],["Console","recovery · CONSOLE local","ok"],["Saved","aaa-radius-complete.pkt","ok"]]}
 ```
 
-## Step 12: Translate both clients to named server objects
+## Step 12: Extension: Translate both clients to named server objects
 
 Complete a paper configuration from the requirements below before opening the solution. On supporting IOS/IOS XE software, you may then apply one translation to a fresh copy of the local baseline and repeat the fresh-session checks. Do not paste it over existing classic server definitions. If you reached this step because the earlier classic form was unsupported, use the solution directly as the supplied setup for that branch, then return to its tests.
 

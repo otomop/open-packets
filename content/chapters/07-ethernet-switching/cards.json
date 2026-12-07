@@ -175,5 +175,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "ethernet-switching-c25",
+    "front": "One end of a 100 Mb/s link is hard-coded to speed 100 and duplex full; the other is left on auto. What does the auto end choose?",
+    "back": "100 Mb/s, detected from the signal, and half duplex, the IEEE default when no advertisement arrives at 10 or 100 Mb/s. The result is a duplex mismatch.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ethernet-switching-c26",
+    "front": "In a duplex mismatch, which counters rise on each end?",
+    "back": "The half-duplex end counts collisions and late collisions. The full-duplex end counts runts, CRC errors and input errors.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "ethernet-switching-c27",
+    "front": "How does a receiver tell whether the 2-byte field after the source MAC is an EtherType or a length?",
+    "back": "0x0600 (1536) or higher is an EtherType (Ethernet II). 1500 or lower is a length (IEEE 802.3 with an LLC header).",
+    "tags": [
+      "concept"
+    ]
   }
 ]

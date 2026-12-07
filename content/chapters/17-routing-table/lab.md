@@ -2,11 +2,13 @@
 title: Read, predict and verify an IPv4 forwarding decision
 environment: mixed
 devices: ["2 × ISR 2911 routers (R1 and R2)", "2 × PCs (PC-A and PC-B)", "Paper route-selection worksheets"]
-minutes: 70
+minutes: 50
 ---
+The core lab, Steps 1–7, takes about 50 minutes: you build two routers and two PCs, read connected and local entries, predict overlapping-prefix lookups on paper, watch a more-specific route override a working /24, and add and verify a default route. The optional extension, Steps 8–10, adds about 20 minutes: two paper exercises on administrative distance and ECMP, and a final evidence record.
+
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build two routers and two PCs, then predict which route each packet uses before you send it. You read connected and local entries, watch a more-specific route override a working /24, and add a default route. The static-route commands are supplied for you to type; Chapter 18 teaches how to design them. Steps 4, 8 and 9 are paper exercises on overlapping prefixes, administrative distance and ECMP, so you do not need OSPF yet.
+Build two routers and two PCs, then predict which route each packet uses before you send it. The static-route commands are supplied for you to type; Chapter 18 teaches how to design them. Steps 4, 8 and 9 are paper exercises, so you do not need OSPF yet.
 
 Packet Tracer runs every device step. If your version lacks `show ip cef`, read the full `show ip route` instead and note that you skipped the CEF check.
 
@@ -192,11 +194,13 @@ Repeat the PC-A ping. Then run `show ip route 203.0.113.9` and, if available, `s
 Before the default, the ping fails and R1 answers PC-A with destination host unreachable. Afterwards the table shows `Gateway of last resort is 10.0.12.2 to network 0.0.0.0` and an `S*` entry, and the ping succeeds; R2 already has the return route to PC-A's subnet. `show ip route 203.0.113.9` typically still answers `% Network not in table`, because that command does not report the default route. Traffic to PC-B keeps using the more-specific /24.
 :::
 
+This completes the core lab. Repeat the PC-A to PC-B ping in both directions, then run `copy running-config startup-config` on each router and save the Packet Tracer project. Steps 8–10 are optional.
+
 ```state
 {"status":"Default route via R2","tone":"ok","focus":["R1"],"flows":[{"path":["A","R1"],"label":"PC-A pings 203.0.113.9 before the default","stop":"R1","stopText":"No matching route · no default"},{"event":["R1"],"tags":{"R1":"ip route 0.0.0.0 0.0.0.0 10.0.12.2"}},{"path":["A","R1","R2"],"back":true,"label":"PC-A pings 203.0.113.9 again","tags":{"R1":"Only S* 0.0.0.0/0 matches","R2":"Local: its own Lo0 address"},"backTags":{"R2":"S 192.0.2.0/24 via 10.0.12.1"}}],"chips":[{"node":"R1","text":"S* 0.0.0.0/0 via 10.0.12.2","tone":"ok","from":1},{"node":"R2","text":"Lo0 203.0.113.9/32"}],"rows":[["R1 default","S* 0.0.0.0/0 via 10.0.12.2","ok"],["PC-A to 203.0.113.9","Replies","ok"],["Return route","R2 already has 192.0.2.0/24"],["To PC-B","More-specific /24 still used"]]}
 ```
 
-## Step 8: Distinguish AD from protocol metrics
+## Step 8: Extension: Distinguish AD from protocol metrics
 
 This is a paper exercise. Three sources offer a route to exactly `10.50.0.0/16`: OSPF with cost 20, RIP with hop count 2, and a static route configured with AD 130. All next hops are reachable. Write the route line that is installed, including its brackets. Then assume OSPF loses the route and write the new line.
 
@@ -208,9 +212,9 @@ First `O 10.50.0.0/16 [110/20]`: OSPF has the lowest AD. Without OSPF, `R 10.50.
 {"status":"Paper · AD comparison","rows":[["Configuration","None · lab unchanged"],["Prefix","10.50.0.0/16 · three sources"],["Candidates","OSPF 110/20 · RIP 120/2 · static 130"],["Second pass","OSPF candidate removed on paper"]]}
 ```
 
-## Step 9: Interpret two equal-cost next hops
+## Step 9: Extension: Interpret two equal-cost next hops
 
-Read this representative entry:
+Read this entry:
 
 ```output Authored ECMP worksheet
 O    10.70.0.0/16 [110/20] via 10.0.12.2, 00:00:30, GigabitEthernet0/0
@@ -227,7 +231,7 @@ R1 can use `10.0.12.2` through Gi0/0 and `10.0.13.2` through Gi0/2: two equal-co
 {"status":"Paper · ECMP entry","rows":[["Worksheet entry","O 10.70.0.0/16 · two next hops"],["Your topology","One R1–R2 link · no second path"]]}
 ```
 
-## Step 10: Save the corrected lab and evidence
+## Step 10: Extension: Save the corrected lab and evidence
 
 Check the final state: R1's Null0 route is gone, each router has its route to the opposite LAN, and R1 has the default route through R2. Repeat the PC-to-PC pings and the PC-A ping to `203.0.113.9`. On each router run `copy running-config startup-config` and press Enter to accept the filename. Save the Packet Tracer project.
 

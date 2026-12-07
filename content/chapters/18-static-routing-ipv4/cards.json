@@ -198,5 +198,29 @@
     "tags": [
       "number"
     ]
+  },
+  {
+    "id": "static-routing-ipv4-c30",
+    "front": "Which routers need a static route, and to which networks?",
+    "back": "Every router needs one route for each network it is not connected to, in both directions. A middle router needs routes toward both sides.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "static-routing-ipv4-c31",
+    "front": "A static route's next hop is two routers away. How does IOS find the exit interface?",
+    "back": "It repeats the lookup on each next-hop address until one matches a connected route. If any step fails, the route is not installed.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "static-routing-ipv4-c32",
+    "front": "A static route is installed, but `show ip arp` lists its next hop as Incomplete. What is wrong?",
+    "back": "The next-hop address is in a connected subnet but nobody answers ARP for it: a mistyped next hop or a down neighbor interface.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

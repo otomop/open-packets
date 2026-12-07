@@ -6,7 +6,7 @@
       "v1:2.1.c",
       "v2:2.1.d"
     ],
-    "scenario": "DSW1 is a 3650 multilayer switch with IPv4 routing enabled. It serves VLANs 10,20,30 through SVIs. PC-C is 192.168.30.11/24, gateway 192.168.30.1, on Gi1/0/5. After a VLAN cleanup, PC-C cannot reach its gateway. VLANs 10 and 20 still route successfully. Read the representative excerpts and the complete VLAN-presence check before deciding why Vlan30 is unavailable.",
+    "scenario": "DSW1 is a 3650 multilayer switch with IPv4 routing enabled. It serves VLANs 10,20,30 through SVIs. PC-C is 192.168.30.11/24, gateway 192.168.30.1, on Gi1/0/5. After a VLAN cleanup, PC-C cannot reach its gateway. VLANs 10 and 20 still route successfully. Read the excerpts and the complete VLAN-presence check before deciding why Vlan30 is unavailable.",
     "exhibits": [
       {
         "title": "DSW1 SVI configuration excerpt",
@@ -17,7 +17,7 @@
         "text": "show vlan brief: VLANs 1,10,20 and the model's reserved VLANs appear; VLAN 30 is absent from the complete list.\nGi1/0/5 remains configured with switchport mode access and switchport access vlan 30.\nIts switchport display identifies Access Mode VLAN: 30 (Inactive)."
       },
       {
-        "title": "Representative abbreviated IP interface display",
+        "title": "Abbreviated IP interface display",
         "text": "Vlan10   192.168.10.1   YES manual   up     up\nVlan20   192.168.20.1   YES manual   up     up\nVlan30   192.168.30.1   YES manual   down   down"
       }
     ],
@@ -44,7 +44,7 @@
     "scenario": "R1 is a 2911 router-on-a-stick connected to SW1's static trunk. PC-C uses VLAN 30, address 192.168.30.11/24 and gateway 192.168.30.1. VLANs 10 and 20 work, but PC-C cannot reach its new gateway. The change record says a subinterface was added; the running configuration is the authoritative evidence of what actually exists.",
     "exhibits": [
       {
-        "title": "Representative excerpt — R1# show ip interface brief",
+        "title": "R1# show ip interface brief",
         "text": "GigabitEthernet0/0       unassigned      YES unset   up   up\nGigabitEthernet0/0.10    192.168.10.1    YES manual  up   up\nGigabitEthernet0/0.20    192.168.20.1    YES manual  up   up\nGigabitEthernet0/0.30    unassigned      YES unset   up   up"
       },
       {

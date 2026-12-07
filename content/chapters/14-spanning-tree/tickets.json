@@ -6,7 +6,7 @@
       "v1:2.5.a",
       "v2:2.5.a"
     ],
-    "scenario": "DSW1 has a direct 10 Gbps link Te1/1 to CORE, the verified root for VLAN 100. DSW1 also has Gi1/1 to DSW2, whose root path cost is 2 through its own 10 Gbps CORE link. The network uses short costs. The following are representative abbreviated teaching exhibits from the stated configuration.",
+    "scenario": "DSW1 has a direct 10 Gbps link Te1/1 to CORE, the verified root for VLAN 100. DSW1 also has Gi1/1 to DSW2, whose root path cost is 2 through its own 10 Gbps CORE link. The network uses short costs. The exhibits are abbreviated.",
     "exhibits": [
       {
         "title": "DSW1# show spanning-tree vlan 100 — excerpt",
@@ -37,7 +37,7 @@
       "v1:2.5.b",
       "v2:2.5.b"
     ],
-    "scenario": "The intended topology runs Rapid PVST+. After ASW3 is replaced, the transit link from ASW1 toward ASW3 uses legacy behavior during link changes. Host-edge configuration is unchanged. The following representative excerpts show the peer compatibility state and replacement mode.",
+    "scenario": "The intended topology runs Rapid PVST+. After ASW3 is replaced, the transit link from ASW1 toward ASW3 uses legacy behavior during link changes. Host-edge configuration is unchanged. The following excerpts show the peer compatibility state and replacement mode.",
     "exhibits": [
       {
         "title": "ASW1# show spanning-tree vlan 10 — excerpt",

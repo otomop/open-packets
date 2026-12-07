@@ -6,7 +6,7 @@
       "v1:3.3",
       "v2:3.2"
     ],
-    "scenario": "R1's directly cabled primary failed and its distance-5 backup was selected. Both backup ports remain up. R2's onward LAN and its return route to R1's LAN work. Repeated endpoint pings fail. No ND proxy is configured. Excerpts are representative.",
+    "scenario": "R1's directly cabled primary failed and its distance-5 backup was selected. Both backup ports remain up. R2's onward LAN and its return route to R1's LAN work. Repeated endpoint pings fail. No ND proxy is configured.",
     "exhibits": [
       {
         "title": "R1 route and neighbor observation",

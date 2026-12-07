@@ -5,7 +5,7 @@ title: "802.1Q trunks"
 subtitle: "Carry several VLANs over one link, agree on tagging, and prove which VLANs can cross."
 part: switching
 domain: switching
-minutes: { lesson: 60, lab: 60 }
+minutes: { lesson: 95, lab: 45 }
 summary: "Configure static 802.1Q trunks, interpret native and allowed VLAN settings, and diagnose a VLAN that cannot cross a link. Apply the same tagging rules to access points and virtual hosts."
 objectives:
   v1: ["2.2", "2.2.a", "2.2.b", "2.2.c"]
@@ -61,6 +61,18 @@ The tag sits after the source MAC address and before the original EtherType fiel
 
 The **tag protocol identifier**, or TPID, identifies the 802.1Q tag. The **priority code point** is a three-bit Layer 2 priority value used by QoS; it has nothing to do with VLAN choice. The **drop eligible indicator** marks frames that can be dropped first under congestion. The **VLAN identifier**, or VID, determines the tagged VLAN. Older documentation may call the one-bit field CFI; DEI is the terminology used here.
 
+The TPID occupies the exact position where an untagged frame carries its EtherType, which is how a receiver recognizes a tag: it reads `0x8100` where it expected `0x0800` (IPv4) or `0x86DD` (IPv6), knows a tag follows, and finds the real EtherType four bytes later. The other three fields share the remaining 16 bits, together called the **tag control information**: 3 bits of PCP, 1 bit of DEI, then 12 bits of VID. Reading a tag in a capture is a small binary exercise, the same skill as reading an IPv4 address in binary.
+
+**Worked example 1: PC-B's frame on the trunk.** SW1 tags PC-B's VLAN 20 frame with PCP 0 and DEI 0. VID 20 in 12 bits is `0000 0001 0100`. The 16 bits of tag control information are `0000 0000 0001 0100`, or `0x0014`. The four tag bytes on the wire are `81 00 00 14`.
+
+**Worked example 2: a phone's voice frame.** Chapter 9's IP phone tags voice with VLAN 30 and CoS 5. PCP 5 is `101`, DEI is `0`, and VID 30 is `0000 0001 1110`. Together: `1010 0000 0001 1110`, or `0xA01E`. The tag bytes are `81 00 A0 1E`. The first hex digit carries the priority, so a voice frame's tag starts with `A` while an ordinary data frame's starts with `0`.
+
+**Try it.** A capture on the trunk shows the tag bytes `81 00 60 0A`. What are the PCP, DEI and VLAN?
+
+:::solution
+`0x600A` is `0110 0000 0000 1010`. The first three bits, `011`, give PCP 3. The next bit gives DEI 0. The last twelve bits, `0000 0000 1010`, give VLAN 10: this frame belongs to PC-A's VLAN.
+:::
+
 Twelve bits provide 4,096 numeric values. VID 0 is used for priority tagging without identifying a VLAN, and 4095 is reserved. That leaves identifiers 1 through 4094. Cisco reserves 1002–1005 for legacy uses, so the labs stay with ordinary numbers such as 10, 20, 30 and 99.
 
 ## Native VLAN and untagged traffic
@@ -68,6 +80,25 @@ Twelve bits provide 4,096 numeric values. VID 0 is used for priority tagging wit
 A trunk needs a rule for a frame that arrives with no VLAN tag. It puts that frame in the port's **native VLAN**. In the other direction, frames that belong to the native VLAN leave the trunk untagged, and frames in every other allowed VLAN carry a tag. The native VLAN is 1 unless you change it. Configure native VLAN 99 at both ends and an untagged frame stays in VLAN 99 across the link.
 
 A native mismatch breaks that agreement. If SW1 sends VLAN 99 frames untagged but SW2's native VLAN is 999, SW2 puts those frames in VLAN 999. Traffic leaks from one VLAN into the other, and hosts in the native VLAN lose contact. Cisco switches usually warn you: CDP (chapter 12) logs `%CDP-4-NATIVE_VLAN_MISMATCH`, and per-VLAN spanning tree can block the affected VLANs on that port. The reliable check is to compare the `Native vlan` column of `show interfaces trunk` on both ends.
+
+Follow the frames to see exactly what leaks and what does not, with SW1 Gi0/1 set to native 99 and SW2 Gi0/1 set to native 999:
+
+| Frame | Sent by | On the wire | Classified by the receiver into |
+|---|---|---|---|
+| PC-A's VLAN 10 frame | SW1 | Tagged VID 10 | VLAN 10 on SW2: correct |
+| PC-D's VLAN 20 frame | SW2 | Tagged VID 20 | VLAN 20 on SW1: correct |
+| Any VLAN 99 frame | SW1 | Untagged | VLAN 999 on SW2: wrong VLAN |
+| Any VLAN 999 frame | SW2 | Untagged | VLAN 99 on SW1: wrong VLAN |
+
+Tagged VLANs are untouched, which is why the trunk looks healthy and user pings in VLANs 10 and 20 succeed. Only native traffic crosses into the wrong VLAN, in both directions. If VLAN 99 and VLAN 999 had hosts in the same subnet, they could now reach each other although the design separates them.
+
+CDP sends the native VLAN in its advertisements, so each switch compares the neighbor's value with its own and logs the difference. The message on SW1 reads:
+
+```output SW1 log message
+%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0/1 (99), with SW2 GigabitEthernet0/1 (999).
+```
+
+The first interface and number in brackets are local: SW1's Gi0/1 uses native 99. The second pair is the neighbor's: SW2's Gi0/1 uses 999. SW2 logs the mirror image. The message repeats while the mismatch lasts, and it disappears if CDP is disabled, so the `show interfaces trunk` comparison remains the proof.
 
 | Setting | What it controls | What it does not establish |
 |---|---|---|
@@ -87,6 +118,27 @@ Each end sets its own native VLAN and nothing forces them to match. A trunk with
 The **allowed list** is set separately on each trunk port and limits which VLANs may cross it. By default a trunk allows all VLANs, 1–4094. Listing only the VLANs you need keeps unwanted broadcasts off the link and makes the design easy to review. A VLAN crosses the trunk only if both ends allow it and the VLAN exists on both switches.
 
 The difference between replacing and modifying a list matters. If the current list is `10,20,99`, the command `switchport trunk allowed vlan 30` replaces it with just 30. The command `switchport trunk allowed vlan add 30` preserves the existing list and adds 30. Likewise, `remove 20` removes only VLAN 20. The `all` keyword restores the default of every VLAN. Forgetting `add` on a live trunk is a classic outage: every VLAN except the one you typed stops crossing the link, including the one your SSH session uses.
+
+Two more keywords complete the set. `except 30` allows every VLAN from 1 to 4094 except 30, and `none` allows no VLANs at all, so a later `add` builds the list from empty.
+
+| Command under the trunk interface | Resulting list |
+|---|---|
+| `switchport trunk allowed vlan 10,20,99` | `10,20,99` (replaces whatever was there) |
+| `switchport trunk allowed vlan add 30` | Current list plus `30` |
+| `switchport trunk allowed vlan remove 20` | Current list without `20` |
+| `switchport trunk allowed vlan except 30` | `1-29,31-4094` |
+| `switchport trunk allowed vlan none` | Empty |
+| `switchport trunk allowed vlan all` | `1-4094`, the default |
+
+**Worked example 1.** SW1 Gi0/1 has the lab list `10,20,99`. You enter `remove 20` and then `add 30`. The first command leaves `10,99`; the second gives `10,30,99`. VLAN 20 traffic stops crossing the link at the first command.
+
+**Worked example 2.** A trunk is at its default. You enter `except 1-9`, then `remove 100-4094`, then `add 5`. The first command gives `10-4094`; the second trims it to `10-99`; the third gives `5,10-99`. `show interfaces trunk` displays the list in exactly that compact range form.
+
+**Try it.** A trunk shows `10,20,99`. A colleague adds VLAN 30 with `switchport trunk allowed vlan 30`, then notices the mistake and enters `switchport trunk allowed vlan add 10,20`. What is the list, and which VLAN is still broken?
+
+:::solution
+The first command replaced the list with `30`, and the second made it `10,20,30`. VLAN 99, the native VLAN, is still missing, so user frames in VLAN 99 no longer cross the link. In the lab no host uses VLAN 99, so every ping still succeeds, which is exactly why this slip goes unnoticed until someone relies on that VLAN. `add 99` restores it.
+:::
 
 An allowed VLAN still might not forward. Ask three questions in order: is it allowed, is it active locally, and is this port forwarding it? Spanning tree blocks a VLAN on a redundant path to prevent a loop (chapter 14), so a link can be up while one VLAN on it is blocked.
 
@@ -158,6 +210,16 @@ Two results are worth memorizing. Auto with auto stays an access link, because n
 
 `switchport nonegotiate` stops a port sending DTP. It is not a fifth mode: you add it to a port already set to `trunk` or `access`. The trunk keeps tagging frames, but a dynamic auto neighbor no longer hears a request and stays an access port, so set the neighbor to `trunk` as well. Leaving DTP running on ports that face users lets an attacker's device ask for a trunk, which is the main reason to configure every port as a static access or trunk port and disable negotiation.
 
+**Worked example 1.** SW1 Gi0/1 is set to `dynamic desirable`; SW2 Gi0/1 is left at the 2960 default, `dynamic auto`. SW1 asks, SW2 answers, and the link trunks. You can tell it was negotiated from the `Mode` column of `show interfaces trunk`: SW1 shows `desirable` and SW2 shows `auto`, where a static trunk shows `on`. `show interfaces gigabitethernet0/1 switchport` on SW2 reads `Administrative Mode: dynamic auto`, `Operational Mode: trunk` and `Negotiation of Trunking: On`. On switches that also support ISL, a negotiated encapsulation is shown with an `n-` prefix, as in `n-802.1q`.
+
+**Worked example 2.** SW1 Gi0/1 is `switchport mode trunk` with `switchport nonegotiate`; SW2 Gi0/1 is still `dynamic auto`. SW1 is a trunk regardless, but SW2 never receives a DTP request, so it stays an access port in VLAN 1. SW1 now sends VLAN 10 and 20 frames tagged to a port that is not a trunk, and those VLANs fail across the link. SW1 lists Gi0/1 in `show interfaces trunk`; SW2 does not, and its switchport output shows `Operational Mode: static access`. Comparing the two ends exposes the problem in seconds.
+
+**Try it.** SW1 Gi0/1 is `dynamic desirable`, and SW2 Gi0/1 is `switchport mode access`. What does each end become, and does Gi0/1 appear in `show interfaces trunk` on either switch?
+
+:::solution
+Both ends operate as access ports. SW1 asks, but an access port refuses, so neither switch lists Gi0/1 in `show interfaces trunk`, and SW1's switchport output shows `Administrative Mode: dynamic desirable` with `Operational Mode: static access`. The link carries one VLAN, untagged: each end's access VLAN, which is VLAN 1 unless configured otherwise.
+:::
+
 ## Verify and troubleshoot
 
 Start with `show interfaces trunk`, then inspect a specific port with `show interfaces gigabitethernet0/1 switchport`. The first lists only ports that are operationally trunking; the second shows `Administrative Mode` beside `Operational Mode`, so you can see a port configured as a trunk that is not trunking. If a configured trunk is missing from `show interfaces trunk`, the port is down or negotiated to access: check the cable, `shutdown`, and the DTP modes at both ends.
@@ -180,6 +242,26 @@ Gi0/1       10,20,99  ← These VLANs are forwarding on this local trunk
 
 VLAN 30 is allowed but missing from the active list, so it does not exist (or is shut down) on SW1. `show vlan brief` confirms it, and the fix is `vlan 30`, not a change to the trunk. This output describes SW1 only; run the same command on SW2. A VLAN that is active but missing from the last list is blocked by spanning tree or pruned on this port; the cable is fine.
 
+Each of the four sections narrows the one before it, so read them top to bottom and stop at the first section where your VLAN disappears:
+
+| Section | What it lists | A VLAN missing here means |
+|---|---|---|
+| 1. `Mode`, `Encapsulation`, `Status`, `Native vlan` | One line per operational trunk. `Mode` is `on` for a static trunk, `desirable` or `auto` if DTP formed it. | If the port itself is missing, it is down or did not become a trunk |
+| 2. `Vlans allowed on trunk` | The configured allowed list | The VLAN is not allowed on this end |
+| 3. `Vlans allowed and active in management domain` | Allowed VLANs that exist and are not shut down on this switch | The VLAN does not exist, or is shut down, locally |
+| 4. `Vlans in spanning tree forwarding state and not pruned` | Active VLANs this port forwards right now | Spanning tree is blocking the VLAN on this port, or VTP pruning removed it |
+
+Then do the same on the other switch. A VLAN works across the link only if it reaches section 4 on both ends.
+
+| Symptom | Check | Cause | Fix |
+|---|---|---|---|
+| One VLAN fails across the trunk, others work | Section 2 on both ends | VLAN missing from one end's allowed list, often after a list was replaced instead of added to | `switchport trunk allowed vlan add` |
+| VLAN in section 2 but not in section 3 | `show vlan brief` | VLAN not created, or shut down, on this switch | `vlan N`, or `no shutdown` under it |
+| VLAN in section 3 but not in section 4 | `show spanning-tree vlan N` | Blocked by spanning tree on a redundant path | Expected on a redundant design; Chapter 14 |
+| Port missing from `show interfaces trunk` at one or both ends | `show interfaces … switchport` on both ends | Link down, or DTP produced access (auto with auto, or `nonegotiate` facing a dynamic port) | `switchport mode trunk` on both ends |
+| Native columns differ; `%CDP-4-NATIVE_VLAN_MISMATCH` logged | Section 1 on both ends | Native VLAN set differently at each end | Same `switchport trunk native vlan` on both ends |
+| Every tagged VLAN fails between the switches | Section 1 and switchport output on both ends | One end trunks while the other is access | Make both ends static trunks |
+
 Finish with endpoint tests. If two hosts in the same VLAN talk on one switch but not across the trunk, compare that VLAN's lists at both ends. If same-VLAN traffic crosses the trunk but traffic to another VLAN fails, that is expected: nothing routes yet. A trunk carries VLANs; it is not a gateway.
 
 **Pruning** stops a VLAN's flooded traffic on a trunk that leads to no ports in that VLAN; it is the other reason a VLAN can be allowed but not forwarded. You do not configure it here. A VLAN works across the link only if it appears in the last list on both ends. If SW1 forwards `10,20,99` and SW2 forwards `20,30,99`, only `20,99` cross.
@@ -187,10 +269,12 @@ Finish with endpoint tests. If two hosts in the same VLAN talk on one switch but
 ## Exam focus
 
 - Explain how tagging preserves VLAN identity across a shared link.
-- Identify the four-byte tag, twelve-bit VID and usable identifier range.
+- Identify the four-byte tag, twelve-bit VID and usable identifier range; decode PCP, DEI and VID from the two bytes after `0x8100`.
+- Trace which frames a native mismatch misclassifies, and read both halves of the `%CDP-4-NATIVE_VLAN_MISMATCH` message.
 - Configure static trunk mode and consistent native VLAN settings.
 - Distinguish replacement of an allowed list from `add` and `remove`.
-- Interpret allowed, active and forwarding VLAN lists separately.
+- Interpret allowed, active and forwarding VLAN lists separately, at both ends, and stop at the first section where a VLAN disappears.
+- Tell a negotiated trunk (`desirable`/`auto` in the Mode column) from a static one (`on`).
 - Match AP, host and appliance tagging to the peer's actual requirements.
 - Recognize DTP auto/desirable behavior and the purpose of `nonegotiate`.
 - Diagnose a specific VLAN with evidence from both ends and endpoint tests.

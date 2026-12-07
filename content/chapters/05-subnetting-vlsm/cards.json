@@ -190,5 +190,29 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "subnetting-vlsm-c37",
+    "front": "A /24 must give at least 6 subnets with at least 25 hosts each. Which mask, and how do you decide?",
+    "back": "/27. Six subnets need 3 borrowed bits (/27 or longer); 25 hosts need 5 host bits (/27 or shorter). Both meet at /27.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "subnetting-vlsm-c38",
+    "front": "What is the smallest subnet for 1,000 hosts?",
+    "back": "/22 (255.255.252.0): 2^10 − 2 = 1,022. A /23 gives only 510.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "subnetting-vlsm-c39",
+    "front": "How do you summarize subnets of different prefix lengths?",
+    "back": "Use only the lowest and highest addresses. Count their shared leading bits. 192.168.8.0/23 to 192.168.11.128/25 gives 192.168.8.0/22.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

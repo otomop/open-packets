@@ -118,7 +118,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative client settings",
+      "title": "Client settings",
       "text": "Autoconfiguration IPv4 Address : 169.254.87.14\nSubnet Mask                  : 255.255.0.0\nDefault Gateway              :"
     },
     "prompt": "A Windows client is set to obtain IPv4 settings automatically. What does this output show?",
@@ -203,7 +203,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative R1 configuration",
+      "title": "R1 configuration",
       "text": "interface GigabitEthernet0/0\n ip address 10.10.10.1 255.255.255.0\n!\ninterface GigabitEthernet0/1\n ip address 10.10.20.1 255.255.255.0\n ip helper-address 10.10.20.2"
     },
     "prompt": "A client on 10.10.10.0/24 cannot get a lease, and R1 has a helper on Gi0/1. What is the fix?",
@@ -288,7 +288,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative pool evidence",
+      "title": "Pool evidence",
       "text": "Pool USERS: network 10.10.10.0/24\nExcluded: 10.10.10.1–10.10.10.49\nExcluded: 10.10.10.53–10.10.10.254\nActive bindings: 10.10.10.50, 10.10.10.51, 10.10.10.52\nConflict entries: none"
     },
     "prompt": "A fourth client's Discover reaches the server, but no address is offered. Why?",
@@ -346,7 +346,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative request and configuration",
+      "title": "Request and configuration",
       "text": "Relayed DHCPDISCOVER: giaddr = 10.10.30.1\nConfigured dynamic pool networks:\n USERS  10.10.10.0 255.255.255.0\n SERVER 10.10.20.0 255.255.255.0"
     },
     "prompt": "The relay and server paths work, but the request finds no pool. Why?",
@@ -618,7 +618,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Evidence",
       "text": "R1: Gi0/0 10.30.0.1/24, helper 10.20.0.2; Gi0/1 10.20.0.1/24\nR2: 10.20.0.2/24; service dhcp enabled; pool 10.30.0.0/24 has free addresses\nR2 routes: connected 10.20.0.0/24; no default or other route\nCurrent request at R2: giaddr 10.30.0.1; Offer prepared for relay\nR1 ping 10.20.0.2: success"
     },
     "prompt": "The server prepares an Offer, but the fresh client still gets none. What is missing?",
@@ -649,7 +649,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Evidence",
       "text": "R1 guest Gi0/2: 10.40.0.1/24, helper 10.20.0.2\nR1 users Gi0/0: 10.30.0.1/24, helper 10.20.0.2\nR2 service-side address 10.20.0.2/24; peer R1 10.20.0.1\nR2 only pool: USERS 10.30.0.0/24, free candidates available\nR2 only remote route: 10.30.0.0/24 via 10.20.0.1\nGuest Discover reaches R2 with giaddr 10.40.0.1"
     },
     "prompt": "A new guest VLAN needs leases without breaking existing users. Which TWO changes are needed?",
@@ -682,7 +682,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Evidence",
       "text": "Five clients retain unexpired leases and reach the remote application.\nAfter a relay change, one newly connected PC has no valid lease.\nNo current server or packet evidence has yet been collected."
     },
     "prompt": "Which test best separates a current DHCP failure from a client still using an old lease?",
@@ -807,6 +807,87 @@
       "0": "1 is a static route.",
       "1": "110 is OSPF.",
       "3": "255 means the route is unusable."
+    }
+  },
+  {
+    "id": "dhcp-q35",
+    "type": "single",
+    "objectives": [
+      "v1:4.3",
+      "v1:4.6",
+      "v2:1.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R2's pool USERS serves 10.10.10.0/24 with ip dhcp excluded-address 10.10.10.1 10.10.10.49. show ip dhcp pool reports Total addresses 254 and Leased addresses 205, and show ip dhcp conflict is empty. New relayed clients get no lease. What is the cause?",
+    "options": [
+      "The pool is exhausted: all 205 addresses in the dynamic range are leased.",
+      "49 addresses are still free, so the relay must be broken.",
+      "The 49 missing addresses are being withheld as conflicts.",
+      "The pool needs a longer lease before it can offer more addresses."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The dynamic range is 254 − 49 = 205 addresses, and all 205 are leased. Total addresses counts the whole subnet, exclusions included.",
+    "whyWrong": {
+      "1": "The 49 addresses are excluded, not free. Total addresses includes them.",
+      "2": "The conflict table is empty, so nothing is withheld.",
+      "3": "A longer lease keeps addresses bound longer; it adds no addresses."
+    }
+  },
+  {
+    "id": "dhcp-q36",
+    "type": "single",
+    "objectives": [
+      "v1:4.3",
+      "v1:4.6",
+      "v2:1.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 relays a client's Discover from Gi0/0 (10.10.10.1) to the server at 10.10.20.2 through Gi0/1 (10.10.20.1). Which destination IP address and UDP destination port does the server's Offer use?",
+    "options": [
+      "10.10.10.1, UDP 67",
+      "255.255.255.255, UDP 68",
+      "10.10.20.1, UDP 67",
+      "The offered client address, UDP 68"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The server replies to giaddr, the relay's client-facing address 10.10.10.1, on port 67. R1 then delivers the Offer on the client subnet to port 68.",
+    "whyWrong": {
+      "1": "A broadcast to port 68 is the last leg, R1 to the client, not the server's reply.",
+      "2": "The server answers giaddr, not the relay interface that faces the server.",
+      "3": "The server cannot reach the client directly; it sends the Offer to the relay."
+    }
+  },
+  {
+    "id": "dhcp-q37",
+    "type": "single",
+    "objectives": [
+      "v1:4.3",
+      "v1:4.6",
+      "v2:1.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Two Windows PCs on the same access switch are set to obtain addresses automatically. Each shows a 169.254.x.x address and no default gateway. They can ping each other but not 10.10.10.1. What does this show?",
+    "options": [
+      "Neither got a lease, so each assigned itself an APIPA address.",
+      "The DHCP pool's network command is set to 169.254.0.0/16.",
+      "The pool's default-router option points to the wrong address.",
+      "Both switch ports are err-disabled by port security."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "APIPA addresses are self-assigned when no DHCP exchange completes. Hosts in the same /16 can reach each other locally, but with no gateway nothing beyond the link works.",
+    "whyWrong": {
+      "1": "Hosts choose APIPA addresses themselves; a server did not assign them.",
+      "2": "A wrong default-router would come with a leased address from the pool, not 169.254.x.x and no gateway.",
+      "3": "Err-disabled ports pass no traffic, so the two PCs could not ping each other."
     }
   }
 ]

@@ -7,7 +7,7 @@
       "v1:5.10",
       "v2:1.5.c"
     ],
-    "scenario": "Staff clients are configured for WPA2-Personal/AES on CCNA-Lab, with the issued lab passphrase StudyLab-2026!. They can see the SSID but cannot establish a working connection. The site has no external RADIUS server or local EAP configuration. The following are representative records.",
+    "scenario": "Staff clients are configured for WPA2-Personal/AES on CCNA-Lab, with the issued lab passphrase StudyLab-2026!. They can see the SSID but cannot establish a working connection. The site has no external RADIUS server or local EAP configuration. The following are records.",
     "exhibits": [
       {
         "title": "AireOS WLAN 2 security",
@@ -42,7 +42,7 @@
       "v1:2.9",
       "v1:5.10"
     ],
-    "scenario": "A centrally switched AireOS WLAN moved users to dynamic interface users in VLAN 10. Controller management uses tagged VLAN 99. DHCP proxy is explicitly disabled in this scenario, so client DHCP is bridged into VLAN 10. R1's 10.0.10.0/24 scope and gateway 10.0.10.1 work for a wired test client. The following are representative diagnostics.",
+    "scenario": "A centrally switched AireOS WLAN moved users to dynamic interface users in VLAN 10. Controller management uses tagged VLAN 99. DHCP proxy is explicitly disabled in this scenario, so client DHCP is bridged into VLAN 10. R1's 10.0.10.0/24 scope and gateway 10.0.10.1 work for a wired test client.",
     "exhibits": [
       {
         "title": "WLC current client and interface review",

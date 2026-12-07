@@ -61,7 +61,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "R1# show ipv6 route static (excerpt)",
       "text": "S 2001:DB8:20::/64 [1/0]\n  via FE80::2, GigabitEthernet0/0"
     },
     "prompt": "What does the installed static entry say?",
@@ -143,7 +143,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "R1# show ipv6 route static (excerpt)",
       "text": "S 2001:DB8:20::/64 [5/0]\n  via FE80::3, GigabitEthernet0/1"
     },
     "prompt": "R1 has a distance-1 primary and a distance-5 backup. The table shows the backup installed. What does this establish?",
@@ -199,7 +199,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "R1 configuration attempt",
       "text": "R1(config)# ipv6 route 2001:db8:20::/64 fe80::2\nThe command is rejected; exact error text varies by image."
     },
     "prompt": "What is missing from the shown command?",
@@ -229,7 +229,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "Link-local address plan",
       "text": "Primary: R1 Gi0/0 fe80::1 — R2 Gi0/0 fe80::2\nBackup: R1 Gi0/1 fe80::1 — R2 Gi0/1 fe80::3\nRemote LAN behind R2: 2001:db8:20::/64"
     },
     "prompt": "R1 must reach the remote LAN through R2 on the primary link. Which command is correct?",
@@ -311,7 +311,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "R1 running-config excerpt",
       "text": "ipv6 route 2001:db8:20::/64 GigabitEthernet0/0 FE80::2\nipv6 route 2001:db8:20::/64 GigabitEthernet0/1 FE80::3 5"
     },
     "prompt": "Both links are usable. Which TWO statements follow from the configured routes?",
@@ -341,7 +341,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "Installed routes summary",
       "text": "::/0 via Gi0/0, distance 1\n2001:db8:20::/64 via Gi0/1, distance 1\n2001:db8:20::12/128 via Gi0/2, distance 200"
     },
     "prompt": "All displayed routes are installed. Which interface forwards traffic to 2001:db8:20::12?",
@@ -397,7 +397,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "R1 running-config excerpt",
       "text": "interface GigabitEthernet0/0\n ipv6 address 2001:db8:12::1/64\n!\nipv6 route 2001:db8:20::/64 GigabitEthernet0/0\nRemote PC 2001:db8:20::12 is behind R2, not on this transit link."
     },
     "prompt": "R2 owns the remote LAN. Why is an interface-only static route to it a poor choice on Ethernet?",
@@ -544,7 +544,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "Address plan and R2 routes",
       "text": "PC-A: 2001:db8:10::11 behind R1\nPC-B: 2001:db8:20::12 behind R2\nComplete relevant R2 unicast routes; no default:\nC 2001:DB8:12::/64, Gi0/0\nL 2001:DB8:12::2/128, Gi0/0\nC 2001:DB8:20::/64, Gi0/2\nL 2001:DB8:20::1/128, Gi0/2"
     },
     "prompt": "All links work and R1 has a route to PC-B's LAN. Which missing route stops replies from reaching PC-A?",
@@ -846,6 +846,84 @@
       "0": "0 is a connected interface.",
       "2": "90 is EIGRP.",
       "3": "110 is OSPF."
+    }
+  },
+  {
+    "id": "static-routing-ipv6-q31",
+    "type": "single",
+    "objectives": [
+      "v1:3.3",
+      "v2:3.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 has static routes ::/0 via Gi0/0, 2001:db8:20::/48 via Gi0/1, 2001:db8:20:10::/60 via Gi0/0 and 2001:db8:20:1f::/64 via Gi0/1. Which route forwards a packet to 2001:db8:20:1a::9?",
+    "options": [
+      "::/0",
+      "2001:db8:20::/48",
+      "2001:db8:20:10::/60",
+      "2001:db8:20:1f::/64"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The /60 fixes the fourth hextet's first three hex digits at 001, covering 0010 to 001f. 001a is inside that range, and the /60 is longer than the /48 and ::/0, which also match.",
+    "whyWrong": {
+      "0": "The default matches everything but is the shortest prefix, so any longer match wins.",
+      "1": "The /48 matches, but the /60 also matches and is longer.",
+      "3": "The /64 covers only fourth hextet 001f, not 001a."
+    }
+  },
+  {
+    "id": "static-routing-ipv6-q32",
+    "type": "single",
+    "objectives": [
+      "v1:3.3",
+      "v2:3.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 has ipv6 route 2001:db8:20::/80 gigabitethernet0/0 fe80::2 toward R2's LAN 2001:db8:20::/64, and no default route. PC-B at 2001:db8:20::12 is reachable, but SLAAC hosts on the same LAN are not. Why?",
+    "options": [
+      "SLAAC hosts cannot be reached through a link-local next hop.",
+      "The /80 covers only interface IDs that begin with 0000.",
+      "The route needs a distance of 5 before it covers SLAAC addresses.",
+      "R2 has no return route toward R1 for its SLAAC hosts."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The prefix length is wrong. A /80 fixes the first five hextets, so it covers 2001:db8:20::12 but not addresses with other interface IDs. Use /64.",
+    "whyWrong": {
+      "0": "A link-local next hop works for any destination; it only identifies the neighbor.",
+      "2": "Distance chooses between routes to the same prefix; it does not widen a prefix.",
+      "3": "R2's routes back to R1's LAN do not depend on which host in R2's own LAN replies."
+    }
+  },
+  {
+    "id": "static-routing-ipv6-q33",
+    "type": "single",
+    "objectives": [
+      "v1:3.3",
+      "v2:3.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 has 2001:db8:20::/64 and ::/0 via fe80::2 on Gi0/0, plus a floating 2001:db8:20::/64 via fe80::3 on Gi0/1 at distance 5. Gi0/0 goes down. Which destination can R1 no longer forward?",
+    "options": [
+      "2001:db8:20::12",
+      "2001:db8:20::13",
+      "2001:db8:99::8",
+      "None; the floating route covers all three."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Both Gi0/0 routes leave the table. The floating /64 replaces the network route, but nothing replaces the default, so 2001:db8:99::8 matches no route.",
+    "whyWrong": {
+      "0": "This address is in 2001:db8:20::/64, which the floating route now covers.",
+      "1": "This address is also in the /64 covered by the floating route.",
+      "3": "The floating route backs up only its own /64, not the default route."
     }
   }
 ]

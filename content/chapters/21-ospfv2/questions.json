@@ -75,7 +75,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "R1# show ip route ospf (excerpt)",
       "text": "O 192.168.30.0/24 [110/26] via 10.0.13.2, 00:00:12, GigabitEthernet0/1"
     }
   },
@@ -159,7 +159,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "R1 running-config excerpt",
       "text": "interface GigabitEthernet0/0\n ip ospf hello-interval 5\n ip ospf dead-interval 40"
     }
   },
@@ -321,7 +321,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "R4# show ip ospf neighbor",
       "text": "R4# show ip ospf neighbor\nNeighbor ID     Pri State          Address       Interface\n1.1.1.1         100 FULL/DR        10.0.123.1    Gi0/0\n2.2.2.2          50 FULL/BDR       10.0.123.2    Gi0/0\n3.3.3.3           1 2WAY/DROTHER   10.0.123.3    Gi0/0"
     }
   },
@@ -351,7 +351,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Election worksheet",
       "text": "Candidate  Interface priority  RID\nRA         1                   4.4.4.4\nRB         0                   9.9.9.9\nRC         1                   3.3.3.3\nRD         50                  1.1.1.1"
     }
   },
@@ -541,7 +541,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "R2 running-config excerpt",
       "text": "router ospf 20\n router-id 2.2.2.2\n passive-interface default\n network 10.0.123.2 0.0.0.0 area 0"
     }
   },
@@ -571,7 +571,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Console log message",
       "text": "%OSPF-4-DUP_RTRID_NBR: OSPF detected duplicate router-id 10.255.255.1 from 10.0.123.3"
     }
   },
@@ -781,7 +781,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "show ip ospf interface summary, R1 and R3",
       "text": "R1: 10.0.13.1/30, Area 0, Process 10, Network Type BROADCAST\n    Hello 10, Dead 40\nR3: 10.0.13.2/30, Area 0, Process 30, Network Type POINT_TO_POINT\n    Hello 10, Dead 40"
     }
   },
@@ -811,7 +811,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Interface and neighbor summary, R1 and R2",
       "text": "R1 Gi0/1: up/up, MTU 1500, area 0, point-to-point, Hello 10, Dead 40\nR2 Gi0/1: up/up, MTU 1400, area 0, point-to-point, Hello 10, Dead 40\nR1 shows neighbor 2.2.2.2 in EXCHANGE/ -\nR2 shows neighbor 1.1.1.1 in EXSTART/ -"
     }
   },
@@ -947,6 +947,110 @@
       "0": "0 means the router cannot be DR or BDR.",
       "2": "100 is not a default.",
       "3": "255 is the highest value, not the default."
+    }
+  },
+  {
+    "id": "ospfv2-q37",
+    "type": "single",
+    "objectives": [
+      "v1:3.4.a",
+      "v2:3.3.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R3's interfaces are Gi0/0 10.0.123.3/24 (shared segment), Gi0/1 10.0.13.2/30 and Gi0/2 192.168.30.1/24. Its only OSPF commands are network 10.0.0.0 0.0.15.255 area 0 and network 192.168.30.0 0.0.0.255 area 0. What happens?",
+    "options": [
+      "All three interfaces run OSPF, because every address begins with 10 or 192.168.30.",
+      "Gi0/1 and Gi0/2 run OSPF; Gi0/0 does not, so R3 forms no adjacency on the shared segment.",
+      "Only Gi0/2 runs OSPF, because a wildcard must end in 0.0.0.255.",
+      "Gi0/0 and Gi0/2 run OSPF; Gi0/1 does not, because a /30 needs wildcard 0.0.0.3."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Wildcard 0.0.15.255 lets the third octet run from 0 to 15, so the statement covers 10.0.0.0 through 10.0.15.255. 10.0.13.2 matches; 10.0.123.3 does not, because 123 is outside 0–15.",
+    "whyWrong": {
+      "0": "The third octet of the wildcard is 15, not 255, so only third-octet values 0–15 match.",
+      "2": "Any valid wildcard can select interfaces; 0.0.15.255 is valid and matches Gi0/1.",
+      "3": "The wildcard only has to cover the interface address, not equal the inverse of its mask; 10.0.13.2 falls inside 10.0.0.0–10.0.15.255."
+    }
+  },
+  {
+    "id": "ospfv2-q38",
+    "type": "single",
+    "objectives": [
+      "v1:3.4",
+      "v2:3.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 reaches R3's LAN either over a FastEthernet direct link or over a GigabitEthernet shared segment. R3's LAN interface is GigabitEthernet. No costs are configured. All routers then get auto-cost reference-bandwidth 10000. What does R1 install for R3's LAN?",
+    "options": [
+      "Two equal-cost routes, each with metric 2.",
+      "One route over the direct link, metric 110.",
+      "One route over the shared segment, metric 20.",
+      "One route over the shared segment, metric 2."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "With reference 10000 Mbps, FastEthernet costs 100 and GigabitEthernet 10. Shared: 10 + 10 = 20. Direct: 100 + 10 = 110. The lower total, 20, wins.",
+    "whyWrong": {
+      "0": "That is the result with the default 100 Mbps reference, where every interface costs 1.",
+      "1": "110 is the direct path's total, and it is the higher cost, so it loses.",
+      "3": "Metric 2 uses the default reference; with 10000 Mbps each GigabitEthernet interface costs 10."
+    }
+  },
+  {
+    "id": "ospfv2-q39",
+    "type": "single",
+    "objectives": [
+      "v1:3.4.d",
+      "v2:3.3.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "No router-id is configured. When OSPF starts, Loopback0 (172.16.0.2) is administratively down, Loopback1 (10.0.0.2) is up and Gi0/0 (10.0.123.2) is up. An hour later Loopback0 is brought up. What is the RID now?",
+    "options": [
+      "10.0.0.2",
+      "172.16.0.2",
+      "10.0.123.2",
+      "0.0.0.0, because a loopback changed state"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "At start-up Loopback1 is the only up loopback, and any up loopback beats a physical interface. The RID is kept until the process restarts, so bringing Loopback0 up changes nothing yet.",
+    "whyWrong": {
+      "1": "Loopback0 would win only after clear ip ospf process or a reload.",
+      "2": "A physical interface is used only when no loopback is up, whatever its address.",
+      "3": "The RID does not reset when an interface changes state."
+    }
+  },
+  {
+    "id": "ospfv2-q40",
+    "type": "single",
+    "objectives": [
+      "v1:3.4.c",
+      "v2:3.3.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R2 is a DROTHER on a four-router broadcast segment, with R1 as DR and R3 as BDR. Which of these entries, unchanged in R2's show ip ospf neighbor for five minutes, shows a fault?",
+    "options": [
+      "1.1.1.1  FULL/DR",
+      "3.3.3.3  FULL/BDR",
+      "4.4.4.4  2WAY/DROTHER",
+      "3.3.3.3  EXSTART/BDR"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A DROTHER must be Full with the BDR. ExStart is a transition that normally passes in seconds; one that persists usually means an MTU mismatch.",
+    "whyWrong": {
+      "0": "A DROTHER is Full with the DR; this is normal.",
+      "1": "A DROTHER is Full with the BDR; this is normal.",
+      "2": "Two DROTHERs stay at 2-Way with each other; this is normal."
     }
   }
 ]

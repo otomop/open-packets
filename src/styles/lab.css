@@ -38,8 +38,9 @@
 /* Tables share a row when there is room; the notes around them take a row of their own.
    A single table therefore gets the whole width instead of being clipped between two text columns. */
 .lab-m .lab-m-tables { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: flex-start; }
-.lab-m .lab-m-tables .table-scroll { flex: 1 1 320px; min-width: 0; margin: 0; }
-.lab-m .lab-m-tables > :not(.table-scroll) { flex: 1 1 100%; max-width: 72ch; margin: 0; }
+.lab-m .lab-m-tables .table-scroll { flex: 1 1 420px; min-width: 0; margin: 0; }
+/* Text takes a whole row (so it never squeezes a table beside it) and keeps a readable measure through its own right padding. */
+.lab-m .lab-m-tables > :not(.table-scroll) { flex: 0 0 100%; margin: 0; padding-right: max(0px, calc(100% - 72ch)); }
 .lab-m .lab-m-tables th { padding: 0 16px 10px 0; font-weight: 400; letter-spacing: .12em; border-bottom-color: var(--line-2); }
 .lab-m .lab-m-tables td { padding: 13px 16px 13px 0; color: var(--ink); }
 

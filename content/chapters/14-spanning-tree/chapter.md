@@ -5,7 +5,7 @@ title: Spanning tree
 subtitle: Build a redundant LAN and predict its root, forwarding paths, and standby ports.
 part: switching
 domain: switching
-minutes: { lesson: 65, lab: 70 }
+minutes: { lesson: 125, lab: 50 }
 summary: Learn how Rapid PVST+ prevents Ethernet loops, compare bridge IDs and path costs, select port roles, and verify a deliberate primary and secondary root design.
 objectives:
   v1: ["2.5", "2.5.a", "2.5.b"]
@@ -32,7 +32,13 @@ This chapter uses the switching logic from chapter 7 and the trunks from chapter
 
 You already know that a switch learns a frame's source MAC address and forwards according to its destination MAC address within a VLAN. Now connect three switches in a triangle. A broadcast entering one switch can leave through both interswitch links, return through the third switch, and be flooded again. Ethernet has no hop limit to expire that circulating frame. The TTL inside an IPv4 packet does not help because ordinary Layer 2 switching does not decrement it.
 
-Repeated flooding can consume link capacity, deliver duplicate frames, and make a source MAC appear on different ports. That last symptom is **MAC address table instability**: the switch keeps updating an otherwise valid source entry because copies arrive through different paths. Unknown unicasts can circulate too. A loop does not need a large original traffic load to become disruptive, and a switch does not correct it merely by learning more MAC addresses.
+Follow one frame through the chapter's triangle (Figure 14.1 below and the lab): SW1 connects to SW2 over Fa0/24 and to SW3 over Gi0/1, and SW2 connects to SW3. Suppose no port blocks, and PC-A on SW1 sends one ARP request, a broadcast.
+
+1. SW1 floods the broadcast out every port in VLAN 10 except the one it arrived on: one copy goes to SW2 over Fa0/24, another to SW3 over Gi0/1.
+2. SW2 floods its copy to PC-B and to SW3. SW3 floods its copy to SW2. Each switch has now received the frame twice, from two directions.
+3. SW3 floods the copy it got from SW2 back to SW1, and SW2 floods the copy it got from SW3 back to SW1. SW1 floods both again, and the cycle repeats in both directions around the triangle, without end.
+
+Every new broadcast from any host joins the circulating copies until the links and switch CPUs are saturated. This is a **broadcast storm**, the first of three symptoms. PC-B receives the same ARP request many times, which is **duplicate frame delivery**. And SW1 sees PC-A's source MAC arrive on Fa0/5, then on Fa0/24, then on Gi0/1, rewriting its MAC table entry each time; that is **MAC address table instability**: the switch keeps updating an otherwise valid source entry because copies arrive through different paths, so unicast frames for PC-A are sent the wrong way. Unknown unicasts circulate too, because each switch floods them exactly like broadcasts. A loop does not need a large original traffic load to become disruptive, and a switch does not correct it merely by learning more MAC addresses.
 
 **Spanning Tree Protocol (STP)** permits physical redundancy while selecting a loop-free forwarding topology. A redundant port can remain operational at the physical layer yet discard user frames for a particular VLAN. It still participates in the control protocol, allowing a standby path to become useful after a failure. Do not interpret an intentionally blocked port as a faulty cable or administratively shut interface.
 
@@ -52,9 +58,25 @@ A **Bridge Protocol Data Unit (BPDU)** carries the root identity, the sender's p
 
 The **bridge ID (BID)** contains a two-byte priority/system-ID field and a six-byte bridge MAC address. In a per-VLAN instance, the field includes the configurable priority and the VLAN ID as the **extended system ID**. With priority `32768`, VLAN 10 displays `32778`; VLAN 20 displays `32788`. Compare switches within the same VLAN. Differences between VLAN instances do not cause VLAN 10 to defeat VLAN 20 in an election.
 
-For example, SW1 advertises `32778` with MAC `0001.0001.0001`, while SW2 advertises `24586` with MAC `00ff.00ff.00ff`. SW2 wins VLAN 10 because the priority field is compared first. If both advertise `24586`, their MAC addresses decide. A priority of zero is the lowest configurable value, but another priority-zero switch with a lower MAC can still win. Likewise, `61440` can win if every competing BID is higher or no other switch participates.
+The extended system ID explains the odd priority rules. The original 802.1D priority was a 16-bit number. To run one instance per VLAN while giving each instance a unique bridge ID, the standard split those 16 bits: the top 4 bits remain the configurable priority, and the low 12 bits carry the VLAN ID (12 bits is exactly enough for VLANs 1–4094). Because the priority now lives only in the top 4 bits, it can change only in multiples of the lowest of them, `4096`. That gives 16 legal values, `0`, `4096`, `8192` … `61440`. IOS rejects anything else, such as `spanning-tree vlan 10 priority 1000`, and lists the accepted values.
+
+| Bits | Contents | Example for VLAN 10 at default |
+|---|---|---|
+| 4 bits | Configurable priority | `32768` |
+| 12 bits | Extended system ID, the VLAN number | `10` |
+| 48 bits | Switch MAC address | `0001.0001.0001` |
+
+`show spanning-tree vlan 10` prints both halves: `Priority 32778 (priority 32768 sys-id-ext 10)`. The displayed sum is what the election compares. Every switch adds the same VLAN number in one instance, so in practice the configured priority decides first and the MAC address breaks ties.
+
+The election itself needs no configuration. When a switch starts, it assumes it is the root and sends BPDUs naming itself as root. When it receives a BPDU naming a lower root BID than the one it is advertising, it stops claiming, records the better root, and from then on advertises that root on its designated ports with its own cost added. Within a few BPDU exchanges every switch in the VLAN names the same root: the one with the lowest BID. Only the root originates fresh root information; in Rapid PVST+ every switch still sends BPDUs on its designated ports every hello time (`2` seconds), which also serves as a keepalive.
+
+The lesson's examples use illustrative MAC addresses that make the comparison easy to read: SW1 `0001.0001.0001`, SW2 `0002.0002.0002`, SW3 `0003.0003.0003`. Your lab switches have real burned-in addresses, so repeat the comparison with those.
+
+For example, SW1 advertises `32778` with MAC `0001.0001.0001`, while SW2 advertises `24586` with MAC `0002.0002.0002`. SW2 wins VLAN 10 because the priority field is compared first, even though SW1's MAC is lower. If both advertise `24586`, their MAC addresses decide and SW1 wins. A priority of zero is the lowest configurable value, but another priority-zero switch with a lower MAC can still win. Likewise, `61440` can win if every competing BID is higher or no other switch participates.
 
 Set root placement deliberately near the intended traffic paths. The root is the reference point used to construct the tree; it is not a requirement that every frame travel through that switch. Once the tree is established, normal destination-MAC forwarding still applies. Two hosts on the same access switch can communicate locally without sending their traffic to the root first.
+
+The classic mistake is leaving every priority at `32768`. The lowest MAC then wins, which is often the oldest, slowest access switch, and the fast links that should carry the load are blocked. Set the priority on the intended root and backup root in every VLAN.
 
 ## Port roles and path selection
 
@@ -66,7 +88,15 @@ For a root-port candidate, add the neighbor's advertised root path cost to the c
 {"type":"topology","title":"Fig 14.1 — Calculate the received cost","caption":"SW1 selects 8 through SW3 instead of 19 directly to SW2. SW2 remains designated on the direct link.","nodes":[{"id":"SW2","kind":"switch","label":"SW2 · root","sub":"priority 24576 · cost 0","x":2,"y":3,"highlight":true},{"id":"SW1","kind":"switch","label":"SW1","sub":"priority 32768 · cost 8","x":10,"y":1},{"id":"SW3","kind":"switch","label":"SW3","sub":"priority 28672 · cost 4","x":10,"y":5}],"links":[{"from":"SW2","to":"SW1","label":"19 at each end","fromLabel":"Fa0/24","toLabel":"Fa0/24","fromBadge":"DP","toBadge":"ALT","style":"blocked"},{"from":"SW2","to":"SW3","label":"4 at each end","fromLabel":"Gi0/1","toLabel":"Gi0/2","fromBadge":"DP","toBadge":"RP"},{"from":"SW3","to":"SW1","label":"4 at each end","fromLabel":"Gi0/1","toLabel":"Gi0/1","fromBadge":"DP","toBadge":"RP","accent":true}],"trace":{"flows":[{"path":["SW2","SW3"],"label":"BPDU advertising cost 0","tags":{"SW3":"Root port Gi0/2 · 0 + 4 = 4"}},{"path":["SW3","SW1"],"label":"BPDU advertising cost 4","tags":{"SW1":"Root port Gi0/1 · 4 + 4 = 8"}},{"path":["SW2","SW1"],"label":"BPDU advertising cost 0","tags":{"SW1":"Fa0/24 · 0 + 19 = 19 · alternate"}}]}}
 ```
 
-When candidates describe the same root, compare total root path cost first, then the sending bridge ID, then the sending port ID, and finally the local receiving port ID if everything received still ties. The last case is unusual on ordinary direct switch links: it can occur when two local ports hear the same sender through a shared segment. Do not choose the lowest local interface number before comparing the information advertised by neighbors.
+Every STP decision runs down the same ladder, and you stop at the first rung that differs. Lower always wins.
+
+1. **Lowest root BID.** Which root does this information describe? (Settled once the election is over.)
+2. **Lowest root path cost.** For a root port: the neighbor's advertised cost plus the local receiving port's cost. For a designated port: the cost each switch advertises onto the segment.
+3. **Lowest sender bridge ID.** The BID of the neighbor that sent the BPDU (for a designated port, the BID of the switch that would own the port).
+4. **Lowest sender port ID.** The port priority and number on the neighbor's side.
+5. **Lowest local port ID.** Only when two local ports hear the same sender through a shared segment, which is unusual on direct switch links.
+
+Rung 3 is the one people forget: two equal-cost paths through two different neighbors are decided by the neighbors' BIDs. Never pick the lowest local interface number before comparing what the neighbors advertised.
 
 A **port ID** combines port priority and port number. Default port priority is `128`; configurable values are `0`–`240` in steps of `16`. In `128.25`, `128` is the priority and `25` is the platform's STP port number. It need not match the final digit in an interface name. A common 2960 reports `Gi0/1` as port `25`; use the displayed number instead of assuming a mapping across models.
 
@@ -83,9 +113,57 @@ For the designated-port decision, compare the information each switch would adve
 
 An **alternate port** can replace a failed root path. A **backup port** is different: imagine two ports of the same switch attached to one hub, receiving that switch's own BPDUs. One can back up the other designated port's attachment to that shared segment. Two separate cables between two switches ordinarily create root/alternate roles downstream, not a backup role. On normal point-to-point links the root's active ports are designated; shared or self-connected arrangements explain why that statement is not universal.
 
+Two counting rules check any answer. Every link between two switches has exactly one designated port, so the triangle's three links give three designated interswitch ports. Every non-root switch has exactly one root port per VLAN. Whatever is left over is alternate (or backup), and in a triangle that is exactly one port, which breaks the loop.
+
+### Worked election 1: all priorities at default
+
+Use the chapter triangle with its real link speeds: SW1–SW2 over Fa0/24 (100 Mbps, cost `19`), SW1–SW3 over Gi0/1 (cost `4`), SW2 Gi0/1 to SW3 Gi0/2 (cost `4`). Every switch keeps priority `32768`, so each shows `32778` in VLAN 10.
+
+1. **Root.** The priorities tie, so the MAC decides. SW1's `0001.0001.0001` is lowest: SW1 is root, cost `0`, and all its interswitch ports are designated.
+2. **SW3's root port.** Direct on Gi0/1: `0 + 4 = 4`. Any path through SW2 on Gi0/2 crosses at least two links, so it costs more than `4`. Gi0/1 wins with cost `4`.
+3. **SW2's root port.** Direct on Fa0/24: `0 + 19 = 19`. Through SW3 on Gi0/1: SW3 advertises `4`, so `4 + 4 = 8`. Gi0/1 wins with cost `8`, even though it is two hops.
+4. **Designated ports.** SW1–SW3: SW1 advertises `0`, so SW1 Gi0/1 is designated. SW2–SW3: SW3 advertises `4`, SW2 advertises `8`, so SW3 Gi0/2 is designated (SW2 Gi0/1 is already its root port). SW1–SW2: SW1 advertises `0`, SW2 `8`, so SW1 Fa0/24 is designated.
+5. **Leftover.** SW2 Fa0/24 is neither root nor designated: it is the alternate port and discards.
+
+| Switch | Root cost | Root port | Designated | Alternate |
+|---|---|---|---|---|
+| SW1 (root) | 0 | none | Fa0/24, Gi0/1 | none |
+| SW2 | 8 | Gi0/1 | none | Fa0/24 |
+| SW3 | 4 | Gi0/1 | Gi0/2 | none |
+
+The tree is loop-free, but its centre was chosen by MAC address. Replace SW1 with a new switch whose MAC is higher and the root moves without anyone touching a configuration. The lab's Step 1 is in this state: work the same steps with your switches' real MACs.
+
+### Worked election 2: a cost tie decided by sender bridge ID
+
+Now apply the chapter's intended design: SW2 priority `24576` (shown `24586`), SW3 `28672` (`28682`), SW1 `32768` (`32778`). To force a tie, an administrator has also set SW1 Fa0/24 to `spanning-tree vlan 10 cost 8`.
+
+1. **Root.** SW2 has the lowest priority, so SW2 is root whatever the MACs.
+2. **SW3's root port.** Direct on Gi0/2: `0 + 4 = 4`. Gi0/2 is root port, cost `4`.
+3. **SW1's root port.** Direct on Fa0/24: SW2 advertises `0`, plus the configured `8`, total `8`. Through SW3 on Gi0/1: SW3 advertises `4`, plus `4`, total `8`. The costs tie, so go to rung 3, the sender BID. Fa0/24 hears SW2 (`24586`); Gi0/1 hears SW3 (`28682`). SW2 is lower, so **Fa0/24 is the root port**, cost `8`. The interface numbers never entered the decision.
+4. **Designated ports.** SW2 is root, so both its ports are designated. On SW1–SW3, SW1 advertises `8` and SW3 advertises `4`: SW3 Gi0/1 is designated.
+5. **Leftover.** SW1 Gi0/1 is the alternate port.
+
+| Switch | Root cost | Root port | Designated | Alternate |
+|---|---|---|---|---|
+| SW2 (root) | 0 | none | Fa0/24, Gi0/1 | none |
+| SW3 | 4 | Gi0/2 | Gi0/1 | none |
+| SW1 | 8 | Fa0/24 | none | Gi0/1 |
+
+Compare this with Figure 14.1, where Fa0/24 keeps its default cost `19`: there SW1 uses Gi0/1 and blocks Fa0/24. One cost command moved the blocked port to the other end of the triangle, which is why a leftover cost override is the first thing to look for when the tree is not what you designed.
+
+### Try it
+
+Start from the intended design with default costs (`19`, `4`, `4`), then give SW3 priority `4096` for VLAN 10. Work out the root, each switch's root port and cost, and which port is alternate.
+
+:::solution
+SW3 (`4106`) becomes root. SW1's root port is Gi0/1, cost `0 + 4 = 4`, against `4 + 19 = 23` through SW2. SW2's root port is Gi0/1, cost `4`. On SW1–SW2 both switches advertise `4`: the costs tie, so the sender BID decides. SW2 (`24586`) beats SW1 (`32778`), so SW2 Fa0/24 is designated and **SW1 Fa0/24 is the alternate port**. SW3's two ports are designated.
+:::
+
 ## Port states and convergence
 
 A **role** describes the port's job; a **state** describes what it currently does. A newly selected designated port may still be discarding while the protocol establishes that forwarding is safe. A blocked alternate is therefore normal, but a designated role does not prove that the port already forwards. Read both columns in operational output.
+
+Classic 802.1D had one leftover role, the non-designated (blocking) port. RSTP splits it into the alternate and backup roles in the table above, displayed as `Altn` and `Back`, so the output tells you what the blocked port would replace.
 
 | RSTP state | 802.1D STP equivalent | Learns source MAC addresses? | Forwards user frames? |
 |---|---|---|---|
@@ -101,7 +179,28 @@ RSTP uses **proposal/agreement** on point-to-point links to confirm a safe trans
 
 RSTP also uses periodic BPDUs to detect neighbor loss. Three missed hellos at the default two-second interval correspond to about six seconds; a physical link-down event can be detected earlier. Once the failure is detected, the proposal/agreement handshake usually restores forwarding within a few seconds, against 30 to 50 seconds for classic STP.
 
-**Edge ports**, configured using PortFast, can forward immediately when connected to end devices. Receiving a BPDU removes operational edge status unless another feature, such as BPDU guard, shuts the port down. RSTP detects topology changes when non-edge ports enter forwarding; an edge port's ordinary link transitions do not create those changes. Chapter 15 explains safe edge configuration and protection. A legacy PVST+ neighbor can also cause classic interoperability behavior on the connecting port.
+The handshake works link by link, one step at a time:
+
+1. A port that has just become designated starts in discarding and sends a BPDU with the **proposal** flag set: "I want to forward on this link."
+2. The neighbor checks that the proposal carries better root information than it has. If so, it makes the receiving port its root port and **synchronizes**: it puts its other non-edge designated ports into discarding, so no loop can form through it during the change.
+3. The neighbor answers with an **agreement**. The proposing port moves straight to forwarding, without waiting for timers.
+4. The neighbor's own designated ports, now discarding, send their own proposals downstream, and the wave moves outward from the root one link at a time.
+
+Edge ports are not synchronized, so hosts keep forwarding throughout. The whole sequence takes as long as the BPDUs take to cross the links, well under a second per hop.
+
+**Worked convergence: SW3 loses its root port.** Start from the intended design (Figure 14.1: SW2 root, SW1 blocks Fa0/24). The SW2–SW3 link fails, as in lab Step 6.
+
+1. SW3 sees Gi0/2 go down. It has no alternate port, so it has no stored path to SW2. It briefly claims to be root itself and sends BPDUs naming `28682` as root out Gi0/1.
+2. SW1 receives that BPDU on Gi0/1, its root port. It is worse than the SW2 information SW1 holds on its alternate Fa0/24, which is still arriving every two seconds. SW1 promotes Fa0/24 to root port at once (cost `19`) and makes Gi0/1 designated.
+3. SW1 Gi0/1 sends a proposal carrying SW2 as root with cost `19`. SW3 accepts, makes Gi0/1 its root port (cost `19 + 4 = 23`) and agrees.
+
+PC-A's traffic now runs SW1 → SW2 directly, and SW3's users reach SW2 through SW1. A ping or two is lost; classic STP would have needed up to `50` seconds for the same change.
+
+Proposal/agreement needs a full-duplex **point-to-point** link, shown as `P2p` in the Type column. On a half-duplex port the link type is **shared** (`Shr`), and RSTP falls back to the slower timer-based transition on that port.
+
+When a non-edge port moves to forwarding, the switch has detected a **topology change**. It flushes the MAC addresses it learned on its non-edge ports and sends BPDUs with the topology change (TC) flag, so other switches flush theirs. For a few seconds frames for flushed addresses are flooded as unknown unicasts until the MAC tables are relearned along the new paths.
+
+**Edge ports**, configured using PortFast, can forward immediately when connected to end devices. A PC cannot answer a proposal, so without PortFast an RSTP host port waits through discarding and learning on the forward-delay timer, about `30` seconds, before the PC can send traffic. With PortFast the port shows Type `P2p Edge` and forwards as soon as the link comes up. Receiving a BPDU removes operational edge status unless another feature, such as BPDU guard, shuts the port down. RSTP detects topology changes when non-edge ports enter forwarding; an edge port's ordinary link transitions do not create those changes. Chapter 15 explains safe edge configuration and protection. A legacy PVST+ neighbor can also cause classic interoperability behavior on the connecting port.
 
 ## Configure the root and path preferences
 
@@ -160,23 +259,59 @@ The arithmetic is the same with either scale. With long costs, SW1 in Figure 14.
 
 ## Reading the output
 
-The following is representative, abbreviated 2960-style output using the Figure 14.1 design. MAC addresses illustrate the comparison and will differ on your devices. It is a worked exhibit, not a capture from an executed Packet Tracer lab.
+The output below is 2960 output for the Figure 14.1 design, using the lesson's illustrative MAC addresses; yours will show real ones. The block has three parts: the root the switch believes in, the switch's own identity, and one line per port in the VLAN.
 
 ```output SW1# show spanning-tree vlan 10
-VLAN0010
-  Spanning tree enabled protocol rstp  ← Rapid PVST+ for this VLAN
-  Root ID    Priority    24586
-             Address     0002.0002.0002
+VLAN0010  ← one instance per VLAN; VLAN0001 and VLAN0999 have their own
+  Spanning tree enabled protocol rstp  ← Rapid PVST+; "ieee" means classic PVST+
+  Root ID    Priority    24586  ← root's priority + VLAN 10
+             Address     0002.0002.0002  ← root's MAC: SW2
              Cost        8  ← total root path cost, not just Gi0/1 cost
-             Port        25 (GigabitEthernet0/1)
-             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec
-  Bridge ID  Priority    32778  (priority 32768 sys-id-ext 10)
+             Port        25 (GigabitEthernet0/1)  ← the root port
+             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec  ← timers the root advertises
+
+  Bridge ID  Priority    32778  (priority 32768 sys-id-ext 10)  ← this switch
              Address     0001.0001.0001  ← local bridge; differs from Root ID
-...
+             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec
+             Aging Time  300 sec  ← MAC table aging for this VLAN
+
 Interface           Role Sts Cost      Prio.Nbr Type
 ------------------- ---- --- --------- -------- --------------------------------
-Gi0/1               Root FWD 4         128.25   P2p
+Gi0/1               Root FWD 4         128.25   P2p  ← best path to SW2: 4 + 4
 Fa0/24              Altn BLK 19        128.24   P2p  ← intended standby path
+Fa0/5               Desg FWD 19        128.5    P2p  ← PC-A's port, no PortFast yet
+```
+
+The interface table has six columns:
+
+| Column | Meaning |
+|---|---|
+| Interface | Every port active in this VLAN, including trunks that allow it. A shut or err-disabled port is missing. |
+| Role | `Root`, `Desg`, `Altn`, `Back` |
+| Sts | State: `FWD` forwarding, `BLK` blocking/discarding, `LRN` learning. Classic PVST+ also shows `LIS` listening. `BKN` means broken, for example blocked by a guard (chapter 15). |
+| Cost | This port's own cost, not the total to the root |
+| Prio.Nbr | Port ID: port priority, then port number |
+| Type | Link type: `P2p` or `Shr`, plus `Edge` for a PortFast port. `P2p Peer(STP)` means the neighbor runs classic PVST+. |
+
+The root's own view is shorter. It has no Cost or Port line under Root ID, and it says so in words:
+
+```output SW2# show spanning-tree vlan 10
+VLAN0010
+  Spanning tree enabled protocol rstp
+  Root ID    Priority    24586
+             Address     0002.0002.0002
+             This bridge is the root  ← Root ID equals Bridge ID
+             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec
+
+  Bridge ID  Priority    24586  (priority 24576 sys-id-ext 10)
+             Address     0002.0002.0002
+             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec
+             Aging Time  300 sec
+
+Interface           Role Sts Cost      Prio.Nbr Type
+------------------- ---- --- --------- -------- --------------------------------
+Gi0/1               Desg FWD 4         128.25   P2p  ← toward SW3
+Fa0/24              Desg FWD 19        128.24   P2p  ← toward SW1, whose end blocks
 Fa0/5               Desg FWD 19        128.5    P2p
 ```
 
@@ -188,11 +323,24 @@ Check whether an alternate forwarding path exists before changing STP. If every 
 
 Use `show spanning-tree root` for a per-VLAN root summary and `show spanning-tree interface gigabitethernet0/1 detail` for received/sent BPDU and designated information. A missing VLAN may indicate a VLAN or trunk problem rather than an election error. Compare `show interfaces trunk`, `show vlan brief`, interface status, and the running configuration before changing priorities. Save a confirmed baseline so the next fault exercise starts from known evidence.
 
+| Symptom | Check | Likely cause |
+|---|---|---|
+| Wrong switch is root | `show spanning-tree vlan 10` on each switch: Root ID priority and MAC | Priorities left at `32768`, so the lowest MAC won; or the priority was set for another VLAN |
+| Root is right, but the blocked port is at the wrong place | The Cost column and the running configuration of each interswitch port | A leftover `spanning-tree vlan … cost` override, or one switch using the long cost method |
+| VLAN missing from `show spanning-tree` | `show vlan brief`, `show interfaces trunk` | VLAN not created, not allowed on the trunk, or no active port in it |
+| Different roles on one trunk in two VLANs | `show spanning-tree vlan 10` and `vlan 20` | Normal in Rapid PVST+: each VLAN has its own root and costs |
+| PCs take about 30 seconds to get a connection | Type column on the host port shows `P2p`, not `P2p Edge` | No PortFast on the host port (chapter 15) |
+| Port shows `BKN` | `show spanning-tree inconsistentports` | A guard has blocked it (chapter 15) |
+
+The last two rows lead into chapter 15: once the tree is where you want it, the next job is to stop unexpected devices and failures from moving it.
+
 ## Exam focus
 
 - Compare BIDs within one instance: priority/system ID, then MAC. Priority zero still has a MAC tie-breaker.
 - Add the receiving port cost for root-port candidates; compare advertised costs for designated-port selection.
 - Break equal-cost root-port ties using sender BID, sender port ID, then receiving port ID.
+- Know why priority moves in steps of `4096`: the low 12 bits of the old priority field now carry the VLAN ID.
+- Check an answer by counting: one root port per non-root switch, one designated port per link, the rest alternate.
 - Distinguish root, designated, alternate, and backup roles from discarding, learning, and forwarding states.
 - Know default `32768`, increments `4096`, short costs `100/19/4/2`, and timers `2/20/15` in context.
 - Explain why Rapid PVST+ can converge quickly without assigning every failure the same duration.

@@ -6,7 +6,9 @@ minutes: 120
 ---
 Use the specification for an independent attempt, then compare with the reference configuration. The suggested 50-minute attempt plus 10-minute verification is a practice budget, not the length, content or scoring of an actual CCNA lab item. Allow additional time for reference review and the fault exercise. These instructions are documentation-reviewed; no simulator run is claimed.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. The full exercise includes review and a later changed attempt; split it into sessions as needed. The closed reference panels are available after the first attempt, not part of its evidence.
+Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. The closed reference panels are for after the first attempt, not part of its evidence.
+
+Split the 120 minutes into two sittings. **Sitting 1, Steps 1–4 (about 75 minutes):** preparation, the timed 50-minute attempt, testing and scoring; it ends with the Step 3 checks and your Step 4 score, then save the project as `readiness-attempt.pkt`. **Sitting 2, Steps 5–11 (about 45 minutes):** compare with the reference, observe and repair the DHCP fault; it ends with the Step 10 retest and the `readiness-repaired.pkt` save in Step 11. The changed challenge at the end is a later, separate attempt in a fresh project.
 
 ## Topology
 
@@ -119,6 +121,8 @@ Record elapsed time separately. Classify each miss as a concept, syntax, verific
 :::expected
 You have a score out of 16, an elapsed time, and a cause for each miss. Checks you did not perform or the simulator could not show are marked as such, not counted. Each missed skill has one concrete revision exercise next to it. The score is this course's measure, not a Cisco score.
 :::
+
+End of sitting 1. Save the project as `readiness-attempt.pkt`; open it to resume at Step 5.
 
 ```state
 {"status":"Attempt scored","rows":[["Score","One point per demonstrated check · max 16"],["Each miss","Concept, syntax, verification or platform"],["Unperformed checks","Marked as such, not passed","dim"],["Meaning","Local evidence, not a Cisco score","dim"]]}

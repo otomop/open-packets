@@ -5,7 +5,7 @@ title: Security concepts
 subtitle: Connect threats and weaknesses to practical controls, policy, and authentication choices.
 part: security
 domain: none
-minutes: { lesson: 65, lab: 35 }
+minutes: { lesson: 90, lab: 35 }
 summary: Distinguish security risks and attack mechanisms, explain security-program and password-policy elements, and evaluate local management controls without mistaking a lab feature for a complete security policy.
 objectives:
   v1: ["5.1", "5.2", "5.4"]
@@ -72,6 +72,21 @@ A threat need not be a malicious person: fire, power loss, accidental deletion, 
 | Unnecessary remote service is reachable | Extra attack surface | Disable or restrict it after confirming dependencies |
 | A vendor fixes an exploitable defect | Vulnerable installed software | Assess the advisory and plan a supported update |
 
+Exam questions describe an incident in a sentence and ask which term fits. Ask four questions of the sentence. Does it describe a weakness that exists now, whether or not anyone uses it? That is a **vulnerability**. Does it describe something that could happen and cause harm? That is a **threat**. Does it describe the act or tool that uses a specific weakness? That is an **exploit**. Does it describe something done to lower the likelihood or the impact? That is a **mitigation**.
+
+Two worked cases show the method. "Telnet is enabled on the VTY lines of R1, so passwords cross the LAN in cleartext." That is a condition that exists now: a vulnerability. "An attacker on the same LAN captures the Telnet session and reads the password from it." That is the act that uses the weakness: an exploit. Replacing Telnet with SSH (`transport input ssh`, chapter 8) is the mitigation, and someone on the LAN being able to capture management traffic is the threat.
+
+**Try it.** Classify each incident as vulnerability, threat, exploit or mitigation. (1) A branch switch still accepts its factory-default administrator password. (2) A scanning script logs in to that switch with the default password. (3) A storm could cut the branch's mains power and stop its only router. (4) An uninterruptible power supply (UPS) is installed for the router and switch. (5) A router runs an IOS release with a published flaw in its HTTP server. (6) An attacker sends a crafted HTTP request that triggers that flaw and reloads the router.
+
+:::solution
+1. Vulnerability: a weakness that exists whether or not anyone uses it.
+2. Exploit: the act that uses the default credential.
+3. Threat: a possible event that would cause harm. Nobody has to act maliciously for it to count.
+4. Mitigation: it lowers the impact of the power threat.
+5. Vulnerability: unpatched software with a known flaw.
+6. Exploit: the request is the method that uses the flaw. The result, a reloaded router, is a denial of service.
+:::
+
 :::trap A log is evidence, not the attacker's biography
 A successful login from an unexpected address deserves investigation. It does not prove who used the account or how the credential was obtained. A weak leaked backup demonstrates exposure even before you can attribute the login. State those two findings separately.
 :::
@@ -100,11 +115,33 @@ DAI and DHCP snooping stop those LAN methods. Encrypted, authenticated protocols
 
 **Malware** is software written to do harm. A **virus** attaches itself to a program or file and runs when that is opened, so it needs a user to spread it. A **worm** spreads by itself across the network, exploiting the same flaw on host after host. A **Trojan** looks like useful software and does something else once installed. **Ransomware** encrypts the victim's data and demands payment for the key, and often steals a copy first to threaten publication. One incident can combine several: a Trojan that installs ransomware.
 
+Worms and many remote attacks get in through a **buffer overflow**. A program sets aside a fixed area of memory, a buffer, for incoming data. If it does not check the length of what arrives, a longer input runs past the end of the buffer and overwrites the memory next to it. At best the program crashes, which is a denial of service; at worst the overwritten memory is the program's own instructions or return address, and the attacker's input runs as code. The fix is in the software: patch it, and turn off services you do not need so there is less code to attack.
+
 Each defence covers a different part. Patching closes the flaws worms use; limited user privileges limit what malware can change; endpoint protection detects known malware; segmentation stops a worm reaching every subnet; tested offline backups let you restore encrypted data. Backups do not undo the theft of a copy, and patching a machine that is already infected does not remove the malware.
 
 **Social engineering** manipulates people into granting access or revealing information. Phishing can arrive through several channels; spear phishing is targeted, whaling targets senior personnel, vishing uses voice, and smishing uses text messages. Pretexting uses a fabricated situation. Tailgating follows someone into a controlled area. These labels can overlap: a targeted voice call can be both spear phishing and vishing.
 
+Two more attacks lure the victim to a place rather than sending a message. **Pharming** redirects users from a legitimate site to a fake one by corrupting name resolution, for example by poisoning a DNS server's cache or editing the hosts file on a PC. The user types the correct address and still lands on the attacker's copy, so "check the link" advice does not help; a certificate warning in the browser is often the only sign. A **watering hole** attack compromises a website that the target group already trusts and visits, such as an industry forum, and uses it to infect their machines. The attacker does not contact the victims at all.
+
 A believable message can use correct names, good grammar, and current projects. Teach a trusted verification route rather than a checklist of superficial “bad email” clues. For example, verify an unexpected password-reset request through an independently known helpdesk contact, report the message, and never give a caller an authentication code merely because the caller knows your name.
+
+The table gathers every attack type in this chapter with the layer or target it works on and the control that answers it. Read it by row in an exam scenario: recognise the attack from its description, then pick the control in the same row.
+
+| Attack | Recognise it by | Layer or target | Control that addresses it |
+|---|---|---|---|
+| Reconnaissance | Ping sweeps, port scans, version probes | Network and transport (L3–L4) | Disable unused services, filter with ACLs, log and alert on scans |
+| IP spoofing | Forged source IP address | Network (L3) | Source-address filtering at the network edge (ACLs, chapter 34) |
+| MAC and ARP spoofing | Forged source MAC or ARP reply | Data link (L2) | Port security, DAI (chapter 16) |
+| DoS and DDoS, SYN flood | One or many sources exhaust a link, table or CPU | L3–L4, or the service itself | Rate limiting, SYN protection, upstream filtering by the provider |
+| Reflection and amplification | Replies from third-party servers to a forged source | Network and UDP services | Edge anti-spoofing filters, closing open DNS and NTP resolvers |
+| On-path (man-in-the-middle) | Traffic diverted through the attacker | L2 on a LAN, or anywhere on the path | DHCP snooping, DAI, encrypted and authenticated protocols (SSH, TLS, IPsec) |
+| Buffer overflow | Oversized input crashes or takes over a program | Application or device software | Patching, disabling unused services |
+| Virus, worm, Trojan, ransomware | Harmful software on hosts | Endpoint | Patching, least privilege, endpoint protection, segmentation, offline backups |
+| Phishing, spear phishing, whaling | Deceptive email, general or targeted | People | Awareness and training, email filtering, MFA |
+| Vishing, smishing | Deceptive phone call or text message | People | Verification through a known contact, training |
+| Pharming | Correct name leads to a fake site | Name resolution (DNS, hosts file) | Secured DNS servers, endpoint protection, heeding certificate warnings |
+| Watering hole | A trusted website infects its visitors | Endpoint, through the web | Browser and endpoint patching, web filtering |
+| Tailgating | Following someone through a controlled door | Physical | Physical access control, escort and visitor procedures |
 
 ## Password attacks and Layer 2 attacks
 
@@ -142,6 +179,16 @@ A **password manager** generates a long, different password for every account an
 
 The categories must differ. A password plus a security question is two things you know, so it is not MFA. A username is not a factor at all; it only says who you claim to be. A stolen password alone no longer opens the account, because the attacker also needs the device. MFA methods differ in strength: a one-time code can still be typed into a phishing page and relayed, while a hardware security key signs a challenge bound to the real site's name and cannot be relayed that way.
 
+**Try it.** For each login, name the factor category of each proof and say whether the login is MFA. (1) A password and a six-digit code from an authenticator app on the user's phone. (2) A password and the answer to "What was your first pet's name?" (3) A badge (smart card) tapped on a reader, then a PIN typed on the reader. (4) A fingerprint on a laptop's reader, nothing else. (5) A username and a password.
+
+:::solution
+1. Know plus have: MFA. The code proves possession of the phone that holds the app's secret.
+2. Know plus know: not MFA. A security answer is another thing you know, and it is often findable online.
+3. Have plus know: MFA. This is how most smart-card logins work.
+4. Are, on its own: single-factor. It is stronger than a weak password but still one category.
+5. Know only: single-factor. The username is an identity claim, not a factor.
+:::
+
 A **certificate** binds a public key to an identity, such as a user, a device or a website name, and carries the digital signature of a **certificate authority (CA)** that vouches for the binding. Chapter 29 used an SSH public key in the same way to identify a server, but without a CA. To authenticate with a certificate, the user or device proves it holds the matching private key by signing a challenge. The verifier checks the signature, that the certificate was issued by a CA it trusts, that it names the right identity and that it has not expired or been revoked. The certificate itself is public, so a copy proves nothing; only the private key's holder can sign the challenge. Certificates authenticate VPN users, 802.1X wireless clients and HTTPS servers without a typed password.
 
 **Biometrics** authenticate by measuring a body characteristic and comparing it with a stored template. The comparison is never exact, so a system can wrongly accept someone (false match) or wrongly reject the right person (false non-match). Unlike a password, a fingerprint cannot be changed if it is copied. For that reason a biometric usually unlocks a key held on the user's own device, such as a phone or laptop, and the device then proves possession of the key to the service; the fingerprint never leaves the device.
@@ -174,6 +221,32 @@ A **salt** is a value included with a password when its verifier is derived. Dif
 
 The `password` keyword stores cleartext (type 0), or type 7 once `service password-encryption` is enabled. The `secret` keyword stores a hash; which hash depends on the software. Current IOS XE lets you choose, as in `username admin algorithm-type scrypt secret ...`, while older images and Packet Tracer produce type 5. Read the number in the running configuration to see what you actually have.
 
+The privileged EXEC password follows the same rules. `enable password` stores it as type 0, or type 7 once `service password-encryption` is on; `enable secret` stores a hash. If both are configured, IOS uses the secret and ignores the password, so configure only the secret. On images that support it, name the algorithm yourself:
+
+```ios R1
+R1# configure terminal
+R1(config)# enable algorithm-type scrypt secret Lab-Enable-2026!
+R1(config)# username admin privilege 15 algorithm-type sha256 secret Lab-Admin-Only-2026!
+R1(config)# service password-encryption
+R1(config)# line console 0
+R1(config-line)# password Console-Lab-1
+R1(config-line)# login
+R1(config-line)# end
+```
+
+```output R1# show running-config
+service password-encryption                     ← turns type 0 passwords into type 7
+enable secret 9 $9$jBsME/demPQh8V$aqb.zKz5kQpeou4c3geTDu7N/vMkeLDKQkFZL2i9bx5   ← type 9: scrypt hash
+username admin privilege 15 secret 8 $8$ulhqHgMsXhye.a$PU.9FPDCXWVyqSVrFa/dnavO1C6ZkO3vUMkAqH9UWle   ← type 8: PBKDF2 with SHA-256
+line con 0
+ password 7 02250B55180903240162081B4846        ← type 7: reversible
+ login
+```
+
+Each hash starts with its type and a salt between `$` signs, then the hash itself; the device never stores the password. Type 5 lines look the same with `$1$`, the MD5-crypt format, which modern hardware can guess against quickly. The type 7 line is different in kind. Type 7 is not a hash but a fixed, published XOR scheme: the first two digits pick a starting point in a constant key, and anyone with a free decoder turns `02250B55180903240162081B4846` back into `Console-Lab-1` in a second. That is why the configuration of a type 7 device is as secret as the passwords themselves.
+
+`service password-encryption` is therefore a defence against someone glancing at your screen, nothing more. It converts every type 0 `password` (line passwords, `enable password`, `username ... password`) to type 7, leaves `secret` hashes alone, and `no service password-encryption` does not turn existing type 7 strings back into cleartext. Use it, but use `secret` for anything that matters.
+
 ```ios
 R1# configure terminal
 R1(config)# username admin privilege 15 secret Lab-Admin-Only-2026!
@@ -200,8 +273,8 @@ This is IOS's defence against online password guessing. `login block-for 120 att
 
 - Vulnerability is the weakness, threat is what could go wrong, exploit is the method that uses the weakness, mitigation is what reduces the risk.
 - CIA: disclosure harms confidentiality, modification harms integrity, an outage harms availability.
-- Recognize each attack from a description: reconnaissance, spoofing, DoS and DDoS, SYN flood, reflection and amplification, on-path, the malware types, and the social-engineering types.
+- Recognize each attack from a description: reconnaissance, spoofing, DoS and DDoS, SYN flood, reflection and amplification, on-path, buffer overflow, the malware types, the social-engineering types, pharming and watering hole, and name the control for each.
 - Password attacks: brute force, dictionary, spraying (few passwords, many accounts), credential stuffing (stolen pairs reused).
 - Security program elements: user awareness, user training, physical access control.
 - Password policy elements: management, complexity, and the alternatives. MFA needs two different factor categories (know, have, are); a certificate login proves possession of a private key; a biometric is something you are.
-- Type 7 passwords are reversible; `secret` stores a hash (types 5, 8, 9).
+- Type 7 passwords are reversible; `secret` stores a hash (types 5 MD5, 8 PBKDF2-SHA-256, 9 scrypt). `enable secret` overrides `enable password`. `service password-encryption` only turns type 0 into type 7.

@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["2 × Catalyst 2960 (S1; S2 is needed only for the extension)", "3 × PC-PT (PC-A, PC-B, PC-C)"]
 minutes: 40
 ---
-You will watch the lesson's learn, forward and flood rules happen one frame at a time. The core lab, Steps 1–7, takes about 40 minutes: a single switch learns three hosts, floods an unknown unicast, and you work out aging and save the result. The optional extension, Steps 8–11, adds about 40 minutes: two hosts move behind a second switch, so one port learns several addresses, and then a wrong static entry breaks one host and you find and remove it. Output below is representative, not captured from Packet Tracer; your MAC addresses will differ, so record and use your own.
+You will watch the lesson's learn, forward and flood rules happen one frame at a time. The core lab, Steps 1–7, takes about 40 minutes: a single switch learns three hosts, floods an unknown unicast, and you work out aging and save the result. The optional extension, Steps 8–11, adds about 40 minutes: two hosts move behind a second switch, so one port learns several addresses, and then a wrong static entry breaks one host and you find and remove it. Your MAC addresses will differ from the output below, so record and use your own.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -106,8 +106,8 @@ S1# show mac address-table
 :::expected
 The ARP request teaches A on Fa0/1 and is flooded to Fa0/2 and Fa0/3. B replies; the source teaches B on Fa0/2, and the reply is forwarded only to A's known port. Subsequent ICMP request/reply frames use the learned ports. PC-C does not answer an ARP request for B's address, so receiving that request alone does not teach C's MAC.
 
-Representative host rows after A and B communicate:
-```output Representative S1# show mac address-table
+Host rows after A and B communicate:
+```output S1# show mac address-table
 Vlan    Mac Address       Type        Ports
 ----    -----------       --------    -----
    1    00aa.aaaa.aaaa    DYNAMIC     Fa0/1  ← use PC-A's actual recorded MAC

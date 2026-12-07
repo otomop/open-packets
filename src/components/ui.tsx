@@ -4,6 +4,13 @@ import { CodeBlock } from "./Markdown";
 import Diagram from "./Diagram";
 import type { Exhibit } from "@/lib/types";
 
+/** Text for an all-capitals heading that keeps the small "v" of names such as IPv6 and OSPFv2. */
+export function caps(text: string): ReactNode {
+  const parts = text.split(/(?<=[A-Z])v(?=\d)/);
+  if (parts.length === 1) return text;
+  return parts.flatMap((part, i) => (i === 0 ? [part] : [<span key={i} className="keep-case">v</span>, part]));
+}
+
 export function Eyebrow({ children, tone }: { children: ReactNode; tone?: string }) {
   return <div className={`eyebrow${tone ? " tone-" + tone : ""}`}>{children}</div>;
 }

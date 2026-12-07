@@ -5,7 +5,7 @@ title: Cabling & interfaces
 subtitle: Choose the right connection and diagnose what the interface tells you.
 part: foundations
 domain: infra
-minutes: { lesson: 60, lab: 50 }
+minutes: { lesson: 95, lab: 50 }
 summary: Compare copper and fiber links, understand speed and duplex, and use interface state and counters to investigate a fault without jumping to a conclusion.
 objectives:
   v1: ["1.3", "1.3.a", "1.3.b", "1.4"]
@@ -62,17 +62,49 @@ Link rates use bits per second: **Mbps** means one million bits per second and *
 
 A channel includes the installed cable and patch leads. The usual structured-cabling arrangement allows 90 m of permanent link plus 10 m of patch cords. The port matters as well as the cable: Cisco's SFP-10G-T-X copper module, for example, reaches only 30 m at 10 Gbps over Cat6A.
 
+The name of each standard encodes its rule. In **1000BASE-T**, `1000` is the speed in Mbps, `BASE` means baseband (one signal on the medium), and `T` means twisted pair. Fiber standards use letters for the optics instead, such as `SX` (short wavelength) and `LX` (long wavelength), as the fiber section shows. Cat6 is also common for new 1 Gbps runs; it has more margin than Cat5e but the same 100 m limit at that speed. Copper above 100 m needs either a switch in between to regenerate the signal, or fiber.
+
+**Shielding.** Most office cable is **UTP**, unshielded twisted pair, which relies on the twists alone to reject interference. **STP** and other shielded types wrap the pairs in foil or braid for electrically noisy places such as factory floors. Shielded cable only works as intended when the shield is grounded through shielded connectors at both ends.
+
 The common eight-position Ethernet connector is often called **RJ-45**. Numbered conductors must arrive at the intended pins. The physical pairs occupy pins 1–2, 3–6, 4–5 and 7–8. Notice that pins 3 and 6 form a pair even though they are not adjacent. Keeping the two wires of each pair together is essential.
 
 For traditional 10/100 Ethernet without automatic pair correction, a PC, server or router port uses one transmit/receive arrangement, called **MDI**, while a switch or hub uses **MDI-X**. An MDI port transmits on pins 1 and 2 and receives on pins 3 and 6; an MDI-X port does the reverse. A straight-through cable therefore joins transmitter to receiver between unlike ports, such as a PC and a switch. Between like ports a **crossover** cable has to swap the pairs. The rule to memorize: a PC, server or router to a switch or hub uses straight-through; switch to switch, router to router, PC to PC, and PC to router use crossover.
 
-**Auto-MDIX** detects the pair arrangement and compensates for it on supported ports. One working auto-MDIX end can remove the need to choose between straight-through and crossover. Cisco's documented 2960 procedure uses `speed auto`, `duplex auto` and `mdix auto`. Exam questions about cable choice assume there is no auto-MDIX unless they say otherwise. In Packet Tracer, use the cable each lab specifies.
+| Device | Port type | Transmits on | Receives on |
+|---|---|---|---|
+| PC, server, router, wireless AP | MDI | 1, 2 | 3, 6 |
+| Switch, hub | MDI-X | 3, 6 | 1, 2 |
+
+Work it from the table rather than from memory. **Example 1:** SW1 to R1. SW1 is MDI-X and R1 is MDI, so SW1's pins 3 and 6 already meet R1's receive pins 3 and 6 on a straight-through cable. **Example 2:** SW1 to SW2. Both are MDI-X, both transmit on 3 and 6; a straight-through cable would join transmitter to transmitter, so you need a crossover. **Example 3:** PC-A to R1's Ethernet port. Both are MDI, so this is also crossover, although the two devices are at different layers. The test is never "is it a router"; it is "do the two ports use the same pins to transmit".
+
+**Try it.** Which cable joins a PC directly to an AP's Ethernet port with no auto-MDIX?
+
+:::solution
+Crossover. Both are MDI and transmit on pins 1 and 2, so the cable must swap the pairs.
+:::
+
+A 1000BASE-T link sends and receives on all four pairs at once, so a gigabit crossover cable also swaps pins 4–5 with 7–8. In practice almost every 1000BASE-T port corrects the pair arrangement itself, which is why gigabit links rarely depend on the cable type.
+
+**Auto-MDIX** detects the pair arrangement and compensates for it on supported ports. One working auto-MDIX end can remove the need to choose between straight-through and crossover. It is enabled by default on current Catalyst switches, and it works only while the port's speed and duplex are both `auto`: force either one and the port stops correcting the pinout, so a link that worked with the wrong cable can go down after a speed change. Cisco's documented 2960 procedure uses `speed auto`, `duplex auto` and `mdix auto`. Exam questions about cable choice assume there is no auto-MDIX unless they say otherwise. In Packet Tracer, use the cable each lab specifies.
 
 A cable tester can identify an **open** conductor, a **short** between conductors and a wrong pin connection. A **split pair** can preserve pin-to-pin continuity while using conductors from different twisted pairs. A simple continuity check may therefore pass a cable that performs badly. Check its wire map and, when quality or distance is in doubt, use a suitable cable qualification or certification test.
 
 :::trap A connector does not identify the protocol
 A traditional rollover console cable reverses pins and carries a serial console connection. It is not an Ethernet crossover cable, even if the device end uses a similar-looking connector. Connect it to a port labeled Console, not an Ethernet port. USB console connections are another management option; check the device's installation guide.
 :::
+
+### Power over the same cable
+
+Chapter 02 introduced Power over Ethernet: the switch port (the PSE) powers a phone, AP or camera (the PD) over the data cable. Copper is the only medium that can do this, which is often the deciding reason to run copper to an AP even where fiber would carry the data.
+
+| Standard | Common name | Watts at the switch port | Pairs carrying power |
+|---|---|---|---|
+| 802.3af | PoE | 15.4 W | 2 |
+| 802.3at | PoE+ | 30 W | 2 |
+| 802.3bt Type 3 | PoE++ / 4PPoE | 60 W | 4 |
+| 802.3bt Type 4 | PoE++ / 4PPoE | 90 W | 4 |
+
+The cable matters for PoE as well as for data. More current through thin conductors means more heat, so higher-power PoE in large bundles needs good-quality Cat5e or better, and the 100 m limit still applies.
 
 ## Fiber: single-mode, multimode and optics
 
@@ -90,6 +122,28 @@ A traditional rollover console cable reverses pins and carries a serial console 
 Reach depends on the fiber grade as well as the module: the SR module that reaches 300 m on OM3 reaches much less on older multimode fiber. For a real link, read the module's data sheet.
 
 **SFP** and **SFP+** describe common pluggable module formats; 1 Gbps SFP and 10 Gbps SFP+ modules are familiar examples. The two look alike, but whether a slot accepts a given module depends on the device, so check its compatibility list. Most duplex modules take LC connectors.
+
+| Connector or module | What it is | Where you meet it |
+|---|---|---|
+| RJ-45 | Eight-pin copper connector | Twisted-pair Ethernet; also many console ports |
+| LC | Small push-and-click fiber connector, usually in a duplex pair | SFP and SFP+ modules |
+| SC | Larger square push-pull fiber connector | Older patch panels and some provider equipment |
+| SFP / SFP+ | Pluggable transceiver, 1 Gbps / 10 Gbps | Switch uplink slots; fiber or copper versions exist |
+| QSFP+ | Larger pluggable transceiver for 40 Gbps | Data-center spine and leaf uplinks |
+
+A pluggable slot lets one switch model serve different distances: the same SFP+ slot takes an SR module for 300 m of multimode inside a building, or an LR module for 10 km of single-mode to another site.
+
+**Choosing the medium, worked.** Three links on one campus:
+
+1. A desk 70 m from the wiring closet needs 1 Gbps and a PoE phone. Copper, Cat5e or Cat6, 1000BASE-T: within 100 m, and only copper carries PoE.
+2. Two switches in the same building, 250 m apart, need 10 Gbps. Copper cannot reach; multimode with 10GBASE-SR on OM3 (300 m) fits.
+3. Two buildings 3 km apart need 10 Gbps. Beyond multimode's reach; single-mode with 10GBASE-LR (10 km).
+
+**Try it.** An uplink of 120 m at 1 Gbps runs past heavy electrical machinery. Which medium and standard?
+
+:::solution
+Fiber. Copper fails twice, on distance (over 100 m) and on interference; 1000BASE-SX on multimode covers 120 m and ignores electrical noise.
+:::
 
 A common duplex fiber link has two strands. The local transmitter must connect to the remote receiver, and the remote transmitter to the local receiver. If transmit is connected to transmit, both devices can be operational but no usable signal reaches the receivers. This is a **polarity** problem. Single-strand bidirectional modules are a separate design and require a compatible complementary pair.
 
@@ -119,6 +173,19 @@ A useful CCNA case is a **10/100 link with one end forced to 100 Mbps full duple
 
 With a **duplex mismatch**, the full-duplex side transmits without the half-duplex side's collision-handling rules. Communication may work intermittently or become slow under load. The half-duplex end may record collisions and late collisions; the full-duplex end may record damaged received frames. Compare both operational settings before blaming a cable. This fallback is a 10/100 case; gigabit copper links depend on autonegotiation to come up at all.
 
+The outcomes follow from two rules. When the far end does not negotiate, the auto end can still sense the speed from the signal, but it must guess duplex, and on 10 and 100 Mbps it guesses **half**. When both ends negotiate, they pick the best mode both support.
+
+| SW1 Fa0/24 | SW2 Fa0/24 | Result on SW1 | Result on SW2 | Works? |
+|---|---|---|---|---|
+| auto | auto | 100 full | 100 full | Yes |
+| auto | `speed 100`, `duplex full` | 100 **half** | 100 full | Duplex mismatch: slow, errors |
+| auto | `speed 100`, `duplex half` | 100 half | 100 half | Yes, at half duplex |
+| `speed 100`, `duplex full` | `speed 100`, `duplex full` | 100 full | 100 full | Yes |
+| `speed 100`, `duplex half` | `speed 100`, `duplex full` | 100 half | 100 full | Duplex mismatch: slow, errors |
+| `speed 10` | `speed 100` | down | down | No link |
+
+The second row is the one the exam builds questions on, and the lab's Challenge asks you to predict it. The lab's Step 5 builds the fifth row, which forces the same mismatch by hand.
+
 For this lab's 2960 FastEthernet link, restore both ends to automatic settings. Apply the following to SW1, and apply the equivalent block to SW2 separately.
 
 ```ios SW1
@@ -137,21 +204,21 @@ If both 10/100 ends are manually set to the same supported speed and duplex, the
 
 Use `show interfaces status` for a compact switch-port overview, `show interfaces <interface>` for detailed operational state and counters, and `show running-config` to inspect configured values. Some IOS versions support a narrower `show running-config interface <interface>` command; use the full configuration if your simulator does not. Always compare the named physical connection at both ends.
 
-The excerpts below are representative; columns and counters vary by platform.
+The excerpts below come from 2960 switches; other platforms order some columns and counters differently.
 
-```output Representative: SW1# show interfaces status
+```output SW1# show interfaces status
 Port      Name               Status       Vlan       Duplex  Speed Type
 Fa0/24    To-SW2              connected    1          a-half  a-100 10/100BaseTX  ← Automatically selected half duplex
 ```
 
-```output Representative: SW2# show interfaces status
+```output SW2# show interfaces status
 Port      Name               Status       Vlan       Duplex  Speed Type
 Fa0/24    To-SW1              connected    1          full    100   10/100BaseTX  ← Forced full duplex at the other end
 ```
 
 Both ends report `connected` at 100 Mbps, yet SW1 runs half duplex and SW2 full duplex. The `a-` prefix means the value was chosen automatically rather than configured. You find a duplex mismatch only by reading both ends.
 
-```output Representative: selected lines from show interfaces fastethernet0/24
+```output SW1# show interfaces fastethernet0/24 — selected lines
 FastEthernet0/24 is up, line protocol is up (connected)
   Half-duplex, 100Mb/s, media type is 10/100BaseTX
      0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored
@@ -159,9 +226,66 @@ FastEthernet0/24 is up, line protocol is up (connected)
      0 babbles, 0 late collision, 0 deferred
 ```
 
-This excerpt shows counters since the last reset, not necessarily new errors. Record a baseline, generate controlled traffic and compare a later reading. A **CRC error** means a received frame failed its error check; damaged cabling, interference, hardware faults or duplex issues can contribute. A **late collision** is one detected after the first 64 bytes of a frame have been sent, later than a correctly built half-duplex segment allows. Its usual causes are a duplex mismatch or a cable that is too long.
+These are the half-duplex end's counters: collisions and output errors, but no receive errors. Counters accumulate from the last reset, so a number alone does not tell you whether errors are still happening. Record a baseline, generate controlled traffic and compare a later reading. A **CRC error** means a received frame failed its error check; damaged cabling, interference, hardware faults or duplex issues can contribute. A **late collision** is one detected after the first 64 bytes of a frame have been sent, later than a correctly built half-duplex segment allows. Its usual causes are a duplex mismatch or a cable that is too long.
 
 **Runts** are frames shorter than the 64-byte minimum, usually the remains of a collision. **Giants** are longer than the port's maximum, which is 1518 bytes for a standard frame and larger where VLAN tags or jumbo frames are configured. **Output drops** mean the port's output queue was full and frames were discarded: a sign of congestion, not of a bad cable.
+
+Now the other end of the same link. SW2 is forced to full duplex, so it never backs off; SW1's half-duplex transmissions get cut off mid-frame and arrive at SW2 damaged. Here is the complete display, read from the top:
+
+```output SW2# show interfaces fastethernet0/24
+FastEthernet0/24 is up, line protocol is up (connected)          ← Physical state, then line protocol
+  Hardware is Fast Ethernet, address is 0019.e86a.6f98 (bia 0019.e86a.6f98)  ← The port's own MAC
+  Description: To-SW1                                             ← Your label for the far end
+  MTU 1500 bytes, BW 100000 Kbit/sec, DLY 100 usec,               ← Largest IP packet; bandwidth in kbps
+     reliability 255/255, txload 1/255, rxload 1/255              ← 255/255 is fully reliable; load is out of 255
+  Encapsulation ARPA, loopback not set                            ← ARPA means Ethernet II framing
+  Keepalive set (10 sec)
+  Full-duplex, 100Mb/s, media type is 10/100BaseTX                ← Operating duplex and speed
+  input flow-control is off, output flow-control is unsupported
+  ARP type: ARPA, ARP Timeout 04:00:00
+  Last input 00:00:00, output 00:00:01, output hang never         ← Time since the last frame in and out
+  Last clearing of "show interface" counters 00:12:40              ← Counters below cover only this period
+  Input queue: 0/75/0/0 (size/max/drops/flushes); Total output drops: 0  ← No congestion
+  Queueing strategy: fifo
+  Output queue: 0/40 (size/max)
+  5 minute input rate 41000 bits/sec, 37 packets/sec
+  5 minute output rate 39000 bits/sec, 35 packets/sec
+     28414 packets input, 3187215 bytes, 0 no buffer
+     Received 214 broadcasts (198 multicasts)
+     37 runts, 0 giants, 0 throttles                              ← Fragments under 64 bytes
+     89 input errors, 52 CRC, 0 frame, 0 overrun, 0 ignored       ← Damaged frames received
+     0 watchdog, 198 multicast, 0 pause input
+     0 input packets with dribble condition detected
+     27650 packets output, 3010488 bytes, 0 underruns
+     0 output errors, 0 collisions, 0 interface resets            ← Full duplex: no collisions
+     0 unknown protocol drops
+     0 babbles, 0 late collision, 0 deferred
+     0 lost carrier, 0 no carrier, 0 pause output
+     0 output buffer failures, 0 output buffers swapped out
+```
+
+Put the two ends side by side and the pattern is the signature of a duplex mismatch: collisions and late collisions on the half-duplex end, runts and CRC errors on the full-duplex end, both at the same speed. **Input errors** is the total of the receive-side problems (runts, giants, CRC, frame, overrun, ignored and no-buffer), so it is always at least as large as any one of them: here 37 runts plus 52 CRC errors make 89.
+
+| Counter | What it counts | What it points to |
+|---|---|---|
+| Runts | Received frames under 64 bytes | Collision fragments, usually a duplex mismatch or a half-duplex segment |
+| Giants | Received frames over the maximum size | Far end sending larger frames, such as jumbo frames, than this port accepts |
+| CRC | Received frames whose FCS check failed | Damaged or poorly terminated cable, interference, a failing port, or the full-duplex end of a duplex mismatch |
+| Input errors | Sum of the receive error counters | Read the individual counters on the same line to see which one is rising |
+| Collisions | Transmissions abandoned because another device sent at the same time | Normal in moderation on half duplex; on a link that should be full duplex, a duplex mismatch |
+| Late collisions | Collisions after the first 64 bytes | Duplex mismatch, or a half-duplex segment longer than the standard allows |
+| Output drops | Frames discarded because the output queue was full | Congestion: more traffic is aimed at the port than it can send |
+| Interface resets | Times the port was reset | A link that keeps dropping, often a bad cable or connector |
+
+**Worked diagnosis 1.** A PC's switch port shows `Full-duplex, 100Mb/s` at both ends. Over a ten-minute test, CRC rises by 300 and input errors by 300; collisions stay at 0. Both ends agree on duplex, so this is not a mismatch. CRC errors with no collisions point at the physical path: replace the patch cable, then check the wall jack and the run for damage or a nearby source of interference.
+
+**Worked diagnosis 2.** Users on a link report that small transfers work but large ones crawl. One end shows `a-half` and rising late collisions; the other end shows `full` with rising runts and CRC errors. This is the forced-versus-auto mismatch: set both ends to `speed auto` and `duplex auto`, clear the counters and test again.
+
+**Try it.** A port shows `Full-duplex, 1000Mb/s`, no CRC errors, no collisions, and output drops rising by thousands during the nightly backup. What is wrong?
+
+:::solution
+Nothing physical. Output drops with clean receive counters mean the port is congested: during the backup, more traffic is sent toward it than 1 Gbps can carry. The fix is capacity or traffic management (Chapter 28 covers QoS), not a new cable.
+:::
 
 The first line of `show interfaces` gives two states, and `show interfaces status` sums up the same condition in one word:
 
@@ -184,7 +308,8 @@ Use a repeatable sequence: identify both ends; check administrative and physical
 - Compare single-mode and multimode fiber; match modules, fiber grade, reach and transmit-to-receive polarity.
 - Distinguish shared half-duplex Ethernet from point-to-point full-duplex Ethernet, and count collision and broadcast domains.
 - Recognize a 10/100 forced-versus-auto duplex mismatch by comparing both ends.
-- Say what CRC errors, collisions, late collisions, runts, giants and output drops each indicate.
+- Say what CRC errors, input errors, collisions, late collisions, runts, giants and output drops each indicate, and which end of a duplex mismatch shows which.
+- Give the PoE port limits (15.4, 30, 60, 90 W) and recognize RJ-45, LC, SC, SFP, SFP+ and QSFP+.
 - Compare optical receive power with supplied limits and verify the result of a repair.
 
 Once you can identify the two ends of a link and distinguish physical failure from an incorrect interface setting, continue to Chapter 04. Its addressing work assumes those links can carry frames and asks whether the hosts and router have the correct IP addresses, masks and gateways.

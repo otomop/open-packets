@@ -222,5 +222,29 @@
     "tags": [
       "command"
     ]
+  },
+  {
+    "id": "ipv6-addressing-c39",
+    "front": "Which destination MAC address carries an IPv6 multicast packet on Ethernet?",
+    "back": "33:33 followed by the last 32 bits of the group address. ff02::1 uses 33:33:00:00:00:01.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ipv6-addressing-c40",
+    "front": "How do you find where an IPv6 prefix ends in the written address?",
+    "back": "Divide the prefix length by 4. The quotient is the number of hex digits kept whole; the remainder is the bits kept from the next digit. /58 keeps 14 digits and 2 bits.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ipv6-addressing-c41",
+    "front": "What source and destination does a Duplicate Address Detection NS use?",
+    "back": "Source :: (unspecified), destination the solicited-node group of the address being tested.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

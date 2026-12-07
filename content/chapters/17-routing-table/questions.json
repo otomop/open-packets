@@ -878,5 +878,86 @@
       "2": "S* has nothing to do with security.",
       "3": "Null0 routes show the interface name Null0, not an asterisk."
     }
+  },
+  {
+    "id": "routing-table-q33",
+    "type": "single",
+    "objectives": [
+      "v1:3.1",
+      "v1:3.2",
+      "v2:3.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 has these installed routes: 10.1.64.0/19 via 10.0.0.2, 10.1.96.0/19 via 10.0.0.3, 10.1.92.0/22 via 10.0.0.4 and 10.1.95.192/26 via 10.0.0.5. Which next hop does R1 use for a packet to 10.1.95.100?",
+    "options": [
+      "10.0.0.2",
+      "10.0.0.3",
+      "10.0.0.4",
+      "10.0.0.5"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "10.1.95.100 is inside 10.1.64.0/19 (64–95) and 10.1.92.0/22 (92–95). It is outside the /26, which covers only .192–.255. The /22 is the longest match.",
+    "whyWrong": {
+      "0": "The /19 matches, but the /22 also matches and is longer.",
+      "1": "10.1.96.0/19 covers 96–127 in the third octet; 95 is outside it.",
+      "3": "The /26 covers 10.1.95.192–10.1.95.255; .100 is outside it."
+    }
+  },
+  {
+    "id": "routing-table-q34",
+    "type": "single",
+    "objectives": [
+      "v1:3.1",
+      "v1:3.2",
+      "v2:3.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "PC-A (192.0.2.10) sends a packet to PC-B (198.51.100.200). R1 forwards it to the next hop 10.0.12.2 out Gi0/0. In the packet R1 sends, what is the destination IP address and the destination MAC address?",
+    "options": [
+      "198.51.100.200 and PC-B's MAC address",
+      "10.0.12.2 and R2 Gi0/0's MAC address",
+      "198.51.100.200 and R2 Gi0/0's MAC address",
+      "10.0.12.2 and PC-B's MAC address"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The destination IP address stays the final host's from end to end. The frame is addressed to the next hop, so R1 uses R2 Gi0/0's MAC address, learned by ARP for 10.0.12.2.",
+    "whyWrong": {
+      "0": "PC-B is not on R1's link; R1 can only address a frame to a device on Gi0/0's subnet.",
+      "1": "R1 does not rewrite the destination IP address to the next hop.",
+      "3": "The next hop's IP is used only for ARP, and PC-B's MAC is not reachable from R1's link."
+    }
+  },
+  {
+    "id": "routing-table-q35",
+    "type": "single",
+    "objectives": [
+      "v1:3.1",
+      "v1:3.2",
+      "v2:3.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "An engineer configures `ip route 10.50.0.0 255.255.0.0 10.0.99.2`. R1 also learns 10.50.0.0/16 from OSPF. Which route appears in the routing table?",
+    "options": [
+      "The static route, with [1/0]",
+      "The OSPF route, with [110/x]",
+      "Both, as equal-cost paths",
+      "Neither, because the sources conflict"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Both offer the identical prefix, so administrative distance decides. The static route has the default AD of 1, which beats OSPF's 110.",
+    "whyWrong": {
+      "1": "OSPF's AD of 110 loses to a static route left at its default AD of 1.",
+      "2": "ECMP applies only to equal-metric paths within one source.",
+      "3": "IOS resolves the conflict by AD and installs the winner."
+    }
   }
 ]

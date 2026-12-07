@@ -161,5 +161,29 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "trunks-dtp-c27",
+    "front": "How do you decode the two bytes after `0x8100` in an 802.1Q tag?",
+    "back": "Write them as 16 bits: the first 3 are PCP (priority), the next 1 is DEI, the last 12 are the VLAN ID. `A0 1E` = PCP 5, DEI 0, VLAN 30.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "trunks-dtp-c28",
+    "front": "What do `switchport trunk allowed vlan except 30` and `switchport trunk allowed vlan none` produce?",
+    "back": "`except 30` allows 1–29 and 31–4094. `none` empties the list, so later `add` commands build it from nothing.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "trunks-dtp-c29",
+    "front": "In `show interfaces trunk`, what does the Mode column tell you?",
+    "back": "`on` means a static trunk (`switchport mode trunk`). `desirable` or `auto` means DTP negotiated the trunk.",
+    "tags": [
+      "command"
+    ]
   }
 ]

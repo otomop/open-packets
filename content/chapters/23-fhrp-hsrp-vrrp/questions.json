@@ -50,7 +50,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Configuration and output",
       "text": "R2# show standby brief\nInterface Grp Pri P State   Active        Standby Virtual IP\nGi0/0     1   100 P Standby 192.168.10.2  local   192.168.10.1"
     }
   },
@@ -131,7 +131,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Configuration and output",
       "text": "R1 Group 1, Address-Family IPv4: State Master, VIP 192.168.10.1\nR1 Group 1, Address-Family IPv6: State Backup, VIP FE80::1\nIPv6 virtual MAC: 0000.5e00.0201"
     }
   },
@@ -236,7 +236,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative R1 show standby excerpt",
+      "title": "R1 show standby excerpt",
       "text": "State is Standby\nPreemption disabled\nActive router is 192.168.10.3, priority 100\nPriority 110 (configured 110)"
     }
   },
@@ -346,7 +346,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Configuration and output",
       "text": "R1 Gi0/0:\n standby 1 priority 110\n standby 1 preempt\n standby 1 track GigabitEthernet0/1 5\nR1 Gi0/1: down/down"
     }
   },
@@ -453,7 +453,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative per-group priority plan",
+      "title": "Per-group priority plan",
       "text": "VLAN 10 / HSRP group 10: R1 priority 110, R2 priority 90\nVLAN 20 / HSRP group 20: R1 priority 90, R2 priority 110\nBoth routers have preempt enabled in both groups."
     }
   },
@@ -701,6 +701,84 @@
       "0": "UDP 1985 is HSRP.",
       "1": "TCP 179 is BGP.",
       "3": "IP protocol 89 is OSPF."
+    }
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-q30",
+    "type": "single",
+    "objectives": [
+      "v1:3.5",
+      "v2:3.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Two routers run HSRP version 2 group 300 on VLAN 300. Which virtual MAC address will a switch learn for the gateway?",
+    "options": [
+      "0000.0c9f.f12c",
+      "0000.0c07.ac2c",
+      "0000.0c9f.f300",
+      "0000.5e00.012c"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "HSRPv2 uses 0000.0c9f.fXXX, where XXX is the group in hexadecimal. Decimal 300 is hex 12c.",
+    "whyWrong": {
+      "1": "0000.0c07.acXX is the version 1 format, which has only two hex digits and cannot express group 300.",
+      "2": "The group must be written in hexadecimal; 300 is the decimal value.",
+      "3": "0000.5e00.01XX is the VRRP IPv4 virtual MAC format."
+    }
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-q31",
+    "type": "single",
+    "objectives": [
+      "v1:3.5",
+      "v2:3.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Every host on VLAN 10 must use one virtual gateway IP, and both Cisco gateway routers must forward host traffic at the same time without creating a second group. Which FHRP meets this requirement?",
+    "options": [
+      "HSRP version 2",
+      "VRRPv3",
+      "GLBP",
+      "HSRP version 1 with preemption on both routers"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "GLBP's AVG hands out a different virtual MAC per forwarding router (AVF), so several routers forward for one virtual IP at once.",
+    "whyWrong": {
+      "0": "HSRP has one Active router per group; sharing the load needs a second group.",
+      "1": "VRRP has one Master per group; the Backups do not forward for it.",
+      "3": "Preemption decides which router is Active; it never makes two routers Active in one group."
+    }
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-q32",
+    "type": "single",
+    "objectives": [
+      "v1:3.5",
+      "v2:3.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 is HSRP Active for group 1. R2's LAN interface comes up with standby 1 ip 192.168.10.1 already configured and a lower priority than R1. Which sequence of states does R2 pass through?",
+    "options": [
+      "Initial, Learn, Listen, Active",
+      "Initial, Listen, Speak, Standby",
+      "Initial, Speak, Active, Standby",
+      "Listen, Standby, Active"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "With the virtual IP configured, R2 skips Learn. It listens, hears that R1 is Active, speaks to compete for Standby and settles as Standby.",
+    "whyWrong": {
+      "0": "Learn is only for a router that does not yet know the virtual IP, and R2 cannot become Active while R1 is healthy and higher priority.",
+      "2": "R2 never becomes Active, because R1 is already Active with a higher priority.",
+      "3": "A router always starts in Initial, and R2 ends as Standby, not Active."
     }
   }
 ]

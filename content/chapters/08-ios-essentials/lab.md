@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["1 × ISR 2911 (R1)", "1 × Catalyst 2960-24TT (SW1)", "1 × PC-PT (ADMIN)", "1 × Laptop-PT (CONSOLE)"]
 minutes: 45
 ---
-You will take a new router from "no password, console only" to the policy the lesson described: named users, a protected console, and SSH-only remote access. The core lab, Steps 1–8, takes about 45 minutes: you build and test that policy, verify both access paths and save. The optional extension, Steps 9–11, adds about 25 minutes: you change the remote idle timeout, then break remote access on purpose and repair it from the console. Keep the console session open throughout; it is your way back in. Build this as a new Packet Tracer project. The credentials shown are for this lab only. Outputs are representative; your release may word them differently.
+You will take a new router from "no password, console only" to the policy the lesson described: named users, a protected console, and SSH-only remote access. The core lab, Steps 1–8, takes about 45 minutes: you build and test that policy, verify both access paths and save. The optional extension, Steps 9–11, adds about 25 minutes: you change the remote idle timeout, then break remote access on purpose and repair it from the console. Keep the console session open throughout; it is your way back in. Build this as a new Packet Tracer project. The credentials shown are for this lab only. Your release may word them differently.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 

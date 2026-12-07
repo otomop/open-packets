@@ -6,7 +6,7 @@
       "v1:3.4.a",
       "v2:3.3.a"
     ],
-    "scenario": "R1 and B2 share a direct point-to-point Ethernet link. The link supports IPv4 MTU 1500, both interfaces are up/up, and small pings work. B2 alone received an accidental ip mtu 1400 command. These excerpts are representative evidence. The compared interface on B2 is GigabitEthernet0/1.",
+    "scenario": "R1 and B2 share a direct point-to-point Ethernet link. The link supports IPv4 MTU 1500, both interfaces are up/up, and small pings work. B2 alone received an accidental ip mtu 1400 command. The compared interface on B2 is GigabitEthernet0/1.",
     "exhibits": [
       {
         "title": "OSPF neighbor state on each router",
@@ -37,7 +37,7 @@
       "v1:3.4.a",
       "v2:3.3.a"
     ],
-    "scenario": "R2 and R3 are in the same Ethernet VLAN. Both /24 interfaces are up/up and bidirectional ping succeeds. R3 received an explicit 30/120 timer template; the intended shared-LAN design is 10/40. Output below is representative.",
+    "scenario": "R2 and R3 are in the same Ethernet VLAN. Both /24 interfaces are up/up and bidirectional ping succeeds. R3 received an explicit 30/120 timer template; the intended shared-LAN design is 10/40.",
     "exhibits": [
       {
         "title": "R2 Gi0/2 interface",

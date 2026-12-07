@@ -6,7 +6,7 @@
       "v2:5.1",
       "v1:6.4"
     ],
-    "scenario": "A Catalyst 2960-S connects a documented 100-Mbps-only printer on Gi1/0/12. Its NIC is fixed at 100 Mbps/full duplex. An assistant's approved scope covered only this port, but its submitted change forced the switch to 1000 Mbps/full duplex. The printer became unreachable immediately afterward. The exhibits are representative.",
+    "scenario": "A Catalyst 2960-S connects a documented 100-Mbps-only printer on Gi1/0/12. Its NIC is fixed at 100 Mbps/full duplex. An assistant's approved scope covered only this port, but its submitted change forced the switch to 1000 Mbps/full duplex. The printer became unreachable immediately afterward.",
     "exhibits": [
       {
         "title": "Change record",

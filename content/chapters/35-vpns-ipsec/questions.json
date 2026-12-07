@@ -171,7 +171,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative counter comparison",
+      "title": "Counter comparison",
       "text": "Before: #pkts encaps 1180, #pkts decaps 100\nAfter:  #pkts encaps 1184, #pkts decaps 100\nFresh client test: no reply received"
     },
     "prompt": "These counter deltas are for one IPsec SA during a fresh host test. What do they show?",
@@ -579,6 +579,84 @@
       "1": "UDP 500 is IKE without NAT traversal.",
       "2": "Protocol 50 is ESP, an IP protocol number rather than a UDP port.",
       "3": "Protocol 51 is AH, an IP protocol number rather than a UDP port."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q28",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A company with 40 branches wants each branch configured only with the hub's address, yet branches must reach each other directly without sending traffic through the hub. Which design fits?",
+    "options": [
+      "DMVPN, using mGRE, NHRP and IPsec",
+      "One GRE over IPsec tunnel from each branch to the hub only",
+      "A full mesh of crypto maps configured on every branch",
+      "Clientless TLS VPN through each branch's browser"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "In DMVPN, spokes register with the hub through NHRP and learn each other's public addresses from it, then build IPsec-protected spoke-to-spoke tunnels on demand over multipoint GRE.",
+    "whyWrong": {
+      "1": "Hub-only tunnels send branch-to-branch traffic through the hub.",
+      "2": "A full mesh means configuring every peer on every branch, the opposite of the requirement.",
+      "3": "A clientless TLS VPN gives one user browser access to published applications; it does not join networks."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q29",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R-BR protects a GRE tunnel to R-HQ with IPsec in transport mode. A transit router on the Internet examines one tunnelled packet. Which value does it see in the outer IP header's protocol field?",
+    "options": [
+      "50 (ESP)",
+      "47 (GRE)",
+      "6 (TCP)",
+      "4 (IPv4)"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "IPsec inserts ESP after the outer header and sets its protocol field to 50. The GRE header, the inner IP header and TCP are all inside the encrypted ESP payload.",
+    "whyWrong": {
+      "1": "47 is in the outer header only before IPsec protects the packet; afterwards it is inside the encrypted ESP trailer.",
+      "2": "TCP belongs to the original inner packet, which is encrypted.",
+      "3": "4 is ESP's next-header value for plain tunnel mode without GRE, and it is encrypted."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q30",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "An IPsec proposal lists AES-256, SHA-256 HMAC and Diffie-Hellman group 20. Which component provides the shared key without sending it across the network?",
+    "options": [
+      "Diffie-Hellman group 20",
+      "AES-256",
+      "SHA-256 HMAC",
+      "The ESP sequence number"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Diffie-Hellman lets both peers compute the same secret from exchanged public values. AES then uses keys derived from it for confidentiality, and the HMAC for integrity.",
+    "whyWrong": {
+      "1": "AES encrypts data with a key; it does not create the key.",
+      "2": "The HMAC provides integrity and origin authentication.",
+      "3": "The sequence number provides anti-replay protection."
     }
   }
 ]

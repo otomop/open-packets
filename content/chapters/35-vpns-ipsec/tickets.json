@@ -9,7 +9,7 @@
     "scenario": "R-BR 198.51.100.1 and R-HQ 203.0.113.1 protect LANs 10.1.1.0/24 and 10.2.2.0/24. ISP G0/0 faces R-BR and G0/1 faces R-HQ. The VPN previously worked. There is no NAT and a capture confirms native ESP, not UDP-encapsulated ESP. After a filter change on ISP G0/1 outbound, fresh branch-to-HQ pings fail although public-address ping and IKEv2 negotiation still work.",
     "exhibits": [
       {
-        "title": "Representative current IKE and controlled-test evidence",
+        "title": "Current IKE and controlled-test evidence",
         "text": "R-BR: IKEv2 peer 203.0.113.1 READY\nFresh host test counter deltas:\nR-BR encaps +4, decaps +0\nR-HQ decaps +0\nISP general deny +4; other traffic quiet during the test."
       },
       {
@@ -17,7 +17,7 @@
         "text": "GigabitEthernet0/1: Outgoing access list is OUTSIDE-OUT\n10 permit udp host 198.51.100.1 host 203.0.113.1 eq 500\n20 permit udp host 198.51.100.1 host 203.0.113.1 eq 4500\n30 permit icmp any any\n40 deny ip any any"
       },
       {
-        "title": "Representative capture immediately before ISP filtering",
+        "title": "Capture immediately before ISP filtering",
         "text": "Source 198.51.100.1, destination 203.0.113.1\nIPv4 Protocol: 50 (ESP)\nNo UDP encapsulation"
       }
     ],

@@ -182,5 +182,37 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "ansible-terraform-c34",
+    "front": "Agentless push versus agent-based pull?",
+    "back": "Push (Ansible): the control node connects to the device over SSH when you run it. Pull: an installed agent fetches its configuration from a server on a timer.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "ansible-terraform-c35",
+    "front": "Mutable versus immutable infrastructure?",
+    "back": "Mutable: change a running system in place, as Ansible does. Immutable: build a replacement from the new definition and remove the old one.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "ansible-terraform-c36",
+    "front": "What is an Ansible role?",
+    "back": "A standard folder layout bundling tasks, variables and templates for one job, so many playbooks can reuse it.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ansible-terraform-c37",
+    "front": "Which YAML indentation rules break playbooks?",
+    "back": "Spaces only, never tabs; items at one level start in the same column; key: value needs a space after the colon; list items start with \"- \".",
+    "tags": [
+      "concept"
+    ]
   }
 ]

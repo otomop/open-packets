@@ -6,7 +6,7 @@
       "v1:3.3",
       "v2:3.2"
     ],
-    "scenario": "R1 should use 10.0.12.2 for branch 192.168.20.0/24 and reserve 10.0.13.2 as standby. Both transit links work. Traffic to .50 uses standby while .150 uses primary. Excerpts are representative.",
+    "scenario": "R1 should use 10.0.12.2 for branch 192.168.20.0/24 and reserve 10.0.13.2 as standby. Both transit links work. Traffic to .50 uses standby while .150 uses primary.",
     "exhibits": [
       {
         "title": "Installed routes",

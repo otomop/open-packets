@@ -86,7 +86,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative AireOS interface summary",
+      "title": "AireOS interface summary",
       "text": "Interface    VLAN  IP Address       Type     Ap Mgr\nmanagement   10    192.168.10.5     Static   Yes\nusers        20    192.168.20.5     Dynamic  No\nvirtual      N/A   192.0.2.1        Static   No"
     },
     "prompt": "Which interface is shown providing the AP-manager function on this AireOS controller?",
@@ -352,7 +352,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Power worksheet — representative, model requirements supplied",
+      "title": "Power worksheet — model requirements supplied",
       "text": "AP model guide: full radio operation requires 802.3at power\nSwitch: AP powered, 802.3af allocation only\nController: AP joined; radio capability restricted by low power"
     },
     "prompt": "A powered AP runs with reduced radio capability. What is the next check?",
@@ -536,7 +536,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Controlled diagnostic record — representative",
+      "title": "Controlled diagnostic record",
       "text": "AP management lease/gateway: valid\nAP has no remembered or configured WLC address\nDHCP option 43: absent; controller DNS lookup: no record\nRouter does not relay local CAPWAP discovery broadcasts\nAuthorized probe to WLC UDP 5246: controller responds\nAP capture: local discovery only; no remote WLC destination"
     },
     "prompt": "A new, unprimed AP is on a different subnet from its WLC. Which missing item does this record show?",
@@ -658,6 +658,58 @@
       "0": "`never` disables PoE and is not the default.",
       "2": "`static` pre-allocates power and is not the default.",
       "3": "`consumption` sets a power value and is not the default."
+    }
+  },
+  {
+    "id": "wireless-architecture-q31",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Cisco APs in a new subnet must learn two controllers, 192.168.10.5 and 10.10.10.10, from DHCP. Which option 43 value is correct?",
+    "options": [
+      "f104.c0a8.0a05.0a0a.0a0a",
+      "f108.c0a8.0a05.0a0a.0a0a",
+      "f108.c0a8.1005.1010.1010",
+      "f102.c0a8.0a05.0a0a.0a0a"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Type f1, then the length in bytes: two IPv4 addresses are 8 bytes, 08. Then each address in hex: 192.168.10.5 is c0a8.0a05 and 10.10.10.10 is 0a0a.0a0a.",
+    "whyWrong": {
+      "0": "Length 04 covers only one address, so the AP ignores the second.",
+      "2": "Decimal 10 was written as 10; in hex it is 0a.",
+      "3": "The length counts bytes, not addresses: two addresses are 8 bytes."
+    }
+  },
+  {
+    "id": "wireless-architecture-q32",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A new AP receives discovery responses from WLC1 and WLC2. No primary, secondary or tertiary controller is configured on the AP and no master controller is set. WLC2 has more spare AP capacity. Which controller does the AP join?",
+    "options": [
+      "WLC1, because it answered first",
+      "WLC2, because it has the most spare capacity",
+      "Neither, until option 43 is configured",
+      "Both, one for control and one for data"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The AP prefers its configured primary, secondary or tertiary controller, then a master controller, then the controller with the most spare capacity. Only the last applies here.",
+    "whyWrong": {
+      "0": "Response order is not a selection criterion.",
+      "2": "The AP already discovered both controllers; option 43 is only one way to learn addresses.",
+      "3": "An AP joins one controller, and both CAPWAP tunnels go to it."
     }
   }
 ]

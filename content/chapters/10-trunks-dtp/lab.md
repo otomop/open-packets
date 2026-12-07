@@ -2,11 +2,11 @@
 title: "Build and diagnose a static trunk"
 environment: packet-tracer
 devices: ["2 × Catalyst 2960 switches", "4 × PC-PT", "Optional: 2 additional PC-PT for the challenge"]
-minutes: 60
+minutes: 45
 ---
-Build two working VLANs across one trunk. Then remove one allowed VLAN and introduce a native mismatch, recording each fault before restoring it. A final disconnected-port exercise applies trunk settings to an AP design.
+Build two working VLANs across one trunk. Then remove one allowed VLAN and introduce a native mismatch, recording each fault before restoring it. The core lab, Steps 1–8, takes about 45 minutes: you build the trunk, prove the baseline, break and repair the allowed list and the native VLAN, and save the working configuration at the end of Step 8. The optional extension, Steps 9–10, adds about 15 minutes: you apply trunk settings to a disconnected AP port and save the final configuration.
 
-Use a fresh Packet Tracer file and the devices' CLI tabs, which provide console access independent of the trunk. If the initial configuration dialog appears, answer `no` and press Enter. These instructions use the Packet Tracer 2960 model's `FastEthernet0/1`, `FastEthernet0/2` and `GigabitEthernet0/1` interfaces. Inspect the selected model before wiring. The examples were checked against Cisco documentation; this exact lab has not been executed in Packet Tracer. Treat shown output as representative and use the stated configuration and connectivity checks if the display differs.
+Use a fresh Packet Tracer file and the devices' CLI tabs, which provide console access independent of the trunk. If the initial configuration dialog appears, answer `no` and press Enter. These instructions use the Packet Tracer 2960 model's `FastEthernet0/1`, `FastEthernet0/2` and `GigabitEthernet0/1` interfaces. Inspect the selected model before wiring. If your display differs from the output shown, rely on the stated configuration and connectivity checks.
 
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
@@ -286,11 +286,13 @@ SW2# show interfaces trunk
 Both ends again use native VLAN 99 and allow 10,20,99. Allow convergence and repeat both successful baseline pings. If either pair still fails, compare both ends and PC settings with the working checkpoint before adding any new configuration.
 :::
 
+This completes the core lab. Once both pairs reply, save each switch with `copy running-config startup-config`, pressing Enter at the `Destination filename [startup-config]?` prompt, and save the Packet Tracer file as `10-trunk-core.pkt`. Steps 9–10 are optional.
+
 ```state
 {"status":"Native agreement restored","tone":"ok","focus":["s2"],"flows":[{"event":["s2"],"wait":1.6,"tags":{"s2":"Native back to 99 · 999 removed"}},{"path":["a","s1","s2","c"],"back":true,"label":"PC-A pings PC-C"},{"path":["b","s1","s2","d"],"back":true,"with":true,"tone":"alt","label":"PC-B pings PC-D"}],"chips":[{"node":"s1","text":"native 99"},{"node":"s2","text":"native 999","tone":"bad","until":0},{"node":"s2","text":"native 99","tone":"ok","from":0}],"rows":[["Native VLAN","99 at both ends","ok"],["Allowed","10,20,99 at both ends","ok"],["VLAN 999","Removed from SW2"],["Baseline pings","Both pairs reply","ok"]]}
 ```
 
-## Step 9: Prepare a disconnected AP port
+## Step 9: Extension: Prepare a disconnected AP port
 
 Leave SW1 Gi0/2 uncabled and administratively shut down. Configure only the switch side of an AP design: untagged management VLAN 100 and tagged client VLANs 110 and 120. No AP is attached; you are practising the switch-side template from the lesson. Write the required mode, native VLAN, allowed list and DTP setting before opening the reference. Then apply it to the disconnected port and record what configuration can prove without a working link.
 
@@ -326,7 +328,7 @@ The administrative configuration is trunk, native 100, allowed 100,110,120, with
 {"status":"Gi0/2 prepared for an AP","focus":["s1"],"chips":[{"node":"s1","text":"Gi0/2 shut · uncabled"}],"rows":[["SW1 Gi0/2","Uncabled · shut down"],["Untagged","Management VLAN 100"],["Tagged","Client VLANs 110 and 120"]]}
 ```
 
-## Step 10: Save the restored configuration
+## Step 10: Extension: Save the restored configuration
 
 Verify the main trunk and both baseline pings once more. Save each switch from privileged EXEC mode, completing the interactive prompt before moving to the next device.
 

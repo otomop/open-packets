@@ -6,7 +6,7 @@
       "v1:2.2.a",
       "v2:2.1.b"
     ],
-    "scenario": "SW1 Gi0/1 connects to SW2 Gi0/1. Each switch has one correctly addressed PC in VLAN 10 (192.168.10.0/24), VLAN 20 (192.168.20.0/24) and VLAN 30 (192.168.30.0/24). Same-VLAN communication across the link worked for VLANs 10 and 20 before a change intended to add VLAN 30. Now only the new VLAN 30 pair communicates across it. Both switch consoles are available. The following excerpts are representative teaching evidence.",
+    "scenario": "SW1 Gi0/1 connects to SW2 Gi0/1. Each switch has one correctly addressed PC in VLAN 10 (192.168.10.0/24), VLAN 20 (192.168.20.0/24) and VLAN 30 (192.168.30.0/24). Same-VLAN communication across the link worked for VLANs 10 and 20 before a change intended to add VLAN 30. Now only the new VLAN 30 pair communicates across it. Both switch consoles are available. The following",
     "exhibits": [
       {
         "title": "SW1 trunk summary",
@@ -41,7 +41,7 @@
       "v1:2.2.c",
       "v2:2.1.b"
     ],
-    "scenario": "The intended native VLAN between SW1 Gi0/1 and SW2 Gi0/1 is 99. A test PC on each switch uses an access port in VLAN 99, with addresses 10.99.0.11/24 and 10.99.0.12/24 and no gateway. Their same-subnet test stopped working after SW2 was replaced. Separate tagged VLAN 10 tests still work in this reported incident. The displays below are representative configuration evidence, not a guarantee of identical protection behavior on every platform.",
+    "scenario": "The intended native VLAN between SW1 Gi0/1 and SW2 Gi0/1 is 99. A test PC on each switch uses an access port in VLAN 99, with addresses 10.99.0.11/24 and 10.99.0.12/24 and no gateway. Their same-subnet test stopped working after SW2 was replaced. Separate tagged VLAN 10 tests still work in this reported incident.",
     "exhibits": [
       {
         "title": "SW1 Gi0/1 configuration",

@@ -523,7 +523,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or observation",
+      "title": "Configuration and observations",
       "text": "RA source: fe80::1; Router Lifetime: 1800 seconds\nHeader: M=0, O=1\nPrefix: 2001:db8:acad:1::/64; A=1, L=1\nNo RA DNS option. A working stateless DHCPv6 server supplies DNS."
     },
     "prompt": "A client uses SLAAC plus stateless DHCPv6 with no manual settings. What does it get from each source?",
@@ -553,7 +553,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or observation",
+      "title": "Configuration and observations",
       "text": "Complete relevant R1 settings:\nno ipv6 unicast-routing\ninterface GigabitEthernet0/0\n ipv6 address 2001:db8:acad:1::1/64\n no shutdown\nInterface up/up; no other advertising router exists."
     },
     "prompt": "Automatic PCs get only link-local addresses, yet R1 answers a manually addressed PC. What is missing on R1?",
@@ -583,7 +583,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or observation",
+      "title": "Configuration and observations",
       "text": "PC-A: 2001:db8:acad:1::10/64\nPC-A gateway: 2001:db8:acad:10::1\nR1 Gi0/0 up/up:\n FE80::1\n 2001:DB8:ACAD:1::1\nNo router owns 2001:db8:acad:10::1."
     },
     "prompt": "PC-A cannot reach its manually configured gateway. What is wrong?",
@@ -613,7 +613,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or observation",
+      "title": "Configuration and observations",
       "text": "Complete Gi0/1 address configuration:\n ipv6 address 2001:db8:acad:2::/64 eui-64\n ipv6 address fe80::1 link-local\nDisplayed addresses:\n FE80::1\n 2001:DB8:ACAD:2:21A:2BFF:FE3C:4D5E"
     },
     "prompt": "Hosts use 2001:db8:acad:2::1 as their gateway. What does the R1 output show?",
@@ -821,6 +821,84 @@
       "0": ":: is the unspecified address.",
       "2": "fe80::1 is a link-local address.",
       "3": "ff02::1 is the all-nodes multicast group."
+    }
+  },
+  {
+    "id": "ipv6-addressing-q34",
+    "type": "single",
+    "objectives": [
+      "v1:1.8",
+      "v2:1.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A host is configured as 2001:db8:acad:4a7c::9/58. Which prefix is its network?",
+    "options": [
+      "2001:db8:acad:4a00::/58",
+      "2001:db8:acad:4a40::/58",
+      "2001:db8:acad:4a70::/58",
+      "2001:db8:acad:4a7c::/58"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A /58 keeps 14 hex digits (2001:db8:acad:4a) and the first 2 bits of the next digit. That digit is 7 (0111); keeping 01 gives 0100, which is 4. The network is 2001:db8:acad:4a40::/58.",
+    "whyWrong": {
+      "0": "This clears all of the third digit, but a /58 keeps its first 2 bits.",
+      "2": "This keeps the whole third digit, which is a /60 boundary.",
+      "3": "This keeps all four digits of the group, which is a /64 boundary."
+    }
+  },
+  {
+    "id": "ipv6-addressing-q35",
+    "type": "single",
+    "objectives": [
+      "v1:1.8",
+      "v2:1.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A SLAAC host on R1's LAN shows only an fe80 address. On R1, `show ipv6 interface gigabitethernet0/1` lists the global address 2001:DB8:ACAD:2::1 and the group FF02::1, but not FF02::2, and no ND router advertisement lines. What is missing?",
+    "options": [
+      "A DHCPv6 server on the LAN",
+      "The ipv6 unicast-routing command on R1",
+      "A static IPv6 default route on R1",
+      "The ipv6 enable command on the host"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Without ipv6 unicast-routing, R1 does not join FF02::2 and sends no Router Advertisements, so SLAAC hosts receive no prefix and build only a link-local address.",
+    "whyWrong": {
+      "0": "SLAAC needs only an RA; no DHCPv6 server is required.",
+      "2": "A route on R1 does not make it send RAs.",
+      "3": "The host already has a link-local address, so IPv6 is enabled on it."
+    }
+  },
+  {
+    "id": "ipv6-addressing-q36",
+    "type": "single",
+    "objectives": [
+      "v1:1.9.c",
+      "v2:1.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A host is about to use 2001:db8:acad:2:21a:2bff:fe3c:4d5e and runs Duplicate Address Detection. Which source and destination does its Neighbor Solicitation use?",
+    "options": [
+      "Source ::, destination ff02::1:ff3c:4d5e",
+      "Source fe80::21a:2bff:fe3c:4d5e, destination ff02::2",
+      "Source ::, destination ff02::1",
+      "Source 2001:db8:acad:2:21a:2bff:fe3c:4d5e, destination ff02::1:ff3c:4d5e"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The host may not use the tentative address yet, so the source is the unspecified address ::. The NS goes to the solicited-node group built from the last 24 bits: ff02::1:ff3c:4d5e.",
+    "whyWrong": {
+      "1": "ff02::2 is the all-routers group used by a Router Solicitation, not DAD.",
+      "2": "DAD targets the solicited-node group, not every node on the link.",
+      "3": "The tentative address cannot be used as a source until DAD succeeds."
     }
   }
 ]

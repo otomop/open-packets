@@ -99,6 +99,17 @@ Enterprise mode gives every user or device its own credential and checks it on a
 
 Until authentication succeeds, the authenticator lets the client send authentication traffic and nothing else. The messages use **EAP**, the Extensible Authentication Protocol. Between client and WLC they travel as **EAPOL** (EAP over LAN); between WLC and server they travel inside RADIUS packets. When the server accepts the client, both ends hold a PMK, the server passes it to the WLC, and the four-way handshake runs exactly as in Personal mode.
 
+Follow one Enterprise join on a controller-based WLAN. LT1 selects the SSID; the WLC is the authenticator and a RADIUS server at a known address is the authentication server:
+
+1. LT1 completes open system authentication and association. The WLC lets it send only EAPOL.
+2. The WLC sends an EAP Identity request; LT1 answers with its identity. The AP carries both frames to the WLC inside its CAPWAP tunnel from chapter 37.
+3. The WLC wraps LT1's answer in a RADIUS Access-Request to UDP 1812 on the server, protected with the RADIUS shared secret.
+4. The server and LT1 run the EAP method through the WLC: for PEAP, the server sends its certificate, LT1 validates it, and LT1's password check happens inside the TLS tunnel. Each server message reaches the WLC as an Access-Challenge.
+5. The server sends Access-Accept with the key material for the PMK, plus any attributes such as a VLAN. The WLC sends LT1 an EAP Success.
+6. The four-way handshake derives LT1's PTK. Only now does LT1 send its DHCP Discover.
+
+An Access-Reject at step 5 ends with EAP Failure, and LT1 never reaches the handshake. On the controller that client has not got past `8021X_REQD`, a stage you will meet in the last section.
+
 EAP is only a framework. The **EAP method** decides which credentials are used:
 
 | Method | How the client is authenticated | What to remember |
@@ -155,6 +166,23 @@ A traditional open WLAN, such as a café hotspot, has no encryption at all. **Op
 
 A **captive portal**, or **WebAuth**, is a Layer 3 mechanism. The client joins, receives an IP address, and its browser is redirected to a page where the user logs in or accepts terms. A portal on an open WLAN encrypts nothing. On the controller it is a Layer 3 security setting and can be combined with any Layer 2 security.
 
+### WPA, WPA2 and WPA3 side by side
+
+The table gathers what this section has said about the three WPA generations, row by row, as exam questions ask it:
+
+| Property | WPA | WPA2 | WPA3 |
+|---|---|---|---|
+| Encryption | TKIP (RC4-based) | AES-CCMP | AES-CCMP, or AES-GCMP; GCMP-256 in 192-bit Enterprise mode |
+| Integrity | Michael MIC | CBC-MAC within CCMP | CBC-MAC within CCMP, or GMAC within GCMP |
+| Personal key establishment | PSK, then four-way handshake | PSK, then four-way handshake | SAE, then four-way handshake |
+| Enterprise authentication | 802.1X/EAP with RADIUS | 802.1X/EAP with RADIUS | 802.1X/EAP with RADIUS |
+| Offline dictionary attack on a captured handshake (Personal) | Possible | Possible | Not possible: each guess needs a live SAE exchange |
+| Forward secrecy (Personal) | No | No | Yes, from SAE |
+| Protected Management Frames | Not available | Optional | Required |
+| Open network without a password | No encryption | No encryption | OWE (Enhanced Open) encrypts without authenticating |
+
+Read the last row carefully: OWE is a separate Wi-Fi Alliance certification that arrived alongside WPA3, not a WPA3 mode you select under WPA3 Personal or Enterprise.
+
 :::trap Do not combine three independent fields
 “WPA2,” “AES” and “PSK” describe different parts of the configuration: security generation, cipher and key-management choice. The correct cipher with the wrong key-management method still fails to meet a WPA2-Personal requirement.
 :::
@@ -198,7 +226,7 @@ The **profile name** is the controller's own name for the WLAN object. The **SSI
 
 The **Interface/Interface Group** field on the General tab maps the WLAN to a VLAN. It names a controller interface from chapter 37: either `management` or a dynamic interface such as `users`. That interface carries the VLAN number, an IP address and gateway in that VLAN, and the DHCP server address. Clients of the WLAN land in that VLAN, so the switch trunk must carry it and a DHCP server must serve it.
 
-```output Representative AireOS WLAN security worksheet
+```output AireOS WLAN 2: Security tab settings
 WLAN ID / Profile / SSID    2 / CCNA-USERS / CCNA-Lab
 WPA Policy                 Disabled        ← no legacy WPA
 WPA2 Policy                Enabled
@@ -210,6 +238,17 @@ PSK format                 ASCII           ← enter the secret; do not publish 
 ```
 
 The Layer 2 dropdown is labeled `WPA+WPA2`. Selecting it only opens the parameters for both generations; the checkboxes below decide which are enabled. A new AireOS WLAN defaults to WPA2 with AES and **802.1X** key management. If you create a WLAN and enable it without visiting the Layer 2 page, it expects a RADIUS server and every PSK client fails. Untick 802.1X, tick PSK and enter the key.
+
+For a WPA2-Enterprise WLAN you keep that 802.1X default and give the controller a RADIUS server to use. It takes two pages more than the PSK build:
+
+| Page | Configuration |
+|---|---|
+| Security → AAA → RADIUS → Authentication → New | Server IP address, shared secret (entered twice), port `1812`, server status Enabled |
+| Security → AAA → RADIUS → Accounting → New (optional) | Same server, the same secret, port `1813` |
+| WLANs → edit the WLAN → Security → Layer 2 | WPA2 Policy and AES enabled; AKM 802.1X enabled, PSK off |
+| WLANs → edit the WLAN → Security → AAA Servers | Select the RADIUS server for authentication (and accounting) |
+
+The shared secret must match the one entered for the WLC on the RADIUS server, and the server must list the WLC's management interface address as a client, exactly as chapter 33 required for a router. If either is wrong, every client fails at the 802.1X stage and the RADIUS server's log, not the client, shows why.
 
 The QoS tab sets the highest priority the WLAN's traffic may receive. AireOS offers four profiles: **Platinum** for voice, **Gold** for video, **Silver** for best effort and **Bronze** for background. Silver is the default. The profiles line up with **WMM** (Wi-Fi Multimedia), which sorts frames into four matching access categories so that voice waits less for the radio than a file download does. A profile sets priority, not a bandwidth guarantee, and the wired network still needs the QoS design from chapter 28.
 
@@ -280,7 +319,7 @@ A client join happens in a fixed order, so the fastest diagnosis is to find the 
 
 An AireOS controller records the stage as the client's **Policy Manager State**. `8021X_REQD` means the 802.1X exchange or the PSK four-way handshake has not finished. `DHCP_REQD` means security is complete and the controller is waiting for the client to obtain an address. `WEBAUTH_REQD` means a portal login is pending. `RUN` means the client is admitted and forwarding.
 
-```output Representative abbreviated AireOS client record
+```output AireOS client record for WLAN 2 (abbreviated)
 Client State                 Associated
 Wireless LAN ID              2
 Policy Manager State         DHCP_REQD     ← controller is waiting at the addressing stage
@@ -300,6 +339,7 @@ AireOS `show wlan summary`, `show wlan 2` and `show client detail` support this 
 - Personal mode means a PSK (WPA, WPA2) or SAE (WPA3). Enterprise mode means 802.1X/EAP with RADIUS: supplicant, authenticator, authentication server.
 - WPA3 adds SAE, mandatory PMF and forward secrecy and keeps the four-way handshake. OWE encrypts without authenticating.
 - Build WPA2-Personal in the GUI: profile name, SSID, ID and interface; WPA2 Policy, AES and PSK with 802.1X off; enable, Apply, Save Configuration.
+- For WPA2-Enterprise: add the RADIUS server under Security → AAA → RADIUS (port 1812, matching shared secret), keep AKM 802.1X, and select the server on the WLAN's AAA Servers tab.
 - Know the QoS profiles (Platinum, Gold, Silver, Bronze) and the Advanced settings.
 - On a 9800, follow WLAN profile → policy profile → policy tag → AP assignment.
 - Diagnose from the client's current stage (`8021X_REQD`, `DHCP_REQD`, `RUN`), then prove recovery with a fresh client test.

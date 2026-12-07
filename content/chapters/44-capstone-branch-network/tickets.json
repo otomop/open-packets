@@ -10,11 +10,11 @@
     "scenario": "In this isolated branch variation, one guest on SW1 works and a guest on SW2 fails. Both access ports are in active VLAN 20. R1 is the DHCP server behind SW1 Gi0/1; its pool has free addresses. Before a change, both clients obtained correct leases.",
     "exhibits": [
       {
-        "title": "Representative SW2 trunk state",
+        "title": "SW2 trunk state",
         "text": "Po1 trunking; native VLAN 999\nAllowed VLANs: 10,99,999\nVLAN 20: active in local VLAN database\nGuest access port Fa0/2: VLAN 20, connected"
       },
       {
-        "title": "Representative SW1 state",
+        "title": "SW1 state",
         "text": "Po1 allowed VLANs: 10,20,99,999\nGi0/1 allowed/active/forwarding VLANs: 10,20,99,999\nLocal VLAN 20 client: valid DHCP lease"
       }
     ],
@@ -42,11 +42,11 @@
     "scenario": "R1 and R2 are the only routers on a dedicated Ethernet transit. The approved design uses point-to-point at both ends. Both required LAN interfaces are enabled in area 0 and passive. HQ access failed after an image migration. The following authored evidence was collected.",
     "exhibits": [
       {
-        "title": "Representative R1 observations",
+        "title": "R1 observations",
         "text": "Gi0/1: Network Type POINT_TO_POINT; Hello 10; Dead 40\nNeighbor 2.2.2.2: FULL\nRequired HQ route: absent"
       },
       {
-        "title": "Representative R2 observations",
+        "title": "R2 observations",
         "text": "Gi0/0: Network Type BROADCAST; Hello 10; Dead 40\nRequired HQ interface: up/up, enabled in OSPF area 0\nIntended transit network type: point-to-point"
       }
     ],
@@ -74,7 +74,7 @@
     "scenario": "Guest gateway ping and external HTTP stopped after a named ACL edit. Staff service still works. GUEST-IN is inbound on R1 Gi0/0.20. The intended policy denies guest requests to staff, permits guest DHCP and permits external access.",
     "exhibits": [
       {
-        "title": "Representative ordered ACL",
+        "title": "Ordered ACL",
         "text": "10 permit udp any eq 68 any eq 67\n20 permit icmp 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255 echo-reply\n35 deny ip 10.10.20.0 0.0.0.255 any\n40 deny ip 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255\n70 permit ip 10.10.20.0 0.0.0.255 any"
       },
       {
@@ -107,11 +107,11 @@
     "scenario": "The branch still reaches HQ but cannot reach the external server. The approved edge design uses a default route through 203.0.113.2 and advertises it conditionally to R1. R2’s ISP interface is up/up and that next hop answers a connected ping. The following state was collected after maintenance.",
     "exhibits": [
       {
-        "title": "Representative R1 state",
+        "title": "R1 state",
         "text": "Neighbor 2.2.2.2: FULL\nO 10.255.20.0/24 via 10.255.12.2\nGateway of last resort is not set"
       },
       {
-        "title": "Representative R2 state",
+        "title": "R2 state",
         "text": "router ospf 1\n default-information originate\nGi0/1 203.0.113.1/24 up/up\nshow ip route 0.0.0.0: network not in table\nApproved next hop: 203.0.113.2"
       }
     ],

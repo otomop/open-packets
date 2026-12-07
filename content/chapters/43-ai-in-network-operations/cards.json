@@ -142,5 +142,21 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "ai-in-network-operations-c31",
+    "front": "What is a large language model (LLM)?",
+    "back": "A deep-learning model trained on large amounts of text and code to predict the next piece of text. It powers most generative assistants.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ai-in-network-operations-c32",
+    "front": "What is reinforcement learning? Give a network example.",
+    "back": "Learning which actions to take from a reward signal. Example: a controller in a test network tries AP channel plans and is rewarded when retries fall.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

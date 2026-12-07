@@ -488,7 +488,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "ISP routing and EDGE pool (representative excerpts)",
+      "title": "ISP routing and EDGE pool (excerpts)",
       "text": "ISP: 198.51.100.0/30 is connected toward EDGE at 198.51.100.1\nISP: no default route and no route for 198.51.100.16/28\nEDGE: ip nat pool P 198.51.100.20 198.51.100.21 netmask 255.255.255.240"
     },
     "prompt": "Which route on ISP provides the return path for both pool addresses?",
@@ -518,7 +518,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "EDGE running-config excerpt",
       "text": "ip nat inside source static 10.20.30.10 198.51.100.17"
     },
     "prompt": "A reply from 203.0.113.10 arrives for 198.51.100.17. Which address pair leaves EDGE toward the inside host?",
@@ -548,7 +548,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Address plan",
       "text": "Pool mask: 255.255.255.240\nAllocated routed block: 198.51.100.16/28"
     },
     "prompt": "Five inside hosts need dynamic one-to-one NAT with no overload. Pool P holds 198.51.100.20 to 198.51.100.23. How many addresses are missing?",
@@ -604,7 +604,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Test notes",
       "text": "After one fresh client HTTP attempt, EDGE shows a new dynamic TCP translation.\nNo packet inspection or application result has yet been recorded."
     },
     "prompt": "Which TWO observations verify more than the new translation row?",
@@ -664,7 +664,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Test results by subnet",
       "text": "Inside VLAN30 10.20.30.0/24: new client requests translate and work.\nInside VLAN40 10.20.40.0/24: reaches gateway; fresh requests leave untranslated.\nBoth client interfaces have ip nat inside; outside has ip nat outside.\nOnly rule: ip nat inside source list 1 interface Gi0/1 overload\nACL1 only entry: permit 10.20.30.0 0.0.0.255\nRoutes to the outside service work; no other NAT rules or filters."
     },
     "prompt": "A new subnet must use the existing PAT service. What is the narrow repair?",
@@ -694,7 +694,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Reply path evidence",
       "text": "Reply at CORE: destination 198.51.100.20\nApproved return direction: EDGE at 198.51.100.1\nCORE routes:\n C 198.51.100.0/30 directly connected toward EDGE\n S 198.51.100.16/28 via 198.51.100.1\n S 198.51.100.20/32 via 192.0.2.1\n S* 0.0.0.0/0 via 192.0.2.1"
     },
     "prompt": "Which route sends the reply from CORE the wrong way?",
@@ -724,7 +724,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Current service and change request",
       "text": "Existing clients: interface PAT through 198.51.100.1; all work.\nInside HTTP server: 10.20.30.50:80, gateway EDGE; service verified locally.\nApproved publication: 198.51.100.17:80 only for this exercise.\nISP route: 198.51.100.16/28 via EDGE; .17 is unused.\nRequirement: preserve client PAT and publish the server."
     },
     "prompt": "Which change publishes the HTTP service and keeps the client PAT?",
@@ -846,6 +846,84 @@
       "1": "ip nat outside marks the provider-facing interface.",
       "2": "ip nat source is not an interface command.",
       "3": "ip nat translate is not an interface role command."
+    }
+  },
+  {
+    "id": "nat-pat-q34",
+    "type": "single",
+    "objectives": [
+      "v2:4.3",
+      "v1:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "EDGE's PAT table holds two rows: tcp 198.51.100.1:51000 10.20.30.10:51000 203.0.113.10:443 203.0.113.10:443, and tcp 198.51.100.1:1024 10.20.30.11:51000 203.0.113.10:443 203.0.113.10:443. A packet arrives from 203.0.113.10:443 to 198.51.100.1:1024. Where does EDGE send it?",
+    "options": [
+      "To 10.20.30.10:51000, because that host owns 198.51.100.1.",
+      "To 10.20.30.11:51000, the row whose inside global port is 1024.",
+      "To both inside hosts, because they share the global address.",
+      "Nowhere, because 1024 is not the port either client used."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Under PAT the inside global address is shared, so the destination port identifies the row. Port 1024 belongs to the second row, and EDGE rewrites the destination to 10.20.30.11:51000.",
+    "whyWrong": {
+      "0": "No host owns the shared address; the port decides.",
+      "2": "Each reply matches exactly one row and goes to one host.",
+      "3": "1024 is the port EDGE assigned on the outside; the row maps it back to the client's original port 51000."
+    }
+  },
+  {
+    "id": "nat-pat-q35",
+    "type": "single",
+    "objectives": [
+      "v2:4.3",
+      "v1:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Clients are actively using dynamic NAT through pool PUBPOOL. You enter no ip nat pool PUBPOOL and IOS replies \"%Pool PUBPOOL in use, cannot destroy\". What is the reliable way to make the change?",
+    "options": [
+      "Save the configuration and reload the router, then remove the pool once it has restarted.",
+      "Remove ip nat outside from the provider interface and leave it off permanently.",
+      "Stop new translations, clear ip nat translation *, change the pool, restore NAT.",
+      "Run clear ip nat translation * repeatedly until the pool command is accepted."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Live dynamic entries refer to the pool, so IOS will not delete it. Stopping new translations first and then clearing the table leaves no entry in use, so the change is accepted.",
+    "whyWrong": {
+      "0": "A reload interrupts every service and is not needed; clearing the entries is enough.",
+      "1": "Leaving NAT disabled breaks all translation; the role must be restored after the change.",
+      "3": "Busy clients create new entries straight after each clear, so the pool can stay in use."
+    }
+  },
+  {
+    "id": "nat-pat-q36",
+    "type": "single",
+    "objectives": [
+      "v2:4.3",
+      "v1:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "EDGE has ip nat inside source list 1 pool PUBPOOL, and PUBPOOL holds the single address 198.51.100.20. The interface roles, the ACL and the provider's route to that address are correct. The first client to send reaches the Internet; every other client fails until that client's entry times out. What is missing?",
+    "options": [
+      "A static mapping for each of the other clients.",
+      "The overload keyword at the end of the rule.",
+      "A route on the upstream router to the outside interface address.",
+      "ip nat outside on a second interface."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Without overload this is dynamic NAT: each pool address is lent to one inside host at a time, and the pool has one address. Adding overload makes it PAT, so all clients share the address and are told apart by port.",
+    "whyWrong": {
+      "0": "A static mapping needs its own public address for each host, and the site has one.",
+      "2": "The first client's replies return, so the route to the pool address already works.",
+      "3": "One outside interface is enough; the limit is one host per address."
     }
   }
 ]

@@ -5,7 +5,7 @@ title: DNS
 subtitle: Resolve names, interpret records, and isolate the cause of a failed lookup.
 part: services
 domain: services
-minutes: { lesson: 65, lab: 80 }
+minutes: { lesson: 105, lab: 45 }
 summary: Explain DNS client, resolver, and authoritative roles; diagnose A, AAAA, CNAME, MX, NS, and PTR records; configure an IOS DNS client and distinguish resolution from application reachability.
 objectives:
   v1: ["4.3"]
@@ -53,6 +53,8 @@ No single server holds every name. The namespace is divided into **zones**, each
 
 Three roles take part in a lookup. The **stub resolver** is the DNS client built into every operating system; it sends the question to the host's configured DNS server and waits. That server is a **recursive resolver**: it searches on the client's behalf, returns the final answer and caches what it learned. The authoritative servers answer the resolver's questions. One machine can fill more than one role. In this chapter's lab, DNS1 at 10.1.1.53 holds the `lab.example` records and is also the server that PC-A and R1 ask.
 
+The stub resolver does a little work before it sends anything. It first checks the local **hosts file**, a short text list of names and addresses on the PC itself, and then its own cache of recent answers. Only if both miss does it build a query. If the user typed a short name such as `app`, it adds the host's configured DNS suffix and asks for `app.lab.example`. The query then goes to the first configured DNS server; a second server is tried only when the first does not answer at all. An answer of "this name does not exist" from the first server is final, so a second server never rescues a missing record.
+
 A host usually learns its resolver address from DHCP option 6, the `dns-server` line in an IOS pool. The two services stay separate: a host can receive a correct address and gateway with the wrong resolver, in which case it works by address and fails by name. Changing the pool does not reach hosts that already hold a lease. They keep the old resolver until they renew, so check the host's actual setting before you retest.
 
 ## Follow a lookup and its cached answer
@@ -65,9 +67,39 @@ A recursive resolver finds an answer by working down the hierarchy from the root
 
 Two kinds of query appear in that exchange. The client's question is a **recursive query**: return the final answer, whatever work that takes. The resolver's questions to the other servers are **iterative queries**: each server replies with the best it has, either the answer or a referral, and the resolver follows the referrals itself.
 
+Every DNS message, question or reply, has the same four parts after its header: the **question** (name, type and class, almost always `IN` for Internet), the **answer** section, the **authority** section, which carries NS records in a referral, and the **additional** section, which carries the addresses of those name servers. Two header flags matter here. **RD** (recursion desired) is set by a client that wants the full answer. **AA** (authoritative answer) is set only by a server answering from its own zone data.
+
+### One lookup, query by query
+
+Trace PC-A asking for `www.example.com` with every cache empty. For this walk-through, suppose its resolver at 10.1.1.53 also performs recursion for outside names, and that the `example.com` zone holds `www.example.com A 203.0.113.80` with a TTL of 3,600.
+
+1. **Stub resolver.** PC-A finds nothing in its hosts file or cache. It sends one UDP datagram from a random high source port to 10.1.1.53, destination port 53, asking `www.example.com`, type A, class IN, with RD set.
+2. **Recursive resolver.** DNS1 has nothing cached for the name, for `example.com` or for `com`. It starts from its **root hints**, a built-in list of the 13 root server names (`a.root-servers.net` to `m.root-servers.net`) and their addresses, and sends the same question to one of them.
+3. **Root server.** The root holds no record for `www.example.com`. Its reply has an empty answer section, NS records for `com` in the authority section and the addresses of those `com` servers in the additional section. That is a referral.
+4. **TLD server.** DNS1 asks a `com` server the same question. It replies with another referral: the NS records for `example.com` and, where the server names lie inside the zone, their glue addresses.
+5. **Authoritative server.** DNS1 asks an `example.com` server. This reply has AA set and an answer section holding `www.example.com 3600 IN A 203.0.113.80`.
+6. **Back to the client.** DNS1 caches the `com` NS records, the `example.com` NS records and the A record, each under its own TTL, then sends the A record to PC-A. That reply does not have AA set, because DNS1 is not authoritative for `example.com`.
+7. **Application.** PC-A caches the answer and opens its web connection to 203.0.113.80. DNS plays no further part.
+
+The client sent one query and received one reply. The resolver sent three. The names in the question never changed: every server is asked the full name, and each answers with the closest thing it knows.
+
+### What the cache saves
+
 Walking the hierarchy for every lookup would be slow, so resolvers and hosts cache what they learn. Every record carries a **TTL**, the number of seconds a cache may reuse it. If a resolver receives a record with a TTL of 3,600 and is asked for the same name 15 minutes later, it answers from its cache with 2,700 seconds remaining. At zero the entry is discarded and the next query goes back to the authoritative server.
 
+The cache also shortens new lookups. Ten minutes after the trace above, PC-B asks the same resolver for `mail.example.com`. DNS1 has no record for that name, but it still holds the NS records for `example.com`, so it skips steps 2 to 4 and sends a single query straight to an `example.com` server. The upper levels of the tree are visited rarely because their NS records change rarely and carry long TTLs.
+
+A resolver passes on the **remaining** TTL, not the original one. When DNS1 answers from its cache with 2,700 seconds left, the client caches the record for 2,700 seconds too, so the client's copy and the resolver's copy expire together.
+
 Changing a record therefore does not change what caches already hold. If you move `app.lab.example` to a new address, resolvers that cached the old address keep giving it out until their copy expires.
+
+**Try it.** `app.lab.example` has a TTL of 300. DNS1 cached it at 10:00:00 when PC-A asked. At 10:01:00 the administrator changes the A record. PC-A asks again at 10:03:00, and PC-B asks for the first time at 10:04:30. Which address does each receive, and when is the new address first handed out?
+
+:::solution
+Both receive the old address. At 10:03:00 DNS1's copy has 120 seconds left; at 10:04:30 it has 30 seconds left, and PC-B caches the old address for those 30 seconds. The entry expires at 10:05:00, and the first query after that fetches the new record.
+:::
+
+The worst-case delay after a change is therefore one full TTL. Administrators who plan a move lower the TTL to a few minutes at least one old TTL period beforehand, make the change, then raise it again.
 
 Failures are cached too. A resolver that is told a name does not exist remembers that negative answer for a time taken from the zone's **SOA (Start of Authority)** record, which holds the zone's administrative settings. A name created just after someone looked it up can stay "missing" through that resolver until the negative entry expires.
 
@@ -85,6 +117,28 @@ A **resource record** has an owner name, a type, a TTL and data. A client always
 | MX | `lab.example → preference 10, mail.lab.example` | Exchanger hostname, preference, and address records |
 | NS | `lab.example → ns1.lab.example` | Correct authority/delegation and reachable name-server addresses |
 | PTR | `80.1.1.10.in-addr.arpa → app.lab.example` | Reverse data for the particular address |
+| SOA | `lab.example → ns1.lab.example, serial 2026092001` | One per zone; primary server, serial and timers |
+
+All of these live together in the zone's data. Written in the standard zone-file format, the `lab.example` zone this chapter uses looks like this; a trailing dot marks each name as complete, and text after a semicolon is a comment:
+
+```text
+$TTL 3600                                   ; default TTL for records below
+lab.example.       IN SOA   ns1.lab.example. hostmaster.lab.example. (
+                            2026092001      ; serial
+                            7200            ; refresh
+                            900             ; retry
+                            1209600         ; expire
+                            300 )           ; minimum: negative-cache TTL
+lab.example.       IN NS    ns1.lab.example.
+lab.example.       IN MX    10 mail.lab.example.
+ns1.lab.example.   IN A     10.1.1.53
+app.lab.example.   IN A     10.1.1.80
+app.lab.example.   IN AAAA  2001:db8:25::80
+www.lab.example.   IN CNAME app.lab.example.
+mail.lab.example.  IN A     10.1.1.25
+```
+
+Each line is one resource record: owner name, class, type, then the data. Read it as a set of answers waiting for questions. A query for `app.lab.example` type A matches one line; the same name with type AAAA matches another; type MX at `app.lab.example` matches nothing, which is the NODATA case later in the chapter.
 
 An **A record** holds an IPv4 address and an **AAAA record** holds an IPv6 address. They are separate records: a name with an A record and no AAAA record works for an IPv4 client and gives an IPv6-only client no address.
 
@@ -96,6 +150,7 @@ An **NS record** names an authoritative server for a zone. NS records make deleg
 
 A **PTR record** maps an address back to a name. For IPv4 the octets are reversed and `in-addr.arpa` is added: the PTR for `10.1.1.80` is stored at `80.1.1.10.in-addr.arpa`. IPv6 uses its hexadecimal digits in reverse order under `ip6.arpa`. Forward and reverse records live in different zones and are created separately, so adding an A record does not create its PTR.
 
+An **SOA record** (Start of Authority) heads every zone; there is exactly one, at the zone's top name. Its data names the zone's primary name server and the administrator's mailbox, written with a dot in place of the `@`, so `hostmaster.lab.example.` means `hostmaster@lab.example`. Then come five numbers. The **serial** is a version number that must increase with every change; secondary servers compare it to decide whether to copy the zone again. **Refresh**, **retry** and **expire** are the secondary servers' timers, in seconds: how often to check the serial, how soon to retry after a failed check, and how long to keep answering without reaching the primary. The last field, **minimum**, is now used as the TTL for negative answers, which is the negative caching described in the previous section. With the zone above, a resolver told that `nosuch.lab.example` does not exist remembers that for 300 seconds.
 
 ## Configure the router as a DNS client
 
@@ -117,7 +172,36 @@ R1# ping app.lab.example
 - `ip domain name` sets the default suffix; older releases and Packet Tracer spell it `ip domain-name`. A name typed with no dot, such as `app`, is looked up as `app.lab.example`.
 - `ip host` creates a static name-to-address entry on the router. The router checks its own host table before it sends a query, so `ping localweb` works with no DNS server at all.
 
-`show hosts` displays the default domain, the name servers and the host table. Entries flagged `perm` are static `ip host` mappings; entries flagged `temp` are cached DNS answers, which age out. `clear host app.lab.example` removes one cached entry and `clear host *` removes them all, so the next lookup sends a new query. A static mapping is configuration, so remove it with `no ip host localweb`.
+When you type a name, IOS works through a fixed order. It looks in its host table first, which holds both the static `ip host` entries and cached answers. On a miss, and only if lookup is on, it adds the default domain to a name that contains no dot, then queries the name servers in the order configured. The second server is asked only if the first does not reply. The router prints what it is doing:
+
+```output R1 resolving a name before a ping
+R1# ping app.lab.example
+Translating "app.lab.example"...domain server (10.1.1.53) [OK]  ← query sent to 10.1.1.53, answer received
+
+Type escape sequence to abort.
+Sending 5, 100-byte ICMP Echos to 10.1.1.80, timeout is 2 seconds:  ← the name became 10.1.1.80
+!!!!!
+```
+
+A name found in the host table produces no `Translating` line, because no query is sent. With lookup off and no static entry, the ping stops at once with `% Unrecognized host or address, or protocol not running.`
+
+`show hosts` displays the default domain, the name servers and the host table. Entries flagged `perm` are static `ip host` mappings; entries flagged `temp` are cached DNS answers, which age out. After the configuration above and one lookup, it reads:
+
+```output R1# show hosts
+Default domain is lab.example                         ← ip domain name
+Name/address lookup uses domain service               ← ip domain-lookup is on
+Name servers are 10.1.1.53                            ← ip name-server
+
+Codes: UN - unknown, EX - expired, OK - OK, ?? - revalidate
+       temp - temporary, perm - permanent
+       NA - Not Applicable None - Not defined
+
+Host                      Port  Flags      Age Type   Address(es)
+localweb                  None  (perm, OK)  0   IP    10.1.1.80   ← static ip host entry
+app.lab.example           None  (temp, OK)  0   IP    10.1.1.80   ← cached DNS answer
+```
+
+`Age` counts hours since the entry was last used. If the second line reads `Name/address lookup uses static mappings`, lookup is off and only `perm` entries can work. `clear host app.lab.example` removes one cached entry and `clear host *` removes them all, so the next lookup sends a new query. A static mapping is configuration, so remove it with `no ip host localweb`.
 
 Many lab routers carry `no ip domain-lookup`. With lookup on, IOS treats an unrecognised word typed at the EXEC prompt as a hostname and tries to resolve it. With no name server configured it broadcasts the query to 255.255.255.255, and the prompt hangs until the attempts time out. Turning lookup off removes that delay and affects only the router's own lookups: users' DNS packets are still forwarded and `ip host` entries still work. The router can then resolve only static names, which is the first thing to check when it can ping an address but not a name.
 
@@ -146,23 +230,64 @@ Testing by address splits the problem in half. If `http://10.1.1.80` loads and `
 
 When `ping` and `nslookup` disagree on a PC, they took different paths. `nslookup` always sends a query to a DNS server. `ping`, browsers and most applications use the operating system's resolver, which consults the local hosts file and its own cache first. On Windows, `ipconfig /displaydns` lists that cache and `ipconfig /flushdns` empties it. Flushing a PC's cache does not edit the hosts file or clear the resolver's cache.
 
+### Isolate a failure that works by address and fails by name
+
+This is the chapter's opening case, and the method below settles it in five checks. Each check either clears a stage or names the fault.
+
+1. **Prove the path by address.** Ping the server's address, then open the application by address, such as `http://10.1.1.80`. If either fails, stop: DNS is not the problem yet.
+2. **Read the client's resolver.** On Windows, `ipconfig /all` lists the `DNS Servers` the PC actually uses. Compare it with the design and with the DHCP pool's `dns-server` line.
+3. **Ping the resolver.** A reply proves only that ICMP reaches it, but no reply on the local subnet usually means a wrong or dead address.
+4. **Query the resolver directly.** `nslookup app.lab.example 10.1.1.53` bypasses the hosts file and the PC's cache. A timeout points at the resolver or the path on port 53; NXDOMAIN or a wrong address points at the record.
+5. **Compare with the application's view.** If `nslookup` is right and the browser still fails by name, look at the local side: the hosts file, a stale entry in `ipconfig /displaydns`, or a short name completed with the wrong suffix.
+
+Worked through for the opening report: the page loads at `http://10.1.1.80`, so step 1 clears the path and the server. `ipconfig /all` shows `DNS Servers . . . : 10.1.1.54`, an address where nothing answers, while the design says 10.1.1.53. Step 3 fails as predicted, and `nslookup app.lab.example 10.1.1.53` returns 10.1.1.80, which proves the record is correct. The fault is the resolver address the PC was given. Correct the DHCP pool, then run `ipconfig /renew` on the PC, because a changed pool reaches a host only when its lease renews.
+
+| Symptom | Check | Likely cause |
+|---|---|---|
+| One PC fails by name, others work | `ipconfig /all` on that PC | Wrong static DNS server, or an old lease from a wrong pool |
+| Every host fails by name, all by address work | `nslookup` to the resolver; ACLs on the path | Resolver down, or UDP 53 blocked |
+| Small answers work, large ones fail | Permit lists for TCP 53 | Only UDP 53 permitted, so truncated replies cannot retry over TCP |
+| One name returns NXDOMAIN | The record on the authoritative server; spelling | Record missing, typed into the wrong zone, or a negative cache entry |
+| Old address returned after a change | TTL of the record; `clear host` or `ipconfig /flushdns` | Cached answer still within its TTL |
+| PCs resolve, the router cannot | `show hosts` on the router | `no ip domain-lookup`, or no `ip name-server` |
+| Router pings a name that DNS does not hold | `show hosts` for a `perm` entry | A static `ip host` mapping answers locally |
+
 ## Reading the output
 
-These outputs are representative. Labels and layout vary between tools and versions.
+ Labels and layout vary between tools and versions.
 
 ```output Client query: nslookup www.lab.example 10.1.1.53
-Server:  ns1.lab.example
+Server:  ns1.lab.example  ← PTR name of the server queried
 Address: 10.1.1.53  ← Server queried, not the web server
 
-Non-authoritative answer:
-Name:    app.lab.example
+Name:    app.lab.example  ← Canonical name at the end of the alias chain
 Address: 10.1.1.80  ← Returned application address
-Aliases: www.lab.example  ← The alias points to the canonical name
+Aliases: www.lab.example  ← The name you typed, an alias of the canonical name
 ```
 
-`Non-authoritative answer` means the reply came from a resolver's cache or recursion instead of directly from the zone's authoritative server. It is normal and does not mean the answer is wrong. `Server: UnKnown` on the first line means only that the resolver's own address has no PTR record.
+Read it in two blocks. The first block describes the DNS server, not the answer. nslookup learns the server's name by a reverse lookup of its address, so `ns1.lab.example` appears only because a PTR record exists for 10.1.1.53. `Server: UnKnown` means only that this PTR is missing; the query itself can still succeed. The second block is the answer. `Name` is the canonical name, `Address` is its A record and `Aliases` lists the CNAME you started from. A query for `app.lab.example` itself would show the same block without the `Aliases` line.
 
-```output Representative dig response excerpts
+DNS1 is authoritative for `lab.example`, so its reply carries the AA flag. When you query a resolver that is not authoritative for the zone, such as the one in the trace earlier, nslookup adds a `Non-authoritative answer:` line above the second block. That line is normal: it says the answer came from the resolver's cache or recursion, not that it is wrong.
+
+The two failures look different:
+
+```output nslookup failures from PC-A
+C:\> nslookup nosuch.lab.example 10.1.1.53
+Server:  ns1.lab.example
+Address: 10.1.1.53
+
+*** ns1.lab.example can't find nosuch.lab.example: Non-existent domain  ← NXDOMAIN: the server replied
+
+C:\> nslookup app.lab.example 10.1.1.54
+DNS request timed out.  ← no reply at all
+    timeout was 2 seconds.
+Server:  UnKnown
+Address: 10.1.1.54
+```
+
+`Non-existent domain` is a reply, so the resolver was reached and the question is the record. `DNS request timed out` is silence, so the question is the resolver address or the path. With `-type=MX`, the answer block reads `lab.example  MX preference = 10, mail exchanger = mail.lab.example`, followed by the exchanger's address if the server supplies it.
+
+```output dig response excerpts
 ;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 1001  ← A negative name result was received
 ;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 1002  ← Failure response, not silence
 ```
@@ -177,6 +302,7 @@ After a repair, repeat the original test from the affected client: the same name
 - A stub resolver asks a recursive resolver, which follows referrals from the root to a TLD server to the authoritative server.
 - DNS uses UDP 53 and TCP 53; a truncated (TC) reply is retried over TCP.
 - A TTL is a cache lifetime in seconds. Caches, including negative caches, keep an old answer until it expires.
-- A is IPv4, AAAA is IPv6, CNAME is an alias, MX is mail (lowest preference first), NS is zone authority, PTR is reverse lookup.
+- A is IPv4, AAAA is IPv6, CNAME is an alias, MX is mail (lowest preference first), NS is zone authority, PTR is reverse lookup, SOA heads the zone and sets the negative-cache time.
+- IOS checks its host table (static and cached entries) before querying, and adds the default domain only to names with no dot.
 - On IOS: `ip name-server`, `ip domain name`, `ip host`, `ip domain-lookup` (on by default) and `show hosts`.
 - Separate a timeout, NXDOMAIN, NODATA, SERVFAIL, a wrong answer and a failed application.

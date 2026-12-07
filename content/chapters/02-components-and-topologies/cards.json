@@ -142,5 +142,29 @@
     "tags": [
       "compare"
     ]
+  },
+  {
+    "id": "components-and-topologies-c33",
+    "front": "A PoE port shows Oper `power-deny`. What does that mean, and how does it differ from Admin `off`?",
+    "back": "power-deny: the device was detected but the switch's remaining PoE budget cannot cover its request. Admin off: PoE is disabled on the port by `power inline never`.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "components-and-topologies-c34",
+    "front": "How much power is guaranteed at the powered device for 802.3af and 802.3at, and why is it less than the port supplies?",
+    "back": "802.3af: 12.95 W of 15.4 W. 802.3at: 25.5 W of 30 W. The cable loses the difference as heat.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "components-and-topologies-c35",
+    "front": "When do you choose autonomous APs, and when lightweight APs with a WLC?",
+    "back": "Autonomous: one or two APs, each configured on its own. Lightweight with a WLC: many APs that need the same settings at once and coordinated channels and power.",
+    "tags": [
+      "compare"
+    ]
   }
 ]

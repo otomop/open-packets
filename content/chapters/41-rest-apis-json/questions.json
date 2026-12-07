@@ -669,5 +669,80 @@
       "1": "401 is an authentication problem.",
       "3": "503 means the service is temporarily unavailable."
     }
+  },
+  {
+    "id": "rest-apis-json-q26",
+    "type": "single",
+    "objectives": [
+      "v1:6.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A script sends POST /api/devices with a valid bearer token and the body {\"hostname\": \"R4\",} to a controller. Which response should it expect?",
+    "options": [
+      "400 Bad Request",
+      "201 Created",
+      "401 Unauthorized",
+      "500 Internal Server Error"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The trailing comma after the last pair makes the body invalid JSON, so the server cannot read the request. A malformed request is a client error: 400.",
+    "whyWrong": {
+      "1": "201 needs a request the server could process; this body does not parse.",
+      "2": "The token is valid, so authentication is not the problem.",
+      "3": "5xx means the server failed; here the request itself is wrong."
+    }
+  },
+  {
+    "id": "rest-apis-json-q27",
+    "type": "single",
+    "objectives": [
+      "v1:6.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A script's PUT /api/devices/r3 times out twice, and it sends the same request a third time, which succeeds. Which statement describes PUT here?",
+    "options": [
+      "PUT is idempotent but not safe: it changes the resource, and repeating it leaves the same final state.",
+      "PUT is safe and idempotent: it only reads, so repeating it changes nothing.",
+      "PUT is neither safe nor idempotent: each retry may create another copy of r3.",
+      "PUT is safe but not idempotent: it never changes data, but each retry returns a different result."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "PUT replaces the resource at a known URI, so it changes data (not safe), but sending the same body again leaves r3 in the same state (idempotent). That is why a timed-out PUT can be retried.",
+    "whyWrong": {
+      "1": "Only methods such as GET are safe; PUT writes data.",
+      "2": "That describes POST to a collection, not PUT to a known URI.",
+      "3": "PUT is not safe, and repeating it gives the same final state."
+    }
+  },
+  {
+    "id": "rest-apis-json-q28",
+    "type": "single",
+    "objectives": [
+      "v1:6.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A controller returns {\"hostname\": \"R1\", \"interfaces\": [{\"name\": \"Gi0/0\", \"ipv4\": \"192.0.2.1\"}, {\"name\": \"Gi0/1\", \"ipv4\": null}]}. Which statement is correct?",
+    "options": [
+      "R1 has two interfaces, and interfaces[1].ipv4 is present with the value null.",
+      "R1 has four interfaces, one for each key inside the interfaces array.",
+      "interfaces[1].ipv4 is missing, so the document is invalid JSON.",
+      "interfaces[0].ipv4 is a number because it contains only digits and dots."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The interfaces array holds two objects, so there are two interfaces. Index 1 is the second object, whose ipv4 key is present and set to null.",
+    "whyWrong": {
+      "1": "Count the objects in the array, not the keys inside them.",
+      "2": "null is a valid JSON value; the key is present, not missing.",
+      "3": "It is quoted, so it is a string; JSON has no IP-address type."
+    }
   }
 ]

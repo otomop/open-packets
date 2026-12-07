@@ -6,7 +6,7 @@
       "v1:2.5.d",
       "v2:2.5.d"
     ],
-    "scenario": "ASW3 Fa0/12 is a VLAN 30 host port covered by PortFast and BPDU-guard defaults. A desktop switch was recently added under the conference table. The help desk resets Fa0/12, but the room loses connectivity again shortly afterward. These are representative diagnosis exhibits.",
+    "scenario": "ASW3 Fa0/12 is a VLAN 30 host port covered by PortFast and BPDU-guard defaults. A desktop switch was recently added under the conference table. The help desk resets Fa0/12, but the room loses connectivity again shortly afterward.",
     "exhibits": [
       {
         "title": "ASW3# show interfaces status — excerpt",
@@ -41,7 +41,7 @@
       "v1:2.5.d",
       "v2:2.5.d"
     ],
-    "scenario": "LAB1 connects through DSW1 Gi1/0/10, a trunk for VLANs 10 and 20. CORE is the intended VLAN 10 root at configurable priority 24576. LAB1 copied a priority-zero setting for VLAN 10 but uses defaults in VLAN 20. VLAN 20 works; VLAN 10 behind LAB1 fails. These are representative excerpts.",
+    "scenario": "LAB1 connects through DSW1 Gi1/0/10, a trunk for VLANs 10 and 20. CORE is the intended VLAN 10 root at configurable priority 24576. LAB1 copied a priority-zero setting for VLAN 10 but uses defaults in VLAN 20. VLAN 20 works; VLAN 10 behind LAB1 fails.",
     "exhibits": [
       {
         "title": "DSW1# show spanning-tree inconsistentports — excerpt",
@@ -76,7 +76,7 @@
       "v1:2.5.d",
       "v2:2.5.d"
     ],
-    "scenario": "SW3 Gi0/1 is its VLAN 10 root port toward SW1 in an isolated line topology. It had received BPDUs normally. After a configuration change on SW1, the physical link remains connected but SW3 reports loop inconsistency. Read the supplied configuration and state together; the exhibits are representative.",
+    "scenario": "SW3 Gi0/1 is its VLAN 10 root port toward SW1 in an isolated line topology. It had received BPDUs normally. After a configuration change on SW1, the physical link remains connected but SW3 reports loop inconsistency. Read the supplied configuration and state together;",
     "exhibits": [
       {
         "title": "SW3 observations",

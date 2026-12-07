@@ -5,7 +5,7 @@ title: Static routing (IPv6)
 subtitle: Select a remote IPv6 path and scope link-local next hops to the correct interface.
 part: routing
 domain: routing
-minutes: { lesson: 60, lab: 45 }
+minutes: { lesson: 80, lab: 45 }
 summary: Configure network, default, host and floating IPv6 routes. Verify forwarding, neighbor resolution, link-local scope and the return path with a controlled two-link lab.
 objectives:
   v1: ["3.3", "3.3.a", "3.3.b", "3.3.c", "3.3.d"]
@@ -53,6 +53,14 @@ Administrative distance answers a different question. When two sources offer a r
 IPv4 and IPv6 have separate routing tables on the same router. A successful IPv4 ping shows that the cable and interface work, but it says nothing about the IPv6 addresses, routes or gateways. Start a fault report by asking which address family the destination is in, then read that family's table: `show ipv6 route`, not `show ip route`.
 
 The examples use the documentation prefix `2001:db8::/32` and give every link a /64.
+
+Longest prefix match is harder to see in IPv6 because the prefixes are written in hexadecimal. Each hex digit is 4 bits, so a prefix length that is a multiple of 4 ends on a digit boundary: a /48 fixes the first three hextets, a /56 the first two digits of the fourth hextet, a /60 its first three digits, and a /64 the whole fourth hextet. Write out the hextet in full, with its leading zeros, before you compare.
+
+Work a second example with three nested routes: `2001:db8::/32`, `2001:db8:20::/48` and `2001:db8:20:40::/60`. The /60 fixes the fourth hextet's first three digits at `004`, so it covers `2001:db8:20:40::` through `2001:db8:20:4f:ffff:ffff:ffff:ffff`.
+
+- `2001:db8:20:4a::5`: the fourth hextet is `004a`, which starts `004`. All three routes match; the /60 is longest and wins.
+- `2001:db8:20:50::5`: the fourth hextet is `0050`, which starts `005`, so the /60 does not match. The /48 does, and wins over the /32.
+- `2001:db8:21::1`: the third hextet is `0021`, not `0020`, so neither the /48 nor the /60 matches. Only the /32 does.
 
 ## Enable addressing and forwarding
 
@@ -112,6 +120,16 @@ An **interface-only** route suits a point-to-point serial link, where only one d
 
 A **fully specified** route gives both the exit interface and the next hop. It is the only form that works with a link-local next hop, and the next section explains why. The router still has to resolve the next hop's MAC address with Neighbor Discovery, so the route can be installed and still fail if no device on that link owns the address.
 
+Work all three forms for the route R2 needs back to PC-A's LAN, `2001:db8:10::/64`. R2's Gi0/0 is `2001:db8:12::2` and R1's end of that link is `2001:db8:12::1`, with link-local `fe80::1`.
+
+| Form | R2 command | How R2's table shows it |
+|---|---|---|
+| Global next hop (recursive) | `ipv6 route 2001:db8:10::/64 2001:db8:12::1` | `via 2001:DB8:12::1` |
+| Link-local next hop (fully specified) | `ipv6 route 2001:db8:10::/64 gigabitethernet0/0 fe80::1` | `via FE80::1, GigabitEthernet0/0` |
+| Directly attached (exit interface only) | `ipv6 route 2001:db8:10::/64 gigabitethernet0/0` | `via GigabitEthernet0/0, directly connected` |
+
+The first works because R2's connected `2001:db8:12::/64` resolves `2001:db8:12::1` to Gi0/0. The second works with no second lookup, and keeps working if the global transit addresses are renumbered. The third is installed, but on this Ethernet link R2 would send Neighbor Discovery requests for PC-A's own address, which R1 does not answer; it belongs on a point-to-point link. The global form also accepts an interface, `ipv6 route 2001:db8:10::/64 gigabitethernet0/0 2001:db8:12::1`, which is fully specified with a global next hop and skips the second lookup.
+
 ## Scope a link-local next hop
 
 A link-local address is meaningful only on one link. Every link uses the same `fe80::/10` range, so `fe80::2` can exist on several of a router's links at once. Given `fe80::2` alone, IOS cannot tell which interface to send the packet out of. You must tell it.
@@ -154,6 +172,8 @@ R1(config)# ipv6 route ::/0 gigabitethernet0/0 fe80::2
 R1(config)# end
 ```
 
+In the table the default appears as `S   ::/0 [1/0]` with `via FE80::2, GigabitEthernet0/0` underneath. IPv6 has no "Gateway of last resort" line; the `::/0` entry is the default.
+
 A default route only hands the packet to the next router. That router still needs a route to the destination and a route back to the source. In the lab the default reaches a loopback on R2, `2001:db8:99::8/128`, and R2 already has a return route to PC-A's LAN, so the ping succeeds.
 
 A **host route** uses /128 and matches one address. With `2001:db8:20::12/128` pointing out of the backup link, only PC-B's address takes that path. Every other address in `2001:db8:20::/64` keeps using the /64 route. This holds even if the host route has distance 200, because the /128 and the /64 are different prefixes and distance compares only routes to the same prefix.
@@ -176,6 +196,35 @@ The backup's distance has to be higher than whatever source supplies the primary
 
 A floating route takes over only when the primary leaves the routing table, which normally means its exit interface went down. It does not test the path. If R2 fails behind a switch, R1's interface stays up, the primary stays installed and the traffic is lost.
 
+Put the four types together in one worked case. R1 holds the /64 network route via `fe80::2` on Gi0/0, the default `::/0` via `fe80::2` on Gi0/0, the host route `2001:db8:20::12/128` via `fe80::3` on Gi0/1, and the floating `2001:db8:20::/64` via `fe80::3` on Gi0/1 at distance 5. A packet for `2001:db8:20::12` matches the /128, the /64 and `::/0`; the /128 is longest, so it leaves on Gi0/1. A packet for `2001:db8:20::13` matches the /64 and `::/0`, and leaves on Gi0/0 through the distance-1 /64. A packet for `2001:db8:99::8` matches only `::/0`. Now Gi0/0 goes down. The distance-1 /64 and the default both leave the table, because both use Gi0/0, and the floating /64 is installed. `2001:db8:20::13` now leaves on Gi0/1, `2001:db8:20::12` still uses its /128, and `2001:db8:99::8` matches nothing and is dropped.
+
+Practise on a table with more nesting than the lab's:
+
+```output R1# show ipv6 route static
+S   ::/0 [1/0]
+     via FE80::2, GigabitEthernet0/0
+S   2001:DB8:20::/48 [1/0]
+     via FE80::3, GigabitEthernet0/1
+S   2001:DB8:20:10::/60 [1/0]
+     via FE80::2, GigabitEthernet0/0
+S   2001:DB8:20:1F::/64 [5/0]
+     via FE80::3, GigabitEthernet0/1
+```
+
+**Try it.** Using R1's static routes above, give the route used and the exit interface for each destination: (a) `2001:db8:20:1a::9`, (b) `2001:db8:20:1f::9`, (c) `2001:db8:20:20::9`, (d) `2001:db8:2::9`.
+
+:::solution
+The /60 fixes the fourth hextet's first three digits at `001`, so it covers fourth hextets `0010` to `001f`.
+
+(a) `001a` starts `001`: the /60, the /48 and `::/0` match. The /60 is longest: Gi0/0 to `fe80::2`.
+
+(b) `001f` matches the /64, the /60, the /48 and `::/0`. The /64 is longest: Gi0/1 to `fe80::3`. Its distance of 5 does not matter, because no other route to that same /64 competes with it.
+
+(c) `0020` starts `002`, so the /60 and /64 do not match. The /48 does: Gi0/1 to `fe80::3`.
+
+(d) The third hextet is `0002`, not `0020`, so even the /48 fails. Only `::/0` matches: Gi0/0 to `fe80::2`.
+:::
+
 ## Follow the request and reply
 
 Trace one ping to see every decision. PC-A is `2001:db8:10::11/64` with gateway `fe80::1`. PC-B is `2001:db8:20::12/64` with gateway `fe80::2`.
@@ -183,6 +232,16 @@ Trace one ping to see every decision. PC-A is `2001:db8:10::11/64` with gateway 
 PC-A sees that PC-B is in a different prefix and sends the packet to its default gateway. It uses Neighbor Discovery to find R1's MAC address if it does not already have it. R1 receives the frame, reads the destination `2001:db8:20::12` and matches its /64 static route. It resolves `fe80::2` on Gi0/0 and sends a new Ethernet frame across the transit link.
 
 R2 matches its connected LAN route and resolves PC-B. The IPv6 source and destination addresses stay the same from PC-A to PC-B. Each router replaces the Ethernet header and decrements the **Hop Limit**, the IPv6 field that does the job of the IPv4 TTL.
+
+The request on each of the three links, with a starting Hop Limit of 64 (a common host default) and the MAC addresses written as the device and interface that own them:
+
+| Link | Source MAC | Destination MAC | IPv6 source → destination | Hop Limit |
+|---|---|---|---|---|
+| PC-A → R1 Gi0/2 | PC-A | R1 Gi0/2 | `2001:db8:10::11 → 2001:db8:20::12` | 64 |
+| R1 Gi0/0 → R2 Gi0/0 | R1 Gi0/0 | R2 Gi0/0 (resolved from `fe80::2`) | `2001:db8:10::11 → 2001:db8:20::12` | 63 |
+| R2 Gi0/2 → PC-B | R2 Gi0/2 | PC-B | `2001:db8:10::11 → 2001:db8:20::12` | 62 |
+
+`fe80::2` never appears in the packet. R1 uses it only to find which MAC address to put in the frame on the middle link.
 
 The reply is a separate routing problem. PC-B sends it to its own gateway, and R2 must have a route that covers `2001:db8:10::11`. R1 then delivers it through its connected LAN. The forward and return paths may use different links, as long as both work.
 
@@ -252,15 +311,32 @@ Troubleshooting splits into two questions: is the route in the table, and if it 
 
 **The route is installed but not used, or used and failing.** Start from the destination: `show ipv6 route 2001:db8:20::12` reveals a more specific prefix that is taking the traffic. Then check the next hop on its link: `show ipv6 neighbors` should show it as `REACH` or `STALE` on the named interface, and the peer's `show ipv6 interface brief` should list that address on the facing interface. Then check the far router's route onward and back. Finally, if the packets never reach the router at all, look at the PC's gateway: a host with a wrong gateway address never hands the router anything to route.
 
-| Observation | Next evidence to collect |
-|---|---|
-| Route command rejected | Prefix syntax, mode, and interface requirement for a link-local next hop |
-| Configured route absent | Interface state, resolving route, competing candidate and distance |
-| Route installed but ping fails | Actual peer address on the named link, neighbor state, downstream and return routes |
-| Local pings work but transit fails | Global IPv6 forwarding and both end-host gateways |
-| Unexpected backup path | Exact prefix lengths, distances and the primary route's current eligibility |
+The classic faults, each with the check that separates it from the others:
+
+| Symptom | Check | Cause |
+|---|---|---|
+| PCs ping their own gateways; nothing crosses R1; SLAAC hosts have no default gateway | `ipv6 unicast-routing` line in `show running-config` | `ipv6 unicast-routing` missing |
+| `ipv6 route ... fe80::2` is rejected | The command itself | Link-local next hop with no exit interface |
+| Route installed, `show ipv6 neighbors` shows the next hop `INCMP` | Peer's `show ipv6 interface brief` on the facing interface | Link-local next hop paired with the wrong interface, or a mistyped next hop |
+| R1's ping to PC-B works; PC-A's ping to PC-B fails | `show ipv6 route 2001:db8:10::11` on R2 | Missing return route on R2 for PC-A's LAN |
+| No host in the remote LAN is reachable, or only some are | `show ipv6 route` for a failing address; compare the configured prefix with the LAN's | Wrong prefix or length. `2001:db8:2::/64` is a different subnet; `2001:db8:20::/80` covers only addresses whose fifth hextet is 0, so `2001:db8:20::12` works and SLAAC hosts fail |
+| Configured route absent from the table | `show ipv6 interface brief`; for a recursive route, the route to the next hop | Exit interface down, or recursive next hop not covered by a non-default route |
+| Traffic uses the backup link while the primary is healthy | Distances of both routes for the same prefix | Floating route's distance not higher than the primary's, for example 5 against OSPF's 110 |
 
 `show ipv6 neighbors` shows the neighbor cache, IPv6's equivalent of the ARP table. `REACH` means the neighbor answered recently. `STALE` means the entry has not been confirmed lately; it is normal and is rechecked when traffic next uses it. `INCMP` (incomplete) means the router asked for the MAC address and has no answer yet. An entry that stays incomplete while pings fail points to a wrong next-hop address or the wrong interface. Check the interface column as well as the address, because the same `fe80::` address can appear on two links.
+
+```output R1# show ipv6 neighbors
+IPv6 Address                              Age Link-layer Addr State Interface
+FE80::2                                     0 0050.0f12.0002  REACH Gi0/0   ← primary next hop, answered recently
+FE80::3                                    12 0050.0f12.0003  STALE Gi0/1   ← backup neighbor, unused lately; normal
+2001:DB8:10::11                             0 0060.2f84.0011  REACH Gi0/2   ← PC-A on the LAN
+```
+
+**Try it.** After a change, PC-A cannot reach PC-B. On R1, `show ipv6 route static` shows `S 2001:DB8:20::/64 [1/0] via FE80::2, GigabitEthernet0/1`, and `show ipv6 neighbors` shows `FE80::2` as `INCMP` on Gi0/1. Gi0/1 is up/up. What is wrong, and what is the fix?
+
+:::solution
+The route pairs `fe80::2` with the wrong link. R2's address on Gi0/1's link is `fe80::3`; `fe80::2` is R2's address on the Gi0/0 link. IOS accepted the command and installed the route because Gi0/1 is up, but its Neighbor Solicitations for `fe80::2` on Gi0/1 get no answer, so the entry stays `INCMP` and packets are dropped. Remove the route with `no ipv6 route 2001:db8:20::/64 gigabitethernet0/1 fe80::2` and enter `ipv6 route 2001:db8:20::/64 gigabitethernet0/0 fe80::2`.
+:::
 
 ## Exam focus
 

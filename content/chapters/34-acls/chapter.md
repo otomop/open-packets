@@ -5,7 +5,7 @@ title: Access control lists
 subtitle: Turn an access policy into IPv4 rules, then test the packet path in both directions.
 part: security
 domain: services
-minutes: { lesson: 75, lab: 85 }
+minutes: { lesson: 125, lab: 45 }
 summary: Configure standard and extended IPv4 ACLs, calculate wildcard matches, edit named and numbered lists, choose interface direction, restrict VTY access, and verify the intended policy without mistaking TCP flags or counters for session tracking.
 objectives:
   v1: ["5.6"]
@@ -51,7 +51,9 @@ You have already written small ACLs to select traffic for NAT and to restrict an
 - Ordinary interface ACLs do not keep a connection table. TCP `established` tests ACK or RST, not a remembered session.
 :::
 
-Consider clients `10.100.10.0/24`, a web server `10.100.20.20`, and a file server `10.100.20.30`. The policy is: allow clients to use HTTP on the web server, deny their other traffic to that server, and leave other destinations available. This needs an extended ACL because source addresses alone cannot distinguish HTTP from ping or one server from another.
+Every example in this chapter uses one router. R1 G0/0 (`10.100.10.1`) faces the client LAN `10.100.10.0/24`, where PC-A is `10.100.10.10` and PC-B is `10.100.10.11`. R1 G0/1 (`10.100.20.1`) faces the server LAN `10.100.20.0/24`, where WEB is `10.100.20.20` and FILES is `10.100.20.30`. The lab builds exactly this network.
+
+The first policy is: allow the clients to use HTTP on WEB, deny their other traffic to WEB, and leave other destinations, including FILES, available. This needs an extended ACL because source addresses alone cannot distinguish HTTP from ping or one server from another.
 
 Before you configure anything, write down what must keep working: the application's requests, their replies, DNS if names are used, and your own management connection. Then decide the default. “Permit the listed services and deny everything else” needs no final permit, because an ACL denies whatever it does not match. “Block these exceptions and allow the rest” needs a final `permit ip any any`.
 
@@ -61,7 +63,7 @@ An ACL only filters when an interface refers to it. NAT, QoS and VPN features al
 
 Two rules decide every packet: the first matching entry wins, and a packet that matches nothing is dropped. The router reads the entries from the top and stops at the first match. A matching permit lets the packet continue through processing; it does not supply a missing route or override a later filter. A matching deny discards it. A nonempty list also has an implicit deny at its end, even when no deny appears in the displayed configuration.
 
-```output Representative CLIENTS-IN rules
+```output CLIENTS-IN rules
 10 permit tcp 10.100.10.0 0.0.0.255 host 10.100.20.20 eq 80
 20 deny ip 10.100.10.0 0.0.0.255 host 10.100.20.20
 30 permit ip any any
@@ -69,7 +71,30 @@ Two rules decide every packet: the first matching entry wins, and a packet that 
 
 A TCP request from `10.100.10.11:51000` to `10.100.20.20:80` matches entry 10. An ICMP echo from the same client to the same server misses 10 because ICMP is not TCP, then matches deny 20. A packet to `10.100.20.30` misses both destination tests and reaches permit 30. All fields on an entry must match; matching the destination alone is insufficient.
 
-Move permit 30 to the top and the deny becomes unreachable. The router does not search for the most specific ACL entry as it searches for the longest matching route. Specific exceptions therefore normally precede broader rules. Likewise, a list containing only denies blocks all IPv4 traffic evaluated by that filter: an unmatched packet reaches the implicit deny.
+A longer list shows the same procedure with more chances to go wrong. Suppose this five-entry list, LAB-IN, is applied inbound on G0/0, so it sees every packet the clients send toward R1:
+
+```output LAB-IN, applied inbound on G0/0
+10 deny   icmp host 10.100.10.11 host 10.100.20.20 echo
+20 permit tcp 10.100.10.0 0.0.0.255 host 10.100.20.20 eq 80
+30 permit tcp host 10.100.10.10 host 10.100.20.30 eq 22
+40 deny   ip 10.100.10.0 0.0.0.255 10.100.20.0 0.0.0.255
+50 permit ip any any
+```
+
+Walk six packets through it. For each one, test the entries in order and stop at the first whose every field matches.
+
+| Packet | Entries tested | First match | Result |
+|---|---|---|---|
+| PC-B ICMP echo → WEB | 10: ICMP echo, source .11, destination WEB all match | 10 | Dropped |
+| PC-B TCP 51000 → WEB port 80 | 10: not ICMP. 20: TCP, source in /24, WEB, port 80 | 20 | Forwarded |
+| PC-A TCP 51200 → FILES port 22 | 10: not ICMP. 20: wrong destination. 30: all match | 30 | Forwarded |
+| PC-B TCP 51300 → FILES port 22 | 10, 20: miss. 30: source is .11, not .10. 40: TCP is IP, source and destination in range | 40 | Dropped |
+| PC-A ICMP echo → WEB | 10: source is .10, not .11. 20, 30: not TCP. 40: match | 40 | Dropped |
+| PC-A TCP → R1 `10.100.10.1` port 22 | 10–40: destination not in `10.100.20.0/24`. 50: match | 50 | Delivered to R1 |
+
+The fifth packet is the one people get wrong. Entry 10 denies only PC-B's ping, so it is tempting to conclude that PC-A's ping is allowed. It is not: nothing permits it before the broad deny 40 catches it. An entry says nothing about packets it does not match; they simply move on to the next line. The sixth packet shows the job of entry 50. Delete it and that packet matches nothing, so the implicit deny drops it, and with it every other packet the list does not explicitly permit.
+
+Order matters as much as content. Move CLIENTS-IN's permit 30 to the top and deny 20 becomes unreachable, because every packet matches `permit ip any any` first. The router does not search for the most specific ACL entry as it searches for the longest matching route. Specific exceptions therefore normally precede broader rules. Likewise, a list containing only denies blocks all IPv4 traffic evaluated by that filter: an unmatched packet reaches the implicit deny.
 
 One exception catches people out. If an interface refers to an ACL that does not exist or has no entries, IOS filters nothing: the implicit deny applies only once the list has at least one entry. So a mistyped ACL name on `ip access-group` silently leaves the interface open. For the same reason, do not build a restrictive list line by line on a live interface, because after the first `permit` everything else is denied. Write the whole list first, then apply it.
 
@@ -89,6 +114,20 @@ For a subnet, subtract its mask from `255.255.255.255`, octet by octet. A /27 ma
 | /21 | `192.168.16.0 0.0.7.255` | `192.168.16.0–192.168.23.255` |
 
 The shortcuts are `host A` = `A 0.0.0.0`, and `any` = `0.0.0.0 255.255.255.255`. Ignored bits in the base do not affect the match: `.77` with wildcard `0.0.0.31` describes the same last-octet set as `.64`, because both begin `010`. Network-aligned notation is easier to review, but alignment is not an additional wildcard matching rule.
+
+Three worked conversions build the skill, each harder than the last.
+
+**Example 1: a whole /24.** Match the server LAN `10.100.20.0/24`. The mask is `255.255.255.0`. Subtract each octet from 255: `0.0.0.255`. The entry is `10.100.20.0 0.0.0.255`, and it matches `10.100.20.0` through `10.100.20.255`. When the prefix falls on an octet boundary, every octet of the wildcard is 0 or 255.
+
+**Example 2: a boundary inside an octet.** Match `172.16.8.0/22`. The mask is `255.255.252.0`; subtracting gives `0.0.3.255`. To find the range, add the wildcard to the base address: `172.16.8.0` + `0.0.3.255` = `172.16.11.255`. The entry `172.16.8.0 0.0.3.255` matches `172.16.8.0` through `172.16.11.255`. Check the base: in the third octet the wildcard ignores the last two bits, so the base must be a multiple of 4. `8` is, so the range starts where you expect. Had you written `172.16.10.0 0.0.3.255`, the router would ignore the same two bits and match the same `8`–`11` block, which surprises anyone who reads the entry as "starting at 10".
+
+**Example 3: from a range of hosts.** Match hosts `10.100.10.32` through `10.100.10.47`. That is 16 addresses, a power of two, so one wildcard can cover it if the range starts on a multiple of 16. `32` is a multiple of 16, so the wildcard is 16 − 1 = 15: `10.100.10.32 0.0.0.15`. Now try `10.100.10.40` through `10.100.10.55`, also 16 addresses. `40` is not a multiple of 16, so no single address and wildcard pair matches exactly that set. Split it into aligned blocks: `40`–`47` is 8 addresses starting on a multiple of 8, and `48`–`55` is the same. The answer is two entries, `10.100.10.40 0.0.0.7` and `10.100.10.48 0.0.0.7`.
+
+**Try it.** Write the address and wildcard for each set: (a) only FILES; (b) every IPv4 address; (c) `192.168.4.0` through `192.168.7.255`; (d) the client hosts `10.100.10.64` through `10.100.10.127`.
+
+:::solution
+The answers: (a) `host 10.100.20.30`, which is `10.100.20.30 0.0.0.0`. (b) `any`, which is `0.0.0.0 255.255.255.255`. (c) Four /24s starting on a multiple of 4 in the third octet form a /22, so `192.168.4.0 0.0.3.255`. (d) 64 addresses starting at 64 form a /26, so `10.100.10.64 0.0.0.63`.
+:::
 
 A wildcard need not be the inverse of a valid subnet mask. For example, `10.1.1.0 0.0.254.255` compares only the lowest bit of the third octet. That bit is `1`, so it matches odd third octets, including `10.1.1.0/24`, `10.1.3.0/24` and `10.1.255.0/24`. It does not describe one contiguous subnet. For any wildcard pattern, compare packet and base address bits only where the wildcard contains zero; every compared bit must match. The simpler block-range shortcut works only for the corresponding contiguous pattern.
 
@@ -114,6 +153,13 @@ Here G0/1 faces the entire server LAN. PC-A can reach both servers; PC-B can rea
 The usual placement guideline is to put a standard ACL near the destination. Denying PC-B inbound on the client LAN would also block its traffic to other destinations. Filtering outbound toward the protected LAN confines the effect to that path. A standard list still cannot distinguish two hosts on that same destination LAN: use an extended ACL if one must remain available while the other is blocked.
 
 A named standard ACL holds the same source-only entries under `ip access-list standard NAME`. Keep the two distinctions apart: standard or extended says what the list can match, and numbered or named says how you refer to it. The exam expects all four combinations.
+
+| | Numbered | Named |
+|---|---|---|
+| Standard (source only) | `access-list 10 permit 10.100.10.0 0.0.0.255` | `ip access-list standard CLIENTS` then `permit 10.100.10.0 0.0.0.255` |
+| Extended (protocol, source, destination, ports) | `access-list 101 permit tcp any host 10.100.20.20 eq 80` | `ip access-list extended WEB-ONLY` then `permit tcp any host 10.100.20.20 eq 80` |
+
+The number itself tells IOS the type: 1–99 and 1300–1999 are standard, 100–199 and 2000–2699 are extended. A name tells it nothing, so the `standard` or `extended` keyword is required. In a standard entry, an address with no wildcard means one host: `access-list 10 permit 10.100.10.10` is the same as `permit host 10.100.10.10`, and `show access-lists` displays it without the `host` keyword. Add `remark` lines (`access-list 10 remark Admin PC only`, or `remark` inside named mode) to record why an entry exists; a remark matches nothing.
 
 ## Extended ACLs and return traffic
 
@@ -156,7 +202,7 @@ R1(config-ext-nacl)# 30 permit ip any any
 R1(config-ext-nacl)# end
 ```
 
-On IOS supporting ACL sequence editing, `15 permit icmp host 10.100.10.10 host 10.100.20.20 echo` inserts an exception before deny 20. `no 20` in this ACL's configuration mode removes that entry. `ip access-list resequence CLIENTS-IN 100 10` in global configuration renumbers entries starting at 100 in increments of 10, preserving their relative order. It is housekeeping, not a policy change. Without explicit numbers, IOS commonly assigns increments of ten; always inspect the actual list before editing.
+On IOS supporting ACL sequence editing, `15 permit icmp host 10.100.10.10 host 10.100.20.20 echo` inserts an exception before deny 20. `no 20` in this ACL's configuration mode removes that entry. `ip access-list resequence CLIENTS-IN 100 10` in global configuration renumbers entries starting at 100 in increments of 10, preserving their relative order. It is housekeeping, not a policy change. Without explicit numbers, IOS commonly assigns increments of ten; always inspect the actual list before editing. An entry typed without a number is added after the last existing entry, so a permit added that way to CLIENTS-IN lands below `permit ip any any` and never matches anything new. Give it a number that places it where it must be evaluated.
 
 Numbered ACLs can also be edited through named-list configuration mode on supported IOS: `ip access-list extended 101`. In contrast, the global command `no access-list 101` deletes the whole ACL, and so does `no access-list 101` followed by the text of one entry. To remove one line, go into the list's configuration mode and use `no` with its sequence number.
 
@@ -172,6 +218,17 @@ For a substantial change, build a complete replacement under a new name, review 
 
 For ordinary routed IPv4 interface ACLs, there is one inbound and one outbound list per interface. Another IPv4 `ip access-group` in the same direction replaces that reference; it does not append a second independent list. In the normal forwarding path, inbound filtering precedes the route lookup and outbound filtering follows selection of the egress interface. Place extended filters near the source when that enforces the intended policy efficiently; placement is a guideline, not a syntax restriction.
 
+The two placement rules follow from what each type can see. A standard ACL knows only the source, so near the source it would block that source from every destination; that is why the Standard ACLs section put it near the destination. An extended ACL names the destination and service, so it can sit near the source without collateral damage, and there it discards unwanted packets before they use bandwidth and router work crossing the network.
+
+Work one placement decision on the chapter topology. The policy: PC-B must not reach FILES; everything else stays open.
+
+1. Try a standard ACL. It can only say "deny `10.100.10.11`". Inbound on G0/0 would also cut PC-B off from WEB and from R1 itself. Outbound on G0/1, the interface nearest the destination, is better but still blocks PC-B from WEB, because WEB and FILES share that LAN. A standard ACL cannot meet this policy on R1.
+2. Use an extended ACL: `deny ip host 10.100.10.11 host 10.100.20.30`, then `permit ip any any`.
+3. Place it near the source: inbound on G0/0. PC-B's packets to FILES are dropped as they arrive, before the route lookup, and nothing else is affected.
+4. Check the reply direction. FILES never receives PC-B's request, so there is no reply to filter, and other replies leaving G0/0 are not checked by an inbound list.
+
+To find the direction, stand on the router and watch the packet. Arriving at an interface is `in`; leaving through one is `out`. A packet from PC-A to WEB is inbound on G0/0 and outbound on G0/1, so an ACL meant for it can go in either place, and the two choices differ only in which other traffic also crosses that interface and direction.
+
 A VTY access class protects sessions terminating on the router. The following allows only PC-A as a source; SSH and authentication must also be configured, as the lab demonstrates:
 
 ```ios R1
@@ -184,23 +241,54 @@ R1(config-line)# access-class VTY-ADMINS in
 R1(config-line)# end
 ```
 
+Because VTY-ADMINS ends in an implicit deny, every source except PC-A is refused a session, whether it tries SSH or Telnet. The console line is not a VTY line and is unaffected, which is why you make management changes from the console. Keep the commands apart: `ip access-group` is an interface command and `access-class` is a line command; neither works in the other's mode.
+
 Apply the restriction to every VTY range present on the device; check `show line` and the running configuration. `in` here means incoming management connections. It is not an interface direction and does not filter transit web traffic. An interface ACL can still reject the SSH packet before it reaches the VTY control.
 
 ## Verify and troubleshoot
 
 Check both definition and attachment. `show access-lists CLIENTS-IN` shows entries and supported counters; `show ip interface gigabitethernet0/0` identifies its inbound and outbound lists. An ACL's existence alone proves no attachment.
 
-```output Representative excerpt after controlled tests
-Extended IP access list CLIENTS-IN
-    10 permit tcp 10.100.10.0 0.0.0.255 host 10.100.20.20 eq www (12 matches)
-    15 permit icmp host 10.100.10.10 host 10.100.20.20 echo (4 matches)
+```output Excerpt after controlled tests
+Extended IP access list CLIENTS-IN  ← type and name; a numbered list shows its number here
+    10 permit tcp 10.100.10.0 0.0.0.255 host 10.100.20.20 eq www (12 matches)  ← port 80 displayed as its alias www
+    15 permit icmp host 10.100.10.10 host 10.100.20.20 echo (4 matches)  ← the inserted exception sits between 10 and 20
     20 deny ip 10.100.10.0 0.0.0.255 host 10.100.20.20 (4 matches)
-    30 permit ip any any (8 matches)
+    30 permit ip any any (8 matches)  ← no line for the implicit deny
 ```
+
+Read it from the top. The first line says whether the list is standard or extended and gives its name or number. Each entry starts with its sequence number, which is the number you use to insert before it or delete it. The match count in brackets appears only after the entry has matched at least once. The implicit deny never appears and has no counter, which is one reason to end a list with an explicit `deny ip any any` when you need to see what it drops.
+
+The list's definition says nothing about where it is used. `show ip interface` answers that, per interface:
+
+```output R1# show ip interface gigabitethernet0/0 (excerpt)
+GigabitEthernet0/0 is up, line protocol is up  ← interface usable
+  Internet address is 10.100.10.1/24
+  Outgoing access list is not set  ← nothing filters packets leaving G0/0
+  Inbound  access list is CLIENTS-IN  ← this list checks packets arriving on G0/0
+```
+
+If the inbound line names a list that `show access-lists` does not display, the reference points to an ACL that does not exist, and the interface filters nothing. `show running-config interface gigabitethernet0/0` shows the same attachment as the `ip access-group CLIENTS-IN in` line.
 
 Each entry counts the packets it has matched. Note the counters, run one test, and read them again: the entry whose count rose is the one your packet matched. One web page is many packets, so do not expect the count to rise by one. A rising permit counter shows the packet passed this ACL, not that the application worked. A zero counter may mean no matching traffic arrived, the list is attached elsewhere, or an earlier rule matched.
 
 Test from a host whose packet traverses the intended interface. Router-originated probes can have a different source address and processing path; classic IOS outbound filters commonly exclude locally generated traffic. Never use a successful router ping alone to prove a host's ACL path is permitted. For a failure, check links, addressing, routes and application service as well as the forward and return filters. An ICMP error may help localize a rejection, but a timeout does not prove a request passed: loss or filtering anywhere can produce silence.
+
+Most ACL faults fall into a few patterns. Each has a symptom you can observe and a check that points straight at it.
+
+| Symptom | Check | Cause and fix |
+|---|---|---|
+| The list never matches; its counters stay at zero while traffic flows | `show ip interface` for the direction; trace the packet's entry and exit interfaces | Wrong direction or interface: an `out` list on G0/0 never sees client requests, which arrive on G0/0. Re-apply it `in`, or on the interface the packet leaves |
+| A permit you added has no effect | `show access-lists`: which entry above it is counting? | Wrong order: an earlier deny matches first. Insert the permit with a lower sequence number |
+| Everything is blocked after a small deny was added | Is there a final permit? | The implicit deny now drops all unmatched traffic. Add `permit ip any any` if the policy is "block the exceptions" |
+| Requests leave, but the application fails | Filters on the reply path, in the reply's direction | Forgotten permit for return traffic: replies have reversed addresses and ports and need their own permit |
+| OSPF neighbors drop about 40 seconds after an inbound ACL is applied | `show ip ospf neighbor`; does the inbound list permit OSPF? | Forgotten permit for routing-protocol traffic: hellos to `224.0.0.5` (IP protocol 89) hit the implicit deny. Add `permit ospf any any` |
+| One host is missed, or an extra host matches | Convert the wildcard back to a range | Wildcard off by one bit: `10.100.10.0 0.0.0.127` covers only `.0`–`.127`, so `.200` is not matched; `0.0.0.255` was intended |
+| The interface filters nothing at all | Does `show access-lists` show the name used in `ip access-group`? | Mistyped or empty ACL: a reference to a missing list permits everything |
+
+The routing-protocol fault is easy to miss because only traffic through the router is in your mind while writing the list. An inbound ACL also checks packets addressed to the router itself, including OSPF hellos, so an extended list on an OSPF interface needs a permit for them. Outbound lists do not have this problem, because packets the router generates are not checked by its outbound ACLs.
+
+The exam asks you to do exactly what this chapter has practised: compute a wildcard, walk a packet down a list, choose an interface and direction, and read these two `show` commands.
 
 ## Exam focus
 
@@ -208,7 +296,9 @@ V1.1 requires configuring and verifying ACLs; v2.0 explicitly names IPv4 standar
 
 - Entries are checked top down, the first match decides, and an implicit `deny any` ends every list that has at least one entry.
 - Standard ACLs (1–99, 1300–1999) match the source only; place them close to the destination. Extended ACLs (100–199, 2000–2699) match protocol, source, destination and ports; place them close to the source.
-- Wildcard = 255.255.255.255 minus the subnet mask. `host` means wildcard 0.0.0.0; `any` means 0.0.0.0 255.255.255.255.
+- Wildcard = 255.255.255.255 minus the subnet mask. `host` means wildcard 0.0.0.0; `any` means 0.0.0.0 255.255.255.255. For a range, the size must be a power of two and the start a multiple of that size; otherwise split it into several entries.
+- Named lists, and numbered lists edited in `ip access-list` mode, accept `<seq> <entry>` to insert and `no <seq>` to delete one line. Global `no access-list N` deletes the whole list.
+- An inbound ACL also checks routing-protocol packets sent to the router, such as OSPF hellos; permit them or the adjacency drops.
 - In an extended entry a port written after the source is a source port; after the destination it is a destination port. A client's request has the service port as its destination.
 - One ACL per interface, per direction. `ip access-group` applies an ACL to an interface; `access-class` applies one to the VTY lines.
 - A reply is a separate packet travelling the other way and is checked only by the ACLs in its own path. `established` matches TCP segments with ACK or RST set; it does not track sessions.

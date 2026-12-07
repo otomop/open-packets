@@ -5,7 +5,7 @@ title: Configuration and software files
 subtitle: Back up safely, choose the correct transfer protocol, and distinguish a staged file from an active configuration.
 part: services
 domain: services
-minutes: { lesson: 65, lab: 60 }
+minutes: { lesson: 65, lab: 45 }
 summary: Read IOS storage and copy destinations, explain TFTP and FTP, perform isolated SCP/SFTP backups and staging, and verify files without blindly replacing configuration or activating software.
 objectives:
   v1: ["4.9"]
@@ -89,6 +89,19 @@ A typical listing:
 
 Here a 70,000,000-byte file fits in the 180,000,000 free bytes of flash. Free space is only the first check: the release notes also state how much RAM the software needs and which models it supports. The sizes are in bytes, so 180,000,000 is 180 MB.
 
+`dir flash:` on the same router lists the files themselves:
+
+```output R1# dir flash:
+Directory of flash0:/  ← the real file system behind the flash: alias
+
+    1  -rw-    75993844  Sep 20 2026 10:14:22 +00:00  c2900-universalk9-mz.SPA.151-4.M4.bin  ← the image file
+    2  -rw-        1030  Sep 20 2026 11:02:10 +00:00  R1-before.cfg  ← a stored backup, not active
+
+256000000 bytes total (180000000 bytes free)  ← same capacity as show file systems
+```
+
+Each line reads left to right: an index number, the permissions (`-rw-` is a readable, writable file; a `d` in front marks a directory), the size in bytes, the date and time the file was last written, and the name. The date is only as good as the router's clock when the file was written, which is one reason Chapter 27 sets NTP. Total minus free is a little more than the two files add up to, because the file system allocates space in whole blocks. Before copying in a new image, compare its size with the free figure on the last line.
+
 Not everything is in startup-config. A switch keeps its VLANs in the file `vlan.dat` in flash, and SSH keys and certificates are stored separately, so a full backup of a device includes those as well. Older Catalyst switches hold the startup configuration itself as the file `config.text` in flash.
 
 ## Read a copy operation from left to right
@@ -105,6 +118,17 @@ The basic form is `copy source destination`. Take the time to say the operation 
 | `copy flash:R1-before.cfg startup-config` | Replace the saved startup file; active configuration remains as it was |
 
 An interactive copy asks for whatever you left out: the server address, username, source filename, destination filename and password. The value in square brackets is the default, and Enter accepts it. Answer one prompt at a time, because a command pasted while the copy is waiting is taken as a filename.
+
+A complete TFTP backup of R1, as the lab performs it:
+
+```output R1# copy running-config tftp:
+Address or name of remote host []? 10.29.0.100  ← the TFTP server; no default, so you type it
+Destination filename [r1-confg]? R1-before.cfg  ← default is the hostname plus -confg; type a clearer name
+!!  ← progress: each ! marks data the server acknowledged
+1030 bytes copied in 0.012 secs (85833 bytes/sec)  ← size and speed of what the server accepted
+```
+
+Read the transcript against the plan. The source was running-config, so nothing on R1 changed. The destination was a file on 10.29.0.100, so the proof is on the server: the file `R1-before.cfg` with 1,030 bytes. A run of `.` instead of `!`, or a final `%Error opening tftp://10.29.0.100/R1-before.cfg (Timed out)`, means the server never answered: check that its TFTP service is running before you look at anything else.
 
 For example, `copy running-config tftp:` means the router is the client and sends a file to the server. The same router is also the client when `copy tftp: flash:` downloads a file. “Server” identifies the listening application, not whichever side currently sends the file's contents.
 

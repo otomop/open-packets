@@ -482,5 +482,80 @@
       "2": "Servers attach only to leaves.",
       "3": "Spines do not connect to other spines."
     }
+  },
+  {
+    "id": "components-and-topologies-q24",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.h"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A switch has a 120 W PoE budget. Six IP phones are each allocated 15.4 W. A new AP that requests 30 W is plugged into a PoE+ port and stays dark; `show power inline` shows that port as `auto` and `power-deny`. What is the cause?",
+    "options": [
+      "Not enough PoE budget remains for the AP",
+      "The port is configured with `power inline never`",
+      "The port supports only 802.3af at 15.4 W",
+      "The AP is not a standards-based PoE device"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Six phones use 6 × 15.4 = 92.4 W, leaving 27.6 W. The AP was detected and asked for 30 W, which the budget cannot cover, so the switch denies power. Free budget or move the AP to another switch.",
+    "whyWrong": {
+      "1": "`power inline never` would show Admin `off`; this port is `auto`.",
+      "2": "The port is PoE+, which supplies up to 30 W; the limit here is the switch-wide budget.",
+      "3": "power-deny means a powered device was detected; a non-PoE device would show `off`."
+    }
+  },
+  {
+    "id": "components-and-topologies-q25",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A stateful firewall's policy allows inside hosts to open connections to the Internet and allows nothing from the Internet to open connections inward. An inside PC opens HTTPS to a web server. Why does the server's reply reach the PC?",
+    "options": [
+      "It matches the connection recorded when the PC opened it",
+      "Replies from TCP port 443 are always permitted inbound by default",
+      "The firewall has a route back to the PC's inside network",
+      "The reply is encrypted, so the firewall cannot inspect or block it"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A stateful firewall records each permitted connection (addresses, ports, protocol) and lets matching return traffic in. An unsolicited inbound connection matches no entry and is dropped.",
+    "whyWrong": {
+      "1": "The policy has no rule for inbound port 443; the reply passes because it belongs to a recorded connection.",
+      "2": "A route only says where to send traffic; permitting it is a separate policy decision.",
+      "3": "Encryption hides the contents, not the addresses and ports the firewall matches on, and it does not grant permission."
+    }
+  },
+  {
+    "id": "components-and-topologies-q26",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A campus is growing from four buildings to eight. Each building has its own pair of distribution switches. Which design keeps the number of links between buildings manageable as more buildings are added?",
+    "options": [
+      "Three-tier, with a separate core that every distribution block connects to",
+      "Two-tier, with every distribution pair connected to every other",
+      "Spine-leaf, with the access switches as spines",
+      "Hub-and-spoke WAN links between the buildings"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "With a core, each new building adds links only to the core switches. Connecting every distribution block to every other grows as n(n − 1) / 2 and touches every existing building each time one is added.",
+    "whyWrong": {
+      "1": "A full mesh of distribution blocks needs 28 connections at eight buildings and grows faster with each addition.",
+      "2": "Spine-leaf is a data-center design for server-to-server traffic, and access switches are not spines.",
+      "3": "Hub-and-spoke is a WAN arrangement between distant sites, not a campus design within one site."
+    }
   }
 ]

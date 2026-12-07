@@ -37,7 +37,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1 SSH state",
+      "title": "SW1 SSH state",
       "text": "SSH Disabled\nPlease create RSA keys to enable SSH.\nConfigured VTY transport: ssh\nConfigured authentication: login local"
     },
     "prompt": "A fresh SW1 has a hostname, domain name, local user and SSH-only VTY settings, but the output reports no RSA key. What supplies the missing prerequisite?",
@@ -67,7 +67,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1 channel state",
+      "title": "SW1 channel state",
       "text": "Po1(SD) LACP Fa0/23(I) Fa0/24(I)\nSW1 members: channel-group 1 mode passive\nSW2 members: channel-group 1 mode passive"
     },
     "prompt": "Both switches have working trunk ports in channel group 1, but both ends use LACP passive. Which change starts negotiation while keeping LACP?",
@@ -123,7 +123,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1 trunk excerpt",
+      "title": "SW1 trunk excerpt",
       "text": "Port   Status     Native   Allowed VLANs\nGi0/1  trunking   999      10,99,999\nPo1    trunking   999      10,20,99,999"
     },
     "prompt": "A guest on SW2 VLAN 20 needs DHCP from R1 behind SW1 Gi0/1. Its access VLAN and Po1 are fine, but no lease arrives, and R1 Gi0/0.20 is up/up. What interrupts the path?",
@@ -181,7 +181,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative both transit interfaces",
+      "title": "Both transit interfaces",
       "text": "R1: Router ID 1.1.1.1, Network Type POINT_TO_POINT, Hello 10, Dead 40\nR2: Router ID 2.2.2.2, Network Type BROADCAST, Hello 10, Dead 40\nR1 neighbor 2.2.2.2: FULL\nExpected remote LAN route: absent"
     },
     "prompt": "The two ends of an OSPF transit show this state. The LANs are enabled in area 0, but routes are missing. What should you fix first?",
@@ -264,7 +264,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative GUEST-IN excerpt",
+      "title": "GUEST-IN excerpt",
       "text": "10 permit udp any eq 68 any eq 67\n40 deny ip 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255\n70 permit ip 10.10.20.0 0.0.0.255 any"
     },
     "prompt": "GUEST-IN is inbound on the guest subinterface. Staff echo requests reach guests, but guest echo replies are dropped. New guest echo requests to staff must stay denied. What change fits?",
@@ -427,7 +427,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative R1 default route",
+      "title": "R1 default route",
       "text": "O*E2 0.0.0.0/0 [110/10] via 10.255.12.2\nR2 design sets external metric 10 explicitly."
     },
     "prompt": "R1 learns an OSPF default from R2, which must advertise it only while its static default through 203.0.113.2 exists. Which settings do this?",
@@ -458,7 +458,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative GUEST-IN after new probes",
+      "title": "GUEST-IN after new probes",
       "text": "10 permit udp any eq 68 any eq 67\n20 permit icmp 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255 echo-reply\n35 deny ip 10.10.20.0 0.0.0.255 any (48 matches)\n40 deny ip 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255\n70 permit ip 10.10.20.0 0.0.0.255 any"
     },
     "prompt": "Guest gateway and external requests increment unintended line 35, while DHCP works. The policy should permit both requests and deny guest-to-staff. Which repair keeps the rest of the policy?",
@@ -820,6 +820,59 @@
       "0": "A standard extended ACL is stateless.",
       "2": "The ACL tracks no TCP sessions.",
       "3": "The ACL tracks no DHCP sessions."
+    }
+  },
+  {
+    "id": "capstone-branch-network-q28",
+    "type": "single",
+    "objectives": [
+      "v1:4.1",
+      "v2:4.3",
+      "v2:2.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Staff and guest PCs ping SRV-HQ but cannot load http://198.51.100.10. R1 shows O*E2 0.0.0.0/0 via 10.255.12.2, R2 shows S* 0.0.0.0/0 via 203.0.113.2, and R2 itself pings 198.51.100.10. While a PC retries, R2's show ip nat translations is empty and show ip nat statistics lists Gi0/1 as outside and no inside interface. What is the fix?",
+    "options": [
+      "Add ip nat inside on R2 Gi0/0",
+      "Add the always keyword to default-information originate on R2",
+      "Add a static default route on R1 toward 10.255.12.2",
+      "Permit 10.255.12.0/30 in NAT-LANS"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Routing works in both branch directions, and R2 reaches the server from its own outside address. No translations appear because no interface is marked inside, so client packets leave with private sources and the ISP cannot route the replies back. Marking Gi0/0 as inside restores PAT.",
+    "whyWrong": {
+      "1": "R1 already has the O*E2 default, so the originate condition is met.",
+      "2": "R1 already has a default through R2; another one changes nothing at R2's NAT.",
+      "3": "The clients' sources are already in NAT-LANS; the transit address is not the failing traffic."
+    }
+  },
+  {
+    "id": "capstone-branch-network-q29",
+    "type": "single",
+    "objectives": [
+      "v1:1.6",
+      "v2:1.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "The capstone's management VLAN 99 is to be shrunk to the smallest block starting at 10.10.99.0 that holds six device addresses. R1 is 10.10.99.1, SW1 10.10.99.11 and SW2 10.10.99.12. What is the result?",
+    "options": [
+      "A /29 with usable .1 to .6; both switch SVIs must be renumbered",
+      "A /29 with usable .1 to .14; all three addresses still fit",
+      "A /28 with usable .1 to .14; all three addresses still fit",
+      "A /30 with usable .1 to .6; only SW2 must be renumbered"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Six hosts need three host bits, because 2^3 − 2 = 6. A /29 starting at 10.10.99.0 has usable .1 to .6 and broadcast .7, so .11 and .12 fall in the next block.",
+    "whyWrong": {
+      "1": "A /29 has a block size of 8, so it ends at .7, not .15.",
+      "2": "A /28 holds 14 hosts and would keep the addresses, but it is not the smallest block for six.",
+      "3": "A /30 has only two usable addresses."
     }
   }
 ]

@@ -2,11 +2,13 @@
 title: Trace DHCP clients through a relay, then diagnose two allocation failures
 environment: packet-tracer
 devices: ["3 × Cisco 2911 routers (R1 relay, R2 server, R3 client)", "2 × Catalyst 2960-24TT switches (SW1, SW2)", "3 × PC-PT (PC-A, PC-B, PC-C)", "1 × Server-PT (DNS1)"]
-minutes: 85
+minutes: 45
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will build the lesson's design: clients on one subnet, a DHCP server on another, and a relay between them. A PC and a router each obtain a lease. Then you will cause the two faults that the exam asks about most, a helper address on the wrong interface and an exhausted pool, and see that they look the same from the client and different from the server.
+
+The core lab, Steps 1–5, takes about 45 minutes: you build both subnets and the server, see a Discover stop at a router with no relay, then lease addresses to a PC and to a router through the relay. The optional extension, Steps 6–10, adds about 40 minutes: the misplaced helper address, pool exhaustion, the repair and a final save.
 
 Start with new devices and use each device's CLI tab. Answer `no` if the initial configuration dialog appears. Packet Tracer does not support every IOS DHCP command. Where a step uses one it may reject, the step says so and tells you what to check instead.
 
@@ -236,11 +238,13 @@ R3 Gi0/0 receives a second address from the range, shown with `DHCP` in the Meth
 Eight hours × 0.5 puts T1 at four hours, and eight hours × 0.875 puts T2 at seven hours. At T1 the client renews by unicast to its own server. At T2 it rebinds by broadcast to any server. At eight hours the lease expires.
 :::
 
+This completes the core lab. Save each device with `copy running-config startup-config` as well as the project file, so the extension starts from this working baseline.
+
 ```state
 {"status":"R3 leases a second address","tone":"ok","focus":["R3"],"absent":["PCB","PCC"],"wake":["R3"],"flows":[{"path":["R3","SW1","R1","SW2","R2"],"back":true,"label":"R3's DHCPDISCOVER, then OFFER","tags":{"R1":"Relayed · giaddr 10.10.10.1"},"backTags":{"R2":"Offers a second .50–.52 address"}},{"path":["R3","SW1","R1","SW2","R2"],"back":true,"label":"R3's DHCPREQUEST, then ACK"},{"path":["R3","SW1","R1"],"back":true,"label":"R3 pings 10.10.10.1"}],"chips":[{"node":"R3","text":"Gi0/0 · ip address dhcp","until":2},{"node":"R3","text":"Leased from .50–.52","tone":"ok","from":2},{"node":"PC","text":"Leased"},{"node":"R1","text":"Gi0/0 helper 10.10.20.2","tone":"ok"},{"node":"R2","text":"USERS · 1 of 3 bound","until":2},{"node":"R2","text":"USERS · 2 of 3 bound","tone":"ok","from":2}],"rows":[["R3 Gi0/0","Second distinct address in .50–.52","ok"],["R3 ping 10.10.10.1","Reaches R1's gateway","ok"],["Lease","8 hours"],["R2 bindings","PC-A and R3"]]}
 ```
 
-## Step 6: Move the helper to the wrong interface and observe a fresh client
+## Step 6: Extension: Move the helper to the wrong interface and observe a fresh client
 
 Use Save As to work in a copy. A common mistake is to put the helper address on the interface that faces the server. Make that mistake on purpose: move the helper from Gi0/0 to Gi0/1. Before you do, predict two things separately: what happens to PC-A, which already has a lease, and what happens to PC-B, which does not.
 
@@ -266,7 +270,7 @@ PC-B gets no lease, although R2 still has one free address. Its broadcasts arriv
 {"status":"Helper on the wrong side","tone":"bad","focus":["R1"],"absent":["PCC"],"wake":["PCB"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"Helper moved Gi0/0 → Gi0/1"}},{"path":["PC","SW1","R1","SW2","DNS"],"back":true,"label":"PC-A HTTP to 10.10.20.53 on its valid lease","tags":{"R1":"Routed · helper not involved"}},{"path":["PCB","SW1","R1"],"label":"PC-B's DHCPDISCOVER","stop":"R1","stopText":"Gi0/0 has no helper"}],"chips":[{"node":"R1","text":"Helper on Gi0/1 only","tone":"bad"},{"node":"R2","text":"USERS · 2 of 3 bound"},{"node":"PC","text":"Unexpired lease"},{"node":"R3","text":"Unexpired lease"},{"node":"PCB","text":"No lease","tone":"bad"}],"rows":[["PC-B","No lease · one candidate remains","bad"],["PC-A · R3","May still use unexpired leases","warn"],["R1 helper","Gi0/1 only · Gi0/0 none","bad"]]}
 ```
 
-## Step 7: Restore the helper and obtain the third lease
+## Step 7: Extension: Restore the helper and obtain the third lease
 
 ```ios R1
 R1# configure terminal
@@ -294,7 +298,7 @@ R2 has three bindings, one each for PC-A, R3 and PC-B, and they use all three av
 {"status":"Helper restored · third lease","tone":"ok","focus":["R1"],"absent":["PCC"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"Helper back on Gi0/0 only"}},{"path":["PCB","SW1","R1","SW2","R2"],"back":true,"label":"PC-B's DHCPDISCOVER, then OFFER","tags":{"R1":"Relayed · giaddr 10.10.10.1"},"backTags":{"R2":"Offers the last free candidate"}},{"path":["PCB","SW1","R1","SW2","R2"],"back":true,"label":"PC-B's DHCPREQUEST, then ACK"},{"path":["PCB","SW1","R1","SW2","DNS"],"back":true,"label":"PC-B pings 10.10.20.53"}],"chips":[{"node":"R1","text":"Helper on Gi0/1 only","tone":"bad","until":0},{"node":"R1","text":"Gi0/0 helper 10.10.20.2","tone":"ok","from":0},{"node":"R2","text":"USERS · 2 of 3 bound","until":3},{"node":"R2","text":"USERS · 3 of 3 bound","from":3},{"node":"PC","text":"Leased"},{"node":"R3","text":"Leased"},{"node":"PCB","text":"No lease","tone":"bad","until":3},{"node":"PCB","text":"Leased","tone":"ok","from":3}],"rows":[["Active allocations","PC-A · R3 · PC-B","ok"],["Eligible addresses",".50–.52 · all three in use"],["R1 helper","Gi0/0 only","ok"],["PC-B tests","Gateway · 10.10.20.53"]]}
 ```
 
-## Step 8: Observe genuine pool exhaustion
+## Step 8: Extension: Observe genuine pool exhaustion
 
 The relay now works, but the pool has three addresses and three clients. Predict what a fourth client will see. Connect PC-C to SW1 Fa0/4 with a straight-through cable and select DHCP. Do not clear any bindings or change the exclusions yet.
 
@@ -313,7 +317,7 @@ PC-C gets no lease and falls back to a `169.254.x.x` address, exactly as PC-B di
 {"status":"Pool USERS exhausted","tone":"bad","focus":["R2"],"wake":["PCC"],"flows":[{"path":["PCC","SW1","R1","SW2","R2"],"label":"PC-C's DHCPDISCOVER","tags":{"R1":"Relayed · giaddr 10.10.10.1"},"stop":"R2","stopText":"No free address in USERS"}],"chips":[{"node":"R1","text":"Gi0/0 helper 10.10.20.2","tone":"ok"},{"node":"R2","text":"USERS · 3 of 3 bound","tone":"bad"},{"node":"PC","text":"Leased"},{"node":"R3","text":"Leased"},{"node":"PCB","text":"Leased"},{"node":"PCC","text":"No lease","tone":"bad"}],"rows":[["Free candidates","None of .50–.52","bad"],["PC-C","No new address","bad"],["Relay","Working · not the cause","ok"],["Existing leases","Need not lose connectivity"]]}
 ```
 
-## Step 9: Expand the lab range and recover PC-C
+## Step 9: Extension: Expand the lab range and recover PC-C
 
 The fix is more addresses, not a cleared binding table. Decide which of the two exclusions you can remove while keeping .1–.49 for fixed devices, and how many addresses the pool will then have.
 
@@ -335,7 +339,7 @@ The pool now covers .50–.254, which is 205 addresses. PC-C receives one that n
 {"status":"Range expanded · PC-C leased","tone":"ok","focus":["R2"],"flows":[{"event":["R2"],"wait":1.2,"tags":{"R2":"Exclusion .53–.254 removed"}},{"path":["PCC","SW1","R1","SW2","R2"],"back":true,"label":"PC-C's DHCPDISCOVER, then OFFER","tags":{"R1":"Relayed · giaddr 10.10.10.1"},"backTags":{"R2":"Offers a distinct available address"}},{"path":["PCC","SW1","R1","SW2","R2"],"back":true,"label":"PC-C's DHCPREQUEST, then ACK"},{"path":["PCC","SW1","R1","SW2","DNS"],"back":true,"label":"PC-C pings 10.10.20.53"}],"chips":[{"node":"R1","text":"Gi0/0 helper 10.10.20.2","tone":"ok"},{"node":"R2","text":"USERS · 3 of 3 bound","tone":"bad","until":0},{"node":"R2","text":"USERS · .50–.254","tone":"ok","from":0},{"node":"PC","text":"Leased"},{"node":"R3","text":"Leased"},{"node":"PCB","text":"Leased"},{"node":"PCC","text":"No lease","tone":"bad","until":3},{"node":"PCC","text":"Leased","tone":"ok","from":3}],"rows":[["Dynamic range",".50–.254 · 205 addresses","ok"],["PC-C","A distinct available address","ok"],["Existing clients","Keep their current addresses","ok"],["Bindings cleared","None"]]}
 ```
 
-## Step 10: Save and document the recovered configuration
+## Step 10: Extension: Save and document the recovered configuration
 
 On R1, R2, R3, SW1, and SW2, individually enter `copy running-config startup-config` from privileged EXEC. Complete each `Destination filename [startup-config]?` prompt with Enter before moving to the next device. Save the Packet Tracer project as `24-dhcp-complete.pkt`.
 

@@ -5,7 +5,7 @@ title: Network models
 subtitle: Use layers and addresses to follow one packet across a network.
 part: foundations
 domain: infra
-minutes: { lesson: 40, lab: 30 }
+minutes: { lesson: 65, lab: 30 }
 summary: Name the OSI and TCP/IP layers and the data unit at each, explain encapsulation, and say what a MAC address, an IP address and a port each identify. Follow one ping from a PC through a switch and a router to another LAN, and say which addresses change at each hop.
 sectionIds:
   "Where the layers live": where-the-layers-live-devices-and-commands
@@ -53,6 +53,40 @@ The **TCP/IP model** groups these functions into four layers: **Application, Tra
 
 The TCP/IP model describes the protocols that networks actually run. The OSI layer numbers are the vocabulary engineers speak, which is why a switch is called a Layer 2 device and a router a Layer 3 device.
 
+### What each layer adds
+
+Each layer adds a header that only the same layer on another device reads. TCP on PC-A writes information for TCP on the server; IP on PC-A writes information for IP on every router and on the server; Ethernet on PC-A writes information only for the device at the other end of its cable. This is **same-layer interaction**. Inside one device, each layer hands its result to the layer directly below or above it: **adjacent-layer interaction**.
+
+| TCP/IP layer (OSI number) | What it adds | Key fields | Who reads it |
+|---|---|---|---|
+| Application (5–7) | The request or reply itself, such as a web page request | Depends on the application | The application on the far host |
+| Transport (4) | A TCP header (20 bytes without options) or a UDP header (8 bytes) | Source and destination ports; TCP also adds sequence and acknowledgment numbers | The destination host only |
+| Internet (3) | An IPv4 header (20 bytes without options) | Source and destination IP addresses, TTL (a hop counter, explained in the packet walk), protocol number (1 ICMP, 6 TCP, 17 UDP) | Every router on the path and the destination host |
+| Link (2) | An Ethernet header (14 bytes) and a 4-byte trailer, the frame check sequence (FCS), used to detect corruption | Destination and source MAC addresses, EtherType (`0x0800` IPv4, `0x0806` ARP, `0x86DD` IPv6) | The devices on this one link |
+| Physical (1) | No header: it turns the frame into signals | Ethernet sends a preamble before each frame so the receiver can lock on to the signal | The network interface at the other end of the cable |
+
+Two fields deserve attention because they make de-encapsulation work. The **EtherType** in the Ethernet header tells the receiver what is inside the frame, and the **protocol number** in the IPv4 header tells it what is inside the packet. Without them, a receiver that removed a header would not know which protocol to hand the rest to.
+
+### Where common protocols and devices sit
+
+Most CCNA protocols are applications that ride on TCP or UDP. The port number is how the receiving host finds the right one; Chapter 06 explains TCP, UDP and ports in full.
+
+| Protocol | What it does | Layer | Transport and port |
+|---|---|---|---|
+| HTTP / HTTPS | Web pages (HTTPS is encrypted) | Application | TCP 80 / TCP 443 |
+| SSH / Telnet | Remote command line (only SSH is encrypted) | Application | TCP 22 / TCP 23 |
+| FTP / TFTP | File transfer | Application | TCP 20 and 21 / UDP 69 |
+| DNS | Names to IP addresses | Application | UDP 53 (TCP 53 for large replies) |
+| DHCP | Hands out IP addresses | Application | UDP 67 server, UDP 68 client |
+| SNMP, NTP, Syslog | Monitoring, time, logging | Application | UDP 161, UDP 123, UDP 514 |
+| TCP, UDP | Delivery to the right application | Transport | Not applicable |
+| IPv4, IPv6, ICMP | Addressing, forwarding, control messages | Internet | ICMP is IP protocol 1; no ports |
+| Ethernet, Wi-Fi (802.11) | Delivery across one link | Link | Not applicable |
+
+**ARP** sits between the layers: it serves IP, but it travels directly inside an Ethernet frame (EtherType `0x0806`) with no IP header, so it never crosses a router. Most texts, and the exam, file it under Layer 2.
+
+Devices are described by the highest layer they read to make their forwarding decision. A **hub** (Layer 1) repeats bits out of every port and reads nothing. A **switch** (Layer 2) reads MAC addresses. A **router** (Layer 3) reads IP addresses. A **firewall**, a device that permits or denies traffic by policy, reads up to ports and often application data, so it works at Layers 3 to 7. Chapter 02 describes each device and where it goes in a network.
+
 A **bit** is a 0 or 1; a **byte**, also called an **octet**, is eight bits. An IPv4 address such as `192.168.10.10` writes four octets as decimal numbers. An Ethernet **MAC (Media Access Control) address** is six bytes, usually written in hexadecimal (digits `0–9` and letters `a–f`): `00:60:2f:3e:1b:22` and `0060.2f3e.1b22` are the same address. In this chapter you only need to match addresses; Chapter 04 teaches binary.
 
 :::facts
@@ -80,6 +114,29 @@ So the three kinds of address answer three questions. A **MAC address** says whi
 
 Notice that the table lists two destination addresses. The IP destination names the final host and stays the same for the whole journey. The MAC destination names only the next device on the current link, so each link on the path gets a fresh frame. That is how one IP packet can cross Ethernet, Wi-Fi and a provider's line on the same trip.
 
+### One web request, wrapped and unwrapped
+
+Here is encapsulation with real values. PC-A (192.168.10.10) asks the web server Server-B (192.168.20.20) for its home page over HTTP, which uses TCP port 80. Server-B is on another LAN behind a router, R1; the next two sections explain why that matters and what the router does. Assume the browser already knows the server's IP address (Chapter 25 shows how DNS finds it from a name), and that TCP has already opened its connection with a three-way handshake (Chapter 06). The handshake segments take the same path with the same kinds of headers, only without HTTP data.
+
+1. **Application.** The browser writes the request text, beginning `GET / HTTP/1.1`. This is the data.
+2. **Transport.** TCP adds its header. The destination port is **80**, so Server-B will hand the data to its web server. The source port is a temporary number PC-A picks, such as **49200**, so that the reply returns to this browser and not to another program. TCP also numbers the bytes so the server can acknowledge them and PC-A can resend anything lost. The result is a **segment**.
+3. **Internet.** IPv4 adds its header: source **192.168.10.10**, destination **192.168.20.20**, TTL **128**, protocol **6** (TCP). The result is a **packet**.
+4. **Link.** Ethernet adds its header and trailer. The destination MAC is the router's, because the server is on another LAN; the source MAC is PC-A's; the EtherType is `0x0800` (IPv4). The FCS is calculated over everything from the destination MAC to the end of the data. The result is a **frame**.
+5. **Physical.** The network card sends the frame as **bits**.
+
+```text
++-----------------+-----------------+------------------+---------------+-----+
+| Ethernet header | IPv4 header     | TCP header       | HTTP data     | FCS |
+| 14 bytes        | 20 bytes        | 20 bytes         | GET / ...     | 4 B |
+| MACs, 0x0800    | IPs, TTL, 6     | 49200 -> 80      |               |     |
++-----------------+-----------------+------------------+---------------+-----+
+|<--------------------------- frame (Layer 2) ------------------------------>|
+                  |<------------------- packet (Layer 3) ------------->|
+                                    |<------- segment (Layer 4) ------>|
+```
+
+At Server-B, de-encapsulation runs upward and every step is a check. The network card recalculates the FCS and drops the frame if it does not match. The destination MAC is its own, and EtherType `0x0800` says the content is IPv4. The destination IP is its own, and protocol 6 says the content is TCP. Destination port 80 belongs to the web server, which receives `GET / HTTP/1.1`. The reply reverses every pair: source port 80, destination port 49200, source IP 192.168.20.20, destination IP 192.168.10.10.
+
 ## Local or remote: the host's first decision
 
 Before a host sends a packet it asks one question: is the destination on my own network? An IP network, or **subnet**, is a range of addresses whose devices share a LAN and reach each other directly. A **router** connects subnets and forwards packets between them. If the destination is in the host's own subnet, the host sends straight to it. If not, the host sends the packet to its **default gateway**, the router interface on its LAN. The host answers the question with its subnet mask.
@@ -90,6 +147,16 @@ Take PC-A, **192.168.10.10/24**. The `/24` is another way of writing the mask **
 |---|---|---|
 | 192.168.10.20 (local) | The destination host itself | MAC of 192.168.10.20 |
 | 192.168.20.20 (remote) | Gateway 192.168.10.1 | MAC of 192.168.10.1 |
+
+**Worked example 1.** PC-A sends to 192.168.10.77. Compare the first three numbers: 192.168.10 matches PC-A's own 192.168.10, so the destination is local. PC-A ARPs for 192.168.10.77 and puts that host's MAC in the frame. R1 is not involved.
+
+**Worked example 2.** PC-A sends to 192.168.100.10. The first three numbers are 192.168.100, not 192.168.10. One differing digit makes it a different subnet, so the destination is remote. PC-A puts the MAC of its gateway, 0001.9641.7a01, in the frame and leaves 192.168.100.10 as the IP destination. Whether R1 can reach 192.168.100.10 is R1's problem, decided by its routing table.
+
+**Try it.** Server-B (192.168.20.20/24, gateway 192.168.20.1) replies to PC-A at 192.168.10.10. Is the destination local or remote to Server-B, and which IP and MAC destination does its frame carry? Use the address table in the next section.
+
+:::solution
+The destination is remote: 192.168.10 is not Server-B's 192.168.20. The frame's destination MAC is R1 Gi0/1, 0001.9641.7a02, the gateway on Server-B's LAN, and the packet's destination IP stays 192.168.10.10. Each host uses its own gateway on its own LAN.
+:::
 
 An Ethernet frame needs a destination MAC address, and **ARP** (Address Resolution Protocol) finds it. The host broadcasts an ARP request to **ff:ff:ff:ff:ff:ff**, asking in effect "who has 192.168.10.1?", and the owner of that address sends back a unicast reply with its MAC. The host keeps the answer in its **ARP cache**, so it does not ask again for every packet. For a remote destination, the host asks for the gateway's MAC, but the packet still carries the final destination IP, 192.168.20.20.
 
@@ -152,6 +219,19 @@ Here is the request on each side of R1:
 
 The MAC addresses change at the router; the IP addresses do not; the TTL drops by one. Packet Tracer PCs start the TTL at 128, so in the lab PC-A sees `TTL=127` on replies from the far LAN: one router subtracted one. Other operating systems start at other values.
 
+### The web request on the same path
+
+The web request from the encapsulation section takes exactly this path. The only difference is what sits inside the IP packet: a TCP segment carrying HTTP instead of an ICMP Echo Request. Each device opens the frame only as far as its job needs. SW1 and SW2 check the FCS and read the destination MAC. R1 checks the FCS, removes the Ethernet header and trailer, reads the destination IP, reduces the TTL from 128 to 127 and builds a new frame from 0001.9641.7a02 to 00d0.ba2c.5e01. Neither switch nor router reads port 80 or the HTTP request; only Server-B opens the segment. Header by header:
+
+| Header | Changed by a switch | Changed by a router | Why |
+|---|---|---|---|
+| Ethernet header and FCS | No | Replaced on every hop | MAC addresses mean something only on one link |
+| IPv4 TTL and header checksum | No | TTL minus one; checksum recalculated | TTL stops loops; the checksum covers the TTL, so it must be redone |
+| IPv4 source and destination | No | No | They name the two end hosts |
+| TCP ports and HTTP data | No | No | Only the end hosts read them |
+
+The exception you will meet later is NAT, which lets a router also rewrite IP addresses and ports (Chapter 26). Nothing on this path does that.
+
 ## Where the layers live
 
 The walk shows where each layer does its work.
@@ -166,6 +246,19 @@ Each forwarding decision uses a table, and later chapters teach each one. A swit
 
 **Ping** tests the path there and back, because a reply must return. **Traceroute** lists the routers along a path by using TTL; Chapter 31 teaches it.
 
+### Troubleshooting by layer
+
+The layers give you an order of tests. Working bottom-up means proving the link before blaming the router, and the router before blaming the application. Here is how the opening complaint, "the server is down", splits on this chapter's topology:
+
+| Symptom on PC-A | Layer to suspect | First check | Typical cause |
+|---|---|---|---|
+| No link light on PC-A's port | 1 | Cable seated, right cable type, switch port enabled | Unplugged or damaged cable |
+| Link up, but PC-A cannot ping 192.168.10.1 | 2 or 3 | PC-A's IP address and mask; is R1 Gi0/0 up | Wrong address or mask, or a down router interface |
+| PC-A pings 192.168.10.1 but not 192.168.20.20 | 3 | PC-A's default gateway; Server-B's default gateway | Missing gateway on either host, so one direction fails |
+| PC-A pings 192.168.20.20 but the web page does not load | 4 to 7 | Is the web service running on Server-B, and listening on port 80 | Stopped application or a filter on TCP 80 |
+
+The last row is the important one: a successful ping proves Layers 1 to 3 in both directions and says nothing about the application, because ICMP uses no port.
+
 ## Exam focus
 
 - Name the seven OSI layers and the four TCP/IP layers, and map one onto the other.
@@ -173,6 +266,8 @@ Each forwarding decision uses a table, and later chapters teach each one. A swit
 - Explain encapsulation and de-encapsulation.
 - Say what a MAC address, an IP address and a port each identify.
 - Name the layer at which a switch and a router forward, and what each changes.
+- Place common protocols (HTTP, HTTPS, SSH, Telnet, DNS, DHCP, ICMP, ARP) at their layer, with their transport and port.
+- For a web request crossing a switch and a router, say which headers each device reads, which it rewrites and which it never touches.
 - For a local or remote destination, say which MAC address the frame needs and which IP address the packet keeps.
 
 You are ready for Chapter 02 when you can follow one ping across a router and name the MAC and IP addresses on each link. The next chapter puts these devices into larger network designs.

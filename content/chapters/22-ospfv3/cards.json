@@ -190,5 +190,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "ospfv3-c32",
+    "front": "On a broadcast OSPFv3 segment, where does a DROTHER send a link-state update, and what happens next?",
+    "back": "To ff02::6, which only the DR and BDR receive. The DR then refloods the update to ff02::5 so every OSPFv3 router on the segment gets it.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ospfv3-c33",
+    "front": "Which prefixes does ipv6 ospf PROCESS area AREA advertise from an interface?",
+    "back": "Every global IPv6 prefix configured on that interface. Link-local prefixes are never advertised.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ospfv3-c34",
+    "front": "Why does R1 show no OSPF route for the shared segment it is attached to?",
+    "back": "The prefix is connected on R1. A connected route has administrative distance 0, so it beats the OSPF route (110).",
+    "tags": [
+      "concept"
+    ]
   }
 ]

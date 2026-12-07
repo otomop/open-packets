@@ -166,5 +166,29 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "vlans-and-access-ports-c32",
+    "front": "`show vlan brief` lists VLAN 10 with status `act/lshut`. What does that mean?",
+    "back": "VLAN 10 was shut down locally with `shutdown` in VLAN configuration mode. Its ports stay listed but forward nothing in VLAN 10. Fix with `no shutdown` under `vlan 10`.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "vlans-and-access-ports-c33",
+    "front": "Which ports appear in no row of `show vlan brief`?",
+    "back": "Trunk ports, and access ports whose access VLAN does not exist. A port with a voice VLAN appears twice: under its access VLAN and its voice VLAN.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "vlans-and-access-ports-c34",
+    "front": "What administrative mode does an unconfigured Catalyst 2960 port have, and why configure `switchport mode access`?",
+    "back": "`dynamic auto`. It acts as an access port toward a PC but can negotiate a trunk if a switch is plugged in. `switchport mode access` fixes the mode and turns trunk negotiation off.",
+    "tags": [
+      "command"
+    ]
   }
 ]

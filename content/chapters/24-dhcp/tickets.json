@@ -6,7 +6,7 @@
       "v1:4.6",
       "v2:1.7"
     ],
-    "scenario": "R1 connects clients on Gi0/0, 10.10.10.1/24, to R2 through Gi0/1, 10.10.20.1/24. R2 is the server at 10.10.20.2/24. DHCP service is enabled on both routers. A new PC has no prior lease; an older PC still has a valid lease and can reach a server. Links and VLAN membership are verified. The following abbreviated records are representative teaching evidence.",
+    "scenario": "R1 connects clients on Gi0/0, 10.10.10.1/24, to R2 through Gi0/1, 10.10.20.1/24. R2 is the server at 10.10.20.2/24. DHCP service is enabled on both routers. A new PC has no prior lease; an older PC still has a valid lease and can reach a server. Links and VLAN membership are verified. The following abbreviated records are evidence.",
     "exhibits": [
       {
         "title": "R1 relevant interface configuration",

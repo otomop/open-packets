@@ -5,7 +5,7 @@
     "objectives": [
       "v1:4.7"
     ],
-    "scenario": "On a legacy Catalyst 2960 running the cited IOS QoS model, standard QoS was enabled with other settings left at defaults. A managed phone connects directly to Fa0/1; no PC is connected through it. The approved design says to preserve this phone's received IP DSCP. R1's downstream priority class matches EF. The following observations concern the same voice stream during a busy period; they are representative exhibits.",
+    "scenario": "On a legacy Catalyst 2960 running the cited IOS QoS model, standard QoS was enabled with other settings left at defaults. A managed phone connects directly to Fa0/1; no PC is connected through it. The approved design says to preserve this phone's received IP DSCP. R1's downstream priority class matches EF. The following observations concern the same voice stream during a busy period.",
     "exhibits": [
       {
         "title": "Packet observations on either side of SW1",

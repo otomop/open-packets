@@ -176,5 +176,29 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "nat-pat-c28",
+    "front": "Under PAT, two inside hosts use the same source port to the same server. What does IOS do?",
+    "back": "It keeps the port for the first host and gives the second the first free port in the same range (0–511, 512–1023 or 1024–65535), such as 1024.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "nat-pat-c29",
+    "front": "IOS answers \"%Pool PUBPOOL in use, cannot destroy\". How do you change the pool?",
+    "back": "Stop new translations (remove ip nat inside or stop the traffic), run clear ip nat translation *, change the pool, then restore ip nat inside.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "nat-pat-c30",
+    "front": "With only PAT configured, can an outside host open a new connection to an inside host?",
+    "back": "No. A packet with no matching translation row reaches no inside host. Inbound connections need static NAT or static PAT.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

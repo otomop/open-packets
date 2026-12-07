@@ -2,11 +2,11 @@
 title: Trace a QoS policy and verify a marking
 environment: mixed
 devices: ["Core: paper policy worksheet", "Optional: 1 × Cisco 2911 router", "Optional: 2 × Catalyst 2960 switches", "Optional: 2 × PC-PT endpoints"]
-minutes: 60
+minutes: 45
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-The exam asks you to explain QoS, not to configure it, so the core of this lab is on paper: Steps 1–4 and 11, then the challenge. Steps 5–10 and the save in Step 12 are an optional router experiment that marks packets and shows why a policy's interface and direction matter. Its commands are given to you and you do not need to memorise them.
+The exam asks you to explain QoS, not to configure it, so the core lab is on paper and takes about 45 minutes: Steps 1–4 (about 25 minutes), then the challenge at the end of this page (about 20 minutes), which you can do straight after Step 4. The optional extension, Steps 5–12, adds about 40 minutes: Steps 5–10 and the save in Step 12 are a router experiment that marks packets and shows why a policy's interface and direction matter, and Step 11 is one more paper prediction about WRED that needs no devices. The experiment's commands are given to you and you do not need to memorise them.
 
 ## Topology
 
@@ -65,7 +65,7 @@ A is policing and drops the excess described by its action. B is shaping and ini
 
 ## Step 4: Read evidence before changing a policy
 
-Study this representative worksheet excerpt. It is an authored example, not captured output.
+Study this worksheet excerpt from R1.
 
 ```output R1# show policy-map interface GigabitEthernet0/1
 Service-policy output: WAN-OUT
@@ -87,7 +87,9 @@ There were 500 additional priority bandwidth-exceed drops during the interval. I
 {"status":"Paper: read the drop counter","cabled":false,"addressed":false,"rows":[["VOICE","priority 128 kb/s · dscp ef"],["b/w exceed drops","400, then 900 after a busy minute"],["DATA","bandwidth 512 kb/s"]]}
 ```
 
-## Step 5: Build and verify the optional IP baseline
+This completes the paper steps of the core lab. Work through the Challenge at the end of this page now to finish the core; Steps 5–12 are the optional extension.
+
+## Step 5: Extension: Build and verify the optional IP baseline
 
 Configure both PC addresses in Desktop → IP Configuration → Static using the topology table. Leave DNS blank. On a new R1, decline the initial setup dialog if presented, then enter:
 
@@ -123,7 +125,7 @@ Both router interfaces should be up/up. After initial ARP resolution, PC-A shoul
 {"status":"IP baseline works","tone":"ok","cabled":true,"addressed":true,"led":true,"focus":["R1"],"flows":[{"path":["PCA","SWA","R1"],"back":true,"label":"ping 10.28.1.1","tags":{"PCA":"ping 10.28.1.1 · own gateway"}},{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"ping 10.28.2.10","tags":{"PCA":"Off subnet → gateway 10.28.1.1","R1":"10.28.2.0/24 connected · Gi0/1"}}],"rows":[["R1 Gi0/0 and Gi0/1","up/up","ok"],["PC-A to 10.28.1.1","Replies","ok"],["PC-A to 10.28.2.10","Replies","ok"],["Project","qos-baseline.pkt, then qos-marking.pkt"]]}
 ```
 
-## Step 6: Create a simple marking policy
+## Step 6: Extension: Create a simple marking policy
 
 The policy below uses the three MQC parts from the lesson. A class map named DEFAULT-IP matches packets whose DSCP is 0, and a policy map named MARK-IN sets those packets to AF21. Step 7 attaches it to an interface with a service policy. If a command is rejected, use `class-map ?` and `match ?` to find your version's spelling. Leave the switches alone: enabling `mls qos` on a 2960 would reset the markings.
 
@@ -148,7 +150,7 @@ DEFAULT-IP matches DSCP 0. MARK-IN contains the AF21 marking action. The policy 
 {"status":"MARK-IN defined","focus":["R1"],"chips":[{"node":"R1","text":"MARK-IN · not attached"}],"rows":[["DEFAULT-IP","match dscp default · DSCP 0"],["MARK-IN","DEFAULT-IP → set dscp af21"],["Traffic","Unchanged until attached","dim"]]}
 ```
 
-## Step 7: Attach the policy where requests enter
+## Step 7: Extension: Attach the policy where requests enter
 
 PC-A's requests enter R1 on Gi0/0. Attach MARK-IN there in the input direction.
 
@@ -168,7 +170,7 @@ The output identifies MARK-IN as an input policy on Gi0/0. Record current DEFAUL
 {"status":"MARK-IN input on Gi0/0","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"service-policy input MARK-IN"}}],"chips":[{"node":"R1","text":"MARK-IN · not attached","until":0}],"roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok","from":0}],"rows":[["Gi0/0","Input policy MARK-IN","ok"],["DEFAULT-IP counters","Recorded before testing"],["show policy-map alone","Not proof of attachment","dim"]]}
 ```
 
-## Step 8: Generate and inspect a known packet
+## Step 8: Extension: Generate and inspect a known packet
 
 Before sending a packet, draw its request and reply paths. Predict which packet crosses the input policy and whether observing replies in the wrong direction would prove the request was marked.
 
@@ -182,7 +184,7 @@ Requests from PC-A match DEFAULT-IP and leave toward PC-B marked AF21, decimal 1
 {"status":"Request leaves as AF21","tone":"ok","focus":["R1"],"flows":[{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"PC-A pings 10.28.2.10","tags":{"R1":"In Gi0/0 · DSCP 0 → AF21 (18)"},"backTags":{"R1":"Reply in Gi0/1 · no MARK-IN"}}],"roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok"}],"rows":[["Request toward PC-B","AF21 · decimal 18 where modeled","ok"],["Service byte, ECN 0","72 · 0x48, not DSCP 72"],["Echo reply","Enters Gi0/1 · not covered"],["Counters · packet fields","Support matching · marking"]]}
 ```
 
-## Step 9: Introduce a direction fault
+## Step 9: Extension: Introduce a direction fault
 
 Remove the correct attachment and attach the same policy to Gi0/1 in the input direction.
 
@@ -207,7 +209,7 @@ The request enters Gi0/0, so it no longer encounters MARK-IN and should retain i
 {"status":"MARK-IN on Gi0/1 input","tone":"bad","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"MARK-IN moved to Gi0/1 input"}},{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"PC-A pings 10.28.2.10","tags":{"R1":"In Gi0/0 · no MARK-IN · DSCP kept"},"backTags":{"R1":"Reply in Gi0/1 · may match"}}],"roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok","until":0},{"node":"R1","peer":"SWB","text":"input MARK-IN","tone":"bad","from":0}],"rows":[["Request","Keeps its original DSCP","bad"],["Replies","May match on Gi0/1"],["Gi0/1 counters","Do not prove the intended direction"],["Connectivity","Still works · marks, not drops","ok"]]}
 ```
 
-## Step 10: Restore the intended direction
+## Step 10: Extension: Restore the intended direction
 
 Only after recording Step 9's observation, restore the attachments:
 
@@ -232,7 +234,7 @@ MARK-IN is input on Gi0/0 only. Requests again receive AF21 where the platform s
 {"status":"Gi0/0 input restored","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"MARK-IN back on Gi0/0 input"}},{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"Repeat the request","tags":{"R1":"In Gi0/0 · DSCP 0 → AF21 (18)"},"backTags":{"R1":"Reply in Gi0/1 · no MARK-IN"}}],"roles":[{"node":"R1","peer":"SWB","text":"input MARK-IN","tone":"bad","until":0},{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok","from":0}],"rows":[["MARK-IN","Input on Gi0/0 only","ok"],["Requests","AF21 again where supported","ok"],["Repair","Attachment and direction only"]]}
 ```
 
-## Step 11: Predict a congestion-avoidance result
+## Step 11: Extension: Predict a congestion-avoidance result
 
 Given two traffic aggregates in the **same AF class**, one marked AF11 and one AF13, the downstream router is explicitly configured to give AF13 a higher WRED drop probability at the current average queue depth. Predict the relative treatment over many packets. Then state whether that determines which particular packet is dropped next.
 
@@ -244,7 +246,7 @@ AF13 has greater discard probability under the stated policy. It does not mean e
 {"status":"Paper: WRED prediction","roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok"}],"rows":[["Same AF class","One aggregate AF11 · one AF13"],["Downstream WRED","AF13 higher drop probability"],["Predict","Treatment over many packets"]]}
 ```
 
-## Step 12: Save the evidence and finish cleanly
+## Step 12: Extension: Save the evidence and finish cleanly
 
 For the paper steps, keep the voice-rate calculation, the two packet traces, the policing and shaping comparison, the drop-counter difference and the WRED prediction. For each, note what evidence on a real device would confirm it.
 
@@ -257,7 +259,7 @@ R1# copy running-config startup-config
 Accept the displayed destination filename with Enter before issuing another command.
 
 :::expected
-Your notes distinguish predicted behavior, representative examples and observations you actually made. The final experiment has only the Gi0/0 input attachment; the original baseline project remains available.
+Your notes distinguish predicted behavior, worked examples and observations you actually made. The final experiment has only the Gi0/0 input attachment; the original baseline project remains available.
 :::
 
 ```state

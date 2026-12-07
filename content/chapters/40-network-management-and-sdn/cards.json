@@ -150,5 +150,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "network-management-and-sdn-c35",
+    "front": "Name Catalyst Center's four workflows.",
+    "back": "Design, Policy, Provision and Assurance. Its northbound REST API is the Intent API.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c36",
+    "front": "Catalyst SD-WAN: Manager, Controller, Validator. What does each do?",
+    "back": "Manager: GUI, templates, monitoring. Controller: distributes routes and policy with OMP. Validator: authenticates new routers and points them to the controllers.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c37",
+    "front": "CLI versus controller: where does intent live, and who pushes the change?",
+    "back": "CLI: in your head or a ticket, typed on each device. Controller: stored once in the controller, which pushes it southbound to every device and records the result.",
+    "tags": [
+      "compare"
+    ]
   }
 ]

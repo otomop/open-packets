@@ -5,7 +5,7 @@ title: AAA with TACACS+ and RADIUS
 subtitle: Configure management authentication, interpret policy decisions, and retain a tested recovery path.
 part: security
 domain: services
-minutes: { lesson: 70, lab: 85 }
+minutes: { lesson: 95, lab: 45 }
 summary: Compare authentication, authorization, and accounting; configure IOS TACACS+ and RADIUS management clients; and distinguish a rejected login from an unavailable authentication method.
 objectives:
   v1: ["5.8"]
@@ -51,6 +51,16 @@ AAA is three separate questions. **Authentication** asks who you are, and checks
 
 A single login shows all three. An administrator's SSH username and password are accepted by R1, but when the administrator types `configure terminal` the server refuses it. Authentication succeeded and authorization denied the command. The server's record of the login, the refused command and the logout is accounting. Each stage is a separate decision: a correct password does not by itself give privilege 15.
 
+Follow one complete session to see each stage at work. The administrator `netadmin` opens SSH from Admin-PC (10.0.0.50) to R1, which uses a TACACS+ server at 10.0.0.100:
+
+| Stage | Question | What happens in this session |
+|---|---|---|
+| Authentication | Who are you? | R1 prompts for a username and password and sends them to the server. The server knows `netadmin`, the password matches, and it answers PASS. |
+| Authorization | What may you do? | R1 asks whether `netadmin` may have a shell. The server answers yes, at privilege 15. Later `netadmin` types `reload`; R1 asks again, the server's policy forbids it, and R1 prints `Command authorization failed.` instead of reloading. |
+| Accounting | What did you do? | R1 sends a start record at login, one record for each privilege-15 command (`configure terminal`, `interface gigabitethernet0/1`, `shutdown`), and a stop record with the session's length at logout. |
+
+A week later someone asks why Gi0/1 went down. The accounting records answer it: `netadmin`, from 10.0.0.50, at a stated time. With one shared local account you would know only that "admin" did it.
+
 The v1.1 objective asks you to compare the three. The v2.0 objective adds configuring a device with local usernames and as a TACACS+ or RADIUS client. A working central login depends on a chain of six links, and the rest of this chapter builds them in order: SSH to the device, IP reachability from the device to the server, the server's record of the device and their shared key, the server definition and group on the device, the method list, and the line that uses the list.
 
 ## Local accounts versus a central server
@@ -94,6 +104,7 @@ A device can talk to the AAA server with either of two protocols. The exam expec
 | What is encrypted | The whole packet body; only the header is readable | Only the password; username and attributes are in clear text |
 | Authentication and authorization | Separate exchanges | Combined in one exchange; accounting separate |
 | Per-command authorization | Yes | No |
+| How a dead server shows | TCP connection to port 49 refused or never completed | No reply after the timeout and retransmissions |
 | Typical use | Device administration (logins to routers and switches) | Network access (802.1X, wireless, VPN users) |
 
 **TACACS+ keeps the three A's separate.** After the authentication dialogue, the device sends a separate authorization request whenever it needs a decision, and separate accounting records. Because authorization is its own exchange, the device can ask the server about each command an administrator types. That is why TACACS+ is the usual choice for administering network devices. Because it runs over TCP, delivery is reliable, and a server that is down shows up as a TCP connection to port 49 that is refused or never completes.
@@ -103,6 +114,26 @@ A device can talk to the AAA server with either of two protocols. The exam expec
 **They protect different amounts of the packet.** The traditional comparison, and the one the exam uses, is that TACACS+ encrypts the entire body of each packet, leaving only the header readable, while RADIUS encrypts only the password and sends the username and other attributes in clear text. Neither is strong by modern standards: RFC 8907 calls the TACACS+ mechanism *obfuscation* because it is built on MD5. Run both over a protected management network.
 
 **The ports must match the server.** RADIUS was first deployed on UDP 1645 and 1646 and later assigned 1812 and 1813. The legacy IOS `radius-server host` command still defaults to 1645/1646, while most current servers listen on 1812/1813, so state the ports explicitly. A mismatch looks exactly like an unreachable server: the request times out.
+
+**802.1X is RADIUS at the network edge.** Everything so far protects logins *to* the device. IEEE 802.1X protects access *through* it: a switch port or a wireless network stays closed until the user or device behind it authenticates. Chapter 16 noted that port security checks only a MAC address that anyone can copy; 802.1X checks a credential. It has three roles:
+
+| Role | Who plays it | What it does |
+|---|---|---|
+| Supplicant | Software on the endpoint (a PC's 802.1X client) | Presents the credential |
+| Authenticator | The switch (or a wireless LAN controller) | Relays messages and opens or keeps closed the port |
+| Authentication server | A RADIUS server, such as Cisco ISE | Checks the credential and decides |
+
+The messages use **EAP** (Extensible Authentication Protocol), a framework that carries many login methods. Between the supplicant and the switch EAP travels directly in Ethernet frames, called EAP over LAN (**EAPoL**); between the switch and the server it travels inside RADIUS packets. The switch never judges the credential itself.
+
+Walk one login. A PC plugs into SW1 Fa0/5, a port configured for 802.1X:
+
+1. The port starts **unauthorized**: it passes only EAPoL frames (and the switch's own CDP and STP traffic), so the PC cannot send DHCP, ARP or any other traffic yet.
+2. SW1 sends an EAP Request/Identity; the PC answers with its identity, for example `netadmin`.
+3. SW1 places that answer in a RADIUS **Access-Request** to the server. The server replies with **Access-Challenge** messages that SW1 passes to the PC as EAP requests, and the two exchange the rest of the method (a password or a certificate check) through SW1.
+4. The server sends **Access-Accept**, which can carry authorization attributes such as the VLAN for this user. SW1 sends the PC an EAP Success and moves the port to **authorized**.
+5. Now the PC sends normal traffic and gets an address by DHCP. Had the server sent Access-Reject, SW1 would send EAP Failure and the port would stay closed.
+
+That is why RADIUS, not TACACS+, is the protocol of network access: EAP rides in RADIUS, and the server's answer can carry the VLAN or other attributes the switch needs.
 
 ## Enable AAA with a tested recovery path
 
@@ -215,6 +246,22 @@ Work through three SSH logins to R1 with `VTY-AUTH group MGMT-TAC local`, where 
 Case 2 is the one people get wrong. While the server is answering, a local-only account cannot log in over SSH through this list. The console, bound to `CONSOLE local`, still accepts it. That is the design working, not a broken fallback.
 :::
 
+A second worked example adds a server to the group. Suppose `MGMT-TAC` holds two servers, TAC1 (10.0.0.100) and TAC2 (10.0.0.101), and the list is still `group MGMT-TAC local`. Read left to right, then top to bottom inside the group:
+
+1. TAC1 is down and TAC2 is up. R1's connection to TAC1 fails, so it tries TAC2, the next server in the same group. TAC2 answers. If it says PASS the login succeeds; if it says FAIL the login is refused. Either way `local` is never reached, because a server answered.
+2. Both servers are down. Each attempt fails, the whole group returns ERROR, and only then does R1 try `local`.
+
+So `local` is a last resort for "no server could answer at all", never for "a server said no".
+
+**Try it.** R1 has no named lists, only `aaa authentication login default group tacacs+ local`, and one TACACS+ server. The local database holds `recovery`; the server knows only `netadmin`. Predict each login. (1) The server is down; `recovery` logs in over SSH with the right local password. (2) The server is up; `recovery` logs in over SSH with the right local password. (3) The server is up; `netadmin` logs in over SSH with a wrong password. (4) The server is up; `recovery` logs in at the console.
+
+:::solution
+1. Accepted. No server answers, the group returns ERROR, and `local` accepts `recovery`.
+2. Refused. The server answers FAIL because it does not know `recovery`, and a FAIL ends the list.
+3. Refused by the server (FAIL). `local` is not tried, and would not help: `netadmin` has no local account.
+4. Refused, the same as case 2. With no named list on the console, the `default` list applies to it too, so the console also asks the server first. This is why the lesson binds the console to its own `CONSOLE local` list.
+:::
+
 **Authorization** is a separate list. `aaa authorization exec` decides whether a user who has authenticated gets an EXEC shell, and at which privilege level:
 
 ```ios
@@ -237,15 +284,23 @@ R1(config)# aaa accounting commands 15 default start-stop group MGMT-TAC
 
 ## Verify and troubleshoot
 
-Read the chain from the line backward. `show running-config | section line vty` shows which list each line uses; `show running-config | include aaa` shows the lists and their methods; `show running-config | section tacacs` shows the server, its address and its key (as type 7 or hidden). Check that the names match at each link: line → list → group → server.
+Read the chain from the line backward. `show running-config | section line vty` shows which list each line uses; `show running-config | section aaa` shows the lists, their methods and the server groups; `show running-config | section tacacs` shows the server, its address and its key (as type 7 or hidden). Check that the names match at each link: line → list → group → server.
 
-```output R1# show running-config | include aaa (excerpt)
-aaa new-model
+```output R1# show running-config | section aaa
+aaa new-model                                                   ← AAA framework on; line login commands now ignored
 aaa group server tacacs+ MGMT-TAC
-aaa authentication login default local
-aaa authentication login CONSOLE local
-aaa authentication login VTY-AUTH group MGMT-TAC local  ← server first, local only on ERROR
+ server name TAC1                                               ← the group's only member; must match tacacs server TAC1
+aaa authentication login default local                          ← any line without its own list
+aaa authentication login CONSOLE local                          ← console never depends on the server
+aaa authentication login VTY-AUTH group MGMT-TAC local          ← server first, local only on ERROR
+aaa authorization exec default group MGMT-TAC local             ← shell and privilege level from the server
+aaa authorization commands 15 default group MGMT-TAC local      ← each privilege-15 command checked
+aaa accounting exec default start-stop group MGMT-TAC           ← session start and stop records
+aaa accounting commands 15 default start-stop group MGMT-TAC    ← one record per privilege-15 command
+aaa session-id common                                           ← added by IOS; not something you typed
 ```
+
+The output shows the lists but not which line uses each one. `show running-config | section line` completes the picture: look for `login authentication VTY-AUTH` under every VTY range and `login authentication CONSOLE` under `line con 0`.
 
 Then log in again over SSH in a new session and watch the server's counters. `show tacacs` prints one block per TACACS+ server:
 
@@ -268,6 +323,21 @@ On real IOS, `test aaa group MGMT-RAD netadmin <password> legacy` sends one auth
 
 If login succeeds but the session closes at once, authentication passed and EXEC authorization refused the shell: check the user's authorization on the server. `debug aaa authentication` shows each method IOS tries and its result; turn it off with `undebug all` when you have what you need.
 
+The classic faults, from the most damaging down:
+
+| Symptom | Check | Cause |
+|---|---|---|
+| Every SSH login refused right after `aaa new-model` | `show running-config \| section aaa`, `show running-config \| include username` | No method list and no local username: VTY lines fell back to an empty local database (the lock-out) |
+| Local `recovery` refused over SSH while the server is up | Server log for the login | Expected: the server answered FAIL, which ends the list |
+| Console login also asks the server | `show running-config \| section line con` | No `login authentication CONSOLE`, so the console uses the `default` list |
+| `show tacacs` counters do not move during a login | `show running-config \| section line vty` | The line uses another list, or the list names another group |
+| Failed Connect Attempts or Socket Timeouts rise | Ping the server, ACLs on the path, source interface | Server unreachable, TCP 49 blocked, or the request comes from an address the server does not know |
+| Packets sent and received, every login refused | Server log, key on both sides | Shared key mismatch, unregistered client address, or unknown user |
+| RADIUS requests time out though the server answers pings | `show running-config \| section radius`, server's listening ports | Port mismatch, such as 1645 on R1 and 1812 on the server |
+| Login accepted, then the session closes at once | Server's authorization policy | EXEC authorization denied the shell |
+
+The lock-out in the first row is the reason for the order this chapter uses: local account first, tested console second, server last. If it happens anyway, the console is your way back in; if the console is bound to the same broken list, only password recovery or a reload without the saved change will help, which is why you save only after the four tests pass.
+
 The change is finished when four tests pass in new sessions: a server account logs in over SSH, a wrong password is refused, a local account logs in over SSH while the server is unreachable, and the console accepts the local account. Save the configuration only then.
 
 ## Exam focus
@@ -275,6 +345,7 @@ The change is finished when four tests pass in new sessions: a server account lo
 - Authentication: who you are. Authorization: what you may do. Accounting: what you did.
 - TACACS+: Cisco-developed, TCP 49, separates authentication, authorization and accounting, encrypts the whole packet body, supports per-command authorization, used for device administration.
 - RADIUS: open standard, UDP 1812 (authentication and authorization together) and 1813 (accounting), legacy 1645/1646, encrypts only the password, used for network access such as 802.1X.
+- 802.1X roles: supplicant (endpoint), authenticator (switch or WLC), authentication server (RADIUS). EAPoL runs between supplicant and switch, EAP inside RADIUS between switch and server; the port passes only EAPoL until Access-Accept.
 - The router or switch is the AAA client (NAS). Its shared key with the server is not a user password.
 - `aaa new-model` enables AAA. A method list is built with `aaa authentication login` and bound to a line with `login authentication`.
 - In `group tacacs+ local`, the local database is used only when no server answers. A rejection from the server is final.

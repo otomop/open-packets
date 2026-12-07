@@ -10,7 +10,7 @@ Build this in a new Packet Tracer project with unconfigured devices, and answer 
 
 The core lab, Steps 1–7, takes about 45 minutes: you see why private sources need translation, configure static NAT and its return route, exhaust a two-address dynamic pool, and recover with interface PAT, then save. The optional extension, Steps 8–12, adds about 40 minutes: pool PAT, a wrong NAT ACL and its repair, entry aging and clearing, and a final saved baseline.
 
-The 4331 routers use the three-part interface names you will meet on IOS XE. Outputs shown are representative. If your Packet Tracer version rejects one of the NAT forms, work that step from its expected observations and mark it as not executed.
+The 4331 routers use the three-part interface names you will meet on IOS XE. If your Packet Tracer version rejects one of the NAT forms, work that step from its expected observations and mark it as not executed.
 
 ## Topology
 
@@ -132,7 +132,7 @@ EDGE# show ip nat statistics
 Ping WEB from PC-A again. Look at the configured static entry and, where the simulator shows them, the packets on EDGE's outside link. Inspect ISP's route for `198.51.100.17`.
 
 :::expected
-The static address mapping is visible before traffic. The translated source is `.17`, but ISP still lacks a route toward it: `.17` lies outside the connected `.0/30` link. A representative address row is `--- 198.51.100.17 10.20.30.10 --- ---`. The entry shows that the mapping is configured; it does not show that replies can return.
+The static address mapping is visible before traffic. The translated source is `.17`, but ISP still lacks a route toward it: `.17` lies outside the connected `.0/30` link. An address row is `--- 198.51.100.17 10.20.30.10 --- ---`. The entry shows that the mapping is configured; it does not show that replies can return.
 :::
 
 ```state
@@ -223,7 +223,7 @@ Have all three PCs ping WEB, then open its HTTP page. Inspect translations promp
 All three clients can use inside global address `198.51.100.1`, with separate flow mappings. TCP/UDP rows identify ports; ICMP rows can show query identifiers. Compare inside local and inside global fields to see any translated port or identifier.
 :::
 
-Complete this short packet worksheet independently of the simulator's chosen ports. A representative mapping associates PC-B `10.20.30.11:51000` with global `198.51.100.1:1025` for TCP to WEB `203.0.113.10:80`. Write source and destination tuples for the outbound packet before/after EDGE and the reply before/after EDGE.
+Complete this short packet worksheet independently of the simulator's chosen ports. A mapping associates PC-B `10.20.30.11:51000` with global `198.51.100.1:1025` for TCP to WEB `203.0.113.10:80`. Write source and destination tuples for the outbound packet before/after EDGE and the reply before/after EDGE.
 
 :::solution Packet worksheet
 Outbound inside: `10.20.30.11:51000 → 203.0.113.10:80`. Outbound outside: `198.51.100.1:1025 → 203.0.113.10:80`. Returning outside: `203.0.113.10:80 → 198.51.100.1:1025`. Returning inside: `203.0.113.10:80 → 10.20.30.11:51000`. The next-hop ISP address never replaces WEB's application destination. Use these supplied values only for the worksheet; record your simulator's actual mapping separately.

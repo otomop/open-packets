@@ -176,5 +176,30 @@
     "tags": [
       "number"
     ]
+  },
+  {
+    "id": "tcp-udp-ports-c31",
+    "front": "A client sends FIN with seq 1201. What acknowledgment number does the server return?",
+    "back": "1202. A FIN, like a SYN, consumes one sequence number even with no data.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "tcp-udp-ports-c32",
+    "front": "An ACK carries ack 2001 and window 4000. Up to which byte may the sender send?",
+    "back": "6000: ack + window − 1. The receiver sets the window and can change it in every ACK.",
+    "tags": [
+      "number",
+      "concept"
+    ]
+  },
+  {
+    "id": "tcp-udp-ports-c33",
+    "front": "Which end of a TCP connection enters TIME_WAIT, and why?",
+    "back": "The end that sent the first FIN. It waits twice the maximum segment lifetime so delayed duplicates cannot join a new connection.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

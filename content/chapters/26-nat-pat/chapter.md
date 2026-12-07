@@ -5,7 +5,7 @@ title: NAT and PAT
 subtitle: Translate addresses, share an outside address, and verify both directions of a connection.
 part: services
 domain: services
-minutes: { lesson: 65, lab: 45 }
+minutes: { lesson: 85, lab: 45 }
 summary: Configure static, dynamic pool and overload translations, read address and port mappings, and separate translation evidence from routing and application failures.
 objectives:
   v1: ["4.1"]
@@ -124,6 +124,17 @@ icmp 198.51.100.17:1    10.20.30.10:1      203.0.113.10:1     203.0.113.10:1   �
 
 The `:1` after each address is the ICMP query identifier, which stands in for a port. The address part of the flow row is the same as the static row, because static NAT never changes which global address the host uses.
 
+Follow a connection that WEB opens, the case only static NAT allows. WEB sends to `198.51.100.17`, the address it was given for the server; the ISP router forwards it to EDGE using its route for `198.51.100.16/28`. The packet arrives on EDGE's outside interface, and this time EDGE rewrites the **destination**:
+
+| Where the packet is | Source address (term) | Destination address (term) |
+|---|---|---|
+| 1. WEB's request, ISP to EDGE (outside) | `203.0.113.10` outside global | `198.51.100.17` inside global |
+| 2. Request, EDGE to PC-A (inside) | `203.0.113.10` outside local | `10.20.30.10` inside local |
+| 3. PC-A's reply, PC-A to EDGE (inside) | `10.20.30.10` inside local | `203.0.113.10` outside local |
+| 4. Reply, EDGE to ISP (outside) | `198.51.100.17` inside global | `203.0.113.10` outside global |
+
+The terms are exactly those of the outbound example; only the order of events has changed. That is the point of naming addresses by host and side rather than by field. In `show ip nat statistics`, a router with only this mapping reports `Total active translations: 1 (1 static, 0 dynamic; 0 extended)` before traffic, and the count of extended rows rises as conversations start.
+
 **Static PAT** maps a TCP or UDP service instead of an entire address:
 
 ```ios EDGE
@@ -203,15 +214,55 @@ EDGE(config)# end
 
 The first form uses whatever address the outside interface has. It suits a site with a single provider-assigned address and needs no extra return route, because the upstream router already knows the connected link. The second form shares the pool's addresses. Its only difference from plain dynamic NAT is the word `overload`: leave it out and you are back to one address per host.
 
-Here is the table after two clients connect to the same server:
+Here is the table after two clients connect to the same server, with the interface form configured:
 
 ```output EDGE# show ip nat translations (excerpt)
 Pro Inside global          Inside local           Outside local        Outside global
-tcp 198.51.100.1:49200      10.20.30.10:49200       203.0.113.10:443      203.0.113.10:443
-tcp 198.51.100.1:1025       10.20.30.11:49200       203.0.113.10:443      203.0.113.10:443  ← second inside source port was translated
+tcp 198.51.100.1:49200      10.20.30.10:49200       203.0.113.10:443      203.0.113.10:443  ← PC-A; port kept
+tcp 198.51.100.1:1024       10.20.30.11:49200       203.0.113.10:443      203.0.113.10:443  ← PC-B; port changed
 ```
 
-Both clients happened to choose source port 49200. The router kept that port for the first host, because IOS keeps the original port when it is free, and gave the second host port 1025, because two entries on one address cannot share a port. A reply addressed to `198.51.100.1:1025` is therefore delivered to `10.20.30.11:49200`.
+Read each row left to right as "this outside address and port stands for this inside host and port, talking to this server". Row 1: PC-A's connection from port 49200 to WEB's HTTPS port 443 appears outside as `198.51.100.1:49200`. Row 2: PC-B also chose source port 49200. IOS keeps a client's original port when it is free on the shared address, but 49200 was already PC-A's, so IOS gave PC-B the first free port in the same range. IOS divides ports into the ranges 0–511, 512–1023 and 1024–65535 and searches from the start of the original port's range, so PC-B gets `1024`. There are no address-only `---` rows: with overload nothing is reserved per host, only per conversation.
+
+Follow PC-B's connection out and back, with ports, to see what EDGE rewrites:
+
+| Where the packet is | Source | Destination |
+|---|---|---|
+| 1. PC-B to EDGE (inside) | `10.20.30.11:49200` | `203.0.113.10:443` |
+| 2. EDGE to ISP (outside) | `198.51.100.1:1024` | `203.0.113.10:443` |
+| 3. WEB's reply, ISP to EDGE (outside) | `203.0.113.10:443` | `198.51.100.1:1024` |
+| 4. EDGE to PC-B (inside) | `203.0.113.10:443` | `10.20.30.11:49200` |
+
+At point 3, the destination address alone cannot identify PC-B, because both clients share `198.51.100.1`. The destination port, `1024`, picks out row 2, and EDGE restores both address and port.
+
+```output EDGE# show ip nat statistics (excerpt, interface overload)
+Total active translations: 2 (0 static, 2 dynamic; 2 extended)   ← both rows carry ports
+Outside interfaces:
+  GigabitEthernet0/0/1
+Inside interfaces:
+  GigabitEthernet0/0/0
+Hits: 48  Misses: 2                                               ← 2 new flows, 48 packets matched
+Dynamic mappings:
+-- Inside Source
+[Id: 2] access-list 1 interface GigabitEthernet0/0/1 refcount 2    ← rule, its ACL and the shared address
+```
+
+Every dynamic row is extended under PAT, and there is no pool block to fill up, because the rule names an interface. `refcount 2` is the number of translations currently using the rule.
+
+Practise on a busier table. EDGE runs interface PAT on `198.51.100.1`:
+
+```output EDGE# show ip nat translations
+Pro Inside global          Inside local           Outside local        Outside global
+tcp 198.51.100.1:51000      10.20.30.10:51000       203.0.113.10:443      203.0.113.10:443
+tcp 198.51.100.1:1024       10.20.30.11:51000       203.0.113.10:443      203.0.113.10:443
+tcp 198.51.100.1:51001      10.20.30.12:51001       203.0.113.20:80       203.0.113.20:80
+```
+
+**Try it.** Using the table above, where does EDGE deliver (a) a packet from `203.0.113.10:443` to `198.51.100.1:1024`, (b) a packet from `203.0.113.20:80` to `198.51.100.1:51001`, and (c) a packet from `203.0.113.99:50500` to `198.51.100.1:3389`?
+
+:::solution
+(a) Row 2: destination rewritten to `10.20.30.11:51000`, so PC-B receives it. The address `198.51.100.1` is shared, and only the port `1024` separates PC-B from PC-A. (b) Row 3: destination rewritten to `10.20.30.12:51001`, PC-C. (c) No row has inside global port 3389, so EDGE has nothing to translate it to and it reaches no inside host. With PAT an outside host can only answer; to accept a new inbound connection you need static NAT or static PAT.
+:::
 
 Ping has no ports. For ICMP Echo, PAT uses the **query identifier** in the ICMP header, which the reply carries back, in place of a port. This is a different field from the IPv4 Identification field used for fragments.
 
@@ -236,7 +287,9 @@ EDGE# show ip nat translations verbose
 EDGE# show ip nat statistics
 ```
 
-The verbose form shows each entry's remaining lifetime. `clear ip nat translation *` removes every dynamic entry at once; the NAT rules and static mappings stay. IOS refuses to remove a rule or pool that still has entries in use, so in the lab you stop the traffic, clear the table and then change the rule.
+The verbose form shows each entry's remaining lifetime. `clear ip nat translation *` removes every dynamic entry at once; the NAT rules and static mappings stay.
+
+IOS refuses to remove a rule or pool that still has entries in use. Every dynamic row records which rule and pool created it, and the router needs that rule to translate the next packet of the conversation, so it will not delete the rule out from under a live entry. Typing `no ip nat pool PUBPOOL` while hosts hold pool addresses produces `%Pool PUBPOOL in use, cannot destroy`, and removing the `ip nat inside source list 1 pool PUBPOOL` rule is refused the same way. Clearing alone is often not enough, because a busy client creates a new entry a second later. The reliable order is: stop new translations by removing `ip nat inside` from the LAN interface (or stop the client traffic), run `clear ip nat translation *`, change the rule or pool, then put `ip nat inside` back. A single entry can also be cleared, for example `clear ip nat translation inside 198.51.100.20 10.20.30.10` for PC-A's pool address.
 
 ## Verify and troubleshoot
 
@@ -244,21 +297,37 @@ Check NAT in the order a packet meets it. Does the client reach its gateway? Doe
 
 The table's columns are **Inside global, Inside local, Outside local, Outside global**. That is the reverse of the static command, which takes the local address first. A row with `---` in the protocol and outside columns is an address-only mapping: a static entry, or a pool address that dynamic NAT has lent to a host. Rows with a protocol and ports are individual conversations.
 
+Exam exhibits often show a single row and ask you to name an address. Read the header, not your memory of the command. Take `udp 198.51.100.1:53000 10.20.30.12:53000 203.0.113.53:53 203.0.113.53:53`. The first address column is inside global, `198.51.100.1:53000`: PC-C as the Internet sees it. The second is inside local, `10.20.30.12:53000`: PC-C's real address and port. The last two are the DNS server, `203.0.113.53` on UDP port 53, untranslated, so outside local equals outside global. The reply from the server leaves EDGE toward the LAN as source `203.0.113.53:53`, destination `10.20.30.12:53000`.
+
+**Try it.** A row reads `tcp 198.51.100.21:1024 10.20.30.14:49152 203.0.113.10:80 203.0.113.10:80`. Which address is the inside global, what kind of NAT produced the row, and what are the source and destination of the server's reply as it arrives on EDGE's outside interface?
+
+:::solution
+The inside global is `198.51.100.21`, port 1024, the first column. The inside host is `10.20.30.14`, port 49152. The port was changed and `.21` is not the interface address `.1`, so this is PAT with a pool: `ip nat inside source list 1 pool PUBPOOL overload`. The reply arrives as source `203.0.113.10:80`, destination `198.51.100.21:1024`, both global addresses because the packet is on the outside.
+:::
+
 ```output EDGE# show ip nat translations (static configuration, before traffic)
 Pro Inside global      Inside local       Outside local      Outside global
 --- 198.51.100.17      10.20.30.10        ---                ---  ← address mapping; no remote flow is identified
 ```
 
-Most NAT faults on the exam are one of four, and each leaves a different mark in the two show commands:
+Most NAT faults on the exam are one of a few, and each leaves a different mark in the two show commands:
 
-| Fault | What you see | Fix |
+| Symptom | Check | Cause and fix |
 |---|---|---|
-| `ip nat inside` and `ip nat outside` swapped, or one missing | No new dynamic entries; `show ip nat statistics` lists the LAN interface under `Outside interfaces` or lists none | Put `ip nat inside` on the LAN interface and `ip nat outside` on the provider-facing one |
-| NAT ACL does not match the hosts | No entry for those hosts; packets leave with their private source and the reply has no route back | Correct the ACL's address and wildcard mask |
-| Pool exhausted without `overload` | `allocated 2 (100%)` and rising pool `misses`; existing hosts work and new ones fail | Enlarge the pool, add `overload`, or clear idle entries |
-| Upstream router has no route to the inside global address | Entries are created and outbound `Hits` rise, but the client gets no replies | Add a route on the upstream router for the translated block, pointing to EDGE |
+| No new dynamic entries for anyone; clients fail | `show ip nat statistics`: the `Inside interfaces` and `Outside interfaces` lists | `ip nat inside` and `ip nat outside` swapped, or one missing. Put `ip nat inside` on the LAN interface and `ip nat outside` on the provider-facing one |
+| Some hosts work; others have no rows and get no replies | `show access-lists` against the failing hosts' addresses | The NAT ACL does not match their source, so their packets leave untranslated. Correct the ACL's address and wildcard mask |
+| Rows are created and `Hits` rise, but clients get no replies | `show ip route` on the upstream router for the inside global address | No route back to the inside global address or pool. Add a route for the translated block pointing to EDGE |
+| Existing hosts work, new hosts fail; `allocated 2 (100%)` and rising pool `misses` | `show ip nat statistics`, pool block | Pool exhausted. Enlarge the pool, add `overload`, or clear idle entries |
+| Only one host at a time (or one per pool address) gets out; the table shows `---` address rows | The `ip nat inside source` line in `show running-config` | `overload` missing from the rule. Add it, after clearing the table |
+| A ping from EDGE to WEB works; a ping from PC-A fails | Repeat the test from the client | Router-originated traffic leaves from the outside address untranslated, so the router test proves nothing; work through the rows above |
 
 Work one case through. PC-A reaches WEB and PC-C cannot; PC-B is switched off. `show ip nat translations` has rows for PC-A only. The interface lists in `show ip nat statistics` are correct, and the pool shows `allocated 1 (50%)`, so there is a free address. That leaves the selector. `show access-lists 1` reads `permit 10.20.30.8, wildcard bits 0.0.0.3`. A wildcard of `0.0.0.3` leaves only the last two bits free, so the line matches `.8` to `.11`: PC-A (`.10`) is selected and PC-C (`.12`) is not. PC-C's packets leave untranslated, so ISP has no route for their reply. Correcting the ACL fixes it without touching the NAT rule. In the same situation with `allocated 2 (100%)`, the answer would have been the pool.
+
+**Try it.** After a change window, no client reaches WEB. `show ip nat translations` is empty even while PC-A pings. `show ip nat statistics` shows `Outside interfaces: GigabitEthernet0/0/0` and `Inside interfaces: GigabitEthernet0/0/1`, and `access-list 1 permit 10.20.30.0 0.0.0.255` is unchanged. What is wrong, and what is the fix?
+
+:::solution
+The roles are swapped: Gi0/0/0 is the LAN and must be `inside`, Gi0/0/1 faces the provider and must be `outside`. PC-A's packets enter an outside interface and leave an inside one, so the inside-source rule never applies, and no entries appear. On Gi0/0/0 enter `no ip nat outside` and `ip nat inside`; on Gi0/0/1 enter `no ip nat inside` and `ip nat outside`. The ACL and pool are correct and need no change.
+:::
 
 `debug ip nat` prints a line for each packet as it is translated, which lets you watch both directions in a lab. Lines for the outbound packets with none for the replies point at the return path. Debugging loads the CPU, so turn it on for one test and off again with `undebug all`.
 

@@ -5,7 +5,7 @@ title: "REST APIs and JSON"
 subtitle: "Read requests, responses, credentials and structured network data accurately."
 part: automation
 domain: none
-minutes: { lesson: 70, lab: 65 }
+minutes: { lesson: 105, lab: 45 }
 summary: "Interpret REST-style HTTP exchanges and JSON without confusing encoding, authentication, authorization, transport protection or a completed network change."
 objectives:
   v1: ["6.5", "6.7"]
@@ -48,6 +48,10 @@ A controller holds the inventory of every switch you manage, and a script can re
 - Basic encoding, bearer credentials and JSON formatting do not encrypt a connection. HTTPS uses TLS; certificate and hostname verification matter.
 :::
 
+Chapter 40 introduced the **application programming interface (API)**: a documented way for one program to ask another for data or for an action. The CLI is built for a person: it prints aligned columns for eyes to read, and the layout changes between software versions. An API is built for a program: it accepts a request in a fixed format and returns data with named, typed fields, so a script that asks for the hostname of every device gets exactly the hostnames, not a screen of text to cut apart.
+
+A controller exposes this **northbound** API so that one request can cover every device it manages instead of one SSH session per device, and so that other systems, such as a ticketing tool or a monitoring platform, can read and change the network without anyone typing commands.
+
 A controller exposes inventory, interfaces, tasks and policies as **resources**, each at its own documented path. A script reads them as structured data instead of scraping CLI text. Structured data still needs reading with care: a field named `reachable` reports the controller's last poll, and an accepted task is not yet a changed device.
 
 Chapter 40 used a successful `GET` response to discuss controller inventory freshness. Now read the whole exchange: the requested operation, credentials, status and typed data. **CRUD** is shorthand for create, read, update and delete, the four things a program does to stored data, and each maps to an HTTP method.
@@ -83,19 +87,57 @@ Under the **uniform interface**, `/api/devices` is the collection of all devices
 
 **Cacheable** means the server labels each response, with headers such as `Cache-Control`, so a client or proxy knows whether it may reuse it and for how long.
 
+**Client-server** means your script and the controller share nothing but the request and response format, so the controller can be upgraded or put behind a load balancer and the script keeps working while the paths and JSON fields stay the same.
+
 ## Requests: URIs, verbs and headers
 
-Consider `https://controller.example/api/devices?site=branch1`. The scheme is `https`, the authority identifies the server, `/api/devices` is the path and `site=branch1` is the query, which filters or pages the result. The API's documentation lists the query parameters it understands.
+Every resource has a **URI** (uniform resource identifier), the full address a client sends a request to. Take `https://controller.example/api/devices?site=branch1` apart:
 
-A request has four parts: a **request line** with the method, the path and the HTTP version; **headers**, one `Name: value` per line; a blank line; and an optional **body**. GET and DELETE normally have no body. POST, PUT and PATCH carry the data to write, usually as JSON.
-
-| Method | CRUD operation | Watch for |
+| Part | In this URI | What it tells the client |
 |---|---|---|
-| GET | **Read**: retrieve a resource | Never changes anything |
-| POST | **Create**: add a new resource; the server usually picks its ID | Sending it twice can create two |
-| PUT | **Update**: replace the whole resource with the body you send | Fields you leave out are lost |
-| PATCH | **Update**: change only the fields you send | The API defines the body format |
-| DELETE | **Delete**: remove the resource | A second DELETE may return `404` |
+| Scheme | `https` | The protocol: HTTP inside TLS, TCP port 443 unless another port is given |
+| Host (authority) | `controller.example` | Which server to connect to; a `:8443` after the name would change the port |
+| Path | `/api/devices` | Which resource on that server |
+| Query | `site=branch1` | After the `?`: filters or pages the result; several are joined with `&` |
+
+The API's documentation lists the paths and query parameters it understands. Plain `http` uses TCP port 80 and sends everything, credentials included, unencrypted.
+
+A request has four parts: a **request line** with the method, the path and the HTTP version; **headers**, one `Name: value` per line; a blank line; and an optional **body**. GET and DELETE normally have no body. POST, PUT and PATCH carry the data to write, usually as JSON. A response has the same shape: a **status line**, headers, a blank line and an optional body.
+
+Here is one complete exchange, a script asking for the branch1 devices:
+
+```output Request and response, line by line
+GET /api/devices?site=branch1 HTTP/1.1          ← 1 request line: method, path with query, version
+Host: controller.example                        ← 2 which server name the client wants
+Accept: application/json                        ← 3 send the answer as JSON, please
+Authorization: Bearer fictional-training-token  ← 4 the credential
+                                                ← 5 blank line: headers end, no body follows
+HTTP/1.1 200 OK                                 ← 6 status line: version, code, reason phrase
+Content-Type: application/json                  ← 7 the body below is JSON
+Content-Length: 54                              ← 8 the body is 54 bytes long
+
+{"response":[{"id":"r1","hostname":"R1"}],"next":null}  ← 9 body
+```
+
+The scheme and host are not repeated in line 1: the connection already goes to that server, and line 2 names it. Line 3 is a preference, not a guarantee, so confirm the format in line 7, the server's own `Content-Type` for the body it sent. Line 5, the empty line, is how the server knows the headers have ended. In the response, read line 6 first, because the code decides how to treat everything after it.
+
+Three headers do most of the work in API traffic:
+
+| Header | Sent by | Says |
+|---|---|---|
+| `Accept` | Client | Which format the client wants in the response |
+| `Content-Type` | Whoever sends a body | Which format the attached body is in |
+| `Authorization` | Client | The credential, as a scheme name and a value |
+
+The method in the request line chooses the operation. Each CRUD action has its usual method; the Safe and Idempotent columns are explained after the worked example that follows the table.
+
+| Method | CRUD operation | Safe | Idempotent | Watch for |
+|---|---|---|---|---|
+| GET | **Read**: retrieve a resource | Yes | Yes | Never changes anything |
+| POST | **Create**: add a new resource; the server usually picks its ID | No | No | Sending it twice can create two |
+| PUT | **Update**: replace the whole resource with the body you send | No | Yes | Fields you leave out are lost |
+| PATCH | **Update**: change only the fields you send | No | Not guaranteed | The API defines the body format |
+| DELETE | **Delete**: remove the resource | No | Yes | A second DELETE may return `404` |
 
 Follow one device through its whole life to see the mapping at work:
 
@@ -144,6 +186,25 @@ With the same controller: a typo such as `GET /api/devces` returns `404`. `DELET
 
 The first digit tells you where to look. `4xx` means the request was the problem: fix the URL, the credentials or the body, because the same request sent again gets the same answer. The exception is `429`, which only asks you to slow down. `5xx` means the server failed, and the same request can work later.
 
+The exam set is small enough to learn as one list:
+
+| Code | Reason phrase | Typical cause in controller work |
+|---|---|---|
+| 200 | OK | A GET returned the data, or an update succeeded and returned the result |
+| 201 | Created | A POST created a resource; `Location` gives its URI |
+| 204 | No Content | Success with nothing to return, typical after DELETE |
+| 400 | Bad Request | Invalid JSON, a missing required field or a wrong type |
+| 401 | Unauthorized | No credential, a wrong one or an expired token |
+| 403 | Forbidden | Valid credential, but the account may not do this |
+| 404 | Not Found | No resource at that path, often a typo |
+| 500 | Internal Server Error | The server failed while handling a request it accepted |
+
+**Try it.** Give the status code for each situation. (a) A script sends `GET /api/devices` with no `Authorization` header. (b) A read-only account sends a valid token with `DELETE /api/devices/r1`. (c) `POST /api/devices` with a correct body creates device r4. (d) `POST /api/devices` with the body `{"hostname": "R4",}`. (e) `DELETE /api/devices/r4` succeeds and returns no body.
+
+:::solution
+(a) `401 Unauthorized`: the server cannot tell who is asking. (b) `403 Forbidden`: the token is valid, so authentication passed, but the account lacks permission to delete. (c) `201 Created`, with a `Location` header pointing at the new device. (d) `400 Bad Request`: the trailing comma makes the body invalid JSON, so the server cannot read it. (e) `204 No Content`: success, and there is no body to parse.
+:::
+
 :::trap Accepted is not completed
 A `202` response can provide a task URL. Inspect that task according to the API contract until it reaches a terminal state. Then verify the required network result; an accepted job is not evidence that every device now has the intended configuration.
 :::
@@ -182,6 +243,16 @@ Cisco's own APIs show the patterns. The Meraki dashboard API takes an API key. C
 
 When curl reports a certificate failure, check the signing CA, the name in the certificate, its expiry date and your computer's clock. Do not fix it with `--insecure`, which turns off the check that you are talking to the real server; in a lab, trust the lab CA instead.
 
+Each failure stops at a different stage, so the first thing you see tells you where to look:
+
+| Symptom | Check | Cause |
+|---|---|---|
+| curl: connection refused or timed out; no status code | Host, port, routing and firewall | Nothing answered on that address and port; HTTP never started |
+| curl: certificate problem; no status code | Certificate issuer, name, expiry, local clock | TLS could not prove the server's identity |
+| `401` on every request | Is the `Authorization` header present, spelled right, with the right scheme? Has the token expired? | Authentication failed |
+| `401` that started after an hour of working requests | Token lifetime | The bearer token expired; request a new one |
+| `200` on GET but `403` on DELETE with the same token | The account's role or the token's scope | Authenticated but not authorized for writes |
+
 ## JSON: the data encoding you must read
 
 **JSON** (JavaScript Object Notation) is text built from two structures and four simple values. An **object** is a set of `"key": value` pairs inside braces `{}`: each key is a double-quoted string, a colon separates the key from its value and commas separate the pairs. An **array** is an ordered list of values inside brackets `[]`. A value can be an object, an array, a string, a number, a boolean or `null`, so objects and arrays nest inside each other.
@@ -195,6 +266,55 @@ When curl reports a certificate failure, check the signing CA, the name in the c
 | Boolean | `true`, `false` | `"false"` or `False` |
 | Null | `null` | A missing member, empty string or zero |
 
+### Building a document step by step
+
+The fastest way to learn the rules is to build one document for router R1, one rule at a time.
+
+Start with an empty object. Braces open and close it; `{}` on its own is valid JSON.
+
+```text
+{}
+```
+
+Add one key/value pair. The key is always a string in double quotes, then a colon, then the value. Here the value is a string, so it is quoted too.
+
+```text
+{"hostname": "R1"}
+```
+
+Add more pairs, separated by commas. A number is written without quotes, a boolean is `true` or `false` in lowercase, and `null` means "deliberately no value". There is no comma after the last pair.
+
+```text
+{"hostname": "R1", "uptimeDays": 41, "reachable": true, "serial": null}
+```
+
+Add an array: an ordered list in square brackets, items separated by commas. Here it is a list of two numbers, the VLANs R1 carries.
+
+```text
+{"hostname": "R1", "uptimeDays": 41, "reachable": true, "serial": null,
+ "vlans": [10, 20]}
+```
+
+Finally, nest. A value can itself be an object, and an array can hold objects. Spread over several lines with indentation, the document is easier to read; the line breaks and spaces mean nothing to a parser.
+
+```text
+{
+  "hostname": "R1",
+  "uptimeDays": 41,
+  "reachable": true,
+  "serial": null,
+  "vlans": [10, 20],
+  "interfaces": [
+    {"name": "Gi0/0", "up": true},
+    {"name": "Gi0/1", "up": false}
+  ]
+}
+```
+
+That is all of JSON. Four rules catch most mistakes: only double quotes, never single; `true`, `false` and `null` in lowercase; no comma after the last item in an object or array; and no comments of any kind.
+
+**Worked example 1: how many, and which.** A controller returns this inventory. How many devices does it list, and what is the hostname of the second one?
+
 ```json
 {
   "response": [
@@ -205,9 +325,9 @@ When curl reports a certificate failure, check the signing CA, the name in the c
 }
 ```
 
-Start outside and move inward. The top-level object has `response` and `next`. `response` is an array of two objects. In **zero-based indexing**, position `0` is the first item and `1` is the second. In the path `response[1].hostname`, select the second object from `response`, then its member named `hostname`: the result is `"R2"`. The first device's `ports` is a number; the second's is a string. The characters look similar, but an API schema may accept only one type.
+Start outside and move inward. The top-level object has `response` and `next`. `response` is an array of two objects, so the inventory lists two devices; `next` is `null`, which in this API means there is no further page to fetch. In **zero-based indexing**, position `0` is the first item and `1` is the second. In the path `response[1].hostname`, select the second object from `response`, then its member named `hostname`: the result is `"R2"`. The first device's `ports` is a number; the second's is a string. The characters look similar, but an API schema may accept only one type.
 
-Real responses nest deeper. Here is one device record with an object and an array of objects inside it:
+**Worked example 2: a value at a path.** Real responses nest deeper. Here is one device record with an object and an array of objects inside it. How many interfaces does R1 have, what is the value at `interfaces[1].ipv4`, and which rack is R1 in?
 
 ```json
 {
@@ -233,11 +353,13 @@ Read it piece by piece:
 - `tags` is an empty array, which is valid JSON and means "a list with no items".
 - The address `"192.0.2.1"` is a string. JSON has no IP-address type, so addresses, MAC addresses and interface names are always strings.
 
+So R1 has two interfaces (count the objects in the `interfaces` array, not its keys), the value at `interfaces[1].ipv4` is `null`, and `location.rack` is the string `"A2"`. To read any path, take it one step at a time from the left: a name selects a key inside an object, and a number in brackets selects a position inside an array.
+
 Whitespace between tokens does not matter: the same document on one line is identical JSON. Indentation is only for people, unlike YAML.
 
 ### Spotting invalid JSON
 
-JSON's rules are strict. Strings and keys use double quotes. Booleans and `null` are lowercase. Commas separate items but never follow the last one. There are no comments. Find the errors in this document before reading on:
+JSON's rules are strict. Strings and keys use double quotes. Booleans and `null` are lowercase. Commas separate items but never follow the last one. There are no comments. This document breaks every one of those rules:
 
 ```text
 {
@@ -251,6 +373,23 @@ JSON's rules are strict. Strings and keys use double quotes. Booleans and `null`
 
 There are five. `hostname` is an unquoted key. `'site'` uses single quotes. `True` is capitalized; JSON needs `true`. The array ends with a trailing comma after `3`. The `//` comment is not allowed. Other common errors are a missing comma between pairs and an unclosed brace or bracket.
 
+The next document, for switch SW1, has exactly two syntax errors:
+
+```text
+{
+  "hostname": "SW1",
+  "vlans": [10, 20, 30]
+  "managed": false,
+  "location": {"site": "branch1", "rack": "B4",}
+}
+```
+
+**Try it.** Find the two syntax errors in the SW1 document and write the corrected lines.
+
+:::solution
+First, there is no comma after `"vlans": [10, 20, 30]`, so the parser meets the key `"managed"` where it expects a comma or a closing brace. Second, the nested object ends with `"B4",}`: a trailing comma before the closing brace. Everything else is valid: `false` is lowercase, every key and string uses double quotes, and the numbers are unquoted. The corrected lines are `"vlans": [10, 20, 30],` and `"location": {"site": "branch1", "rack": "B4"}`.
+:::
+
 Valid syntax is the first check, not the last. `{"enabled": "false"}` is valid JSON, but `"false"` is a string, and an API whose schema needs a boolean rejects it with `400`. A missing `enabled`, `"enabled": null` and `"enabled": false` can mean three different things to an API. Also avoid repeating the same key in one object, because parsers disagree about which value wins.
 
 ## JSON, XML and YAML side by side
@@ -263,14 +402,61 @@ JSON, XML and YAML are data representations, not authentication or encryption sc
 | XML | Elements such as `<name>R1</name>` | NETCONF messages |
 | YAML | Indented mappings and sequence markers | Ansible playbooks and inventory |
 
-Here is one record in each format. JSON: `{"hostname": "R1", "enabled": true}`. XML: `<device><hostname>R1</hostname><enabled>true</enabled></device>`. YAML:
+Here is the same device, with a list of two interfaces, in each format. First JSON, as you have been reading it:
+
+```json
+{
+  "hostname": "R1",
+  "enabled": true,
+  "interfaces": [
+    {"name": "Gi0/0", "ipv4": "192.0.2.1"},
+    {"name": "Gi0/1", "ipv4": "198.51.100.1"}
+  ]
+}
+```
+
+XML wraps every value in an opening and a closing tag with the same name. A list is the same element repeated:
+
+```text
+<device>
+  <hostname>R1</hostname>
+  <enabled>true</enabled>
+  <interfaces>
+    <interface>
+      <name>Gi0/0</name>
+      <ipv4>192.0.2.1</ipv4>
+    </interface>
+    <interface>
+      <name>Gi0/1</name>
+      <ipv4>198.51.100.1</ipv4>
+    </interface>
+  </interfaces>
+</device>
+```
+
+YAML drops the braces, brackets and most quotes. Nesting is shown by indentation with spaces, and each list item starts with `- `:
 
 ```yaml
 hostname: R1
 enabled: true
+interfaces:
+  - name: Gi0/0
+    ipv4: 192.0.2.1
+  - name: Gi0/1
+    ipv4: 198.51.100.1
 ```
 
-YAML shows nesting by indentation and starts each list item with `-`. [Chapter 42](#/chapter/ansible-terraform) uses it for Ansible playbooks.
+| Feature | JSON | XML | YAML |
+|---|---|---|---|
+| Structure shown by | Braces and brackets | Opening and closing tags | Indentation |
+| A list | Values in `[ ]` | The same element repeated | Lines starting `- ` |
+| Strings quoted | Always, with double quotes | No; text sits between tags | Usually optional |
+| Comments | Not allowed | `<!-- ... -->` | `#` to end of line |
+| Indentation changes meaning | No | No | Yes |
+
+To identify a format in an exam exhibit, look at the first characters: `{` or `[` is JSON, `<` is XML, and `key: value` lines with no braces are YAML.
+
+[Chapter 42](#/chapter/ansible-terraform) writes Ansible playbooks in YAML, so its indentation rules return there.
 
 ## Reading the output
 
@@ -316,6 +502,7 @@ With curl, `-i` prints the **response** headers above the body; it does not prin
 
 - REST is an architectural style with six constraints. HTTP carries the requests, JSON encodes the data and HTTPS (TLS) protects them.
 - CRUD: POST creates, GET reads, PUT replaces, PATCH modifies, DELETE removes. GET, PUT and DELETE are idempotent; POST and PATCH are not.
-- 2xx is success, 4xx a client error, 5xx a server error. 401 is about authentication, 403 about authorization, 404 means not found, and 202 means accepted but not finished.
+- 2xx is success, 4xx a client error, 5xx a server error. 201 means created and 204 success with no body; 400 means a malformed request, 401 is about authentication, 403 about authorization, 404 means not found, and 202 means accepted but not finished.
+- JSON starts with `{` or `[`, XML with `<`, and YAML is indented `key: value` lines; only YAML gives indentation meaning, and JSON alone allows no comments.
 - Authentication types: Basic (Base64, which is not encryption), API key, bearer token and OAuth 2.0.
 - JSON: objects are key:value pairs in braces, arrays are lists in brackets, strings use double quotes, and `true`, `false` and `null` are lowercase. Valid syntax can still be the wrong type for the API.

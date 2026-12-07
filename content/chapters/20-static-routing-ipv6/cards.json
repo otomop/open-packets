@@ -174,5 +174,21 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "static-routing-ipv6-c27",
+    "front": "Which fourth hextets does 2001:db8:20:10::/60 cover?",
+    "back": "0010 to 001f. A /60 fixes the first three hex digits of the fourth hextet; each hex digit is 4 bits.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "static-routing-ipv6-c28",
+    "front": "How does `show ipv6 route` display an exit-interface-only static route?",
+    "back": "`via GigabitEthernet0/0, directly connected`, with no next-hop address. A recursive route shows only an address; a fully specified one shows both.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

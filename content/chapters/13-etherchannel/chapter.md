@@ -5,7 +5,7 @@ title: EtherChannel
 subtitle: Build and verify LACP bundles without confusing aggregate capacity with one flow.
 part: switching
 domain: switching
-minutes: { lesson: 55, lab: 40 }
+minutes: { lesson: 80, lab: 40 }
 summary: Explain LACP negotiation, compatible member settings, Layer 2 and Layer 3 port channels, endpoint teaming requirements, and traffic distribution; configure, verify, fault, and restore both bundle types.
 objectives:
   v1: ["2.4"]
@@ -69,6 +69,16 @@ Each LACP frame carries the sender's system ID and port details. A switch bundle
 | `on` | Any LACP or PAgP mode | No bundle, and a risk of a loop |
 | Any LACP mode | Any PAgP mode | No bundle: different protocols |
 
+Read the pairs from one rule: a bundle needs the same protocol at both ends and at least one end that starts the negotiation.
+
+| `channel-group N mode` keyword | Protocol | Sends negotiation frames first? | Standard |
+|---|---|---|---|
+| `active` | LACP | Yes | IEEE |
+| `passive` | LACP | No, only answers | IEEE |
+| `desirable` | PAgP | Yes | Cisco proprietary |
+| `auto` | PAgP | No, only answers | Cisco proprietary |
+| `on` | None | Never sends or answers | Static |
+
 The keyword after `mode` selects the protocol as well as the behavior: `active` and `passive` are LACP, `desirable` and `auto` are PAgP, and `on` is neither. Both ends must use the same protocol. A port in `on` mode sends no negotiation frames and answers none, so pairing it with any LACP or PAgP mode fails. That pairing can also create a loop, because one switch bundles the links while the other treats them as separate ports. The labs use LACP, the standard and the usual choice.
 
 The **channel-group number** identifies the local bundle. SW1 group 1 can connect to SW2 group 5; matching numbers are a convenience, not an LACP requirement. What matters is that all the links to one neighbor are in the same local group.
@@ -91,6 +101,14 @@ Member interfaces must match each other. Check speed, duplex, and Layer 2 versus
 | Required VLANs configured at both ends | Makes the intended traffic service available after formation |
 
 Two kinds of mismatch fail differently. A member that differs from its own bundle on the same switch is suspended and never joins. A trunk setting that differs between SW1's Po1 and SW2's Po1 leaves the bundle up while one VLAN fails across it, so test traffic after the bundle forms.
+
+The local check happens when the switch tries to bundle a port, and the switch logs which setting failed. Suppose Fa0/23 and Fa0/24 are both in channel group 1 on SW1, but someone has removed VLAN 10 from Fa0/24's allowed list only:
+
+```output SW1 log
+%EC-5-CANNOT_BUNDLE2: Fa0/24 is not compatible with Fa0/23 and will be suspended (vlan mask is different)
+```
+
+The message names the odd port, the port it was compared with, and the reason in brackets. Other reasons you will meet are a different speed, duplex, native VLAN or switchport mode. `show etherchannel summary` then shows `Fa0/23(P) Fa0/24(s)`: Po1 is up on one member. The fix is to make the member match the bundle again; the simplest way is to set the trunk options on `interface port-channel 1`, which IOS copies to every member.
 
 For a server, read its teaming mode first, then configure the switch to match it:
 
@@ -171,6 +189,19 @@ That sets the capacity limits. A four-member 1-Gbps bundle offers up to 4 Gbps p
 
 The method can also defeat the bundle. A distribution switch routing traffic down an EtherChannel to many clients sends every frame with its own SVI MAC as the source. Under `src-mac` all that traffic hashes to one member and the others sit idle. `src-dst-ip` uses the clients' different IP addresses and spreads the load.
 
+The Catalyst 2960 and 3560 offer six methods. Larger platforms add Layer 4 port numbers, but these six are the ones to know:
+
+| `port-channel load-balance` keyword | Hash input | Spreads well when |
+|---|---|---|
+| `src-mac` | Source MAC | Many hosts send toward few destinations |
+| `dst-mac` | Destination MAC | Traffic goes to many different hosts |
+| `src-dst-mac` | Source and destination MAC together | Many host pairs talk within the VLANs |
+| `src-ip` | Source IP | Many clients send to one server |
+| `dst-ip` | Destination IP | One router sends to many destinations |
+| `src-dst-ip` | Source and destination IP together | Routed traffic between many address pairs |
+
+**Worked example.** SW1 forwards to SW2 over Po1 with Fa0/23 and Fa0/24, method `src-mac`. PC-A copies a large file to a server behind SW2 while PC-B, also on SW1, browses. If PC-A's MAC hashes to Fa0/23 and PC-B's to Fa0/24, the two share the bundle neatly; if both hash to Fa0/23, Fa0/24 carries nothing from them. Either way PC-A's copy never exceeds 100 Mbps, the speed of one member. Changing to `src-dst-ip` cannot speed up that single copy, but it gives the switch more combinations to spread many conversations across both members.
+
 `show etherchannel load-balance` displays the current method. On the Catalyst 2960 and 3560 the default is `src-mac`. The global command `port-channel load-balance` changes it, for example to `src-dst-ip`, and applies to every port channel on the switch. Each end chooses its own outbound member, so the two switches do not need the same method for the bundle to form.
 
 A port channel on these Catalyst switches has at most eight active members. LACP lets you assign up to sixteen ports to one group: eight carry traffic and the rest wait in hot standby. PAgP and static bundles stop at eight.
@@ -180,14 +211,39 @@ A port channel on these Catalyst switches has at most eight active members. LACP
 `show etherchannel summary` prints its flag legend above the table. These excerpts match the two lab topologies.
 
 ```output SW1# show etherchannel summary
-Flags: D - down        P - bundled in port-channel
-       I - stand-alone s - suspended
-       R - Layer3      S - Layer2
-       U - in use
+Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      f - failed to allocate aggregator
+
+        M - not in use, minimum links not met
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+
+Number of channel-groups in use: 1
+Number of aggregators:           1
+
 Group  Port-channel  Protocol    Ports
 ------+-------------+-----------+-----------------------------------
 1      Po1(SU)       LACP        Fa0/23(P) Fa0/24(P)  ← Layer 2, in use, two bundled members
 ```
+
+The flags you need on the exam fall into two groups:
+
+| Applies to | Flag | Meaning |
+|---|---|---|
+| Port channel | `S` / `R` | Layer 2 (switched) or Layer 3 (routed) |
+| Port channel | `U` | In use: at least one member is bundled |
+| Port channel | `D` | Down: no member is bundled |
+| Member | `P` | Bundled and forwarding in the port channel |
+| Member | `I` | Stand-alone: the port forwards as an ordinary separate port, outside the bundle |
+| Member | `s` | Suspended: the port is not compatible with the bundle and does not forward |
+| Member | `H` | LACP hot standby: a ninth or later member waiting for a slot |
+| Member | `D` | Down: no physical link |
+
+So `Po1(SU)` is a working Layer 2 bundle, `Po1(RU)` a working routed one, and `Po1(SD)` a Layer 2 bundle with no working member at all.
 
 ```output D1# show etherchannel summary
 Group  Port-channel  Protocol    Ports
@@ -199,6 +255,16 @@ Group  Port-channel  Protocol    Ports
 
 `show lacp neighbor` lists, for each member, the partner's system ID and port. Both members should show the same partner system ID with different partner ports; a different system ID on one member means that cable goes to another switch. If Packet Tracer lacks the command, `show etherchannel port-channel` lists the members and their state.
 
+`show interfaces port-channel 1` shows the logical interface as routing protocols and STP see it. Two lines matter:
+
+```output SW1# show interfaces port-channel 1 (excerpt)
+Port-channel1 is up, line protocol is up (connected)
+  MTU 1500 bytes, BW 200000 Kbit/sec, DLY 100 usec,  ← sum of the bundled members: 2 × 100 Mbps
+  Members in this channel: Fa0/23 Fa0/24  ← only bundled members are listed
+```
+
+With one member down, BW drops to `100000 Kbit/sec` and only one member is listed, another way to spot a bundle running below its intended capacity.
+
 ## Verify traffic and correct faults
 
 For a Layer 2 trunk channel, check the bundle, then `show interfaces trunk` on both ends: it lists `Po1`, not the members, as the trunk. Then ping between PCs in the same VLAN on opposite switches. `show spanning-tree` also lists `Po1` as a single port; chapter 14 explains its role and cost.
@@ -208,6 +274,26 @@ For a Layer 3 channel, check that the IP address is on `Port-channel1`, that the
 When a member fails, its flag changes from `P` to `D` and its flows move to the surviving member, losing at most a few packets. The port channel stays up as long as one member remains, with less capacity.
 
 When a bundle fails completely, compare both configurations with the connection table: physical state, LACP modes at both ends, partner system ID, routed versus switched mode, and VLAN settings. Change one thing, then check again. Never switch to `on` just to get the bundle up: it removes the checking that LACP was doing and can create a loop.
+
+| Symptom | Check | Likely cause |
+|---|---|---|
+| `Po1(SD)`, members `(I)` at both ends | `show etherchannel summary`, then the `channel-group` lines at both ends | Both ends `passive` (or both `auto`): nobody starts negotiation |
+| `Po1(SD)`, members `(I)` or `(s)` on one end only | Modes at both ends | Protocols differ (LACP against PAgP), or one end is `on` |
+| `Po1(SU)`, one member `(s)`, log shows `CANNOT_BUNDLE2` | The reason in brackets; `show running-config interface` for both members | That member's speed, duplex, VLAN or trunk settings differ from the bundle |
+| `Po1(SU)`, one member `(D)` | `show interfaces status` | Cable or far-end port down |
+| `Po1(SU)` on both switches, one VLAN fails across it | `show interfaces trunk` on both ends | Allowed VLAN list or native VLAN differs between SW1's Po1 and SW2's Po1 |
+| One member `(P)`, the other not bundled; `show lacp neighbor` lists a second partner system ID | `show cdp neighbors` | Members cabled to two different switches |
+| One member carries almost all traffic | `show etherchannel load-balance` | Hash input that barely varies, such as `src-mac` behind a router |
+
+**Worked diagnosis 1.** SW1 shows `1 Po1(SD) LACP Fa0/23(I) Fa0/24(I)`. Both members are up, so the cables are fine, and `I` says they are working as separate ports. `show running-config` on both switches shows `channel-group 1 mode passive` on all four ports. Neither side sends the first LACP frame. Change one side to `active`; within seconds both ends show `Po1(SU)` with `(P)` members.
+
+**Worked diagnosis 2.** SW1 shows `Po1(SU)` with `Fa0/23(P) Fa0/24(s)`, and PCs can still ping. The bundle works on half its capacity. The log contains `Fa0/24 is not compatible with Fa0/23 and will be suspended (vlan mask is different)`. Comparing the two members shows that someone typed `switchport trunk allowed vlan 10` on Fa0/24 only. Reapply `switchport trunk allowed vlan 10,99` on `interface port-channel 1`; Fa0/24 returns to `(P)`.
+
+**Try it.** SW1's members use `channel-group 1 mode active`. SW2's members use `channel-group 1 mode desirable`. Both cables are up. Predict the flags on SW1 and the fix.
+
+:::solution
+The bundle cannot form, because `active` is LACP and `desirable` is PAgP: the protocols differ, so neither end hears a partner it understands. SW1 shows `Po1(SD)` with its members not `(P)` (typically `(I)`). Change SW2 to `mode active` or `mode passive` (shut the members, `no channel-group 1`, then the new command) so both ends run LACP.
+:::
 
 :::trap An up port channel can have reduced capacity
 `Po1(SU)` tells you that a Layer 2 port channel is in use. It does not count the active members for you. If only one of two intended interfaces has `(P)`, investigate the other interface even when a ping succeeds.
@@ -222,3 +308,5 @@ When a bundle fails completely, compare both configurations with the connection 
 - Interpret logical-interface flags separately from individual member flags.
 - Explain aggregate capacity, hash-based distribution, and one-flow limitations.
 - Diagnose a missing member or failed traffic service and verify recovery.
+- Tell `I` (stand-alone, negotiation failed) from `s` (suspended, settings differ) and read the reason in `%EC-5-CANNOT_BUNDLE2`.
+- Name the six 2960 load-balancing methods and pick one that varies for the traffic at hand.

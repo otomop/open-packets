@@ -6,10 +6,10 @@
       "v2:1.1",
       "v1:1.4"
     ],
-    "scenario": "An appliance's replacement NIC is manually set to 100 Mbps full duplex. The connected switch interface supports 10/100/1000 and remains automatic. Pings work, but larger transfers are slow. You identify the exact two ends, collect a baseline and repeat a transfer. The excerpts are representative IOS-style diagnostic evidence.",
+    "scenario": "An appliance's replacement NIC is manually set to 100 Mbps full duplex. The connected switch interface supports 10/100/1000 and remains automatic. Pings work, but larger transfers are slow. You identify the exact two ends, collect a baseline and repeat a transfer.",
     "exhibits": [
       {
-        "title": "Representative: ASW2# show interfaces status",
+        "title": "ASW2# show interfaces status",
         "text": "Port      Name               Status       Vlan       Duplex  Speed Type\nGi1/0/12  Backup-appliance   connected    1          a-half  a-100 10/100/1000BaseTX"
       },
       {

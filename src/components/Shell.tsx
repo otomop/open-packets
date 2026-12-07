@@ -4,10 +4,11 @@ import { href, navigate, navigateToAnchor, useRoute } from "@/lib/router";
 import { getProgress, updateSettings, useProgress } from "@/lib/store";
 import { continueChapter, daysToExam, streak, trackLabel } from "@/lib/plan";
 import { domainMastery } from "@/lib/mastery";
-import { Kbd } from "./ui";
+import { Kbd, caps } from "./ui";
 import { ExamDateDialog } from "./ExamDate";
 import { MOBILE_QUERY, useMedia } from "@/lib/useMedia";
 import type { Progress } from "@/lib/types";
+import type { GlossaryEntry } from "@/lib/glossary";
 
 const NAV: [string, string, string][] = [
   ["", "Today", "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"],
@@ -19,6 +20,8 @@ const NAV: [string, string, string][] = [
   ["tickets", "Tickets", "M12 3l9 16H3zM12 10v4M12 17h.01"],
   ["plan", "Study plan", "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"],
   ["blueprint", "Blueprint map", "M4 19V5M4 19h16M8 15V9M12 15V7M16 15v-4"],
+  ["reference", "Key facts", "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"],
+  ["glossary", "Glossary", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"],
   ["settings", "Settings", "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4"],
 ];
 
@@ -33,11 +36,14 @@ function Icon({ d, size = 17 }: { d: string; size?: number }) {
 
 interface Hit { label: string; sub: string; to: string; chapterId?: string }
 
-function useSearch(query: string): Hit[] {
+function useSearch(query: string, terms: GlossaryEntry[]): Hit[] {
   return useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
     const hits: Hit[] = [];
+    // Definitions answer "what is X?" fastest, so up to three glossary terms lead the list: those starting with the query first.
+    const named = terms.filter((g) => g.term.toLowerCase().includes(q)).sort((a, b) => Number(b.term.toLowerCase().startsWith(q)) - Number(a.term.toLowerCase().startsWith(q))).slice(0, 3);
+    for (const g of named) hits.push({ label: g.term, sub: `Glossary · ${g.def.length > 120 ? g.def.slice(0, 117) + "…" : g.def}`, to: href("glossary", encodeURIComponent(g.term)) });
     for (const c of chapters) {
       if (c.title.toLowerCase().includes(q) || c.subtitle.toLowerCase().includes(q) || c.id.includes(q)) hits.push({ label: `${String(c.number).padStart(2, "0")} · ${c.title}`, sub: c.subtitle, to: href("chapter", c.id) });
       for (const s of c.sections) if (s.id !== "intro" && s.title.toLowerCase().includes(q)) hits.push({ label: s.title, sub: `Section · ${c.title}`, to: href("chapter", c.id) + "#" + s.id, chapterId: c.id });
@@ -45,15 +51,18 @@ function useSearch(query: string): Hit[] {
     }
     for (const [tag, text] of objectiveText) if (tag.includes(q) || text.toLowerCase().includes(q)) hits.push({ label: `${tag.replace(":", " ")} — ${text}`, sub: "Blueprint objective", to: href("blueprint") });
     return hits.slice(0, 12);
-  }, [query]);
+  }, [query, terms]);
 }
 
 function Palette({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
-  const hits = useSearch(q);
+  const [terms, setTerms] = useState<GlossaryEntry[]>([]);
+  const hits = useSearch(q, terms);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
+  // The glossary loads when search first opens, so it stays out of the first page load.
+  useEffect(() => { let live = true; import("@/lib/glossary").then((m) => { if (live) setTerms(m.default); }, () => {}); return () => { live = false; }; }, []);
   const go = (h: Hit) => {
     onClose();
     const [hash, anchor] = h.to.split(/#(?=[^/])/);
@@ -63,7 +72,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   return (
     <div className="palette-backdrop" onMouseDown={onClose}>
       <div className="palette" role="dialog" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
-        <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} placeholder="Search chapters, sections, commands, objectives…"
+        <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} placeholder="Search terms, chapters, sections, commands, objectives…"
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(hits.length - 1, s + 1)); }
             if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
@@ -183,7 +192,7 @@ function Ticker({ hidden, away, blocked, onHide, onFocusOut }: { hidden: boolean
         <div className="ticker-track" ref={trackEl}>
           {Array.from({ length: copies }, (_, k) => (
             <div key={k} ref={k === 0 ? firstSet : undefined} className="ticker-set">
-              {text.map((t, i) => <span key={i} className={i === 0 ? "accent" : ""}>{t}</span>)}
+              {text.map((t, i) => <span key={i} className={i === 0 ? "accent" : ""}>{caps(t)}</span>)}
             </div>
           ))}
         </div>

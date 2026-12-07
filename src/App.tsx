@@ -14,6 +14,8 @@ const Tickets = lazy(() => import("./pages/Tickets"));
 const Plan = lazy(() => import("./pages/Plan"));
 const Blueprint = lazy(() => import("./pages/Blueprint"));
 const Settings = lazy(() => import("./pages/Settings"));
+const Glossary = lazy(() => import("./pages/Glossary"));
+const Reference = lazy(() => import("./pages/Reference"));
 
 export default function App() {
   const route = useRoute();
@@ -29,6 +31,8 @@ export default function App() {
     case "tickets": page = <Tickets id={route.parts[0]} />; break;
     case "plan": page = <Plan />; break;
     case "blueprint": page = <Blueprint />; break;
+    case "glossary": page = <Glossary />; break;
+    case "reference": page = <Reference />; break;
     case "settings": page = <Settings />; break;
     default:
       page = (

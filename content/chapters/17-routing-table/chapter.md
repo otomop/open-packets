@@ -5,7 +5,7 @@ title: The routing table
 subtitle: Read route entries, distinguish route selection from forwarding, and verify the chosen path.
 part: routing
 domain: routing
-minutes: { lesson: 65, lab: 70 }
+minutes: { lesson: 95, lab: 50 }
 summary: Interpret destination prefixes, route codes, next hops, administrative distance and metrics. Work through overlapping routes, defaults and equal-cost paths, then use routing and forwarding evidence to diagnose a controlled failure.
 objectives:
   v1: ["3.1", "3.1.a", "3.1.b", "3.1.c", "3.1.d", "3.1.e", "3.1.f", "3.1.g", "3.2", "3.2.a", "3.2.b", "3.2.c"]
@@ -78,6 +78,18 @@ Read the entry from left to right:
 | `00:04:18` | Time since the route was last updated |
 | `GigabitEthernet0/0` | Outgoing interface on R1 |
 
+The timer field deserves a closer look. On a route learned from a routing protocol it counts up from the moment the route was installed or last changed, in hours:minutes:seconds, and switches to a format such as `2d03h` after a day. A timer that keeps resetting to a few seconds is a sign that the route is flapping: it is being withdrawn and relearned. Static, connected and local routes have no timer, because no neighbor refreshes them.
+
+Now read three different entries in the same way, including the ones with missing fields:
+
+```output R1 route excerpt
+S    198.51.100.0/24 [1/0] via 10.0.12.2                 ← static; AD 1, metric 0; no timer, no interface shown
+C    10.0.12.0/30 is directly connected, GigabitEthernet0/0  ← R1's own subnet; no brackets, no next hop
+O    10.20.30.0/24 [110/20] via 10.0.12.2, 00:04:18, GigabitEthernet0/0  ← all seven fields present
+```
+
+The static line names a next hop but no outgoing interface, because the command that created it named only the next hop. R1 still knows the interface; it finds it with a second lookup, shown later in this chapter. The connected line has no next hop because there is no router between R1 and that subnet: R1 sends the frame straight to the destination host.
+
 Two addresses on this line are easy to confuse. `10.20.30.0/24` is where the packet is finally going; `10.0.12.2` is only the next router on the way. R1 does not rewrite the packet's destination IP address to `10.0.12.2`: the IP header carries the remote host's address from end to end. What changes at each hop is the Ethernet frame, which is addressed to the next router's MAC address.
 
 Not every line has every field. Connected and local entries show no brackets and no next hop, because the router is attached to that network itself. A static route that names only an exit interface is also displayed as `is directly connected`, yet its code is still `S` and its administrative distance is still 1. Trust the code letter, not the phrase.
@@ -100,6 +112,21 @@ The code at the start of a line names the source that won decision 1 for that pr
 | `R` | RIP route |
 | `B` | BGP route |
 | `*` | Candidate default, shown beside a source code as in `S*` |
+
+The legend itself is printed above every full `show ip route`. You do not need to memorize all of it; you need to find a code in it quickly when an exhibit shows one you do not recognize:
+
+```output R1# show ip route (top of output)
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       + - replicated route, % - next hop override
+```
+
+Connected and local routes need no configuration beyond the interface itself. IOS creates them when two conditions hold: the interface has an IPv4 address, and its status is up/up (Chapter 2 introduced the two status columns of `show ip interface brief`). The `C` route uses the address and mask to work out the subnet: `192.0.2.1` with mask `255.255.255.0` gives `192.0.2.0/24`. The `L` route keeps the full address with a /32 mask.
 
 For an up/up interface configured as `192.0.2.1/24`, IOS installs two routes:
 
@@ -150,6 +177,17 @@ For example, R1's OSPF process learns `10.20.30.0/24` through one neighbor at a 
 
 Read the second bracketed number with its protocol in mind. In `[110/20]` the 20 is an OSPF cost, not a count of 20 routers; Chapter 21 shows the calculation. Static routes show a metric of 0.
 
+Each protocol builds its number differently, and the exam expects you to know the inputs:
+
+| Protocol | Metric | How it is built |
+|---|---|---|
+| OSPF | Cost | Sum of the outgoing interface costs; each cost is the reference bandwidth (100 Mbps by default) divided by the interface bandwidth, minimum 1 |
+| EIGRP | Composite | Calculated from the slowest bandwidth and the total delay along the path by default |
+| RIP | Hop count | Number of routers to cross; 15 is the maximum and 16 means unreachable |
+| Static | 0 | Not calculated |
+
+A quick OSPF example shows why a hop count would mislead. With the default reference bandwidth, a FastEthernet interface costs 1 and a 10 Mbps Ethernet interface costs 10. A path through three FastEthernet links costs 3; a path through one 10 Mbps link costs 10. OSPF installs the three-link path, which RIP would have rejected for having more hops.
+
 When a protocol finds two or more paths with the same best metric, it installs them all, and the one prefix lists several next hops:
 
 ```output R1 route excerpt
@@ -168,7 +206,16 @@ Routes in a real table overlap. A /19 can cover a whole site, a /23 inside it on
 1. **Match.** Decide which installed routes contain the destination address.
 2. **Choose.** Among those, take the longest prefix length: /25 beats /24, and /24 beats /16.
 
-Mistakes happen in step 1, because prefixes seldom end on an octet boundary. Use the block-size method from Chapter 5 to write each route's range first. A /19 has a block size of 32 in the third octet, a /21 has 8, a /23 has 2, and a /25 has 128 in the fourth octet.
+A route contains a destination when the destination's first *n* bits equal the route's first *n* bits, where *n* is the prefix length. The bits after *n* can be anything. That is the whole test; the methods below are quick ways to apply it.
+
+**Worked lookup 1: octet boundaries.** R1 has `10.0.0.0/8` via `10.0.0.2`, `10.20.0.0/16` via `10.0.0.3`, `10.20.30.0/24` via `10.0.0.4`, and a default route via `10.0.0.9`. When every prefix ends on an octet boundary, you compare whole octets.
+
+- `10.20.30.7`: the first octet matches the /8, the first two match the /16, the first three match the /24. The /24 is the longest: next hop `10.0.0.4`.
+- `10.20.31.7`: the third octet is 31, not 30, so the /24 does not match. The /16 is the longest match: `10.0.0.3`.
+- `10.99.30.7`: only the /8 and the default match: `10.0.0.2`.
+- `11.20.30.7`: only the default matches: `10.0.0.9`.
+
+**Worked lookup 2: prefixes inside an octet.** Mistakes happen in step 1, because prefixes seldom end on an octet boundary. Use the block-size method from Chapter 5 to write each route's range first. A /19 has a block size of 32 in the third octet, a /21 has 8, a /23 has 2, and a /25 has 128 in the fourth octet.
 
 | Installed prefix | Next hop | Address range covered |
 |---|---|---|
@@ -186,6 +233,25 @@ Now look up four destinations:
 
 Notice what you did not use: the route codes, the administrative distances and the metrics. If the /25 were a static route with AD 200 and the /23 an OSPF route with AD 110, the /25 would still win for `172.16.44.200`.
 
+**Worked lookup 3: bit by bit.** When ranges are close together, write the octet where the prefix ends in binary and compare only the first *n* bits. Here is a harder table:
+
+| Installed prefix | Next hop | Bits compared in the octet where the prefix ends |
+|---|---|---|
+| `10.1.64.0/19` | `10.0.0.2` | third octet, first 3 bits: `010` |
+| `10.1.96.0/19` | `10.0.0.3` | third octet, first 3 bits: `011` |
+| `10.1.92.0/22` | `10.0.0.4` | third octet, first 6 bits: `010111` |
+| `10.1.95.192/26` | `10.0.0.5` | fourth octet, first 2 bits: `11` |
+
+- `10.1.95.200`. The third octet 95 is `01011111`: it starts `010`, so the first /19 matches, and it starts `010111`, so the /22 matches. The fourth octet 200 is `11001000` and starts `11`, so the /26 matches too. The /26 is longest: `10.0.0.5`.
+- `10.1.95.100`. Same third octet, so the /19 and /22 match. The fourth octet 100 is `01100100` and starts `01`, not `11`, so the /26 does not. The /22 wins: `10.0.0.4`. Two hosts in `10.1.95.x` leave R1 by different next hops.
+- `10.1.96.1`. The third octet 96 is `01100000`. It starts `011`, so only the second /19 matches; `011000` is not `010111`, so the /22 does not. Next hop `10.0.0.3`, although 96 is only one more than 95.
+
+**Try it.** Using the same four routes, find the next hop for `10.1.91.255` and for `10.1.95.191`.
+
+:::solution
+For `10.1.91.255`, the third octet 91 is `01011011`. It starts `010`, so the first /19 matches, but its first six bits are `010110`, not `010111`, so the /22 (which covers 92–95) does not. The answer is `10.0.0.2`. For `10.1.95.191`, the /19 and /22 match as before; the fourth octet 191 is `10111111` and starts `10`, so the /26 (which covers .192–.255) does not. The answer is `10.0.0.4`.
+:::
+
 A route's action is not always "forward to a neighbor". An `L` route means deliver the packet to the router itself. A route to `Null0` means discard it: `Null0` is a virtual interface that drops everything sent to it, and engineers point static routes at it on purpose. The router never falls back to a shorter prefix once a longer one has matched. An installed /25 to `Null0` discards its traffic even when a working /24 and a default route also contain the destination. If the /25 is later removed, the next packet is matched against the routes that remain, and the /24 wins.
 
 ## Resolve next hops and use a default route
@@ -195,6 +261,18 @@ Choosing a route gives the router a next-hop IP address. Before it can send a fr
 Take `S 10.20.30.0/24 [1/0] via 10.0.12.2`. The line names no interface, so R1 looks up `10.0.12.2` in its own table, finds the connected route `10.0.12.0/30` on GigabitEthernet0/0, and now knows the exit interface. That second lookup is a **recursive lookup**. If no route covers the next hop, the static route cannot be installed.
 
 On Ethernet, R1 then uses ARP to find a MAC address. Which address it asks for depends on the route. For a remote destination, R1 resolves the next-hop router: a packet to `10.20.30.50` causes an ARP request for `10.0.12.2`, and the frame goes to that router's MAC address while the packet still carries destination `10.20.30.50`. For a destination on a connected subnet, R1 resolves the destination host itself. A route can be installed while ARP for its next hop fails, so a correct route does not prove that the neighbor answers.
+
+Put the pieces together and you have the full forwarding decision. Follow one packet from PC-A (`192.0.2.10`, gateway `192.0.2.1` on R1 Gi0/1) to PC-B (`198.51.100.200`), with R1 holding `S 198.51.100.0/24 [1/0] via 10.0.12.2` and R2 at `10.0.12.2` on the other end of R1 Gi0/0:
+
+1. **Receive.** A frame arrives on R1 Gi0/1. Its destination MAC is R1 Gi0/1's own MAC, because PC-A sent it to its default gateway. R1 checks the frame check sequence, then removes the Ethernet header and trailer. The frame was only for this hop.
+2. **Check the IP header.** R1 decrements the time-to-live (TTL) field by 1. If TTL reaches 0, R1 drops the packet and sends an ICMP time exceeded message to the source; this is how traceroute (Chapter 31) discovers each hop.
+3. **Look up.** R1 applies longest prefix match to `198.51.100.200`. The best match is the static /24 with next hop `10.0.12.2`.
+4. **Resolve the next hop.** The route names no interface, so R1 looks up `10.0.12.2` and finds `C 10.0.12.0/30` on Gi0/0. Exit interface: Gi0/0.
+5. **Find the next hop's MAC.** R1 checks its ARP table for `10.0.12.2`. If an entry exists, it uses it. If not, it broadcasts an ARP request out Gi0/0 and drops the packet that triggered it; later packets go through once R2 answers. That drop is why the first ping from a router often shows `.!!!!` (one timeout, then four replies).
+6. **Rewrite.** R1 builds a new Ethernet header: destination MAC is R2 Gi0/0's MAC, source MAC is R1 Gi0/0's MAC. Because the TTL changed, R1 recalculates the IP header checksum, and the new frame gets a new frame check sequence.
+7. **Send.** The frame is queued on Gi0/0 and transmitted.
+
+What stayed the same from end to end: the source IP `192.0.2.10` and destination IP `198.51.100.200`. What changed at R1: both MAC addresses, the TTL and the header checksum. R2 repeats steps 1 to 7, but its lookup matches a connected route, `C 198.51.100.0/24`, so in step 5 it resolves PC-B's own address, not another router's.
 
 A **default route** is `0.0.0.0/0`. Its prefix length is zero, so there are no bits to compare and every IPv4 address is inside it. Because it is the shortest possible prefix, it loses to every other matching route and is used only when nothing else matches. A branch router with one uplink can carry a single default route instead of a route for every network beyond that uplink.
 
@@ -211,15 +289,15 @@ One display quirk can mislead you. `show ip route 203.0.113.9`, for a destinatio
 
 When a destination is unreachable, work in a fixed order: read the whole table, find the route the destination matches, check that route's next hop, then test the traffic in both directions. Start with the full table, so that a more-specific route cannot hide from you:
 
-```output R1# show ip route (representative excerpt)
-Gateway of last resort is 10.0.12.2 to network 0.0.0.0
+```output R1# show ip route (excerpt)
+Gateway of last resort is 10.0.12.2 to network 0.0.0.0     ← a default route is in use
 
-     10.0.0.0/8 is variably subnetted, 4 subnets, 4 masks
-C       10.0.12.0/30 is directly connected, GigabitEthernet0/0
-L       10.0.12.1/32 is directly connected, GigabitEthernet0/0
+     10.0.0.0/8 is variably subnetted, 4 subnets, 4 masks    ← heading, not a route
+C       10.0.12.0/30 is directly connected, GigabitEthernet0/0   ← transit subnet to R2
+L       10.0.12.1/32 is directly connected, GigabitEthernet0/0   ← R1's own address
 O       10.20.30.0/24 [110/20] via 10.0.12.2, 00:04:18, GigabitEthernet0/0
-S       10.20.30.128/25 is directly connected, Null0
-S*   0.0.0.0/0 [1/0] via 10.0.12.2
+S       10.20.30.128/25 is directly connected, Null0     ← static discard; wins for .128–.255
+S*   0.0.0.0/0 [1/0] via 10.0.12.2                        ← candidate default, static
 ```
 
 The four indented entries are a /30, a /32, a /24 and a /25, and the heading above them adds no /8 route. Look up two destinations. `10.20.30.150` is inside the /24 and the /25; the /25 is longer, so the packet is discarded at `Null0`. `10.20.30.50` is inside only the /24 and goes to `10.0.12.2`. This is the fault from the start of the chapter: two hosts in one subnet, two different routes. The default route serves only destinations that match none of the four entries, such as `198.51.100.10`.
@@ -242,6 +320,19 @@ The filter in `show running-config | include ^ip route` keeps only the lines tha
 In `show ip cef` output, **receive** means the router delivers the packet to itself, **attached** means the prefix is directly connected, and **drop** means discard.
 
 Finally, test the traffic, and remember that routing is one-way. R1's table only moves the packet toward the destination. The reply is a new packet whose destination is the original sender, and every router on the way back looks it up independently. A correct route on R1 with no return route on the far router still produces a failed ping. Test from the user's PC where you can: a ping typed on R1 uses the address of R1's outgoing interface as its source, so it tests a different return route from the one the user's traffic needs.
+
+These are the faults this method finds most often:
+
+| Symptom | Check | Likely cause |
+|---|---|---|
+| Some hosts in one subnet work, others fail | `show ip route` for every prefix that contains the failing address | A more-specific route, often to `Null0` or a wrong next hop, covers part of the subnet |
+| `show ip route` shows no route for a destination, yet traffic flows | `show ip cef <address>` and the gateway of last resort line | The default route carries it; the single-route command does not report defaults |
+| A configured static route is missing from the table | `show running-config \| include ^ip route` and the route to its next hop | Next hop unreachable, exit interface down, or a better AD source holds the same prefix |
+| Expected OSPF route shows as `S` instead | The AD in the brackets | A static route to the identical prefix has AD 1 and beats OSPF's 110 |
+| Route is correct but pings fail | `show ip arp` on R1, then the routing table on the far router | Next hop not answering ARP, or no return route |
+| Traffic uses the wrong of two paths | Prefix lengths of every matching route | A longer prefix wins regardless of AD or metric |
+
+With these readings in hand you can answer every routing-table exhibit question by the same routine: list the matching prefixes, take the longest, then read that line's source, distance, metric and next hop.
 
 ## Exam focus
 

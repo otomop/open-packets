@@ -6,7 +6,7 @@
       "v1:1.4",
       "v2:2.4"
     ],
-    "scenario": "R1 Gi0/1 at 10.0.99.1/30 connects directly to R2 Gi0/1 at .2/30. Users behind R1 cannot reach R2’s server LAN. Both routers are available through independent console access. These are representative current records.",
+    "scenario": "R1 Gi0/1 at 10.0.99.1/30 connects directly to R2 Gi0/1 at .2/30. Users behind R1 cannot reach R2’s server LAN. Both routers are available through independent console access.",
     "exhibits": [
       {
         "title": "R1 state",

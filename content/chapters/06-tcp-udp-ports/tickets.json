@@ -5,7 +5,7 @@
     "objectives": [
       "v1:1.5"
     ],
-    "scenario": "PC-A and SRV1 share a working VLAN and IPv4 subnet. A fresh HTTP request fails. The technician collects the following client and server observations; they are representative teaching evidence.",
+    "scenario": "PC-A and SRV1 share a working VLAN and IPv4 subnet. A fresh HTTP request fails. The technician collects the following client and server observations;",
     "exhibits": [
       {
         "title": "PC-A test results",

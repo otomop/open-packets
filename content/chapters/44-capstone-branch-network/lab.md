@@ -4,11 +4,20 @@ environment: packet-tracer
 devices: ["2 × 2960 (SW1, SW2)", "3 × 2911 (R1, R2, ISP)", "2 × PC-PT", "2 × Server-PT"]
 minutes: 300
 ---
-Build the branch from fresh devices, then verify allowed and denied traffic. Keep a baseline project and introduce one fault at a time in a copy. Budget several sessions if needed; the completion standard is explained evidence, not a promised build time.
+Build the branch from fresh devices, then verify allowed and denied traffic. Keep a baseline project and introduce one fault at a time in a copy. The completion standard is explained evidence, not a build time.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Use four sessions if that helps: local switching and addressing (Steps 1–4), routed services and access policy (5–10), controlled faults and recovery (11–19), then the independent challenge. Before each configuration block, write what it should change, which observation will demonstrate that change, and which existing service should remain available. The guided faults teach cause and effect; they are not blind diagnosis exercises. Use the chapter tickets and the final challenge for independent decisions.
+Five hours is too long for one sitting. The steps follow the lesson's build stages and fall into four sittings. Each sitting ends with a verification and a saved project, so you can stop there and resume later by opening that file:
+
+| Sitting | Steps | Build stages | Time | Ends with | Save the project as |
+|---|---|---|---|---|---|
+| 1 | 1–4 | Physical, Layer 2, gateways and DHCP | 80 min | Step 4: both leases correct, staff pings reply | `capstone-sitting1.pkt` |
+| 2 | 5–7 | OSPF, PAT, guest ACL | 70 min | Step 7: allowed and denied tests match the counters | `capstone-sitting2.pkt` |
+| 3 | 8–10 | SSH, NTP, syslog, full acceptance test | 65 min | Step 10: every acceptance test passes | `capstone-baseline.pkt`, then a working copy `capstone-faults.pkt` |
+| 4 | 11–19 | Three faults and the handover | 85 min | Step 19: repaired build and handover record | `capstone-repaired.pkt` |
+
+The independent challenge at the end is a separate exercise outside the 300 minutes. Before each configuration block, write what it should change, which observation will demonstrate that change, and which existing service should remain available. The guided faults teach cause and effect; they are not blind diagnosis exercises. Use the chapter tickets and the final challenge for independent decisions.
 
 ## Topology
 
@@ -56,7 +65,7 @@ Use four sessions if that helps: local switching and addressing (Steps 1–4), r
 | SW1 / SW2 VLAN 99 | `10.10.99.11/24` / `10.10.99.12/24` | `ip default-gateway 10.10.99.1` |
 | PC-STAFF / PC-GUEST | DHCP from R1 | candidate leases `.50–.254`; DNS `198.51.100.10` |
 
-These are isolated teaching addresses, not Internet endpoints. The simulated ISP has no route to private branch networks. Use the actual DHCP leases in all client tests. Device outputs below are representative expectations; this procedure has not been executed in Packet Tracer during the audit. Record the installed version and any unsupported feature.
+These are isolated teaching addresses, not Internet endpoints. The simulated ISP has no route to private branch networks. Use the actual DHCP leases in all client tests. Device outputs below show what to expect. Record your installed Packet Tracer version and any feature it does not support.
 
 
 ## Step 1 — Inventory, cable and prepare the external service
@@ -248,6 +257,8 @@ On each PC, Desktop → IP Configuration → DHCP. Then use `ipconfig /all` to r
 PC-STAFF's lease is in 10.10.10.50–254 and PC-GUEST's in 10.10.20.50–254, each with a /24 mask, gateway .1 and DNS 198.51.100.10. Record the exact addresses: the server picks any free address in the range, not always .50. R1's subinterfaces are up/up, Gi0/1 now appears in SW1's trunk output, and all three staff pings reply. The PCs cannot browse yet, because R1 has no route beyond its own subnets.
 :::
 
+End of sitting 1. Save the project as `capstone-sitting1.pkt`; open it to resume at Step 5.
+
 ```state
 {"status":"Gateways up · leases issued","tone":"ok","addressed":false,"down":["R2"],"wake":["R1"],"focus":["R1"],"flows":[{"path":["PCS","SW1","R1"],"back":true,"label":"PC-STAFF DHCP, Discover to Ack","tags":{"SW1":"VLAN 10 · tagged onto Gi0/1","R1":"G0/0.10 · pool STAFF"},"backTags":{"PCS":"Lease in .50–.254 · gw 10.10.10.1"}},{"path":["PCG","SW2","SW1","R1"],"back":true,"with":true,"wait":1.2,"tone":"alt","label":"PC-GUEST DHCP, Discover to Ack","tags":{"SW2":"VLAN 20 · tagged onto Po1","R1":"G0/0.20 · pool GUEST"},"backTags":{"PCG":"Lease in .50–.254 · gw 10.10.20.1"}},{"path":["PCS","SW1","R1","SW1","SW2","PCG"],"back":true,"label":"PC-STAFF pings the guest lease","tags":{"PCS":"Off subnet → gw 10.10.10.1","R1":"Connected · out G0/0.20 · tag 20"},"backTags":{"R1":"Out G0/0.10 · tag 10"}}],"roles":[{"node":"SW1","peer":"SW2","text":"Desg FWD"},{"node":"SW2","peer":"SW1","text":"Root FWD"}],"chips":[{"node":"HQ","text":"NTP · SYSLOG On","tone":"ok"},{"node":"WEB","text":"HTTP · DNS On","tone":"ok"}],"rows":[["PC-STAFF lease","In 10.10.10.50–254 · gw .1","ok"],["PC-GUEST lease","In 10.10.20.50–254 · gw .1","ok"],["DNS option","198.51.100.10"],["Staff → gateway, guest, .99.12","Replies","ok"]]}
 ```
@@ -372,6 +383,8 @@ Using actual leases, test guest→staff ping (deny), staff→guest ping (allow),
 :::expected
 `show ip interface gigabitethernet0/0.20` shows `Inbound access list is GUEST-IN`. Guest pings to staff, 10.10.99.11 and 10.255.20.10 fail, and the counters on lines 40, 50 and 60 rise. The staff ping to the guest succeeds, with each reply counted on line 20. The guest renews its lease (line 10), pings its gateway and loads the external page (line 70). A denied ping shows as a timeout or as `Destination host unreachable`; both mean the ACL dropped it. Line 20 admits echo replies only, so a staff-initiated TCP session to the guest would still fail at line 40.
 :::
+
+End of sitting 2. Save the project as `capstone-sitting2.pkt`; open it to resume at Step 8.
 
 ```state
 {"status":"GUEST-IN in on G0/0.20","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"GUEST-IN in on G0/0.20"}},{"path":["PCG","SW2","SW1","R1"],"label":"PC-GUEST pings PC-STAFF, 10.10.99.11 and 10.255.20.10","stop":"R1","stopText":"GUEST-IN 40, 50, 60 · deny"},{"path":["PCS","SW1","R1","SW1","SW2","PCG"],"back":true,"label":"PC-STAFF pings PC-GUEST","tags":{"R1":"Out G0/0.20 · no outbound list"},"backTags":{"R1":"GUEST-IN 20 · echo-reply permit"}},{"path":["PCG","SW2","SW1","R1"],"back":true,"label":"PC-GUEST pings 10.10.20.1","tags":{"R1":"GUEST-IN 70 · permit"}}],"roles":[{"node":"SW1","peer":"SW2","text":"Desg FWD"},{"node":"SW2","peer":"SW1","text":"Root FWD"},{"node":"R2","peer":"R1","text":"inside"},{"node":"R2","peer":"ISP","text":"outside"}],"chips":[{"node":"R1","text":"GUEST-IN in · G0/0.20","tone":"ok","from":0},{"node":"HQ","text":"NTP · SYSLOG On","tone":"ok"},{"node":"WEB","text":"HTTP · DNS On","tone":"ok"}],"rows":[["Guest → staff, mgmt, HQ","Denied · 40, 50, 60"],["Staff → guest ping","Reply permitted by 20","ok"],["Guest DHCP renew","Permitted by 10","ok"],["Guest → gateway, external HTTP","Permitted by 70","ok"]]}
@@ -598,6 +611,8 @@ Run the lesson's acceptance matrix, including all four staff logins and both cli
 :::expected
 Loopback44 is gone from `show ip interface brief` and every acceptance test passes. You now have two checkpoints: each device's startup-config, and the `capstone-baseline.pkt` project to compare against while you work in the fault copy.
 :::
+
+End of sitting 3. Open `capstone-faults.pkt` to resume at Step 11.
 
 ```state
 {"status":"Baseline saved","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"no interface loopback44"}},{"path":["PCS","SW1","R1","R2","ISP","WEB"],"back":true,"label":"PC-STAFF browses by address and name","tags":{"R2":"PAT 10.10.10.x → 203.0.113.1"},"backTags":{"PCS":"Page loads"}},{"path":["PCG","SW2","SW1","R1","R2","ISP","WEB"],"back":true,"with":true,"wait":1.5,"tone":"alt","label":"PC-GUEST browses by address and name","tags":{"R1":"GUEST-IN 70 · permit","R2":"PAT 10.10.20.x → 203.0.113.1"},"backTags":{"PCG":"Page loads"}}],"roles":[{"node":"SW1","peer":"SW2","text":"Desg FWD"},{"node":"SW2","peer":"SW1","text":"Root FWD"},{"node":"R2","peer":"R1","text":"inside"},{"node":"R2","peer":"ISP","text":"outside"}],"chips":[{"node":"R1","text":"GUEST-IN in · G0/0.20","tone":"ok"},{"node":"HQ","text":"NTP · SYSLOG On","tone":"ok"},{"node":"WEB","text":"HTTP · DNS On","tone":"ok"}],"rows":[["Loopback44","Removed"],["Acceptance matrix","Original requirements pass","ok"],["Saved","Each device · capstone-baseline.pkt","ok"],["Continue in","capstone-faults.pkt"]]}

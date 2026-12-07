@@ -115,7 +115,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative excerpt — SW1# show interfaces trunk",
+      "title": "SW1# show interfaces trunk",
       "text": "Port        Mode         Encapsulation  Status        Native vlan\nGi0/1       on           802.1q         trunking      99\n\nPort        Vlans allowed on trunk\nGi0/1       10,20,30,99\n\nPort        Vlans allowed and active in management domain\nGi0/1       10,20,99\n\nPort        Vlans in spanning tree forwarding state and not pruned\nGi0/1       10,20,99"
     },
     "prompt": "VLAN 30 cannot cross SW1's trunk. What does the exhibit show?",
@@ -229,7 +229,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative older-platform configuration rejection",
+      "title": "Older-platform configuration rejection",
       "text": "SW1(config-if)# switchport mode trunk\nCommand rejected: An interface whose trunk encapsulation is \"Auto\" can not be configured to \"trunk\" mode."
     },
     "prompt": "This interface supports a choice of encapsulation and rejected static trunk mode. Which command fixes the rejection?",
@@ -453,7 +453,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative local trunk excerpt",
+      "title": "Local trunk excerpt",
       "text": "Gi0/1: trunking, native VLAN 99\nVlans allowed: 10,20,99\nVlans allowed and active: 10,20,99\nVlans forwarding and not pruned: 10,99"
     },
     "prompt": "VLAN 20 is missing from only the last list. What does that show?",
@@ -721,6 +721,84 @@
       "0": "Tagging preserves VLANs and does not route between them.",
       "2": "802.1Q does not encrypt anything.",
       "3": "The root is chosen by bridge ID, not by tags."
+    }
+  },
+  {
+    "id": "trunks-dtp-q32",
+    "type": "single",
+    "objectives": [
+      "v1:2.2.b",
+      "v2:2.1.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A capture on SW1's trunk shows a frame whose bytes after the source MAC begin 81 00 A0 14. Which description of the frame is correct?",
+    "options": [
+      "It is tagged for VLAN 20 with priority (PCP) 5",
+      "It is tagged for VLAN 160 with priority (PCP) 0",
+      "It is an untagged frame with EtherType 0x8100",
+      "It is tagged for VLAN 20 with priority (PCP) 0 and DEI 1"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "0x8100 is the TPID, so a tag follows. 0xA014 is 1010 0000 0001 0100: the first three bits (101) are PCP 5, the next bit is DEI 0, and the last twelve bits (0000 0001 0100) are VLAN 20.",
+    "whyWrong": {
+      "1": "This reads the first byte, 0xA0, as the VLAN. The VID is the last 12 bits, 0x014, which is 20; the leading bits 101 are the priority, PCP 5.",
+      "2": "0x8100 in the EtherType position is the TPID that marks an 802.1Q tag, so the frame is tagged.",
+      "3": "Hex A is 1010; the first three bits give PCP 5 and the fourth bit, the DEI, is 0."
+    }
+  },
+  {
+    "id": "trunks-dtp-q33",
+    "type": "single",
+    "objectives": [
+      "v1:2.2.c",
+      "v2:2.1.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 logs: %CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0/1 (1), with SW2 GigabitEthernet0/1 (99). The design calls for native VLAN 99. Which action fixes the fault?",
+    "options": [
+      "Configure switchport trunk native vlan 99 on SW1 Gi0/1",
+      "Configure switchport trunk native vlan 1 on SW2 Gi0/1",
+      "Add VLAN 99 to SW1 Gi0/1's allowed list",
+      "Disable CDP on both Gi0/1 interfaces"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The first interface and VLAN in the message are local: SW1 Gi0/1 uses native 1. SW2 Gi0/1 already uses the design's native VLAN 99, so SW1 is the end to change.",
+    "whyWrong": {
+      "1": "This makes the two ends agree, but on VLAN 1 rather than the design's VLAN 99.",
+      "2": "The allowed list does not set the native VLAN; SW1 would still send VLAN 1 untagged.",
+      "3": "Disabling CDP hides the message but leaves the mismatch in place."
+    }
+  },
+  {
+    "id": "trunks-dtp-q34",
+    "type": "single",
+    "objectives": [
+      "v1:2.2.a",
+      "v2:2.1.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 Gi0/1 allows VLANs 10,20,99, with native VLAN 99. An engineer enters switchport trunk allowed vlan 30, then switchport trunk allowed vlan add 10,20. What is the allowed list now?",
+    "options": [
+      "10,20,30",
+      "10,20,30,99",
+      "10,20",
+      "30"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A bare allowed vlan command replaces the list, leaving 30. The add keyword then appends 10 and 20. VLAN 99 is not restored, even though it is the native VLAN.",
+    "whyWrong": {
+      "1": "The native VLAN is not kept automatically; the first command removed 99 from the list.",
+      "2": "add appends to the current list, which already held 30.",
+      "3": "The second command added VLANs 10 and 20."
     }
   }
 ]

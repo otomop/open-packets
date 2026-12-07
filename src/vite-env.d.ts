@@ -14,4 +14,5 @@ declare module "virtual:course/loaders" {
 declare module "virtual:course/bank/questions" { const bank: import("@/lib/types").BankQuestion[]; export default bank; }
 declare module "virtual:course/bank/cards" { const bank: import("@/lib/types").BankCard[]; export default bank; }
 declare module "virtual:course/bank/commands" { const bank: import("@/lib/types").BankDrill[]; export default bank; }
+declare module "virtual:course/bank/facts" { const bank: import("@/lib/types").BankFacts[]; export default bank; }
 declare module "virtual:course/bank/tickets" { const bank: import("@/lib/types").BankTicket[]; export default bank; }

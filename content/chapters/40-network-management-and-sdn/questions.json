@@ -24,7 +24,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative R1 routing entry",
+      "title": "R1 routing entry",
       "text": "O 10.2.2.0/24 [110/2] via 10.0.12.2, GigabitEthernet0/0"
     }
   },
@@ -225,7 +225,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative controller response",
+      "title": "Controller response",
       "text": "GET /inventory\nHTTP/1.1 200 OK\n{\"device\":\"SW1\",\"reachability\":\"Reachable\",\"collectedAt\":\"2026-09-20T08:00:00Z\"}\nCurrent time: 2026-09-20T09:00:00Z"
     }
   },
@@ -284,7 +284,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative current configuration",
+      "title": "Current configuration",
       "text": "ntp server 10.200.0.10\nntp server 10.200.0.19"
     }
   },
@@ -400,7 +400,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Change acceptance record — representative",
+      "title": "Change acceptance record",
       "text": "Approved change: exactly NTP servers 10.200.0.10 and .11; device must synchronize\nJob: configuration operations completed without errors\nFresh device configuration: .10 and .11 only\nAfter the agreed observation interval: neither server is selected; clock remains unsynchronized\nNo reachability/source-status investigation performed yet"
     },
     "prompt": "A change job reports success. Which acceptance decision follows from all three observations?",
@@ -518,6 +518,107 @@
       "1": "Southbound connects the controller to devices.",
       "2": "Eastbound is not one of the exam's interface directions.",
       "3": "The underlay is the transport network, not an interface."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q25",
+    "type": "single",
+    "objectives": [
+      "v1:6.2",
+      "v2:5.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An engineer changes a switch's NTP server by SSH. After the controller's next provisioning job for that site, the old server is back. What is the right way to make the change stick?",
+    "options": [
+      "Save the change with copy running-config startup-config before the next job",
+      "Change the NTP setting in the controller's intent for that site",
+      "Block the controller's SSH access to the switch with a VTY ACL",
+      "Reboot the switch so it reloads the manual change"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The controller holds the desired state and re-applies it. A manual CLI change is drift; change the intent in the controller and let it push the new value.",
+    "whyWrong": {
+      "0": "Saving does not stop the controller from pushing its intent again; the job overwrites running and saved settings alike.",
+      "2": "Cutting off the controller hides the drift and stops all management of the switch.",
+      "3": "A reboot does not change what the controller intends; its next job restores the old value."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q26",
+    "type": "single",
+    "objectives": [
+      "v1:6.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "In Cisco Catalyst SD-WAN, which component distributes routes and policy to the WAN edge routers using OMP?",
+    "options": [
+      "SD-WAN Manager (vManage)",
+      "SD-WAN Controller (vSmart)",
+      "SD-WAN Validator (vBond)",
+      "Catalyst Center"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The Controller is the SD-WAN control plane. It exchanges routes and policy with the WAN edge routers over the Overlay Management Protocol.",
+    "whyWrong": {
+      "0": "Manager is the management plane: GUI, templates and monitoring.",
+      "2": "Validator authenticates new routers and points them to the controllers; it does not distribute routes.",
+      "3": "Catalyst Center is the campus controller for SD-Access, not part of SD-WAN."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q27",
+    "type": "single",
+    "objectives": [
+      "v1:6.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An underlay link has an IP MTU of 1500 and carries VXLAN over IPv4 with untagged inner frames. What is the largest inner IPv4 packet that crosses it without fragmentation?",
+    "options": [
+      "1400 bytes",
+      "1450 bytes",
+      "1500 bytes",
+      "1550 bytes"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "VXLAN adds inner Ethernet 14, VXLAN 8, UDP 8 and outer IPv4 20 bytes, 50 in total, so the inner packet can be at most 1500 − 50 = 1450 bytes.",
+    "whyWrong": {
+      "0": "This subtracts 100 bytes; VXLAN over IPv4 with an untagged inner frame adds 50.",
+      "2": "A 1500-byte inner packet becomes a 1550-byte outer packet, which exceeds the 1500 MTU.",
+      "3": "1550 is the outer packet size for a 1500-byte inner packet, and it is larger than the link allows."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q28",
+    "type": "single",
+    "objectives": [
+      "v1:6.3"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which Catalyst Center workflow shows health scores for devices, clients and applications and suggests causes for problems?",
+    "options": [
+      "Design",
+      "Policy",
+      "Provision",
+      "Assurance"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Assurance collects telemetry, SNMP and syslog from the devices and presents health scores and likely causes.",
+    "whyWrong": {
+      "0": "Design describes sites and their network settings.",
+      "1": "Policy defines which groups may communicate.",
+      "2": "Provision discovers devices and pushes configuration and software."
     }
   }
 ]

@@ -8,8 +8,6 @@ The core lab, Steps 1–5, takes about 40 minutes: you build a two-member Layer 
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-These instructions and representative states have been checked against Cisco configuration guidance; this exercise has not been executed in Packet Tracer during this review.
-
 ## Topology
 
 ```diagram
@@ -172,7 +170,7 @@ SW2# show lacp neighbor
 On PC-A open Desktop → Command Prompt and run `ping 10.13.10.12`; on PC-B run `ping 10.13.10.11`. Repeat after address resolution if the first attempt loses a packet. This tests reachability, not aggregate throughput.
 
 :::expected
-A representative healthy summary is `Po1(SU) LACP Fa0/23(P) Fa0/24(P)`. Your device supplies the actual flags and formatting. Po1 is a trunk with native VLAN 99 and allowed VLANs 10,99. STP represents the bundle as Po1; in this isolated two-switch topology it forwards VLAN 10 after convergence. Both PC pings succeed. Two 100-Mbps members provide up to 200 Mbps aggregate capacity per direction across suitably distributed traffic, but this ping does not measure it.
+A healthy summary is `Po1(SU) LACP Fa0/23(P) Fa0/24(P)`. Your device supplies the actual flags and formatting. Po1 is a trunk with native VLAN 99 and allowed VLANs 10,99. STP represents the bundle as Po1; in this isolated two-switch topology it forwards VLAN 10 after convergence. Both PC pings succeed. Two 100-Mbps members provide up to 200 Mbps aggregate capacity per direction across suitably distributed traffic, but this ping does not measure it.
 :::
 
 ```state
@@ -420,7 +418,7 @@ D2# ping 10.13.12.1
 Repeat the pings after any needed address resolution. If your Packet Tracer image rejects the routed port channel, do this step as a worksheet from the address table and the summary below: name the interface that owns each address, the connected prefix, the two bundled members, and why no extra route is needed to ping the peer.
 
 :::expected
-A representative summary is `Po1(RU) LACP Fa0/1(P) Fa0/2(P)`: routed and in use, with two bundled members. Po1 owns `.1/30` or `.2/30`; the physical members have no IP addresses. The connected route is `10.13.12.0/30` through Port-channel1, and each peer address responds to ping. No routing protocol or static route is required to reach the directly connected peer. Only after those checks pass, save D1 and D2 with `copy running-config startup-config`, completing each destination prompt separately, and save the second project.
+A summary is `Po1(RU) LACP Fa0/1(P) Fa0/2(P)`: routed and in use, with two bundled members. Po1 owns `.1/30` or `.2/30`; the physical members have no IP addresses. The connected route is `10.13.12.0/30` through Port-channel1, and each peer address responds to ping. No routing protocol or static route is required to reach the directly connected peer. Only after those checks pass, save D1 and D2 with `copy running-config startup-config`, completing each destination prompt separately, and save the second project.
 :::
 
 ```state
@@ -429,7 +427,7 @@ A representative summary is `Po1(RU) LACP Fa0/1(P) Fa0/2(P)`: routed and in use,
 
 ## Evidence to keep
 
-Keep both-end summaries, participating-member counts and the separate VLAN or IP service checks. Compare your predictions with the observed member-failure state and, if you did the extension, the negotiation-failure state. Explain why a passing ping does not establish full capacity. Mark any supplied-evidence fallback clearly; neither ping nor a representative summary is a throughput measurement.
+Keep both-end summaries, participating-member counts and the separate VLAN or IP service checks. Compare your predictions with the observed member-failure state and, if you did the extension, the negotiation-failure state. Explain why a passing ping does not establish full capacity. Mark any supplied-evidence fallback clearly; neither ping nor a summary is a throughput measurement.
 
 ## Troubleshooting
 

@@ -6,7 +6,7 @@
       "v1:1.10",
       "v2:1.6"
     ],
-    "scenario": "A single-homed sales PC has no VPN or alternate routes. The verified network plan assigns 10.1.20.57/24 to this PC and 10.1.20.1 to its router. Address 10.1.20.254 is unused. A local file server at .20 responds. Other clients can reach the approved remote test server at 10.1.50.20. These are representative diagnostic observations.",
+    "scenario": "A single-homed sales PC has no VPN or alternate routes. The verified network plan assigns 10.1.20.57/24 to this PC and 10.1.20.1 to its router. Address 10.1.20.254 is unused. A local file server at .20 responds. Other clients can reach the approved remote test server at 10.1.50.20.",
     "exhibits": [
       {
         "title": "PC configuration",

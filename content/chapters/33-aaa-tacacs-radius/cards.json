@@ -191,5 +191,37 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "aaa-tacacs-radius-c29",
+    "front": "Name the three 802.1X roles and who plays each.",
+    "back": "Supplicant: the endpoint's 802.1X client. Authenticator: the switch or WLC. Authentication server: a RADIUS server such as Cisco ISE.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "aaa-tacacs-radius-c30",
+    "front": "How is EAP carried in an 802.1X login, and what may an unauthorized port pass?",
+    "back": "EAP over LAN (EAPoL) between supplicant and switch; EAP inside RADIUS between switch and server. Until Access-Accept the port passes only EAPoL (plus CDP and STP).",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "aaa-tacacs-radius-c31",
+    "front": "A TACACS+ group holds two servers. The first is down and the second rejects the user. Is `local` tried?",
+    "back": "No. R1 tries the next server in the group when one does not answer; the second server's FAIL is final, so `local` is never reached.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "aaa-tacacs-radius-c32",
+    "front": "With only `aaa authentication login default group tacacs+ local`, which method does the console use?",
+    "back": "The same list: the server first. The console has no named list, so it uses `default`. Bind it to a local-only list to keep it independent of the server.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

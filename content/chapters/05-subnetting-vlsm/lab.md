@@ -2,13 +2,15 @@
 title: Build a VLSM branch and correct a growth plan
 environment: packet-tracer
 devices: ["1 × Cisco 2911 router (R1)", "3 × Catalyst 2960 switches (SW-USERS, SW-OPS, SW-DEV)", "3 × PC-PT devices (PC-USERS, PC-OPS, PC-DEV)"]
-minutes: 75
+minutes: 45
 ---
 You will do on a real topology what the lesson did on paper: size three LANs from one /24 with VLSM, configure the plan, and read it back from the router. Then a growth request arrives that the block cannot absorb, and you see how IOS reacts to an overlapping subnet and how to renumber one LAN into new space.
 
+The core lab, Steps 1–5, takes about 45 minutes: you allocate the block, build and address the three LANs, read the plan back from R1's routing table, and prove all six cross-LAN paths, ending with a saved baseline. The optional extension, Steps 6–8, adds about 30 minutes: the growth request, the rejected overlap, and the renumbering of Operations into new space. The challenge is independent of the extension.
+
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Every command here was introduced in Chapter 04 or earlier. The router's directly connected routes are enough: you need no static routes, DHCP or VLAN changes. Output below is representative, not captured from Packet Tracer; your version may differ in spacing, extra routes and messages.
+Every command here was introduced in Chapter 04 or earlier. The router's directly connected routes are enough: you need no static routes, DHCP or VLAN changes. Your version may differ from the output below in spacing, extra routes and messages.
 
 ## Topology
 
@@ -146,7 +148,7 @@ R1# show running-config
 ```
 
 :::expected
-Representative connected routes:
+Connected routes:
 ```output R1# show ip route
 C        10.44.8.0/25 is directly connected, GigabitEthernet0/0  ← Users
 C        10.44.8.128/26 is directly connected, GigabitEthernet0/1  ← Operations
@@ -188,14 +190,14 @@ ping 10.44.8.140
 ```
 
 :::expected
-All six tests succeed; repeat any whose first echo times out while ARP resolves. R1 needs no static routes because all three LANs are directly connected. The gateways are Users `.1`, Operations `.129`, and Devices `.193`, all under `10.44.8`. Fix any failure before continuing. Save the file as `vlsm-original-baseline.pkt`, then work in a copy for the growth steps.
+All six tests succeed; repeat any whose first echo times out while ARP resolves. R1 needs no static routes because all three LANs are directly connected. The gateways are Users `.1`, Operations `.129`, and Devices `.193`, all under `10.44.8`. Fix any failure before continuing. Run `copy running-config startup-config` on R1 and save the file as `vlsm-original-baseline.pkt`. This completes the core lab. If you continue with the optional Steps 6–8, work in a copy for the growth steps.
 :::
 
 ```state
 {"status":"All six pairs reply","tone":"ok","cabled":true,"addressed":true,"focus":["R1"],"flows":[{"path":["PU","SU","R1","SO","PO"],"back":true,"label":"PC-USERS pings 10.44.8.140","tags":{"PU":"Off-subnet → gateway 10.44.8.1","R1":"Connected 10.44.8.128/26 → Gi0/1"}},{"path":["PO","SO","R1","SD","PD"],"back":true,"label":"PC-OPS pings 10.44.8.200","tags":{"PO":"Off-subnet → gateway 10.44.8.129","R1":"Connected 10.44.8.192/27 → Gi0/2"}},{"path":["PD","SD","R1","SU","PU"],"back":true,"label":"PC-DEV pings 10.44.8.10","tags":{"PD":"Off-subnet → gateway 10.44.8.193","R1":"Connected 10.44.8.0/25 → Gi0/0"}}],"rows":[["Six remote pings","All reply","ok"],["Gateways","Users .1 · Operations .129 · Devices .193"],["R1 routes","No static routes needed"],["Checkpoint","vlsm-original-baseline.pkt"]]}
 ```
 
-## Step 6: Check a proposed Operations expansion
+## Step 6: Extension: Check a proposed Operations expansion
 
 Operations now requires 70 total usable addresses. Work out its minimum prefix and the complete range that would contain its existing `.129` gateway. Compare that range with Devices and the reserved link before reading the command. Also add the minimum block sizes of Users, enlarged Operations, Devices and the reserved /30: can any rearrangement keep all of them inside the original /24?
 
@@ -220,7 +222,7 @@ The block is full, so the next step uses new address space instead.
 {"status":"Overlap rejected","tone":"warn","cabled":true,"addressed":true,"focus":["R1"],"flows":[{"event":["R1"],"wait":1,"tags":{"R1":"Rejected · overlaps Devices /27"}},{"path":["PO","SO","R1","SD","PD"],"back":true,"label":"PC-OPS pings 10.44.8.200","tags":{"R1":"Connected 10.44.8.192/27 → Gi0/2"}}],"chips":[{"node":"R1","text":"Gi0/1 keeps 10.44.8.129/26","tone":"ok","from":0}],"rows":[["70 usable","Needs /25; a /26 has 62"],["10.44.8.128/25",".128–.255 overlaps Devices","bad"],["Gi0/1 after the command","Still 10.44.8.129/26","ok"],["Blocks needed","128 + 128 + 32 + 4 = 292 > 256","warn"]]}
 ```
 
-## Step 7: Move Operations into additional allocated space
+## Step 7: Extension: Move Operations into additional allocated space
 
 Assume the address administrator has now assigned `10.44.9.0/24` to this site as well. Use its lower /25 for Operations. Users, Devices, and the reserved link keep their original allocations. Before reading the configuration, calculate the new Operations network, usable range and broadcast. Choose the first usable gateway and a test PC ending in `.10`. Decide whether carrying forward `.140` would be valid in that lower /25.
 
@@ -253,7 +255,7 @@ The new network is `10.44.9.0/25`, usable range `.9.1–.9.126`, broadcast `.9.1
 {"status":"Operations moved","tone":"ok","cabled":true,"addressed":true,"focus":["R1","PO"],"flows":[{"event":["R1","PO"],"wait":1,"tags":{"R1":"Gi0/1 now 10.44.9.1/25","PO":"10.44.9.10/25 · gw 10.44.9.1"}},{"path":["PO","SO","R1","SU","PU"],"back":true,"label":"PC-OPS pings 10.44.8.10","tags":{"PO":"Off-subnet → gateway 10.44.9.1","R1":"Connected 10.44.8.0/25 → Gi0/0"},"backTags":{"R1":"Connected 10.44.9.0/25 → Gi0/1"}},{"path":["PO","SO","R1","SD","PD"],"back":true,"label":"PC-OPS pings 10.44.8.200","tags":{"R1":"Connected 10.44.8.192/27 → Gi0/2"}}],"chips":[{"node":"SO","text":"Operations · 10.44.8.128/26","until":0},{"node":"SO","text":"Operations · 10.44.9.0/25","tone":"ok","from":0}],"rows":[["Operations route","10.44.8.128/26 → 10.44.9.0/25","ok"],["Usable · broadcast",".9.1–.9.126 · .9.127"],["PC-OPS pings",".9.1, .8.10 and .8.200 reply","ok"],["10.44.9.140/25","Upper /25: off the gateway's subnet","dim"]]}
 ```
 
-## Step 8: Verify the final plan and save
+## Step 8: Extension: Verify the final plan and save
 
 Read each device's actual settings and compare them with the updated plan.
 

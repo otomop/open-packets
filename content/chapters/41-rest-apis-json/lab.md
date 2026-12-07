@@ -2,12 +2,12 @@
 title: "Read a local HTTP API and validate JSON"
 environment: mixed
 devices: ["One Windows, macOS or Linux computer", "Python 3.9+ and curl", "Two local terminal windows"]
-minutes: 65
+minutes: 45
 ---
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-The required outcome is interpreting requests, statuses and JSON, which you can complete as a 30-minute worksheet using the supplied observations. Running the service is an optional hands-on path; allow about 65 minutes including setup. Mark each recorded result as observed locally or reasoned from the supplied case.
+The required outcome is interpreting requests, statuses and JSON. The core lab, Steps 1–10, takes about 45 minutes including setup: you start the service, see 200, 401, 403 and 404 answers, save an inventory body and check its syntax and types. The optional extension, Steps 11–16, adds about 20 minutes: you break the JSON two different ways, choose write methods from an API contract, compare the local service with real HTTPS and watch what happens when the service is gone. If you stop after Step 10, press Ctrl+C in Terminal A to stop the service. Without Python you can complete either part as a worksheet using the supplied observations. Mark each recorded result as observed locally or reasoned from the supplied case.
 
 For the hands-on path you run a small **teaching service** on your own computer. It returns fixed inventory data and answers with 200, 401, 403 and 404, so you can see each status without a public sandbox. Python only starts the service; you do not need to understand its code. The service listens only on your own machine (loopback) and uses plain HTTP, which is acceptable only because its tokens are fictional. Real credentials need HTTPS.
 
@@ -240,7 +240,7 @@ Run `python validate_lab.py`. The script checks the listed fields and their type
 The supplied body passes. JSON syntax and the selected field types are checked separately; the intentionally different ports types are not rejected because this small schema does not constrain them.
 :::
 
-## Step 11: Observe a syntax fault before repairing it
+## Step 11: Extension: Observe a syntax fault before repairing it
 
 In the saved local `inventory.json` only, replace the first lowercase `true` with `True`. Do not modify the service. Predict the failure stage and run `python validate_lab.py`. Record the error before making another edit. A worksheet learner should identify which token violates JSON syntax.
 
@@ -248,7 +248,7 @@ In the saved local `inventory.json` only, replace the first lowercase `true` wit
 `True` is not a JSON literal, so decoding fails before the selected field-type assertions. No successful schema decision can be inferred from a parse failure.
 :::
 
-## Step 12: Restore the syntax baseline
+## Step 12: Extension: Restore the syntax baseline
 
 Fetch a fresh body with the Step 9 curl request and run `python validate_lab.py` again. Confirm the first device's `enabled` value is the boolean `true`.
 
@@ -256,7 +256,7 @@ Fetch a fresh body with the Step 9 curl request and run `python validate_lab.py`
 The selected checks pass again. This reread from the unchanged service restores the original document rather than leaving another accidental edit in the fault copy.
 :::
 
-## Step 13: Observe a different, valid-JSON fault
+## Step 13: Extension: Observe a different, valid-JSON fault
 
 Change the first `true` to `"true"` in the local copy. Predict whether a general JSON decoder and this lab's schema check will agree. Run the validator and preserve its result before repairing.
 
@@ -264,7 +264,7 @@ Change the first `true` to `"true"` in the local copy. Predict whether a general
 The quoted value is a valid JSON string. Decoding succeeds, then the selected boolean-field check fails. Indenting or pretty-printing the document would not change that type.
 :::
 
-## Step 14: Restore and select the operation from its contract
+## Step 14: Extension: Restore and select the operation from its contract
 
 Fetch the unmodified body again and rerun the validator. Then complete this separate paper worksheet; the local service still implements GET only.
 
@@ -282,7 +282,7 @@ Choose the description-only request. Explain what to do when a create request ti
 PATCH matches the documented partial update. A timeout leaves the create outcome unknown: use the API's resource/job lookup or documented idempotency mechanism to reconcile it before retrying. A 202 establishes acceptance for processing, so follow that task to a terminal result and verify the intended device behavior. A JSON parser can validate the representation without proving that the requested network operation succeeded.
 :::
 
-## Step 15: Compare the local service with real HTTPS
+## Step 15: Extension: Compare the local service with real HTTPS
 
 Before handling real credentials, identify which protections the loopback exercise did not demonstrate. Explain whether an HTTP 401, a certificate validation failure and connection refusal establish the same stage.
 
@@ -292,7 +292,7 @@ This service demonstrated a fictional role check over local HTTP. It did not imp
 A certificate error concerns TLS identity and trust, before any API response exists; a 401 is an HTTP response about credentials; a refusal means nothing is listening at that address and port. Disabling certificate validation does not repair an expired API token.
 :::
 
-## Step 16: Stop the service and submit the evidence
+## Step 16: Extension: Stop the service and submit the evidence
 
 Hands-on learners press Ctrl+C in Terminal A, then repeat Step 3's inventory request in Terminal B. Worksheet learners state how that result differs from removing the request credential while the service was running.
 

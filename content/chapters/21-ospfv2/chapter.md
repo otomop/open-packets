@@ -5,7 +5,7 @@ title: OSPFv2
 subtitle: Build a single-area IPv4 routing domain and explain every neighbor, election, and route.
 part: routing
 domain: routing
-minutes: { lesson: 75, lab: 45 }
+minutes: { lesson: 115, lab: 45 }
 summary: Learn how OSPF forms adjacencies, chooses a designated router, and adds interface costs. Configure area 0, verify both directions of a path, and isolate faults without resetting healthy neighbors.
 objectives:
   v1: ["3.4", "3.4.a", "3.4.b", "3.4.c", "3.4.d"]
@@ -64,6 +64,14 @@ IOS chooses the RID when the OSPF process starts, using the first of these that 
 
 Suppose a router has Loopback0 at `10.1.1.1` and GigabitEthernet0/0 at `192.168.1.1`, with no `router-id` command. Its RID is `10.1.1.1`: any loopback beats any physical interface, even one with a numerically higher address. Add Loopback1 at `10.9.9.9` and the next process start selects `10.9.9.9`, the higher loopback. Configure `router-id 1.1.1.1` and that value wins over both.
 
+A second case uses R3 from this chapter's topology, with no `router-id` and no loopback. Its interfaces are Gi0/0 `10.0.123.3`, Gi0/1 `10.0.13.2` and Gi0/2 `192.168.30.1`, all up. Rule 3 applies, and the highest address is `192.168.30.1`, so that is R3's RID. It does not matter that Gi0/2 is a passive client LAN: an interface does not need to run OSPF, or even be in a `network` statement, to supply the RID. Now suppose Gi0/2 was shut when OSPF started. The choice is between `10.0.123.3` and `10.0.13.2`. Compare them octet by octet as numbers: `10` ties, `0` ties, then `123` beats `13`, so the RID is `10.0.123.3`. The first octet that differs decides, and later octets are never compared.
+
+**Try it.** R2 has no `router-id` command. Loopback0 is `172.16.0.2` and administratively down, Loopback1 is `10.0.0.2` and up, and Gi0/0 is `10.0.123.2` and up. Which RID does OSPF choose when it starts? Later someone enters `no shutdown` on Loopback0. What is the RID then, and what would make it change?
+
+:::solution
+OSPF chooses `10.0.0.2`. Loopback0 is down, so it is not a candidate. Loopback1 is the only loopback that is up, and any up loopback beats a physical interface, even though Gi0/0's `10.0.123.2` is numerically higher. Bringing Loopback0 up changes nothing, because the RID is kept once chosen. It becomes `172.16.0.2` only after `clear ip ospf process` or a reload, when the selection runs again and finds the higher loopback.
+:::
+
 The RID is chosen once and kept. A higher address that appears later does not change it, and neither does typing a new `router-id` after neighbors have formed. IOS then tells you to reload or run `clear ip ospf process`, which restarts OSPF and drops every adjacency of that process until they form again. Set the RID first, before you enable any interface, and you avoid the restart. `show ip ospf` and `show ip protocols` both display the RID in use; `show ip protocols` also lists the passive interfaces.
 
 The `10` in `router ospf 10` is the **process ID**. It names one of this router's own OSPF processes, from 1 through 65535, and is never sent to neighbors, so R1's process 10 forms an adjacency with R2's process 20. The area is different: it is carried in every Hello and must match on both ends of a link. Area `0` and area `0.0.0.0` are the same area.
@@ -96,6 +104,15 @@ Once the Hellos are accepted, the pair works through a fixed series of states:
 | ExStart / Exchange | Routers negotiate and exchange database descriptions | MTU mismatch |
 | Loading | Requested link-state information is being obtained | Missing updates, retransmissions, connectivity |
 | Full | Database synchronization for this adjacency completed | Move on to route and forwarding verification |
+
+Init, ExStart, Exchange and Loading are transitions that normally pass in seconds. A neighbor that stays in one of them is a fault. Down rarely appears in the table: when the dead interval expires, the neighbor is simply removed. On a settled network `show ip ospf neighbor` shows only these stable states, written as the state, a slash, and the neighbor's role on that segment:
+
+| Stable entry | Where you see it | Meaning |
+|---|---|---|
+| `FULL/DR`, `FULL/BDR` | On every other router on a broadcast segment | Full with the segment's DR or BDR, as required |
+| `FULL/DROTHER` | Only on the DR and the BDR | They are Full with every router on the segment |
+| `2WAY/DROTHER` | On a DROTHER, for another DROTHER | Normal: DROTHERs do not synchronize with each other |
+| `FULL/  -` | On a point-to-point link | No DR exists, so there is no role to show |
 
 OSPF has five packet types, and each has one job:
 
@@ -132,11 +149,23 @@ Now R1 fails. The BDR, R2, is promoted to DR. R3 cannot be BDR with priority 0, 
 
 Rule 4 has a practical side. A router joining a broadcast segment listens for the **wait time**, equal to the dead interval, and accepts a DR that already exists. The first router up therefore usually becomes DR whatever its priority, so check whether a question describes a new election or existing roles.
 
+A worked case shows the effect. All three routers keep priority 1. R1 and R2 are powered on together; R3 is powered on two minutes later. After the wait time, R1 and R2 hold an election between themselves: priorities tie, so the higher RID decides, and R2 (`2.2.2.2`) becomes DR and R1 BDR. When R3 arrives, its Hellos already name a DR and a BDR, so R3 accepts both and becomes a DROTHER, even though `3.3.3.3` is the highest RID on the segment. A router that boots later with a higher RID is not the DR. R3 becomes Full with R2 and R1, and R1 and R2 each list R3 as `FULL/DROTHER`.
+
+Roles change only when a DR or BDR disappears. If R2 now reloads, R1 (the BDR) becomes DR without a new comparison, and the remaining eligible router, R3, is elected BDR. When R2 returns it finds both roles filled and stays a DROTHER. To force the designed result after such changes, set the priorities and then run `clear ip ospf process` on the routers holding the unwanted roles, which restarts their adjacencies.
+
+**Try it.** On the shared segment, R1 and R2 have priority 1 and R3 has priority 10. R1 is powered on first and runs alone for a minute. R2 joins, then R3. Who is DR and BDR? Then R1 reloads and comes back. What are the roles now, and what does R3's `show ip ospf neighbor` show for R1 and R2?
+
+:::solution
+R1, alone after its wait time, elects itself DR. R2 joins, accepts R1 as DR and fills the vacant BDR role. R3 joins last and becomes a DROTHER: its priority 10 and RID `3.3.3.3` are the highest on the segment, but both roles are already filled. When R1 reloads, the BDR, R2, becomes DR, and the BDR election among the remaining routers picks R3. R1 returns to find both roles filled and becomes a DROTHER. R3 shows R2 as `FULL/DR` and R1 as `FULL/DROTHER`.
+:::
+
 :::trap Full is not required between every pair
 A stable `2WAY/DROTHER` entry is normal when both local and remote routers are DROTHERs on a broadcast segment. The same state on an intended two-router point-to-point adjacency needs investigation.
 :::
 
 On an Ethernet link that joins exactly two routers, an election adds a wait and no benefit. Configure `ip ospf network point-to-point` on both interfaces. The frames are still Ethernet; only OSPF's treatment changes. There is no DR or BDR, the adjacency forms without the wait, and the neighbor state shows `FULL/ -`. Serial interfaces are point-to-point by default.
+
+The reason is simple: a DR exists to cut the number of adjacencies on a segment with many routers. A link with exactly two routers needs exactly one adjacency either way, so a DR saves nothing and costs the 40-second wait. On a point-to-point interface, `show ip ospf interface` reports `Network Type POINT_TO_POINT` and `State POINT_TO_POINT`, and the Designated Router and Backup lines disappear. Hellos still go to `224.0.0.5` and the timers stay at 10 and 40.
 
 Set the same type on both ends. If one side is broadcast and the other point-to-point, the default timers still match and the neighbors reach Full, but the two routers describe the link differently in their LSAs, so the routes across it are missing.
 
@@ -175,6 +204,20 @@ Only outgoing interfaces count; R3's cost on the interface where the packet arri
 
 In `[110/11]`, 110 is the administrative distance and 11 is the OSPF cost. When two paths to a prefix have the same total cost, OSPF installs both; IOS allows up to four by default.
 
+The first example used costs set by hand. The second shows why the default reference bandwidth misleads. Suppose R1's direct link to R3 is FastEthernet (100 Mbps) while the shared segment and R3's LAN are GigabitEthernet, and no costs are configured. With the 100 Mbps reference the FastEthernet interface costs 100 ÷ 100 = 1, and each GigabitEthernet interface would cost 100 ÷ 1000 = 0.1, which IOS raises to the minimum of 1. Both paths total 1 + 1 = **2**, so R1 installs two equal-cost routes and sends half its traffic over the slower link.
+
+Now enter `auto-cost reference-bandwidth 10000` on all three routers. IOS prints a reminder to use the same value on every router, because each router computes only its own interface costs. The FastEthernet interface costs 10000 ÷ 100 = 100 and each GigabitEthernet interface costs 10000 ÷ 1000 = 10. The direct path totals 100 + 10 = **110** and the shared path 10 + 10 = **20**, so R1 installs only the shared path, `[110/20]`. If only R1 had the new reference, R1 would advertise its gigabit links at 10 while R2 and R3 still advertised theirs at 1, and every router's SPF would add costs measured on two different scales.
+
+The interface bandwidth in the formula is the `bandwidth` value shown by `show interfaces` (`BW 1000000 Kbit/sec` on a GigabitEthernet port). The `bandwidth` interface command changes that number, and with it the OSPF cost, without changing the link's real speed.
+
+**Try it.** All three routers use `auto-cost reference-bandwidth 1000`, and every interface is GigabitEthernet. Someone has set `ip ospf cost 50` on R1 Gi0/1 (the direct link) and `ip ospf cost 5` on R3 Gi0/0 (the shared segment). Which route does R3 install to `192.168.10.0/24`, and which route does R1 install to `192.168.30.0/24`? Give the next hop and metric for each.
+
+:::solution
+With a 1000 Mbps reference every unchanged GigabitEthernet interface costs 1. R3 to `192.168.10.0/24`: through the shared segment, R3 Gi0/0 (5) + R1 Gi0/2 (1) = 6; through the direct link, R3 Gi0/1 (1) + R1 Gi0/2 (1) = 2. R3 installs `[110/2] via 10.0.13.1`. R1's cost of 50 on Gi0/1 is not added, because for this direction Gi0/1 is where the packet arrives.
+
+R1 to `192.168.30.0/24`: through the shared segment, R1 Gi0/0 (1) + R3 Gi0/2 (1) = 2; through the direct link, R1 Gi0/1 (50) + R3 Gi0/2 (1) = 51. R1 installs `[110/2] via 10.0.123.3`. The two directions take different paths, which is normal in OSPF.
+:::
+
 ## Configuring single-area OSPFv2
 
 Start with working, addressed interfaces. Then make three decisions: the process and its RID, which interfaces take part, and which of those may form neighbors. This is the pattern for R1:
@@ -202,7 +245,52 @@ R1's direct-link interface is `10.0.13.1/30`. Any of these statements selects it
 
 All three advertise the same thing: the interface's own prefix, `10.0.13.0/30`. The wildcard only chooses local interfaces. It never sets the advertised prefix length, and it cannot advertise a network the router is not attached to. An interface at `172.16.5.33/27` selected with `network 172.16.5.33 0.0.0.0 area 0` is still advertised as `172.16.5.32/27`.
 
-You can skip the `network` command and enable OSPF on the interface itself with `ip ospf 10 area 0` in interface mode. Both methods give the same result.
+Wider wildcards match several interfaces at once, and that is where mistakes happen. Work two cases on R3, whose interfaces are `10.0.123.3`, `10.0.13.2` and `192.168.30.1`. First, `network 10.0.0.0 0.0.255.255 area 0`: the wildcard's zeros fix the first two octets at `10.0` and ignore the last two, so it matches any address from `10.0.0.0` to `10.0.255.255`. Both transit interfaces match; the LAN needs its own statement, such as `network 192.168.30.0 0.0.0.255 area 0`.
+
+Second, `network 10.0.0.0 0.0.15.255 area 0`. In the third octet the wildcard is 15, so that octet may run from 0 to 15 and the statement covers `10.0.0.0` through `10.0.15.255`. Gi0/1 at `10.0.13.2` matches. Gi0/0 at `10.0.123.3` does not, because 123 lies outside 0–15. R3 then forms no adjacency on the shared segment, and nothing warns you: the interface is simply absent from `show ip ospf interface brief`.
+
+**Try it.** R1's process contains `network 10.0.0.0 0.0.127.255 area 0` and `network 192.168.0.0 0.0.0.255 area 0`. R1's interfaces are `10.0.123.1`, `10.0.13.1` and `192.168.10.1`. Which run OSPF, and what does R3 notice?
+
+:::solution
+The first statement covers `10.0.0.0` through `10.0.127.255`, so both `10.0.123.1` (123 is at most 127) and `10.0.13.1` match, and both adjacencies form. The second covers only `192.168.0.0` through `192.168.0.255`, so `192.168.10.1` does not match. R1's LAN is not in OSPF and R3 has no route to `192.168.10.0/24`, even though every neighbor is Full. `network 192.168.10.0 0.0.0.255 area 0` fixes it.
+:::
+
+You can skip the `network` command and enable OSPF on the interface itself with `ip ospf 10 area 0` in interface mode. Both methods give the same result, and the interface method avoids wildcard arithmetic entirely. If both cover one interface, the interface command takes precedence. R1 uses it for the direct link, together with the per-interface settings the earlier sections described:
+
+```ios R1
+R1(config)# interface gigabitethernet0/0
+R1(config-if)# ip ospf priority 100
+R1(config-if)# ip ospf cost 10
+R1(config-if)# exit
+R1(config)# interface gigabitethernet0/1
+R1(config-if)# ip ospf 10 area 0
+R1(config-if)# ip ospf network point-to-point
+R1(config-if)# ip ospf cost 25
+R1(config-if)# exit
+R1(config)# router ospf 10
+R1(config-router)# no passive-interface gigabitethernet0/1
+R1(config-router)# end
+```
+
+`show ip protocols` shows both methods side by side, which makes it the quickest check of what a router is doing:
+
+```output R1# show ip protocols (OSPF section, excerpt)
+Routing Protocol is "ospf 10"
+  Router ID 1.1.1.1                                   ← the RID in use
+  Number of areas in this router is 1. 1 normal 0 stub 0 nssa
+  Maximum path: 4                                     ← equal-cost routes allowed
+  Routing for Networks:
+    10.0.123.1 0.0.0.0 area 0                         ← network statements, as typed
+    192.168.10.1 0.0.0.0 area 0
+  Routing on Interfaces Configured Explicitly (Area 0):
+    GigabitEthernet0/1                                ← enabled with ip ospf 10 area 0
+  Passive Interface(s):
+    GigabitEthernet0/2                                ← in OSPF, sends no Hellos
+  Routing Information Sources:
+    Gateway         Distance      Last Update
+    3.3.3.3              110      00:04:12            ← RID of a router that supplied routes
+  Distance: (default is 110)
+```
 
 A **passive interface** is in OSPF but sends no Hellos, so no neighbor can form on it. Its network is still advertised through the router's other OSPF interfaces. Make client LANs passive, because only hosts live there, and never a transit link, because that blocks the adjacency you need. `passive-interface gigabitethernet0/2` makes one interface passive. `passive-interface default` makes every interface passive, including any enabled later, and `no passive-interface gigabitethernet0/0` then opens a transit link. That exception permits neighbors; it does not enable OSPF on the interface.
 
@@ -223,9 +311,9 @@ On the branch router, `show ip route ospf` shows the learned default as `O*E2 0.
 
 ## Verify and troubleshoot
 
-Check OSPF in the order it builds: interfaces, neighbors, then routes. These representative outputs are from R1 in the example topology.
+Check OSPF in the order it builds: interfaces, neighbors, then routes. These outputs are from R1 in the example topology, configured as above.
 
-```output R1# show ip ospf interface gigabitethernet0/0 — representative, abbreviated
+```output R1# show ip ospf interface gigabitethernet0/0 (abbreviated)
 GigabitEthernet0/0 is up, line protocol is up
   Internet Address 10.0.123.1/24, Area 0                              ← must match the neighbor
   Process ID 10, Router ID 1.1.1.1, Network Type BROADCAST, Cost: 10
@@ -235,7 +323,7 @@ GigabitEthernet0/0 is up, line protocol is up
   Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5  ← must match the neighbor
 ```
 
-```output R1# show ip ospf neighbor — representative
+```output R1# show ip ospf neighbor
 Neighbor ID     Pri   State           Dead Time   Address         Interface
 2.2.2.2          50   FULL/BDR        00:00:33    10.0.123.2      GigabitEthernet0/0
 3.3.3.3           0   FULL/DROTHER    00:00:38    10.0.123.3      GigabitEthernet0/0
@@ -244,16 +332,27 @@ Neighbor ID     Pri   State           Dead Time   Address         Interface
 
 Neighbor ID is the neighbor's RID, not an interface address. State shows the adjacency state, then the neighbor's role; `-` means the link has no DR. Dead Time counts down from 40 and resets with each Hello. Address is the neighbor's interface address and Interface is the local interface. R3 appears twice because R1 reaches it on two links.
 
-```output R1# show ip route ospf — representative
+```output R1# show ip route ospf
 O    192.168.30.0/24 [110/11] via 10.0.123.3, 00:00:22, GigabitEthernet0/0  ← AD 110, cost 11, first-hop address
 ```
 
-| Symptom | Likely cause | Check |
+Each adjacency requirement from earlier in the chapter fails in a recognisable way. Run the check on both routers and compare the two answers:
+
+| Symptom | Check | Cause |
 |---|---|---|
-| No neighbor listed | Interface down, not in OSPF, or passive; area, subnet or timers differ | `show ip ospf interface` on both ends |
-| 2-Way where Full is expected | Every router has priority 0, so no DR exists | `ip ospf priority` on the segment |
-| Full, but a route is missing | Far LAN not in OSPF, network types differ, or a static route holds the prefix | Far router's OSPF interfaces; `show ip route` |
-| Route present, client still fails | Host mask or gateway, return route, filtering | Ping from the client LAN |
+| No neighbor; the interface is missing from `show ip ospf interface brief` | `show ip protocols` (Routing for Networks, Interfaces Configured Explicitly) | Interface not enabled: no `network` statement matches it and no `ip ospf` command is on it |
+| No neighbor; `show ip ospf interface` shows `No Hellos (Passive interface)` | `show ip protocols` (Passive Interface(s)) | Transit interface is passive |
+| No neighbor; one end reports Area 0, the other Area 1 | `show ip ospf interface` (Area on the Internet Address line) | Area mismatch |
+| No neighbor; addresses or masks disagree | `show ip ospf interface` (Internet Address line) | Interfaces not in the same subnet with the same mask |
+| No neighbor; Hello or dead values differ | `show ip ospf interface` (Timer intervals line) | Hello or dead interval mismatch |
+| No neighbor; everything above matches | `show running-config interface` on both ends | Authentication configured on one end only, or with different keys |
+| No neighbor; log shows `%OSPF-4-DUP_RTRID_NBR` | `show ip ospf` or `show ip protocols` (Router ID) | Two routers share a RID, often a copied configuration |
+| Stuck in `INIT` | ACLs on both interfaces; ping in both directions | Hellos pass one way only |
+| Stuck in `EXSTART` or `EXCHANGE` | `show ip interface` (MTU) on both ends | MTU mismatch |
+| `2WAY` where `FULL` is expected | `show ip ospf interface` (Priority, State) on every router | Every router has priority 0, so no DR exists |
+| `FULL`, but routes across the link are missing | `show ip ospf interface` (Network Type) on both ends | One end broadcast, the other point-to-point |
+| `FULL`, but one remote LAN is missing | `show ip ospf interface brief` on the far router; `show ip route` locally | Far LAN not in OSPF, or a static route with a lower AD holds the prefix |
+| Route present, client still fails | Ping sourced from the client LAN | Host mask or gateway, missing return route, filtering |
 
 With an MTU mismatch, the router with the smaller MTU shows its neighbor in ExStart and the other router shows Exchange. Neither reaches Full. Compare `show ip interface` on both ends and make the MTUs equal; `ip ospf mtu-ignore` only skips the check.
 
@@ -266,6 +365,7 @@ Test the finished path from the clients, or with a client-LAN source such as `pi
 - Apply the RID order: `router-id`, highest loopback, highest other interface. The process ID is local.
 - List what must match for neighbors (area, subnet, timers, authentication) and what must differ (RID).
 - Predict DR and BDR from priority, then RID, then existing roles. 2-Way between DROTHERs is normal.
+- Read neighbor states: `FULL/DR`, `FULL/BDR`, `FULL/DROTHER`, `2WAY/DROTHER` and `FULL/  -` are stable; Init, ExStart, Exchange or Loading that persists is a fault.
 - Add outgoing interface costs in the direction of travel.
 - Write a `network` statement with the correct wildcard, make client LANs passive, and verify the path in both directions.
 

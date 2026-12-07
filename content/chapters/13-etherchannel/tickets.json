@@ -9,7 +9,7 @@
     "scenario": "DSW1 and ASW1 use an LACP trunk. The approved design now requires VLANs 10,20,30,40 with native VLAN 99. A partial local change was made on only DSW1 Gi1/0/2. The collected records below show a local compatibility failure. Assume these supporting IOS switches allow logical port-channel trunk changes; command and log formatting varies by image.",
     "exhibits": [
       {
-        "title": "Representative DSW1 summary",
+        "title": "DSW1 summary",
         "text": "Group  Port-channel  Protocol  Ports\n1      Po1(SU)       LACP      Gi1/0/1(P) Gi1/0/2(s)"
       },
       {

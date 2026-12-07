@@ -5,7 +5,7 @@ title: "Ansible & Terraform"
 subtitle: "Build an inventory, run verified commands, and understand what a plan and its results mean."
 part: automation
 domain: aiops
-minutes: { lesson: 70, lab: 40 }
+minutes: { lesson: 105, lab: 40 }
 summary: "Recognize configuration management capabilities, use Ansible to collect IOS command output, and follow a local Terraform plan/apply cycle. Learn the setup, authentication, state, and verification checks that make the results useful."
 objectives:
   v1: ["6.6"]
@@ -72,6 +72,8 @@ Consider ten routers that should use one approved NTP server. A technician could
 
 **Configuration drift** is a difference between actual configuration and the intended baseline. An emergency manual change can create drift without being a mistake: perhaps it temporarily restores service. Before enforcing the baseline again, understand why the difference exists. Otherwise automation can efficiently undo a necessary repair.
 
+A concrete case: the baseline for all ten branch routers says `ntp server 10.42.0.10`. During an outage at that server, an engineer logs in to R4 and adds `ntp server 10.42.0.11` so its clock stays correct, and closes the ticket. Six months later R4 is the only router with two NTP lines, nobody remembers why, and a troubleshooting guide written for the baseline no longer matches it. Configuration management applies the same reviewed definition to every device and can report or remove each difference from it.
+
 **Infrastructure as code**, or IaC, expresses infrastructure definitions in files that can be reviewed and versioned. Kept in a version-control repository, the files show who changed what and when, and a change can be reviewed before it runs. A good change record names the approved intent, the file revision, the targets, the run result and the verification test.
 
 ## Comparing Ansible and Terraform
@@ -80,13 +82,28 @@ The two tools start from different jobs. **Ansible** configures things that alre
 
 | Aspect | Ansible | Terraform |
 |---|---|---|
+| Main purpose | Configuration of devices and servers that exist | Provisioning: creating, changing and removing infrastructure |
+| Style | Procedural-leaning: tasks run in the order written | Declarative: you describe the end state |
+| Agent on the target | None (agentless) | None; providers call the platform's API |
+| Typical change model | Mutable: change a running system in place | Often immutable: replace an object rather than edit it |
 | Main unit you read | Playbook with plays and tasks | Configuration with resources and arguments |
 | Typical file syntax | YAML | HCL |
 | How work is organized | Tasks executed for selected inventory hosts | Dependencies and proposed resource changes |
 | IOS example | Collect operational CLI output over SSH | Manage supported objects through an appropriate provider |
 | Persistent management state | No Terraform-style ownership state file required for ordinary CLI tasks | State tracks managed object associations and attributes |
 
+**Mutable** infrastructure is changed where it stands: Ansible logs in to R1 and adds a line to its running configuration. **Immutable** infrastructure is never edited after it is built: to change a virtual router or server, you build a new one from the updated definition and remove the old one. Routers in a branch rack are mutable by nature, which is one reason Ansible fits day-to-day network configuration.
+
 Ansible is **agentless** and **push based**. Agentless means nothing is installed on the managed device: Ansible logs in over SSH as an administrator would. Push means the control node starts the work when you run a playbook. The device does not check in by itself, and nothing is enforced between runs unless a separate scheduler runs the playbook again.
+
+The opposite design is **agent-based** and **pull**: a small program, the agent, runs on every managed system and contacts a central server on a schedule to fetch its configuration and apply it.
+
+| Question | Agentless, push (Ansible) | Agent-based, pull |
+|---|---|---|
+| What runs on the managed device? | Nothing extra; its normal SSH or API service | An installed agent |
+| Who starts a run? | The operator or a scheduler on the control node | The agent, on its own timer |
+| How does it reach the device? | Control node connects out to the device | Agent connects in to the server |
+| Fits network devices? | Yes: every managed router and switch already has SSH | Only where the device can run the agent |
 
 A playbook is an ordered procedure, but many modules express a desired state. `ios_config` with `ntp server 10.42.0.10` means "make sure this line exists": it sends the line only when it is missing. `ios_command` means "run these commands now", every time. That difference decides whether running a playbook twice is harmless.
 
@@ -154,6 +171,67 @@ Save this complete example as `collect.yml` beside `inventory.yml`:
 
 Indentation defines structure. `tasks` belongs to the play; the two task entries align below it. `commands` belongs to `ios_command`. `register` belongs to that task and gives the returned result a name. It is not a command sent to IOS.
 
+Read it line by line, top to bottom:
+
+1. `---` marks the start of a YAML document. It is optional but conventional.
+2. `- name: Collect branch router status`: the dash starts a list item. A playbook is a list of plays, and this is the first and only play. `name` is a label Ansible prints when the play starts.
+3. `hosts: branch_routers` selects the inventory group the play runs against: here, r1.
+4. `gather_facts: false` skips automatic fact collection, which suits a short network play.
+5. `tasks:` opens the play's list of tasks. Each task begins with its own `- name:` line, indented one level deeper.
+6. `cisco.ios.ios_command:` names the module by its full name: collection `cisco.ios`, module `ios_command`.
+7. `commands:` is the module's argument, a list of two IOS commands, each on a `- ` line. They run in that order.
+8. `register: result` saves what the module returned under the variable name `result`.
+9. The second task uses `ansible.builtin.debug` to print one part of `result`. It runs on the control node and sends nothing to R1.
+
+Every Ansible project is built from the same parts:
+
+| Part | What it is | In this chapter |
+|---|---|---|
+| Control node | The computer where Ansible runs and the files live | Your Linux, macOS or WSL machine |
+| Inventory | The list of managed devices, in groups, with connection variables | `inventory.yml` with `branch_routers` |
+| Playbook | A YAML file containing one or more plays | `collect.yml` |
+| Play | A set of tasks mapped to a group of hosts | "Collect branch router status" |
+| Task | One call to a module with its arguments | "Read version and interfaces" |
+| Module | The code that does one job | `cisco.ios.ios_command`, `cisco.ios.ios_config` |
+| Variable | A named value, set in the inventory, a play or a file, or by `register` | `ansible_user`, `result` |
+| Template | A Jinja2 text file with `{{ }}` placeholders, filled in from variables | A configuration snippet per site |
+| Role | A standard folder layout bundling tasks, variables and templates for one job, reusable across playbooks | An `ntp_baseline` role every site playbook calls |
+
+YAML is easy to read and easy to break. These rules cause most playbook errors:
+
+- Indent with spaces only. A tab character is a syntax error.
+- Items at the same level must start in exactly the same column. Two spaces per level is the convention; the count matters less than consistency.
+- A mapping entry is `key: value` with a space after the colon.
+- A list item is `- ` (dash, space) followed by the item, indented under its parent key.
+- A value that begins with `{{` must be quoted, as in `msg: "{{ site }}"`, or YAML reads the braces as its own syntax.
+- A misplaced line can still be valid YAML and change the meaning: indent `register` two spaces further and it becomes an argument of the module instead of a setting of the task.
+
+Here is a second short playbook to read on your own:
+
+```yaml
+---
+- name: Baseline NTP and check it
+  hosts: branch_routers
+  gather_facts: false
+  tasks:
+    - name: Ensure the NTP server line exists
+      cisco.ios.ios_config:
+        lines:
+          - ntp server 10.42.0.10
+
+    - name: Check the associations
+      cisco.ios.ios_command:
+        commands:
+          - show ntp associations
+      register: ntp_out
+```
+
+**Try it.** How many plays and tasks does this playbook contain, which hosts does it target, which task can report `changed`, and what happens if `register: ntp_out` is indented to line up with `commands:`?
+
+:::solution
+One play (one top-level `- name:`) with two tasks (two `- name:` entries under `tasks`). It targets every host in the `branch_routers` group. Only the `ios_config` task can report `changed`, and only on a router whose running configuration lacks the line; `ios_command` always reports `ok`. Lined up with `commands:`, `register` becomes a parameter of `cisco.ios.ios_command`, which has no such parameter, so the task fails with an unsupported-parameter error before anything is sent to the router.
+:::
+
 Ansible can also substitute a variable into a quoted string using **Jinja templating**. With `site: BR-01`, the value `"Collecting from {{ site }}"` becomes `"Collecting from BR-01"`. The control node evaluates the expression before it sends anything to the device.
 
 `stdout` is a list containing one output string per command. Lists start at index zero: `result.stdout[0]` contains the version output and `result.stdout[1]` contains the interface output. `stdout_lines` contains corresponding lists of lines, convenient for display. It is still text grouped into lines, not a parsed database of interface objects.
@@ -198,7 +276,23 @@ For optional configuration study, this task expresses one intended line:
     save_when: changed
 ```
 
-The module compares the requested line with the running configuration. If the line is missing, it sends it and reports `changed`. On the next run the line is present, so it sends nothing and reports `ok`: that is idempotence. A configured line is not a synchronized clock; check `show ntp associations` for that. `save_when: changed` saves to startup-config only when this task changed something. `save_when: modified` saves whenever running and startup configurations differ, including changes someone else made by hand.
+The module compares the requested line with the running configuration. If the line is missing, it sends it and reports `changed`. On the next run the line is present, so it sends nothing and reports `ok`: that is idempotence. Run a play containing only this task against r1 twice, with nobody touching the router in between:
+
+```output First and second run against r1
+TASK [Ensure the approved NTP server line exists] ******************************
+changed: [r1]                                    ← first run: line was missing, so it was sent
+
+PLAY RECAP *********************************************************************
+r1   : ok=1    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+TASK [Ensure the approved NTP server line exists] ******************************
+ok: [r1]                                         ← second run: line present, nothing sent
+
+PLAY RECAP *********************************************************************
+r1   : ok=1    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+```
+
+The same file produced `changed` once and `ok` after that. Because a repeat run is harmless, you can schedule the playbook to run every night: on a router that still matches the baseline it does nothing, and on one where someone removed the line it puts the line back and reports `changed`, which also tells you drift happened. A configured line is not a synchronized clock; check `show ntp associations` for that. `save_when: changed` saves to startup-config only when this task changed something. `save_when: modified` saves whenever running and startup configurations differ, including changes someone else made by hand.
 
 For a setting inside an interface section, `parents` identifies the section, while `lines` describes its contents. Use the full stored syntax, such as `parents: interface GigabitEthernet0/0/0`, rather than an interactive abbreviation. IOS accepting `int gi0/0/0` does not mean a textual configuration comparison can find that abbreviated section in running configuration. If every unchanged run reports a change, compare these strings and check for other writers or custom change conditions.
 
@@ -211,6 +305,22 @@ For a setting inside an interface section, `parents` identifies the section, whi
 ## Terraform configuration, providers, and state
 
 Terraform's core workflow is three commands: `terraform init` prepares the directory and downloads providers, `terraform plan` shows what would change, and `terraform apply` makes the change. The files are written in **HCL**, HashiCorp Configuration Language, in which blocks name objects and arguments assign values. A **provider** is the plugin that lets Terraform manage one platform through its API. A **resource address**, such as `terraform_data.lab_intent`, combines the resource type and the local name used in your configuration. A **backend** determines where state is stored; a local exercise uses `terraform.tfstate` in its working directory.
+
+The difference between declarative and procedural is clearest with one goal written both ways. The goal: SW1 should carry VLANs 10 and 20 and nothing else. A **procedural** description lists the steps, and whoever writes it must foresee every starting point:
+
+```text
+1. If VLAN 10 does not exist, create it.
+2. If VLAN 20 does not exist, create it.
+3. For every other VLAN that exists, delete it.
+```
+
+A **declarative** description states only the result:
+
+```text
+SW1 VLANs: 10, 20
+```
+
+The tool compares that with what exists and works out the steps itself. On a switch that has VLANs 10 and 30 it creates 20 and removes 30; on one that already matches it does nothing. Terraform configuration is written this way. An Ansible playbook is a procedure, tasks in order, although a module such as `ios_config` is declarative about its own lines.
 
 State links the configuration to managed objects and records relevant attributes. It can contain sensitive values, as can saved plan files. Restrict their access. Teams commonly use an appropriately configured remote backend, with locking where supported, rather than exchanging copies of local state. Deleting state is not a rollback: existing infrastructure can remain while Terraform loses its association with it.
 
@@ -240,7 +350,32 @@ output "intended_site" {
 }
 ```
 
-In a new, initialized directory, the first plan proposes one addition. After you apply it, the same plan run again reports no changes: Terraform's form of idempotence. Editing the site value produces an in-place update. This teaches the whole cycle with no cloud account and no live device. With a real provider, the provider decides which attribute changes are updates and which force a replacement.
+Read it block by block. An HCL **block** is a type, zero or more labels, and a body in braces; inside, an **argument** is `name = value`.
+
+- `terraform { ... }` holds settings for Terraform itself. `required_version` refuses to run on a Terraform release outside the stated range.
+- `resource "terraform_data" "lab_intent" { ... }` declares one object to manage. The first label is the resource type, the second the local name; together they form the address `terraform_data.lab_intent`.
+- `input = { ... }` is an argument whose value is a map of two strings. Lining up the `=` signs is formatting only.
+- `output "intended_site" { ... }` prints a value after apply. `terraform_data.lab_intent.output.site` follows the address, then the resource's `output` attribute, then the `site` key inside it.
+
+In a new, initialized directory, the first plan proposes one addition. The important lines of that plan read:
+
+```output terraform plan
+Terraform will perform the following actions:
+
+  # terraform_data.lab_intent will be created          ← resource address and the action
+  + resource "terraform_data" "lab_intent" {          ← + means create
+      + id     = (known after apply)                  ← set by Terraform when it creates the object
+      + input  = {
+          + hostname = "R1"                           ← values copied from the configuration
+          + site     = "BR-01"
+        }
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.            ← the summary line: read it, then read the detail
+```
+
+Nothing has happened yet: `plan` only reports. `(known after apply)` marks a value that cannot exist until the object does. After you apply it, the same plan run again reports no changes: Terraform's form of idempotence. Editing the site value produces an in-place update. This teaches the whole cycle with no cloud account and no live device. With a real provider, the provider decides which attribute changes are updates and which force a replacement.
 
 A plan marks creation with `+`, an in-place update with `~` and destruction with `-`. `-/+` means destroy and then create a replacement; `+/-` means create the replacement first, then destroy the old object. Read the resource details as well as the summary line: one replacement of an important object is an outage.
 
@@ -272,7 +407,8 @@ For Terraform, a successful apply means the provider completed its operations; t
 
 - Ansible: agentless, push model, SSH to network devices, playbooks in YAML. The inventory lists the targets and modules do the work.
 - Terraform: declarative, written in HCL. Providers talk to platforms, state records what Terraform manages, and the workflow is `init`, `plan`, `apply`.
-- Ansible configures existing devices task by task; Terraform provisions infrastructure and tracks it.
+- Ansible configures existing devices task by task; Terraform provisions infrastructure and tracks it. `terraform destroy` removes what the state says Terraform manages.
+- Agentless push (Ansible): the control node connects out over SSH when you run it. Agent-based pull: an installed agent fetches its configuration from a server on a timer.
 - Idempotence: when nothing needs changing, Ansible reports `changed=0` and Terraform reports no changes.
 - A play recap counts `ok`, `changed`, `unreachable` and `failed` per host.
 - `ios_command` returns one output per command, in order and indexed from zero: `result.stdout[1]` is the second command.

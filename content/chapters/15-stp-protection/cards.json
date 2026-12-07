@@ -183,5 +183,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "stp-protection-c24",
+    "front": "Which log messages show root guard and loop guard blocking and releasing a port?",
+    "back": "`%SPANTREE-2-ROOTGUARD_BLOCK` / `ROOTGUARD_UNBLOCK` and `%SPANTREE-2-LOOPGUARD_BLOCK` / `LOOPGUARD_UNBLOCK`. Each names the port and the VLAN.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "stp-protection-c25",
+    "front": "In `show spanning-tree interface … detail`, what should the BPDU counters show on a host port?",
+    "back": "BPDUs sent rising, BPDUs received 0. A received count above zero means something behind the port speaks STP.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "stp-protection-c26",
+    "front": "Which log message shows timed errdisable recovery bringing a port back?",
+    "back": "`%PM-4-ERR_RECOVER: Attempting to recover from bpduguard err-disable state on Fa0/5`. If the cause is still there, the port err-disables again.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

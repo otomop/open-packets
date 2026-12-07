@@ -7,7 +7,7 @@
       "v1:5.2",
       "v1:5.4"
     ],
-    "scenario": "In this isolated representative case, authorized administrators use 10.0.99.0/24. The console remains accessible. Remote SSH tests with the correct password fail intermittently after unrelated failed login attempts.",
+    "scenario": "Authorized administrators use 10.0.99.0/24. The console remains accessible. Remote SSH tests with the correct password fail intermittently after unrelated failed login attempts.",
     "exhibits": [
       {
         "title": "Configuration",

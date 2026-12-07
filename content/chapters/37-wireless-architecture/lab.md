@@ -2,11 +2,11 @@
 title: Build the wired foundation for a controller WLAN
 environment: mixed
 devices: ["1 × 2911 router", "1 × 2960 switch", "1 × WLC-3504 where available", "1 × LAP-PT", "2 × PC-PT", "1 × Server-PT"]
-minutes: 80
+minutes: 50
 ---
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
-A lightweight AP is only as good as the wired network under it. In this lab you build that network for a centrally switched WLAN: a management VLAN for the AP and controller, a separate client VLAN, an access port for the AP and a trunk for the controller. Then you watch the AP get an address and join the controller, and see what happens to that join when the AP's port goes down. Two written exercises at the end apply the same reasoning to a FlexConnect AP and to link aggregation.
+A lightweight AP is only as good as the wired network under it. In this lab you build that network for a centrally switched WLAN: a management VLAN for the AP and controller, a separate client VLAN, an access port for the AP and a trunk for the controller. Then you watch the AP get an address and join the controller. The core lab, Steps 1–8, takes about 50 minutes and ends with a verified, saved baseline. The optional extension, Steps 9–12, adds about 30 minutes: you see what happens to the join when the AP's port goes down, then two written exercises apply the same reasoning to a FlexConnect AP and to link aggregation.
 
 Chapter 38 builds and tests the client WLAN in a separate, simpler project, so you do not need to carry this addressing plan forward.
 
@@ -243,14 +243,14 @@ SW1# copy running-config startup-config
 Press Enter there as well. On the controller use its Save Configuration action if available. Save `architecture-baseline.pkt`, then a second copy, `architecture-fault.pkt`.
 
 :::expected
-Both startup configurations are saved. You are working in the fault copy, and the baseline file is untouched.
+Both startup configurations are saved. You are working in the fault copy, and the baseline file is untouched. This completes the core; Steps 9–12 are optional.
 :::
 
 ```state
 {"status":"Baseline saved","tone":"ok","focus":["R","S"],"chips":[{"node":"R","text":"startup-config saved","tone":"ok"},{"node":"S","text":"startup-config saved","tone":"ok"}],"rows":[["R1 · SW1","copy running-config startup-config","ok"],["WLC1","Save Configuration, if available"],["Files","architecture-baseline · -fault.pkt","ok"],["AP registration","Recorded as observed or described"]]}
 ```
 
-## Step 9: Remove the AP's Ethernet path and observe
+## Step 9: Extension: Remove the AP's Ethernet path and observe
 
 An AP's registration depends on its management path to the controller. Predict which of these change when the AP's port goes down: AP registration, ADMIN's access to the controller, and the WEB20 page. Then shut only the AP port on SW1:
 
@@ -272,7 +272,7 @@ Fa0/1 is administratively down, and AP1 leaves the controller's AP list once the
 {"status":"AP port shut","tone":"bad","focus":["S","A"],"cut":[["S","A"]],"flows":[{"event":["S"],"wait":1.2,"tags":{"S":"Fa0/1 shutdown · admin down"}},{"path":["W","S","A"],"label":"CAPWAP toward AP1","stop":"S","stopText":"Fa0/1 admin down · AP1 cut off"},{"path":["P","S","R"],"back":true,"label":"ADMIN reaches R1"},{"path":["P","S","W"],"back":true,"label":"ADMIN opens WLC1 management"}],"chips":[{"node":"A","text":"No path to WLC1","tone":"bad"},{"node":"W","text":"AP1 registered","tone":"ok","until":1},{"node":"W","text":"AP1 record may linger","tone":"warn","from":1}],"rows":[["SW1 Fa0/1","Administratively down","bad"],["AP1 ↔ WLC1","Communication interrupted","bad"],["ADMIN → R1 · WLC1","Still reachable (WLC1 normally)","ok"],["Stale lease or AP record","Not proof AP1 works","warn"]]}
 ```
 
-## Step 10: Restore the AP path
+## Step 10: Extension: Restore the AP path
 
 ```ios SW1
 SW1# configure terminal
@@ -292,7 +292,7 @@ Fa0/1 is up and the controller lists AP1 again. AP1 may keep its old address or 
 {"status":"AP path restored","tone":"ok","focus":["S","A"],"wake":["A"],"flows":[{"event":["S"],"wait":1.2,"tags":{"S":"Fa0/1 no shutdown · link up"}},{"path":["A","S","W"],"back":true,"label":"AP1 re-registers with WLC1","tags":{"W":"AP1 operational again"}},{"path":["P","S","R"],"label":"ADMIN opens http://192.168.20.30","tags":{"R":"Gi0/0.10 in · routed to Gi0/0.20"}},{"path":["T","S","V"],"back":true,"tone":"alt","label":"TEST20 opens http://192.168.20.30","with":true},{"path":["R","S","V"],"back":true,"label":"Routed into VLAN 20"},{"path":["R","S","P"],"tone":"reply","label":"Page returned to ADMIN"}],"chips":[{"node":"A","text":"No path to WLC1","tone":"bad","until":1},{"node":"W","text":"AP1 operational","tone":"ok","from":2}],"rows":[["SW1 Fa0/1","Up again","ok"],["AP1 lease","Retained or renewed · both fine"],["WLC1 AP list","AP1 operational, where supported","ok"],["WEB20 page","Loads from ADMIN and TEST20","ok"]]}
 ```
 
-## Step 11: Work through a local-switching change
+## Step 11: Extension: Work through a local-switching change
 
 This step is a written exercise, because Packet Tracer's AP does not implement FlexConnect local switching. A second AP, AP2, will connect to SW1 Fa0/5. It sends management untagged in VLAN 10 and locally switches a staff WLAN tagged in VLAN 20. Write the configuration for Fa0/5, then compare it with the answer.
 
@@ -315,7 +315,7 @@ Compare this with Fa0/1. AP1 needs only an access port because its clients' traf
 {"status":"Worksheet: AP2 on Fa0/5","focus":["S"],"chips":[{"node":"S","text":"Fa0/5 · AP2 worksheet"}],"rows":[["AP2 cable","SW1 Fa0/5 · described, not built"],["Untagged","Management VLAN 10"],["Tagged","Locally switched staff VLAN 20"],["Lab devices","Unchanged · written answer","dim"]]}
 ```
 
-## Step 12: Check power and supported aggregation
+## Step 12: Extension: Check power and supported aggregation
 
 This step is also written, because the Packet Tracer 2960 has no PoE and the lab has no two-port AP. Answer both parts.
 

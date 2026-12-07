@@ -2,12 +2,14 @@
 title: Configure IPv6 addresses and observe local discovery
 environment: packet-tracer
 devices: ["1 × Cisco 2911 router (R1)", "2 × Catalyst 2960 switches (SW1, SW2)", "2 × PCs (PC-A, PC-B)"]
-minutes: 80
+minutes: 45
 ---
+
+The core lab, Steps 1–6, takes about 45 minutes: you address LAN 1 by hand, calculate and verify R1's modified EUI-64 address on LAN 2, let PC-B configure itself with SLAAC, and prove both LANs reach each other. The optional extension, Steps 7–10, adds about 35 minutes: you watch a Neighbor Solicitation in Simulation mode, then switch IPv6 routing off and on to see the difference between a router answering for itself and forwarding traffic.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-You will build the lesson's two IPv6 LANs on R1. LAN 1 is addressed by hand. On LAN 2, R1 builds its address with modified EUI-64 and PC-B configures itself with SLAAC. You will then watch a Neighbor Solicitation find a new address, and switch IPv6 routing off to see the difference between a router answering for itself and forwarding traffic. No DHCPv6 server, DNS service or static route is needed, because R1 connects directly to both LANs.
+You will build the lesson's two IPv6 LANs on R1. LAN 1 is addressed by hand. On LAN 2, R1 builds its address with modified EUI-64 and PC-B configures itself with SLAAC. No DHCPv6 server, DNS service or static route is needed, because R1 connects directly to both LANs.
 
 Start from a new, empty Packet Tracer file. Work out each address before you open a solution, and write what your own devices show into the worksheet. Your MAC addresses, and so your EUI-64 results, will differ from the examples, and the detail Packet Tracer displays varies a little between versions.
 
@@ -171,11 +173,13 @@ Both pings succeed. `show ipv6 route` lists a connected (C) /64 and a local (L) 
 An entry shows REACH or STALE depending on timing, and both are normal. An INCMP entry that stays while pings fail means the target address is not answering on that link.
 :::
 
+This completes the core lab. Run `copy running-config startup-config` on R1, press Enter at the filename prompt, and save the project as `19-ipv6-addressing-baseline.pkt`; the Challenge can start from this file. Steps 7–10 are optional; if you do them, Step 10 saves the same filename again.
+
 ```state
 {"status":"Both LANs communicate","tone":"ok","focus":["R1"],"flows":[{"path":["PCB","SW2","R1","SW1","PCA"],"back":true,"label":"PC-B pings 2001:db8:acad:1::10","tags":{"PCB":"Via default gateway fe80::1","R1":"C 2001:db8:acad:1::/64 → Gi0/0"},"backTags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings PC-B-AUTO","tags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}},{"event":["R1"],"tags":{"R1":"Neighbors on Gi0/0 and Gi0/1"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway fe80::1"}],"rows":[["Both endpoint pings","Succeed","ok"],["R1 routes","Connected /64 per LAN · no static"],["Neighbor entries","Reachable or stale · both normal","dim"]]}
 ```
 
-## Step 7: Observe a new neighbor-resolution exchange
+## Step 7: Extension: Observe a new neighbor-resolution exchange
 
 You will add a second address, `2001:db8:acad:1::99`, to R1 Gi0/0 and watch PC-A resolve it. Before you start, work out the solicited-node multicast address for that address from its last 24 bits and write it in the worksheet.
 
@@ -200,7 +204,7 @@ If your version does not show this detail, note that and sketch the sequence fro
 {"status":"NS for a new target","tone":"warn","focus":["PCA","R1"],"flows":[{"event":["R1"],"wait":1.6,"tone":"warn","tags":{"R1":"Secondary 2001:db8:acad:1::99/64"}},{"path":["PCA","SW1","R1"],"label":"Neighbor solicitation","tags":{"PCA":"NS to ff02::1:ff00:99"}},{"path":["R1","SW1","PCA"],"tone":"reply","label":"Neighbor advertisement","tags":{"R1":"NA · supplies neighbor information"}},{"path":["PCA","SW1","R1"],"back":true,"label":"Echo to 2001:db8:acad:1::99"}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"R1","text":"Secondary ::99","tone":"warn","from":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway fe80::1"}],"rows":[["NS target","2001:db8:acad:1::99"],["NS destination","ff02::1:ff00:99"],["Then","R1's NA, then the echo completes","ok"]]}
 ```
 
-## Step 8: Prepare stable host addresses for the forwarding test
+## Step 8: Extension: Prepare stable host addresses for the forwarding test
 
 Remove the temporary secondary address.
 
@@ -221,7 +225,7 @@ All three pings succeed. PC-B is now static so that Step 9 tests forwarding alon
 {"status":"Static hosts, all pings work","tone":"ok","focus":["PCB"],"flows":[{"event":["R1","PCB"],"wait":1.6,"tags":{"R1":"2001:db8:acad:1::99 removed","PCB":"Static 2001:db8:acad:2::20/64"}},{"path":["PCB","SW2","R1"],"back":true,"label":"PC-B pings R1-LAN2"},{"path":["PCB","SW2","R1","SW1","PCA"],"back":true,"label":"PC-B pings 2001:db8:acad:1::10","tags":{"R1":"C 2001:db8:acad:1::/64 → Gi0/0"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings 2001:db8:acad:2::20","tags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"R1","text":"Secondary ::99","tone":"warn","until":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway fe80::1","until":0},{"node":"PCB","text":"Static · gateway fe80::1","from":0}],"rows":[["PC-B","2001:db8:acad:2::20/64 · static"],["Secondary ::99","Removed from Gi0/0"],["Local and cross-LAN pings","Succeed","ok"]]}
 ```
 
-## Step 9: Disable forwarding and observe the difference
+## Step 9: Extension: Disable forwarding and observe the difference
 
 Write your prediction for both pings in the worksheet first. Then turn IPv6 routing off and leave it off until you have both results. You would not do this on a production router.
 
@@ -244,7 +248,7 @@ R1 has also stopped sending Router Advertisements, so a SLAAC host would lose it
 {"status":"Forwarding disabled","tone":"bad","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tone":"warn","tags":{"R1":"no ipv6 unicast-routing"}},{"path":["PCA","SW1","R1"],"back":true,"label":"PC-A pings 2001:db8:acad:1::1","tags":{"R1":"Own address · still answers"}},{"path":["PCA","SW1","R1","SW2","PCB"],"label":"PC-A pings 2001:db8:acad:2::20","stop":"R1","stopText":"Not forwarded · routing disabled"},{"path":["PCB","SW2","R1"],"back":true,"label":"PC-B pings R1-LAN2","tags":{"R1":"Own Gi0/1 address · answers"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing","until":0},{"node":"R1","text":"Forwarding disabled","tone":"bad","from":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Static · gateway fe80::1"}],"rows":[["PC-A → R1 Gi0/0","Replies","ok"],["PC-A → PC-B","Fails · not forwarded","bad"],["PC-B → R1-LAN2","Replies","ok"],["Interface addresses","Still configured"]]}
 ```
 
-## Step 10: Restore forwarding and save
+## Step 10: Extension: Restore forwarding and save
 
 ```ios R1
 R1# configure terminal

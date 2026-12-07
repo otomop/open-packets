@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/lesson.jpg" alt="A lesson section on IPv6 addresses, with a contents list on the left and a key facts box above the text" width="49%">
+  <img src="docs/lesson.jpg" alt="A lesson section on IPv6 addresses, with the chapter contents list beside the text and a key facts box below it" width="49%">
   <img src="docs/lab.jpg" alt="A guided lab: the topology of two LANs joined by a router, with its addressing table" width="49%">
 </p>
 
@@ -43,16 +43,30 @@ There is no account and no server. Your progress is saved in your browser, and y
 
 | | What you get | How much |
 |---|---|---|
-| **Lessons** | Chapters in nine parts, from network models to automation, each split into short sections with diagrams and key facts | 46 chapters |
-| **Guided labs** | A step-by-step Packet Tracer lab in every chapter, with a topology, the commands to type and what you should see | 46 labs |
-| **Practice** | Exam-style questions with an explanation for every option. Questions you miss come back until you get them right | 1,188 questions |
-| **Flashcards** | Spaced repetition: grade each card and it returns when you are about to forget it | 1,021 cards |
+| **Lessons** | Chapters in nine parts, from network models to automation. Each builds the mechanism first, then worked examples, annotated command output, "Try it" problems with hidden answers and a table of common faults | 46 chapters, about 200,000 words |
+| **Guided labs** | A step-by-step Packet Tracer lab in every chapter, with a topology, the commands to type and what you should see. Each has a core of about 45 minutes and optional extension steps | 46 labs |
+| **Practice** | Exam-style questions with an explanation for every option. Questions you miss come back until you get them right | 1,317 questions |
+| **Exam simulation** | 60 questions in 120 minutes, weighted by exam domain, with no feedback until the end, then the chapters to revisit | Both exam versions |
+| **Placement test** | One question per chapter for people who already work with networks. It ends with two lists: chapters to study, and chapters to check and skim | One per chapter |
+| **Flashcards** | Spaced repetition: grade each card and it returns when you are about to forget it | 1,154 cards |
 | **Command drill** | Type the IOS command for a task, with the prompt and mode shown | 254 drills |
 | **Tickets** | Troubleshooting scenarios: read the evidence, then name the cause | 93 tickets |
 | **Subnetting trainer** | Generated IPv4 and IPv6 problems with a worked walkthrough for each | Unlimited |
+| **Key facts** | The must-know timers, ports, defaults and commands from every lesson on one printable page | One page |
+| **Glossary** | Every term in a sentence or two, linked to the chapter that teaches it, and included in the site search | 448 terms |
 | **Study plan and blueprint map** | A weekly plan paced to your exam date, and every exam objective linked to the chapters that teach it | Both exam versions |
 
 ![The Today page: the next chapter, today's plan, mastery by exam domain and overall progress](docs/today.jpg)
+
+## Where to start
+
+- **New to networking:** start at chapter 00 and take the chapters in order. Each chapter is a lesson, a lab, a checkpoint, flashcards and a command drill, used in that order.
+- **Already work with networks:** take the placement test on the Practice page, study the chapters it lists, and pass the checkpoint of each chapter you plan to skim.
+- **Exam booked:** print the Key facts page, sit an exam simulation, and work through the chapters it tells you to revisit. Chapter 45 has a four-week and a final-week plan.
+
+The course treats you as ready when you score 85% or better on two exam simulations in a row and can rebuild the chapter 44 capstone network without the instructions. Cisco does not publish its passing score; the 85% bar is this course's own.
+
+The labs name the Packet Tracer device models they are written for and were checked against Cisco's documentation. Not every lab has been run end to end in Packet Tracer, so if a step does not behave as written, please [report it](https://github.com/otomop/open-packets/issues).
 
 ## Quick start
 
@@ -69,7 +83,7 @@ Open <http://localhost:5173> once the server is ready. Keep the terminal open wh
 
 | Key | Action |
 |---|---|
-| <kbd>/</kbd> | Search chapters, sections, commands and objectives |
+| <kbd>/</kbd> | Search glossary terms, chapters, sections, commands and objectives |
 | <kbd>m</kbd> | Show or hide the side menu |
 | <kbd>Space</kbd> | Flip a flashcard |
 | <kbd>1</kbd> to <kbd>4</kbd> | Grade a flashcard, or pick an answer |
@@ -96,6 +110,7 @@ open-packets/
 │   │       ├── commands.json     command drills
 │   │       └── tickets.json      troubleshooting tickets
 │   ├── blueprint.json     Cisco's exam objectives for v1.1 and v2.0
+│   ├── glossary.json      the glossary: term, definition, chapter
 │   └── course.json        parts, domains and exam facts
 ├── src/                   the app: React and TypeScript
 │   ├── pages/             one file per screen
@@ -118,7 +133,7 @@ npm run build       # validate the course content, then build to dist/
 npm run shots -- http://127.0.0.1:5173   # retake the README screenshots (server running)
 ```
 
-`npm run build` validates the course content first and stops on problems such as a diagram link to a device that does not exist or an unclosed code block. It also runs the command-drill content tests.
+`npm run build` validates the course content first and stops on problems such as a diagram link to a device that does not exist, an unclosed code block or a table row with the wrong number of cells. It also runs the command-drill content tests.
 
 Every pull request, and every push to `main`, runs the type check, the tests and the build (`.github/workflows/ci.yml`). Publishing is manual: **Actions → Publish OpenPackets → Run workflow** on `main`. Pushing a commit alone does not update the live app.
 

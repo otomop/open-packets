@@ -187,5 +187,29 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "etherchannel-c32",
+    "front": "Which log message reports a member that does not match its bundle, and what does it tell you?",
+    "back": "`%EC-5-CANNOT_BUNDLE2: Fa0/24 is not compatible with Fa0/23 and will be suspended (…)`. It names the odd port, the port it was compared with, and the mismatched setting in brackets.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "etherchannel-c33",
+    "front": "Which six load-balancing methods does a Catalyst 2960 offer?",
+    "back": "`src-mac` (default), `dst-mac`, `src-dst-mac`, `src-ip`, `dst-ip`, `src-dst-ip`. Set with the global `port-channel load-balance` command.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "etherchannel-c34",
+    "front": "What does `Po1(SD)` mean in `show etherchannel summary`?",
+    "back": "A Layer 2 port channel that is down: no member is bundled. Check modes and protocol at both ends first.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

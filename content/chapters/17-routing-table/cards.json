@@ -206,5 +206,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "routing-table-c35",
+    "front": "When a router forwards an IPv4 packet, which fields does it change and which stay the same?",
+    "back": "It rewrites both MAC addresses, decrements the TTL and recalculates the header checksum. Source and destination IP addresses stay the same.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "routing-table-c36",
+    "front": "Why does the first ping from a router often show `.!!!!`?",
+    "back": "The router had no ARP entry for the next hop, so it dropped the first packet while ARP resolved; the other four succeeded.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "routing-table-c37",
+    "front": "Which two conditions make IOS install the C and L routes for an interface?",
+    "back": "The interface has an IPv4 address and its status is up/up.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

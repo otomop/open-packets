@@ -9,7 +9,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative ipconfig /all excerpt",
+      "title": "ipconfig /all excerpt",
       "text": "DHCP Enabled. . . . . . . . . . . : Yes\nAutoconfiguration IPv4 Address. . : 169.254.83.117\nSubnet Mask . . . . . . . . . . . : 255.255.0.0\nDefault Gateway . . . . . . . . . :"
     },
     "prompt": "What does this Windows adapter output most directly indicate?",
@@ -254,7 +254,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative ifconfig en0 extract",
+      "title": "ifconfig en0 extract",
       "text": "inet 10.1.20.58 netmask 0xffffff00 broadcast 10.1.20.255\nstatus: active"
     },
     "prompt": "What mask and prefix correspond to this macOS netmask?",
@@ -309,7 +309,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative client details",
+      "title": "Client details",
       "text": "Wireless state: connected\nSSID: CCNA-LAB\nAuthentication: WPA2-Personal\nIPv4: 169.254.201.44/16 (Autoconfiguration)\nDefault gateway: none"
     },
     "prompt": "The laptop shows a connection to the intended SSID but has no usable DHCP lease. What should you investigate next?",
@@ -364,7 +364,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative Windows route print -4 excerpt",
+      "title": "Windows: route print -4 (excerpt)",
       "text": "Network Destination  Netmask          Gateway       Interface     Metric\n0.0.0.0              0.0.0.0          192.168.1.1   192.168.1.23  50\n0.0.0.0              0.0.0.0          10.1.20.1     10.1.20.57    25\n10.1.20.0            255.255.255.0    On-link       10.1.20.57    281\n192.168.1.0          255.255.255.0    On-link       192.168.1.23  306"
     },
     "prompt": "These are the complete relevant IPv4 routes. Which gateway is selected for 8.8.8.8?",
@@ -778,6 +778,110 @@
       "1": "`ipconfig /all` shows adapter settings, not the full routing table.",
       "2": "`arp -a` shows the ARP cache.",
       "3": "`nslookup` queries DNS."
+    }
+  },
+  {
+    "id": "client-os-troubleshooting-q29",
+    "type": "single",
+    "objectives": [
+      "v1:1.10",
+      "v2:1.6"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "PC-A (192.168.40.100, gateway 192.168.40.1) reaches its gateway and a server at 10.1.1.1, but not 192.168.50.10 behind the same router. route print shows 192.168.0.0 255.255.0.0 On-link. What is the fault?",
+    "options": [
+      "The default gateway is set to the wrong router address",
+      "The mask is 255.255.0.0 instead of 255.255.255.0",
+      "The DNS server address on the adapter is wrong",
+      "R1 has no route back to the 192.168.40.0/24 subnet"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The /16 on-link route makes PC-A treat 192.168.50.10 as local, so it ARPs for it on its own LAN instead of sending to the gateway.",
+    "whyWrong": {
+      "0": "The gateway works: traffic to 10.1.1.1 goes through it successfully.",
+      "2": "The tests use IP addresses, so DNS is not involved.",
+      "3": "192.168.40.0/24 is connected to R1, and replies from 10.1.1.1 already come back through it."
+    }
+  },
+  {
+    "id": "client-os-troubleshooting-q30",
+    "type": "single",
+    "objectives": [
+      "v1:1.10",
+      "v2:1.6"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On PC-A (192.168.40.100), ping 192.168.50.10 returns 'Reply from 192.168.40.100: Destination host unreachable.' Local hosts answer. What does this show?",
+    "options": [
+      "PC-B received the echo request and refused to answer it",
+      "R1 has no route to the 192.168.50.0/24 subnet",
+      "PC-A's ARP for its next hop failed, so nothing was sent",
+      "A host firewall on PC-B blocked the ICMP echo request"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The reply comes from PC-A's own address. PC-A's ARP for the next hop, normally the gateway, got no answer, so a wrong or unreachable gateway is the first suspect.",
+    "whyWrong": {
+      "0": "A reply from PC-B would carry PC-B's address.",
+      "1": "A router without a route replies from its own address, not PC-A's.",
+      "3": "A blocked ping produces a timeout, not a reply from the sender's own address."
+    }
+  },
+  {
+    "id": "client-os-troubleshooting-q31",
+    "type": "single",
+    "objectives": [
+      "v1:1.10",
+      "v2:1.6"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A firewall permits ICMP but drops UDP. From the same subnet, tracert on Windows lists every hop, but traceroute on Linux shows only asterisks after the firewall. Why?",
+    "options": [
+      "Linux traceroute sends UDP probes by default, while Windows tracert uses ICMP",
+      "Linux traceroute uses TCP port 443 by default",
+      "Windows tracert does not use TTL, so the firewall cannot affect it",
+      "The Linux host has the wrong default gateway"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Both tools raise the TTL one hop at a time, but the probe type differs. The firewall drops the Linux UDP probes; `traceroute -I` would use ICMP.",
+    "whyWrong": {
+      "1": "The default Linux probe is UDP, not TCP.",
+      "2": "Both tools depend on TTL expiry.",
+      "3": "Hops before the firewall answered, so the gateway works."
+    }
+  },
+  {
+    "id": "client-os-troubleshooting-q32",
+    "type": "single",
+    "objectives": [
+      "v1:1.10",
+      "v2:1.6"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On a Linux host, ip address shows enp0s3 with <BROADCAST,MULTICAST,UP> but no LOWER_UP, and no inet line. What should you check first?",
+    "options": [
+      "The DNS servers listed by resolvectl status",
+      "The cable and switch port: there is no physical link",
+      "The default route shown by ip route",
+      "The DHCP pool, because the lease has expired"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "UP means the interface is enabled; LOWER_UP is missing, so there is no carrier. Without a link, DHCP cannot run, which explains the missing address.",
+    "whyWrong": {
+      "0": "DNS cannot matter while the interface has no link.",
+      "2": "No route can work without a link or an address.",
+      "3": "The missing address follows from the missing link; fix the link first."
     }
   }
 ]

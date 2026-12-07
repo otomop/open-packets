@@ -48,7 +48,7 @@
         "text": "interface GigabitEthernet0/1\n ip address 10.44.8.129 255.255.255.192\n no ip proxy-arp"
       },
       {
-        "title": "Representative first-hop observations",
+        "title": "First-hop observations",
         "text": "PC-OPS ARP target for printer test: 10.44.8.20\nPC-OPS ARP target for scanner test: 10.44.8.200\nNo device on the Operations LAN answers either target.\nR1’s three planned LAN interfaces are up/up."
       }
     ],

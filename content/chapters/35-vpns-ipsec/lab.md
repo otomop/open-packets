@@ -12,7 +12,7 @@ Packet Tracer does not support the IKEv2 commands. Step 4 is therefore an option
 
 The required path is Steps 1–3, the supplied output in Steps 5–8, and the summary in Step 9: about 60 minutes. Step 4 and the blocks marked “optional live VPN” are extra practice for anyone with suitable routers.
 
-The VPN status, counter and capture examples in this lab are representative teaching output, not captures from a live network.
+The VPN status, counter and capture examples in this lab are worked examples for you to interpret, not captures from your own network.
 
 ## Topology
 
@@ -232,7 +232,7 @@ R-BR# show access-lists VPN-SELECT
 
 Run the first two commands on R-HQ as well. If you have no live VPN, use the supplied output below, which summarizes those commands on both routers for the Step 4 configuration with no NAT on the path. Before opening the answer, write down what each of these proves on its own: the IKE status, each counter, and the ping result.
 
-```output Representative evidence for one controlled test interval
+```output Evidence for one controlled test interval
 R-BR IKEv2: local 198.51.100.1/500, remote 203.0.113.1/500, READY
 R-BR IPsec selectors: local 10.1.1.0/24, remote 10.2.2.0/24
 R-HQ IPsec selectors: local 10.2.2.0/24, remote 10.1.1.0/24
@@ -255,7 +255,7 @@ Host observation: echo replies received
 
 ## Step 6: Introduce a native-ESP filter fault and observe
 
-Now break the tunnel in a way that leaves IKE healthy. An ACL on ISP, applied outbound toward R-HQ, denies ESP from R-BR and permits everything else. Unlike the crypto ACL `VPN-SELECT`, this one is applied with `ip access-group`, so it really drops packets. Before reading on, predict which of these three it passes: a ping to R-HQ's public address, IKE on UDP 500, and ESP.
+Now break the tunnel in a way that leaves IKE healthy. An ACL on ISP, applied outbound toward R-HQ, denies ESP from R-BR and permits everything else. Unlike the crypto ACL `VPN-SELECT`, this one is applied with `ip access-group`, so it really drops packets. Predict which of these three it passes: a ping to R-HQ's public address, IKE on UDP 500, and ESP.
 
 ```ios ISP — optional live VPN environment
 ISP# configure terminal
@@ -270,9 +270,9 @@ ISP# show access-lists VPN-FAULT
 ISP# show ip interface gigabitethernet0/1
 ```
 
-Send new host-to-host pings and compare both peers' counters. Also test a public-address ping from R-BR. Do not remove the fault until you have explained the following representative observations.
+Send new host-to-host pings and compare both peers' counters. Also test a public-address ping from R-BR. Do not remove the fault until you have explained the following observations.
 
-```output Representative fault evidence
+```output Fault evidence
 Public-address ping R-BR -> 203.0.113.1: succeeds
 Fresh PC-BR -> PC-HQ ping: fails
 R-BR IKEv2 relationship: still present

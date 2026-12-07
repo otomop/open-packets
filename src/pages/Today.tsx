@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { cardBank, chapterMinutes, chapters } from "@/lib/course";
+import { cardBank, chapterMinutes, chapters, course, totals } from "@/lib/course";
 import { chapterHref, href } from "@/lib/router";
 import { useProgress } from "@/lib/store";
 import { sectionProgress } from "@/lib/section-progress";
@@ -7,7 +7,7 @@ import { continueChapter, daysToExam, examDate, formatExamDate, minutesThisWeek,
 import { openExamDateDialog } from "@/components/ExamDate";
 import { domainMastery } from "@/lib/mastery";
 import { isDue } from "@/lib/srs";
-import { Bar, Reveal, Ring, fmtMinutes } from "@/components/ui";
+import { Bar, Reveal, Ring, caps, fmtMinutes } from "@/components/ui";
 
 export default function Today() {
   const p = useProgress();
@@ -31,6 +31,8 @@ export default function Today() {
   const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const name = p.settings.name ? `, ${p.settings.name}` : "";
   const lastAttempt = p.attempts[p.attempts.length - 1];
+  // Nothing opened and nothing answered: a first visit, so offer the two ways in.
+  const firstVisit = !Object.values(p.chapters).some((x) => x?.opened) && p.attempts.length === 0;
   const pace = plan.hoursPerWeekNeeded === null || plan.remainingMinutes === 0 ? "" : plan.hoursPerWeekNeeded === Infinity ? "not enough weeks left for a full pass, so focus on practice" : `${plan.hoursPerWeekNeeded} h/week needed`;
 
   return (
@@ -38,7 +40,7 @@ export default function Today() {
       <div className="hero-row">
         <div className="page-head">
           <div className="eyebrow tone-accent">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · {trackLabel(track)} track</div>
-          <h1 className="display wipe">{c ? c.title : greet}</h1>
+          <h1 className="display wipe">{c ? caps(c.title) : greet}</h1>
           <p className="lead">{greet}{name}. {c ? (cp?.opened ? `Pick up chapter ${String(c.number).padStart(2, "0")} — ${sectionsDone} of ${sectionsTotal} sections done.` : `Next up is chapter ${String(c.number).padStart(2, "0")}.`) : "Every chapter on your track is complete."}</p>
         </div>
         <div className="countdown">
@@ -59,6 +61,25 @@ export default function Today() {
         </div>
       </div>
       <div className="rule draw" />
+      {firstVisit && (
+        <div className="grid-cards start-paths">
+          <a className="cell lift" href={chapterHref("00-start-here")}>
+            <span className="eyebrow">New to networking</span>
+            <h3>Start at chapter 00 →</h3>
+            <span className="muted">No experience needed. The course goes in order, from what a network is to a full enterprise build, with a Packet Tracer lab in almost every chapter.</span>
+          </a>
+          <a className="cell lift" href={href("practice") + "?mode=placement"}>
+            <span className="eyebrow">Already work with networks</span>
+            <h3>Take the placement test →</h3>
+            <span className="muted">One question per chapter, about 45 minutes. You finish with two lists: chapters to study, and chapters to check and skim.</span>
+          </a>
+          <a className="cell lift" href={href("reference")}>
+            <span className="eyebrow">Exam booked</span>
+            <h3>Open the key facts →</h3>
+            <span className="muted">Every timer, port, default and command the lessons mark as must-know, on one printable page. Then sit an exam simulation.</span>
+          </a>
+        </div>
+      )}
       <Reveal className="today-grid" stagger>
         <div className="cell">
           <span className="eyebrow">01 · Continue</span>
@@ -113,7 +134,7 @@ export default function Today() {
           </a>
         ))}
       </Reveal>
-      <p className="muted small panel">{chapters.length} chapters · {cardBank.length} flashcards · sources checked {new Date(p.createdAt).getFullYear() >= 2026 ? "September 2026" : ""}. Progress is stored in this browser — export it from Settings.</p>
+      <p className="muted small panel">{chapters.length} chapters · {totals.questions} practice questions · {cardBank.length} flashcards · sources checked {new Date(course.sourceCheckedOn + "T00:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" })}. Progress is stored in this browser; export it from Settings.</p>
     </div>
   );
 }

@@ -174,5 +174,29 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "acls-c28",
+    "front": "Can one ACL entry match exactly 10.100.10.40 through 10.100.10.55?",
+    "back": "No. The 16 addresses do not start on a multiple of 16. Use two entries: `10.100.10.40 0.0.0.7` and `10.100.10.48 0.0.0.7`.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "acls-c29",
+    "front": "Why can an inbound extended ACL break OSPF on that interface?",
+    "back": "An inbound ACL also checks packets sent to the router. Without `permit ospf any any`, hellos hit the implicit deny and the adjacency drops when the dead timer expires.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "acls-c30",
+    "front": "In named ACL mode, where does an entry typed without a sequence number go?",
+    "back": "After the last existing entry. Give it a lower number to place it before an existing deny or `permit ip any any`.",
+    "tags": [
+      "command"
+    ]
   }
 ]

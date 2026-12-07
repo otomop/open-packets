@@ -22,6 +22,7 @@
       try {
         var t = localStorage.getItem("ccna.theme");
         if (t === "light" || t === "dark" || t === "darkest" || t === "gray") document.documentElement.setAttribute("data-theme", t);
+        else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) document.documentElement.setAttribute("data-theme", "light");
         var m = localStorage.getItem("ccna.motion");
         if (m === "reduced" || m === "full") document.documentElement.setAttribute("data-motion", m);
       } catch (e) {}

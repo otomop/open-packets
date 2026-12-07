@@ -82,6 +82,8 @@ Two settings stay blank in that lab. A **default gateway** is the router a PC us
 
 For the first lab, use a **2960 switch** and two **PC-PT** devices. The lab specifies the ports so you can compare your work with its output. If you choose another model, inspect its interface names and adjust the instructions consistently. A router's GigabitEthernet0/0 is not interchangeable with a switch's FastEthernet0/1 simply because both are Ethernet ports.
 
+Every lab in this course names the Packet Tracer device models it is written for. The output printed in a lab is in the format Cisco IOS uses, but counters, timers, MAC addresses and some wording will differ on your screen, and a few commands are missing from some Packet Tracer versions. Compare the fields the step tells you to read, not the whole screen. When a step says a command may be unavailable, it also gives another way to see the same result.
+
 Packet Tracer draws a small indicator at each end of a cable. Green means the link is up. Amber on a switch port means the switch is still checking the new connection before it forwards traffic, which takes about 30 seconds. Red means the link is down: the cable is in the wrong port, it is the wrong cable type, or the interface has been disabled. Later chapters show how to tell these causes apart.
 
 ## The command line: modes, help and the pager
@@ -141,7 +143,7 @@ The configuration commands in this lab take effect when accepted. Leaving config
 S1# copy running-config startup-config
 ```
 
-Representative response:
+IOS answers:
 
 ```output Save confirmation
 Destination filename [startup-config]?
@@ -163,7 +165,7 @@ There are three separate things to preserve:
 |---|---|---|
 | Device startup configuration | `copy running-config startup-config` | Configuration the simulated device uses when it starts. |
 | Packet Tracer project | Save the .pkt file | Your topology and the project state stored by Packet Tracer. |
-| Course progress | Use the app's progress export/backup feature | Your study records in this browser profile. |
+| Course progress | Settings, then "Export progress" | Your study records, which are stored only in this browser. |
 
 Saving the project is not a replacement for practicing the device's save procedure. Saving a device also does not export your study history. Keep working project files and progress backups somewhere you can find them again.
 
@@ -173,21 +175,44 @@ Ctrl+Shift+6 is a common IOS escape sequence for interrupting a running operatio
 
 ## How to study with this site
 
-Work through the foundation chapters in order. They build from device operation and packet forwarding to addressing, transport protocols, and Ethernet switching. If a later explanation is unclear, return to the prerequisite concept and reproduce a small example.
+**Choose your way in.** If networking is new to you, take the chapters in order. Each one assumes the ones before it, and the "Before this" line under a chapter title names what it relies on. If you already work with networks, open **Practice** and take the **placement test**: one question per chapter, no feedback until the end, then two lists, the chapters to study and the chapters to check and skim. Treat a chapter as known only after you pass its checkpoint; one right answer is not proof.
 
-For each chapter, first read for the main mechanism: what decision is being made, which information is used, and what changes as a result. Then use the lab to observe that mechanism. Before issuing a command, predict what the output should show. Afterward, compare your prediction with the evidence.
+**Work every chapter the same way.** A chapter has five tabs, in the order you use them:
 
-Keep a short lab record with the requirement, addressing or interface plan, commands you changed, and the outputs that verify the result. When a test fails, record the symptom before changing anything. Make one justified correction at a time and repeat the same test. This makes it much easier to distinguish the actual cause from a coincidental improvement.
+| Tab | What you do there | What it builds |
+|---|---|---|
+| Learn | Read the lesson. Work each "Try it" on paper, then open its answer. Mark each section as read. | The mechanism: what the device decides, and from what information |
+| Guided lab | Build the network in Packet Tracer. Before each command, predict what the output will show. | Configuring and verifying with your own hands |
+| Checkpoint | Answer every question without looking back, then read why each wrong option is wrong. | Exam-style reasoning |
+| Flashcards | Recall the answer before you turn the card, then rate it honestly: Again, Hard, Good or Easy. | Facts, defaults and numbers |
+| Command drill | Type the command for each task from memory. Standard abbreviations are accepted. | Syntax you can produce without help |
 
-Use flashcards for recall, checkpoint questions for reasoning, and command drills for syntax. Review the explanations for incorrect options as well as the correct answer. A useful check is whether you can explain why an option fails under the stated conditions, without relying on the position of the answer.
+A lab has **core** steps, about 45 minutes, which cover what the exam objectives need. Steps titled "Extension" are optional and go further. Do the core in the same sitting as the lesson; come back to the extensions when you revise.
 
-After completing a guided lab, rebuild it from the topology and requirements with the instructions closed. Change one address range or interface assignment and verify the revised result. This tests whether you understand the configuration, rather than whether you remember one sequence of keystrokes.
+**Read for the mechanism.** For each topic ask three questions: what decision is being made, which information is used, and what changes as a result. A fact you can derive from the mechanism stays with you; a fact you only memorized is the first to go under exam pressure.
 
-You are ready when you perform consistently across the published objectives, including unfamiliar examples and labs. Hours studied are a poor measure of that.
+**Predict, then check.** Before you press Enter on a `show` command, say what you expect to see. Afterward, compare. A wrong prediction is the most useful thing a lab can give you, because it marks exactly what you have not understood yet.
+
+**Keep a lab record.** Write down the requirement, the addressing or interface plan, the commands you changed, and the outputs that verify the result. When a test fails, record the symptom before changing anything. Make one justified correction at a time and repeat the same test, so you can tell the cause from a coincidence.
+
+**Rebuild without the instructions.** After a guided lab, close it and build the network again from the topology and requirements. Change one address range or interface assignment and verify the revised result. This tests whether you understand the configuration or only remember a sequence of keystrokes.
+
+**Come back every day.** The **Today** page lists the next section to read, the flashcards that are due, and ten questions aimed at your weakest objective. Flashcards return at growing intervals, so ten minutes a day keeps earlier chapters alive while you move on. Use the rest of the site between chapters:
+
+| Tool | Use it for |
+|---|---|
+| Subnetting trainer | Daily practice from Chapter 05 onward, until a network, broadcast and host range take you under a minute |
+| Tickets | Troubleshooting: a fault report and the outputs you would collect, then you name the cause |
+| Key facts | Every must-know timer, port, default and command from the lessons on one printable page |
+| Glossary and search | Any term or command, with a link to the chapter that teaches it. Press `/` anywhere to search |
+| Study plan | Turns your exam date into hours per week and a chapter schedule |
+| Blueprint map | Your accuracy on each exam objective, from every question you have answered |
+
+**Know when you are ready.** Hours studied are a poor measure. The measure this course uses is the **exam simulation** in Practice: 60 questions in 120 minutes, weighted like the real exam, with no feedback until the end. You are ready when you score 85% or better on two simulations in a row made of questions you had not seen before, the Blueprint map shows no weak objective, and you can rebuild the Chapter 44 capstone network without the instructions. Cisco does not publish its passing score, so the 85% bar is this course's, set high on purpose. Chapter 45 turns the last week before the exam into a plan.
 
 ## Reading the output
 
-`show ip interface brief` prints one line per interface. **Status** reports the physical connection; **Protocol** reports whether the link can carry frames. This representative excerpt shows the states you will meet first:
+`show ip interface brief` prints one line per interface. **Status** reports the physical connection; **Protocol** reports whether the link can carry frames. This excerpt shows the states you will meet first:
 
 ```output show ip interface brief
 Interface              IP-Address      OK? Method Status                Protocol

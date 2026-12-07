@@ -164,7 +164,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "R2 NTP state (representative)",
+      "title": "R2 NTP state",
       "text": "address       st reach\n*~10.60.0.1    4   377\n ~10.60.0.3    2   377\nLegend: * selected synchronization source; ~ configured\nClock is synchronized, stratum 5, reference is 10.60.0.1"
     },
     "prompt": "Which source is R2 using, according to this output?",
@@ -331,7 +331,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "show logging (representative excerpt)",
+      "title": "show logging (excerpt)",
       "text": "Console logging: level debugging\nMonitor logging: level informational\nBuffer logging: level warnings\nTrap logging: level informational\n Logging to 10.60.0.50 (udp port 514)"
     },
     "prompt": "Using the logging output, which TWO statements are correct?",
@@ -815,6 +815,108 @@
       "1": "162 receives traps and informs.",
       "2": "514 is syslog.",
       "3": "123 is NTP."
+    }
+  },
+  {
+    "id": "ntp-syslog-snmp-q33",
+    "type": "single",
+    "objectives": [
+      "v1:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R2 has ntp authentication-key 1 md5 NtpLab27, ntp trusted-key 1 and ntp server 10.60.0.1 key 1. R1 has no key configured, yet R2 still synchronizes to it. Which command is missing on R2?",
+    "options": [
+      "ntp authenticate",
+      "ntp master",
+      "ntp peer 10.60.0.1",
+      "service password-encryption"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Without ntp authenticate the keys are defined but never checked, so R2 accepts unauthenticated time.",
+    "whyWrong": {
+      "1": "ntp master makes R2 serve its own clock; it does not enforce keys.",
+      "2": "A peer association changes the mode, not whether keys are checked.",
+      "3": "That command hides passwords in the configuration; it does not affect NTP."
+    }
+  },
+  {
+    "id": "ntp-syslog-snmp-q34",
+    "type": "single",
+    "objectives": [
+      "v1:4.5",
+      "v2:5.6"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R2 has logging host 10.60.0.50 and no logging trap command. Debug output appears on the console but never on the server. Why?",
+    "options": [
+      "The server threshold defaults to informational (6)",
+      "Debug messages are sent only to the local buffer",
+      "Messages shown on the console are not forwarded",
+      "Syslog needs TCP 514 to carry debug messages"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "logging trap defaults to informational. Set logging trap debugging to send level 7 to the server.",
+    "whyWrong": {
+      "1": "Debug messages go to every destination whose threshold admits level 7.",
+      "2": "Each destination is filtered separately; showing a message on the console does not consume it.",
+      "3": "Conventional syslog uses UDP 514 for every severity."
+    }
+  },
+  {
+    "id": "ntp-syslog-snmp-q35",
+    "type": "single",
+    "objectives": [
+      "v1:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An association to 10.60.0.1 has run for an hour and now shows reach 360. What does that mean?",
+    "options": [
+      "The four most recent polls failed after four that succeeded",
+      "The association has received 360 replies since it started",
+      "The four oldest polls failed and the four newest succeeded",
+      "The poll interval is 360 seconds"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Octal 360 is binary 11110000. The rightmost bits are the newest polls, so the last four failed.",
+    "whyWrong": {
+      "1": "reach records only the last eight polls, in octal, not a running count.",
+      "2": "That reverses the bit order; the newest poll is the rightmost bit.",
+      "3": "The poll column holds the interval; reach is a bit pattern."
+    }
+  },
+  {
+    "id": "ntp-syslog-snmp-q36",
+    "type": "single",
+    "objectives": [
+      "v1:4.4",
+      "v2:5.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A router has snmp-server group NMS v3 auth. What security level does a member of that group get?",
+    "options": [
+      "authNoPriv: messages are authenticated but not encrypted",
+      "authPriv: messages are authenticated and encrypted",
+      "noAuthNoPriv: neither authenticated nor encrypted",
+      "Community-based security, as in v2c"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The keyword sets the level: noauth, auth or priv. auth gives authentication without encryption.",
+    "whyWrong": {
+      "1": "Encryption needs the priv keyword.",
+      "2": "That is the noauth keyword.",
+      "3": "v3 uses users and groups, not communities."
     }
   }
 ]

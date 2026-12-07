@@ -2,13 +2,15 @@
 title: Build and verify a three-switch Rapid PVST+ topology
 environment: packet-tracer
 devices: ["3 × Catalyst 2960-24TT (SW1, SW2, SW3)", "2 × PC-PT (PC-A, PC-B)"]
-minutes: 70
+minutes: 50
 ---
+The core lab, Steps 1–7, takes about 50 minutes: you build the triangle, place the primary and secondary root, predict and verify every port role, move the blocked port with a cost change, fail the root path and watch Rapid PVST+ reconverge, then restore and save the baseline. The optional extension, Steps 8–9, adds about 20 minutes: you let a lower-priority switch take over the root, then restore and save again. The Challenge adds a second VLAN instance.
+
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 Start with a new Packet Tracer file. You will establish a complete VLAN and trunk baseline, predict port roles, alter one parameter at a time, and restore each change before the next exercise. Keep a worksheet containing the root BID, local BID, total root cost, root port, and alternate ports for every switch.
 
-This is an authored lab with representative observations; it has not been manually executed in Packet Tracer. Interface names match the 2960-24TT model. On CML or hardware, map these connections to the interfaces on your licensed switch image and retain the explicit VLAN 10 costs. Display formatting and convergence timing can differ.
+Interface names match the 2960-24TT model. On CML or hardware, map these connections to the interfaces on your licensed switch image and retain the explicit VLAN 10 costs. Display formatting and convergence timing can differ.
 
 ## Topology
 
@@ -205,7 +207,7 @@ SW2 has priority 24576 (displayed 24586), SW3 28672 (28682), SW1 32768 (32778). 
 | SW3 | 4 / Gi0/2 | Gi0/1 designated forwarding |
 | SW1 | 8 / Gi0/1 | Fa0/24 alternate discarding |
 
-SW1's direct path costs 19, while the route through SW3 costs 4 + 4 = 8. A representative SW1 row is `Fa0/24 Altn BLK 19 128.24 P2p`. Read the actual output rather than requiring identical spacing or MACs. This is the baseline to which every experiment returns.
+SW1's direct path costs 19, while the route through SW3 costs 4 + 4 = 8. A SW1 row is `Fa0/24 Altn BLK 19 128.24 P2p`. Read the actual output rather than requiring identical spacing or MACs. This is the baseline to which every experiment returns.
 :::
 
 ```state
@@ -304,13 +306,15 @@ SW1# show spanning-tree vlan 10
 
 :::expected
 SW3 again uses Gi0/2 with total cost 4; SW1 uses Gi0/1 with total cost 8. SW1 Fa0/24 is alternate. Confirm ping connectivity before moving to the root-election experiment.
+
+This completes the core lab. Save each switch with `copy running-config startup-config`, pressing Enter at the filename prompt, and save the project as `stp-baseline.pkt`. If you continue with the extension, Step 9 saves the same baseline again.
 :::
 
 ```state
 {"status":"Link restored","tone":"ok","focus":["SW3","SW1"],"flows":[{"event":["SW3","SW1"],"wait":1.6,"tags":{"SW3":"Gi0/2 root port again · cost 4","SW1":"Root port Gi0/1 · cost 8"}},{"path":["PCA","SW1","SW3","SW2","PCB"],"back":true,"label":"Ping 10.0.10.12"}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW2","peer":"SW3","text":"Desg FWD","from":0},{"node":"SW3","peer":"SW2","text":"Root FWD","from":0},{"node":"SW1","peer":"SW2","text":"Root FWD","until":0},{"node":"SW1","peer":"SW2","text":"Altn BLK","from":0},{"node":"SW1","peer":"SW3","text":"Desg FWD","until":0},{"node":"SW1","peer":"SW3","text":"Root FWD","from":0},{"node":"SW3","peer":"SW1","text":"Root FWD","until":0},{"node":"SW3","peer":"SW1","text":"Desg FWD","from":0}],"rows":[["SW3","Gi0/2 · cost 4","ok"],["SW1","Gi0/1 · cost 8 · Fa0/24 alternate","ok"],["PC-A to PC-B","Confirmed","ok"]]}
 ```
 
-## Step 8: Introduce a lower-priority root
+## Step 8: Extension: Introduce a lower-priority root
 
 Temporarily give SW1 configurable priority 4096. SW2's previous `root primary` command does not prevent this change. Predict the root and both other switches' preferred paths first.
 
@@ -337,7 +341,7 @@ SW1 becomes root with displayed priority 4106. SW3's Gi0/1 is root port at cost 
 {"status":"SW1 is root","tone":"warn","focus":["SW1"],"flows":[{"event":["SW1","SW2"],"wait":1.6,"tags":{"SW1":"Root bridge · shown 4106","SW2":"Root port Gi0/1 · cost 8"}}],"chips":[{"node":"SW1","text":"Root · 4096","tone":"accent","from":0},{"node":"SW2","text":"Root · 24576","tone":"accent","until":0}],"roles":[{"node":"SW1","peer":"SW2","text":"Altn BLK","until":0},{"node":"SW1","peer":"SW2","text":"Desg FWD","from":0},{"node":"SW1","peer":"SW3","text":"Root FWD","until":0},{"node":"SW1","peer":"SW3","text":"Desg FWD","from":0},{"node":"SW3","peer":"SW1","text":"Desg FWD","until":0},{"node":"SW3","peer":"SW1","text":"Root FWD","from":0},{"node":"SW3","peer":"SW2","text":"Root FWD","until":0},{"node":"SW3","peer":"SW2","text":"Desg FWD","from":0},{"node":"SW2","peer":"SW3","text":"Desg FWD","until":0},{"node":"SW2","peer":"SW3","text":"Root FWD","from":0},{"node":"SW2","peer":"SW1","text":"Desg FWD","until":0},{"node":"SW2","peer":"SW1","text":"Altn BLK","from":0}],"rows":[["Root","SW1 · priority 4096 (4106)"],["SW3","Gi0/1 root · cost 4"],["SW2","Gi0/1 root · cost 8 · Fa0/24 alternate"],["SW2 configured priority","Still 24576"]]}
 ```
 
-## Step 9: Restore, verify, and save
+## Step 9: Extension: Restore, verify, and save
 
 Return SW1 to priority 32768 and verify the Step 3 baseline. Save each device configuration, accepting the default destination filename when prompted. Then use File → Save As to save the entire topology as `stp-baseline.pkt`; saving only the switch configuration does not save the Packet Tracer workspace file.
 

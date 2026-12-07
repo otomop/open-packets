@@ -36,7 +36,7 @@
     "objectives": [
       "v1:1.1.h"
     ],
-    "scenario": "Two compatible IEEE PoE phones remain dark on a supported PoE Catalyst switch. A controlled test confirms both phones power on through a known-good cable on another compatible port. The switch has sufficient remaining budget for both phones. The following excerpts are representative teaching evidence, not a claim of a completed hardware test.",
+    "scenario": "Two compatible IEEE PoE phones remain dark on a supported PoE Catalyst switch. A controlled test confirms both phones power on through a known-good cable on another compatible port. The switch has sufficient remaining budget for both phones. The following excerpts are evidence, not a claim of a completed hardware test.",
     "exhibits": [
       {
         "title": "Selected running configuration",

@@ -160,5 +160,21 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "wireless-architecture-c32",
+    "front": "An AP hears several controllers. In what order does it choose one?",
+    "back": "Its configured primary, secondary or tertiary controller; then a master controller; then the controller with the most spare capacity.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "wireless-architecture-c33",
+    "front": "How do you build the option 43 value for one Cisco controller at 192.168.10.5?",
+    "back": "Type f1, length 04 (one address, 4 bytes), then each octet in hex: f104.c0a8.0a05. Two controllers need length 08.",
+    "tags": [
+      "command"
+    ]
   }
 ]

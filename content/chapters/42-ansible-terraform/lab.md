@@ -227,7 +227,7 @@ Terraform will perform the following actions:
 Plan: 1 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
-  + intended_site = "BR-01"
+  + intended_site = (known after apply)
 ```
 
 The plan is applied. Later the site is edited to `BR-02`, and the next plan shows:

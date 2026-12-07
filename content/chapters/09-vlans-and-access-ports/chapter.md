@@ -5,7 +5,7 @@ title: VLANs & access ports
 subtitle: Assign data and voice VLANs, choose host-facing port settings, and verify connectivity and power.
 part: switching
 domain: switching
-minutes: { lesson: 60, lab: 50 }
+minutes: { lesson: 90, lab: 50 }
 summary: Separate Layer 2 broadcast domains, configure access and voice VLANs, and read VLAN, interface and MAC-table evidence. Choose endpoint connectivity from its traffic requirements and check both per-port PoE capability and the shared power budget.
 objectives:
   v1: ["2.1", "2.1.a", "2.1.b"]
@@ -37,6 +37,15 @@ Chapter 07 showed that every MAC-table entry and every forwarding decision carri
 A **virtual LAN (VLAN)** is a logical Layer 2 broadcast domain: in effect, a separate switch inside the switch. A broadcast received in VLAN 10 is flooded only to the other ports in VLAN 10. It never reaches a VLAN 20 port, although both VLANs share the same hardware.
 
 The same holds for everything else the switch does. It learns source MAC addresses per VLAN, looks up destinations within the frame's VLAN, and floods an unknown unicast only inside that VLAN.
+
+Four problems drive the design, and each is solved by that one rule:
+
+- **Broadcast load.** Every host processes every broadcast it receives: ARP, DHCP, and discovery protocols. In one flat network of 400 hosts, each ARP request interrupts 399 others. Split into four VLANs of 100, each broadcast reaches 99.
+- **Security.** Traffic cannot cross from one VLAN to another without a router, so you can put guests, printers or management interfaces where user PCs cannot reach them at Layer 2, and filter what crosses at Layer 3 (Chapter 34 adds access lists).
+- **Grouping by role, not location.** Membership is a port setting, so the finance PC on floor 3 and the finance PC on floor 1 can share a VLAN, and a user who moves desks keeps their network by changing one port.
+- **Fault containment.** A broadcast storm or a misbehaving host floods only its own VLAN.
+
+The cost is that hosts in different VLANs now need a router to talk to each other. That is intended: the router becomes the one place where traffic between groups can be controlled.
 
 A **subnet** is an IP-layer address grouping determined by a prefix or mask. A VLAN and a subnet are related design choices, but they are not the same object. A common campus design uses one IP subnet per VLAN. That gives hosts a consistent local network and a router or multilayer-switch interface to use as their gateway.
 
@@ -70,6 +79,8 @@ A VLAN's number is its forwarding identity. Its name is an administrative label.
 | `1002–1005` | Legacy reserved VLANs displayed by the lab Catalyst image |
 | `1006–4094` | Extended-range VLANs; support and persistence depend on platform/VTP behavior |
 
+The ranges come from the 12-bit VLAN ID in the 802.1Q tag, which Chapter 10 dissects: 12 bits give 4096 values, `0`–`4095`, and the two ends are reserved. On a Catalyst 2960 running VTP version 1 or 2 in its default server mode, `vlan 2000` is rejected; extended-range VLANs need VTP transparent mode on those switches. For the exam, know the numbers and use normal-range VLANs in your labs.
+
 Create the VLAN before you assign ports to it. If you assign a port to a VLAN that does not exist, IOS creates the VLAN for you with a default name, but do not rely on that.
 
 ```ios SW1
@@ -85,6 +96,27 @@ SW1(config-vlan)# name VOICE
 SW1(config-vlan)# end
 SW1# show vlan brief
 ```
+
+`show vlan brief` is the first command to run on any VLAN question. Read it one row at a time, and read each column for a different fact. The output below is from SW1 after the ports in this chapter are assigned: `Fa0/1` for the phone with PC-A behind it (configured in the voice section below), `Fa0/2` for PC-B, and `Fa0/3`–`Fa0/4` for PC-C and the printer.
+
+```output SW1# show vlan brief
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+1    default                          active    Fa0/5, Fa0/6, Fa0/7, Fa0/8   ← unassigned ports stay in VLAN 1
+                                                Fa0/9, Fa0/10, Fa0/11, Fa0/12
+                                                ...
+10   USERS                            active    Fa0/1, Fa0/2                 ← access ports in VLAN 10
+20   PRINTERS                         active    Fa0/3, Fa0/4
+30   VOICE                            active    Fa0/1                        ← Fa0/1 again: its voice VLAN
+1002 fddi-default                     act/unsup                              ← legacy VLANs, always present
+1003 token-ring-default               act/unsup
+1004 fddinet-default                  act/unsup
+1005 trnet-default                    act/unsup
+```
+
+- **VLAN** and **Name**: the VLAN exists in the database. A VLAN missing from this list does not exist on this switch, whatever the port configuration says.
+- **Status**: `active` forwards traffic. `act/lshut` means the VLAN was shut down locally with `shutdown` in VLAN configuration mode; its ports stay listed but forward nothing in that VLAN. `suspended` means `state suspend` was configured, with the same effect. `act/unsup` marks the legacy VLANs, which are not used on Ethernet.
+- **Ports**: the access ports in that VLAN. A port with a voice VLAN appears twice, under its access VLAN and its voice VLAN. Two kinds of port are absent from every row: **trunk ports**, which Chapter 10 covers, and access ports assigned to a VLAN that does not exist. An access port that has vanished from `show vlan brief` is your first clue to a missing VLAN.
 
 VLANs are not stored with the rest of the configuration. Normal-range VLANs live in the VLAN database, the file `vlan.dat` in flash, while port assignments are interface commands in the running configuration. That is why `show vlan brief`, not `show running-config`, tells you which VLANs exist, and why erasing the startup configuration leaves the VLANs in place until `vlan.dat` is deleted too.
 
@@ -111,7 +143,7 @@ The two `switchport` commands do different jobs. A Catalyst port's default mode 
 
 In the output below, the **administrative mode** is what you configured and the **operational mode** is what the port is doing now. Read the access VLAN's status as well: `10 (USERS)` is a working VLAN, while `10 (Inactive)` means VLAN 10 does not exist on this switch, even though the link is up.
 
-```output SW1# show interfaces fastethernet0/2 switchport — representative excerpt
+```output SW1# show interfaces fastethernet0/2 switchport — excerpt
 Name: Fa0/2
 Switchport: Enabled
 Administrative Mode: static access  ← explicitly configured access mode
@@ -119,6 +151,29 @@ Operational Mode: static access
 Access Mode VLAN: 10 (USERS)         ← the data VLAN
 Voice VLAN: none
 ```
+
+The full output runs to about twenty lines, most of which matter only on trunks. Compare the lines that change between an unconfigured port and the configured `Fa0/2`:
+
+| Line | Unconfigured port with a PC attached | `Fa0/2` after configuration | What it tells you |
+|---|---|---|---|
+| `Administrative Mode` | `dynamic auto` | `static access` | What the configuration asks for |
+| `Operational Mode` | `static access` | `static access` | What the port is doing now; the default port became access only because the PC did not ask for a trunk |
+| `Negotiation of Trunking` | `On` | `Off` | Whether the port still sends and answers trunk negotiation |
+| `Access Mode VLAN` | `1 (default)` | `10 (USERS)` | The data VLAN and its name, or `(Inactive)` if it does not exist |
+| `Voice VLAN` | `none` | `none` | The voice VLAN, if configured |
+
+The unconfigured port is the trap. It works as an access port in VLAN 1 today, but plug in a switch whose port is set to `trunk` or `dynamic desirable` and the two negotiate a trunk. That is why every host-facing port gets `switchport mode access`.
+
+**Worked example: assigning a range.** To put `Fa0/3` and `Fa0/4` into VLAN 20 in one step, use an interface range. Every command entered applies to each port in the range:
+
+```ios SW1
+SW1(config)# interface range fastethernet0/3 - 4
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 20
+SW1(config-if-range)# end
+```
+
+`show vlan brief` now lists `Fa0/3, Fa0/4` under VLAN 20 and no longer under VLAN 1. A port belongs to exactly one access VLAN, so assigning it to VLAN 20 removes it from VLAN 1 without a separate command.
 
 One kind of access port carries a second VLAN: a port with a phone on it. The next section covers it.
 
@@ -146,6 +201,24 @@ An **802.1Q tag** is added information in an Ethernet frame that identifies its 
 | Phone discovery/control traffic | Interpret by the protocol; it does not prove that a voice call is established |
 
 Nobody configures the voice VLAN on the phone by hand. The switch tells the phone which VLAN to tag its traffic with, using Cisco Discovery Protocol (**CDP**) for Cisco phones or **LLDP-MED**, the standards-based equivalent. Both run between directly connected devices; Chapter 12 teaches them.
+
+Follow two frames through `Fa0/1` to see the two VLANs share one cable:
+
+1. PC-A sends an ARP request. It leaves PC-A untagged, the phone's internal switch passes it on unchanged, and SW1 classifies it into access VLAN 10. SW1 learns PC-A's MAC in VLAN 10 on `Fa0/1` and floods the broadcast to the other VLAN 10 port, `Fa0/2`. No VLAN 20 or VLAN 30 port receives it.
+2. The phone sends a voice packet. It adds an 802.1Q tag with VLAN ID 30 and sets the tag's 3-bit priority field, the **class of service (CoS)**, to 5 so the switch can queue voice ahead of data. SW1 classifies the frame into VLAN 30 and learns the phone's MAC in VLAN 30 on `Fa0/1`.
+
+`show mac address-table interface fastethernet0/1` therefore lists two MACs on one access port, in two VLANs. That is normal for a phone port and a clue that a port has a phone behind it. The switchport output confirms both VLANs while the mode stays access:
+
+```output SW1# show interfaces fastethernet0/1 switchport (excerpt)
+Name: Fa0/1
+Switchport: Enabled
+Administrative Mode: static access   ← still an access port
+Operational Mode: static access      ← not a trunk, even though it carries two VLANs
+Access Mode VLAN: 10 (USERS)         ← data VLAN for PC-A's untagged frames
+Voice VLAN: 30 (VOICE)               ← VLAN the phone tags its traffic with
+```
+
+Because the port is not a trunk, it does not appear in `show interfaces trunk`, which Chapter 10 introduces.
 
 To verify the switch side, check that the voice VLAN exists and is active, that the port shows the intended access and voice VLANs, and that the phone has power. A PC that works through the phone proves only the data VLAN. The phone's own address and its registration with a call server depend on services outside this chapter.
 
@@ -214,6 +287,23 @@ Use a short evidence chain: physical state, operational port mode, active VLAN m
 | `show mac address-table` | Where source addresses have been learned by VLAN | A successful application session |
 | `show power inline` | Reported PoE state and allocation information | Correct VLAN/IP configuration |
 
+Three VLAN faults account for most "link is up but the host cannot reach its neighbor" tickets on a single switch. Each one leaves a different fingerprint in the same two commands, so learn to tell them apart.
+
+**VLAN missing.** Someone enters `no vlan 20`. `Fa0/3` and `Fa0/4` keep `switchport access vlan 20`, but VLAN 20 is gone from `show vlan brief` and so are both ports: they appear under no VLAN at all. `show interfaces fastethernet0/3 switchport` shows `Access Mode VLAN: 20 (Inactive)`. `show interfaces status` still reports the link as `connected`, which is why this fault hides. The fix is `vlan 20` with its name; the ports return to service without any interface change.
+
+**Port in the wrong VLAN.** A technician types `switchport access vlan 20` on `Fa0/2` instead of `Fa0/4`. Everything looks healthy: the port is `connected`, VLAN 20 is `active`, and `Fa0/2` is listed under VLAN 20 in `show vlan brief`. The evidence is the mismatch between that row and the address plan: PC-B's `192.168.10.12` belongs to VLAN 10. `show mac address-table` shows PC-B's MAC learned in VLAN 20. PC-B can no longer reach PC-A and cannot reach the printer either, because the printer is in a different subnet. The fix is `switchport access vlan 10` on `Fa0/2`.
+
+**VLAN shut down.** Someone enters `shutdown` under `vlan 10`. VLAN 10 stays in `show vlan brief` with its ports listed, but its status reads `act/lshut`, and no VLAN 10 host can reach another. The fix is `no shutdown` under `vlan 10`. This is the one fault where the port list looks right and only the status column shows the problem.
+
+| Symptom | Check | Cause | Fix |
+|---|---|---|---|
+| Link `connected`, port missing from every row of `show vlan brief`, switchport shows `(Inactive)` | `show vlan brief`, `show interfaces … switchport` | The access VLAN does not exist (deleted, never created, or typed wrong) | Create the VLAN |
+| Port listed under an unexpected VLAN; host MAC learned in that VLAN | `show vlan brief` against the address plan, `show mac address-table` | Wrong `switchport access vlan` | Set the intended access VLAN |
+| VLAN listed with its ports, status `act/lshut` or `suspended` | `show vlan brief` status column | VLAN shut down or suspended | `no shutdown` or `state active` under the VLAN |
+| Port missing from `show vlan brief`, but the VLAN exists | `show interfaces trunk`, `show interfaces … switchport` | The port negotiated a trunk because it was left in a dynamic mode | `switchport mode access` |
+| Port `disabled` or `err-disabled` in `show interfaces status` | `show interfaces status` | Interface shut down, or disabled by a protection feature | `no shutdown`; Chapter 15 covers err-disabled recovery |
+| Port, VLAN and MAC entry all correct, ping still fails | Host IP settings | Host address or mask in a different subnet | Correct the host addressing |
+
 For a moved workstation, compare its documented VLAN with the actual port. If its MAC is learned in VLAN 20 but its address plan belongs to VLAN 10, do not change the host address merely to fit the mistaken port. Restore the intended assignment, generate fresh traffic, and verify the MAC is learned in the correct VLAN.
 
 For a newly created or restored VLAN, check that it is active before testing again. On a single-switch lab, same-VLAN peers with compatible addresses should communicate once links and forwarding state are ready. Different VLANs need an appropriate Layer 3 path; failure between them is expected when no router is present.
@@ -225,6 +315,8 @@ For a newly created or restored VLAN, check that it is active before testing aga
 - Know the default VLAN: every port starts in VLAN 1, which cannot be deleted.
 - Explain what happens to ports whose VLAN is deleted: they go inactive and do not return to VLAN 1.
 - Read administrative versus operational mode and VLAN status from switchport output.
+- Read `show vlan brief`: `active` versus `act/lshut`, a voice port listed twice, and trunk ports and ports in a missing VLAN listed nowhere.
+- Tell the three classic faults apart: VLAN missing, port in the wrong VLAN, VLAN shut down.
 - Explain untagged data and tagged voice for the stated phone configuration.
 - Choose access, voice or later trunk/bundle work from the endpoint's actual requirements.
 - Check PoE capability and budget separately, using the correct units and allocation assumptions.

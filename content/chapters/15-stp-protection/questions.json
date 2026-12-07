@@ -201,7 +201,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "SW1 representative evidence",
+      "title": "SW1 evidence",
       "text": "Fa0/5   err-disabled   10\n%PM-4-ERR_DISABLE: bpduguard error detected on Fa0/5, putting Fa0/5 in err-disable state"
     }
   },
@@ -368,7 +368,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "SW3 representative observations",
+      "title": "SW3 observations",
       "text": "Gi0/2 physical status: connected\nVLAN0010  GigabitEthernet0/2  Loop Inconsistent\nVLAN0020  GigabitEthernet0/2  Loop Inconsistent\nReceived BPDU counter stopped increasing before the event."
     }
   },
@@ -715,6 +715,84 @@
       "0": "Edge ports normally send no BPDUs, so loop guard does not apply.",
       "1": "Designated boundary ports are where root guard goes.",
       "3": "PortFast ports are edge ports."
+    }
+  },
+  {
+    "id": "stp-protection-q27",
+    "type": "single",
+    "objectives": [
+      "v1:2.5.d",
+      "v2:2.5.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 logs %SPANTREE-2-ROOTGUARD_BLOCK: Root guard blocking port GigabitEthernet0/1 on VLAN0010. Gi0/1 connects to downstream SW3. What should you do?",
+    "options": [
+      "Correct SW3's VLAN 10 priority so it is no longer superior, and leave root guard on SW1",
+      "Enter shutdown and no shutdown on SW1 Gi0/1 to clear the err-disabled state",
+      "Remove root guard from SW1 Gi0/1 so VLAN 10 can forward again",
+      "Enable errdisable recovery for the root-guard cause"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Root guard blocked VLAN 10 because SW3 advertised a better root. Fix the priority on SW3; SW1 logs ROOTGUARD_UNBLOCK and forwards again by itself.",
+    "whyWrong": {
+      "1": "The port is root-inconsistent, not err-disabled, and it recovers automatically when the superior BPDUs stop.",
+      "2": "Removing the guard lets SW3 become root and pulls the tree toward it.",
+      "3": "Root guard does not err-disable a port, so an errdisable recovery cause does not apply."
+    }
+  },
+  {
+    "id": "stp-protection-q28",
+    "type": "single",
+    "objectives": [
+      "v1:2.5.c",
+      "v2:2.5.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Fa0/5 has spanning-tree portfast but no BPDU guard. Its detail output shows BPDU: sent 380, received 25, and show spanning-tree vlan 10 shows Type P2p without Edge. What happened?",
+    "options": [
+      "A BPDU-sending device is attached, so the port lost edge status",
+      "The PortFast command was removed from the running configuration",
+      "BPDU guard has put the port into the err-disabled state",
+      "The port is trunking, so the PortFast command never applied"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A host port should receive no BPDUs. Received BPDUs remove operational edge status while the PortFast command stays configured. Without BPDU guard the port is not shut down.",
+    "whyWrong": {
+      "1": "The command is still configured; the change is operational.",
+      "2": "BPDU guard is not configured, and an err-disabled port would not appear in show spanning-tree.",
+      "3": "Nothing indicates trunking, and the port sent and received BPDUs as an operational STP port."
+    }
+  },
+  {
+    "id": "stp-protection-q29",
+    "type": "single",
+    "objectives": [
+      "v1:2.5.d",
+      "v2:2.5.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW3 logs %SPANTREE-2-LOOPGUARD_BLOCK for Gi0/1 in VLAN 10 while the link stays up. SW1's Gi0/1, the other end, has spanning-tree bpdufilter enable. Which action restores service correctly?",
+    "options": [
+      "Remove the BPDU filter from SW1 Gi0/1",
+      "Remove loop guard from SW3 Gi0/1",
+      "Enter shutdown and no shutdown on SW3 Gi0/1",
+      "Add root guard to SW3 Gi0/1"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The filter stops SW1 sending BPDUs, so SW3's loop guard blocks its root port. Once BPDUs resume, SW3 logs LOOPGUARD_UNBLOCK and forwards automatically.",
+    "whyWrong": {
+      "1": "Without loop guard, SW3 would make the port designated and forward with no BPDUs, the condition loop guard exists to stop.",
+      "2": "A bounce does not make SW1 send BPDUs; the port blocks again.",
+      "3": "Root guard reacts to superior BPDUs, and enabling it replaces loop guard on that port."
     }
   }
 ]

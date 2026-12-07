@@ -2,16 +2,18 @@
 title: Build IPv6 OSPF neighbors and trace a global prefix
 environment: packet-tracer
 devices: ["3 x 2911 routers", "1 x 2960 switch", "2 x PC"]
-minutes: 85
+minutes: 45
 ---
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will build the lesson's IPv6-only network and run single-area OSPFv3 on it. Along the way you set router IDs by hand, enable OSPFv3 interface by interface, read the DR and BDR roles, and match each route's link-local next hop and cost to your own calculation. Then you break and repair one adjacency and one LAN advertisement, the two faults the lesson told you to expect. Write each prediction before you run the command that tests it.
 
+The core lab, Steps 1–4, takes about 45 minutes: you address the routers, enable OSPFv3 with known DR and BDR roles, read the neighbor tables and prove the routes with end-to-end pings, then save the baseline. The optional extension, Steps 5–9, adds about 40 minutes: you break and repair the direct adjacency and the LAN advertisement, then translate the configuration into address-family syntax on paper.
+
 The lab uses the classic `ipv6 router ospf` syntax throughout. Step 9 translates the result into address-family syntax on paper.
 
-Start a new Packet Tracer file with **three 2911 routers**, **one 2960 switch**, and **two PCs**. The 2911 provides Gi0/0, Gi0/1, and Gi0/2. Use straight-through copper for router–switch links, and crossover or the auto-connect tool for router–router and direct PC–router links. On CML or other images, map the interfaces before typing. The outputs quoted here are representative; values such as the Interface ID and the timing differ between platforms.
+Start a new Packet Tracer file with **three 2911 routers**, **one 2960 switch**, and **two PCs**. The 2911 provides Gi0/0, Gi0/1, and Gi0/2. Use straight-through copper for router–switch links, and crossover or the auto-connect tool for router–router and direct PC–router links. On CML or other images, map the interfaces before typing. In the outputs quoted here, values such as the Interface ID and the timing differ between platforms.
 
 ## Topology
 
@@ -273,11 +275,13 @@ R3# show ipv6 route ospf
 The shared path costs 10 + 1 = 11 and the direct path costs 25 + 1 = 26, in both directions. R1 learns 2001:DB8:30::/64 [110/11] via FE80::3, Gi0/0. R3 learns 2001:DB8:10::/64 [110/11] via FE80::1, Gi0/0. Both pings work; the first may lose a packet while Neighbor Discovery resolves the gateways. The packets keep their global destinations while each router forwards to a link-local next hop.
 :::
 
+This completes the core build. Save each router and the switch with `copy running-config startup-config`, and save the Packet Tracer file, so the extension starts from a known baseline.
+
 ```state
 {"status":"Calculate the totals, then test","focus":["R1","R3"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"rows":[["Link costs","Shared 10 · direct 25 · client LAN 1"],["PC-A","ping 2001:db8:30::10"],["PC-B","ping 2001:db8:10::10"],["Record separately","Global prefix · link-local next hop"]]}
 ```
 
-## Step 5: Break only the direct adjacency
+## Step 5: Extension: Break only the direct adjacency
 
 Hello and dead intervals must match between neighbors. Change them on one end of the direct link and predict two things separately: what happens to the direct neighbor, and whether PC-A can still ping PC-B.
 
@@ -306,7 +310,7 @@ The direct neighbor drops because the timers disagree: R1 reports 5/20 and R3 re
 {"status":"Direct adjacency broken","tone":"bad","focus":["R1","R3"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"flows":[{"event":["R1","R3"],"wait":1.2,"tags":{"R1":"Gi0/1 hello 5 · dead 20","R3":"Gi0/1 hello 10 · dead 40"}},{"path":["A","R1","SW","R3","B"],"back":true,"label":"PC-A pings PC-B","tags":{"R1":"Shared route still cost 11"}}],"chips":[{"node":"R1","text":"3.3.3.3 FULL/ - · Gi0/1","until":0},{"node":"R1","text":"Gi0/1 neighbor not Full","tone":"bad","from":0}],"rows":[["R1 Gi0/1 timers","5/20","bad"],["R3 Gi0/1 timers","10/40"],["Direct neighbor","No longer Full","bad"],["Shared adjacency · cost 11","Healthy · PCs can still work","ok"]]}
 ```
 
-## Step 6: Restore the direct timers
+## Step 6: Extension: Restore the direct timers
 
 Remove the two overrides from R1. R3 was never changed, so it needs nothing.
 
@@ -329,7 +333,7 @@ R1 reports 10/40 again and the direct neighbor returns to FULL/ -. You did not n
 {"status":"Direct neighbor FULL/ -","tone":"ok","focus":["R1"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"Gi0/1 timers back to 10/40"}}],"chips":[{"node":"R1","text":"Gi0/1 neighbor not Full","tone":"bad","until":0},{"node":"R1","text":"3.3.3.3 FULL/ - · Gi0/1","tone":"ok","from":0}],"rows":[["R1 Gi0/1 timers","10/40 again","ok"],["Direct neighbor","FULL/ -","ok"],["Process clear or new RID","Unnecessary"]]}
 ```
 
-## Step 7: Remove a LAN advertisement while keeping neighbors
+## Step 7: Extension: Remove a LAN advertisement while keeping neighbors
 
 This is the lesson's "Full neighbors, missing prefix" case. On R3, take Gi0/2 out of OSPFv3 without shutting it down or changing its address. First predict three results: PC-B's ping to its own gateway, R3's neighbor states, and R1's route to `2001:db8:30::/64`.
 
@@ -357,7 +361,7 @@ R3 stays Full with R1 and R2, and PC-B still pings its gateway. R1 loses the OSP
 {"status":"LAN 30 not advertised","tone":"bad","focus":["R3","R1"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"flows":[{"event":["R3","R1"],"wait":1.2,"tags":{"R3":"Gi0/2 removed from area 0","R1":"Loses 2001:db8:30::/64"}},{"path":["B","R3"],"back":true,"label":"PC-B pings its local gateway"},{"path":["A","R1"],"label":"PC-A pings 2001:db8:30::10","stop":"R1","stopText":"No route to 2001:db8:30::/64"}],"chips":[{"node":"R3","text":"Gi0/2 in area 0","until":0},{"node":"R3","text":"Gi0/2 not in OSPF","tone":"bad","from":0}],"rows":[["R3 neighbors","Still Full","ok"],["PC-B to local gateway","Replies","ok"],["R1 route to 2001:db8:30::/64","Missing","bad"],["PC-A to PC-B","Fails","bad"]]}
 ```
 
-## Step 8: Restore LAN participation
+## Step 8: Extension: Restore LAN participation
 
 Put Gi0/2 back into area 0. You do not need to change the passive setting: `passive-interface default` still covers Gi0/2, which is what a client LAN should have.
 
@@ -382,7 +386,7 @@ R1 relearns the /64 at cost 11 and the PC-A to PC-B pings recover. Gi0/2 is stil
 {"status":"LAN 30 advertised again","tone":"ok","focus":["R3","R1"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"flows":[{"event":["R3","R1"],"wait":1.2,"tags":{"R3":"Gi0/2 back in area 0","R1":"2001:db8:30::/64 back · cost 11"}},{"path":["A","R1","SW","R3","B"],"back":true,"label":"PC-A pings PC-B"}],"chips":[{"node":"R3","text":"Gi0/2 not in OSPF","tone":"bad","until":0},{"node":"R3","text":"Gi0/2 area 0 · passive","tone":"ok","from":0}],"rows":[["R1 route to the /64","Cost 11 again","ok"],["PC-A ↔ PC-B","Pings recover","ok"],["R3 Gi0/2","Passive · no PC-facing adjacency"]]}
 ```
 
-## Step 9: Translate the core syntax on paper and save
+## Step 9: Extension: Translate the syntax on paper and save
 
 The lesson showed the address-family syntax that current IOS XE uses. In your notes, rewrite R1's process 10, its passive settings and its three area-0 interface commands in that syntax. Do not type it into this working file. Compare with the answer below, then save each router and the switch.
 

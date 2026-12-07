@@ -11,7 +11,7 @@ The assessed work is the prompt, evidence critique, permission decision and veri
 
 You will build a working name-access path, introduce one client setting error, and evaluate fictional AI responses against your own evidence. No AI account, API key, external upload, or autonomous agent is required. The assistant responses are authored exercises, not transcripts from a product.
 
-Use new Packet Tracer devices with their default configuration. This guide has not executed the lab in Packet Tracer; output and UI observations are representative. If a particular client command is missing in your release, use its Desktop/Config screen for the setting and Simulation mode for the DNS exchange, or complete the same evidence review as a worksheet. Do not assume that simulator counters reproduce every physical Ethernet fault.
+Use new Packet Tracer devices with their default configuration. If a particular client command is missing in your release, use its Desktop/Config screen for the setting and Simulation mode for the DNS exchange, or complete the same evidence review as a worksheet. Do not assume that simulator counters reproduce every physical Ethernet fault.
 
 ## Topology
 

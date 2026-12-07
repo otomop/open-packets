@@ -24,7 +24,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Configuration and output",
       "text": "R1# show ipv6 ospf neighbor\nNeighbor ID     Pri State        Dead Time Interface ID Interface\n2.2.2.2          50 FULL/BDR     00:00:35  3            GigabitEthernet0/0"
     }
   },
@@ -151,7 +151,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Configuration and output",
       "text": "%OSPFv3-4-NORTRID: OSPFv3 process 20 could not pick a router-id, please configure manually"
     }
   },
@@ -362,7 +362,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Configuration and output",
       "text": "RID       Priority\n1.1.1.1   1\n2.2.2.2   0\n3.3.3.3   1\n4.4.4.4   1"
     }
   },
@@ -391,7 +391,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Configuration and output",
       "text": "Neighbor ID  Pri State          Dead Time Interface ID Interface\n4.4.4.4       1 2WAY/DROTHER   00:00:34  4            Gi0/0"
     }
   },
@@ -420,7 +420,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Configuration and output",
       "text": "R1 Gi0/0: shared path, next hop FE80::3, cost 10\nR1 Gi0/1: direct path, next hop FE80::13:3, cost 25\nR3 LAN: 2001:db8:30::/64, outgoing cost 1"
     }
   },
@@ -536,7 +536,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Configuration and output",
       "text": "R3# show running-config — relevant excerpts\ninterface GigabitEthernet0/2\n ipv6 address FE80::30:1 link-local\n ipv6 address 2001:DB8:30::1/64\n!\nipv6 router ospf 30\n router-id 3.3.3.3\n passive-interface GigabitEthernet0/2"
     }
   },
@@ -594,7 +594,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative configuration or output",
+      "title": "Configuration and output",
       "text": "R1: Area 0, Instance 0, RID 1.1.1.1, POINT_TO_POINT, Hello 10, Dead 40, MTU 1500\nR3: Area 0, Instance 0, RID 3.3.3.3, POINT_TO_POINT, Hello 10, Dead 40, MTU 1400\nNeighbor repeatedly EXSTART/ -"
     }
   },
@@ -725,6 +725,81 @@
       "0": "0 makes the router ineligible.",
       "2": "100 is not a default.",
       "3": "255 is the highest value, not the default."
+    }
+  },
+  {
+    "id": "ospfv3-q30",
+    "type": "single",
+    "objectives": [
+      "v2:3.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1, R2 and R3 share an Ethernet segment (outgoing cost 10 on each router), and R1 and R3 also have a direct link (cost 25 each way). R3's LAN 2001:db8:30::/64 has cost 1. R3's shared interface goes down. Which route does R2 install for 2001:db8:30::/64? R1's shared link-local is fe80::1 and R3's direct link-local is fe80::13:3.",
+    "options": [
+      "[110/36] via FE80::1, GigabitEthernet0/0",
+      "[110/26] via FE80::1, GigabitEthernet0/0",
+      "[110/36] via FE80::13:3, GigabitEthernet0/0",
+      "[110/11] via FE80::3, GigabitEthernet0/0"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "R2 leaves on the shared segment (10), R1 forwards over the direct link (25) and R3 reaches its LAN (1): 10 + 25 + 1 = 36. The next hop is the first router on the path, R1, at its link-local address on the shared link.",
+    "whyWrong": {
+      "1": "26 is R1's cost. R2 must add its own outgoing shared cost of 10.",
+      "2": "FE80::13:3 is on the R1–R3 link, which R2 is not attached to. The next hop is always on R2's own link.",
+      "3": "R3's shared interface is down, so the cost-11 path through FE80::3 no longer exists."
+    }
+  },
+  {
+    "id": "ospfv3-q31",
+    "type": "single",
+    "objectives": [
+      "v2:3.3.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On a shared IPv6 Ethernet segment, R1 is DR, R2 is BDR and R3 is a DROTHER. R3 sends a link-state update about a change on its LAN. Which destination address does that update use?",
+    "options": [
+      "ff02::5",
+      "ff02::6",
+      "R1's global address 2001:db8:123::1",
+      "ff02::1"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A DROTHER sends updates to ff02::6, AllDRouters, which only the DR and BDR receive. The DR then refloods the update to ff02::5.",
+    "whyWrong": {
+      "0": "ff02::5 is used by the DR to reflood the update and for Hellos, not by a DROTHER for its own update on a broadcast segment.",
+      "2": "OSPFv3 uses link-local sources and multicast destinations here, not a router's global unicast address.",
+      "3": "ff02::1 is all IPv6 nodes; OSPFv3 does not use it."
+    }
+  },
+  {
+    "id": "ospfv3-q32",
+    "type": "single",
+    "objectives": [
+      "v2:3.3.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1's route to 2001:db8:30::/64 reads via FE80::3, GigabitEthernet0/0. Two neighbors are Full on Gi0/0. Which command shows which neighbor router ID owns FE80::3?",
+    "options": [
+      "show ipv6 ospf neighbor",
+      "show ipv6 ospf neighbor detail",
+      "show ipv6 route ospf",
+      "show ipv6 interface brief"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The detail form lists each neighbor's router ID together with its link-local address and interface ID.",
+    "whyWrong": {
+      "0": "The plain table shows the neighbor's Interface ID, not its link-local address.",
+      "2": "The route table shows the next-hop address but not the router ID that owns it.",
+      "3": "This shows only R1's own interfaces and addresses."
     }
   }
 ]

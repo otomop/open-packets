@@ -174,5 +174,29 @@
     "tags": [
       "compare"
     ]
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-c34",
+    "front": "How does GLBP let several routers forward for one group at the same time?",
+    "back": "The Active Virtual Gateway (AVG) gives each router, up to four, its own virtual MAC, making it an Active Virtual Forwarder (AVF). The AVG answers hosts' ARP requests for the one virtual IP with different virtual MACs in turn.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-c35",
+    "front": "A host ARPs for the HSRP virtual IP. Which router replies, and with which MAC?",
+    "back": "Only the Active router replies, and it gives the group's virtual MAC (for example 0000.0c07.ac01 for HSRPv1 group 1), not its own burned-in MAC.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-c36",
+    "front": "Two HSRP routers with equal priority start at the same time. Which becomes Active, and when does that tie-breaker not apply?",
+    "back": "The one with the higher interface IP address. The tie-breaker applies only in an election; it never lets an equal-priority router preempt a running Active router.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

@@ -402,3 +402,14 @@ export interface Progress {
   subnet: { attempts: number; correct: number; byMode: Record<string, { a: number; c: number }> };
   createdAt: string;
 }
+
+/** The key-facts box of one lesson section, as shown on the Key facts page. */
+export interface BankFacts {
+  chapterId: string;
+  chapterTitle: string;
+  chapterNumber: number;
+  part: string;
+  sectionId: string;
+  /** One markdown-inline string per bullet. */
+  items: string[];
+}

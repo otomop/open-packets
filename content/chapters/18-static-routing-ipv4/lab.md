@@ -2,12 +2,14 @@
 title: Verify primary, backup, host and default IPv4 routes
 environment: packet-tracer
 devices: ["2 × Cisco 2911 routers (R1, R2)", "2 × Catalyst 2960 switches (SW1, SW2)", "2 × PCs (PC-A, PC-B)"]
-minutes: 80
+minutes: 45
 ---
+
+The core lab, Steps 1–8, takes about 45 minutes: you build the network, watch a PC ping fail because the return route is missing and fix it, add a floating backup in each direction, fail the primary link and restore it. The optional extension, Steps 9–12, adds about 35 minutes: a host route and a default route, with longest prefix match choosing between them, then removal of the temporary routes. Lab 17's core already practised a default route, so the extension adds the host-route case.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build a new Packet Tracer project. You will add one static route and watch a PC ping fail because the return route is missing, then fix it. Next you add a floating backup in each direction and fail the primary link. Finally you add a host route and a default route and watch longest prefix match choose between them. Output is representative; exact wording varies by Packet Tracer version.
+Build a new Packet Tracer project. Exact wording varies by Packet Tracer version.
 
 ## Topology
 
@@ -227,11 +229,13 @@ R1# show ip route static
 Wait for the link to come up. Both routers install their distance-1 routes through Gi0/0 again, and the backup lines remain in the configuration. Repeat the PC pings. Save a copy of the project now if you want a checkpoint before the next step.
 :::
 
+This completes the core lab. Each router now holds its primary route and its floating backup, which is the same baseline the extension restores in Step 12 and the Challenge starts from. On each router run `copy running-config startup-config` and press Enter at the filename prompt, then save the project as `18-ipv4-static-baseline.pkt`. Steps 9–12 are optional.
+
 ```state
 {"status":"Primary restored","tone":"ok","focus":["R1","R2"],"roles":[{"node":"R1","peer":"R2","link":2,"text":"no shutdown","until":0},{"node":"R1","peer":"R2","link":2,"text":"up","tone":"ok","from":0}],"flows":[{"event":["R1","R2"],"wait":1.6,"tags":{"R1":"Gi0/0 up · AD 1 route again","R2":"AD 1 via 10.0.12.1 again"}},{"path":["A","SW1","R1","R2","SW2","B"],"via":[null,null,2,null,null],"back":true,"label":"PC-to-PC ping","tags":{"R1":"AD 1 via 10.0.12.2 · Gi0/0"},"backTags":{"R2":"AD 1 via 10.0.12.1 · Gi0/0"}}],"chips":[{"node":"R1","text":"Backup AD 5 · installed","tone":"warn","until":0},{"node":"R1","text":"Backup AD 5 · configured","from":0},{"node":"R2","text":"Backup AD 5 · installed","tone":"warn","until":0},{"node":"R2","text":"Backup AD 5 · configured","from":0}],"rows":[["Both routers","AD 1 routes via Gi0/0 again","ok"],["Backup lines","Still configured"],["Endpoint pings","Rechecked","ok"]]}
 ```
 
-## Step 9: Make one host use the alternate path
+## Step 9: Extension: Make one host use the alternate path
 
 Add a host route for PC-B through the backup link, with distance 200. Before you enter it, predict which entry R1 uses for PC-B (.12) and for R2’s LAN address (.1), and decide whether distance 200 is ever compared with the /24’s distance 1. `show ip route 192.168.20.12` prints the one entry R1 uses for that address.
 
@@ -251,7 +255,7 @@ The /32 at distance 200 is installed beside the distance-1 /24. They are differe
 {"status":"Host route for PC-B","tone":"warn","focus":["R1"],"flows":[{"path":["A","SW1","R1","R2","SW2","B"],"via":[null,null,3,null,null],"label":"PC-A pings 192.168.20.12","tags":{"R1":"Longest match /32 · via Gi0/1"}},{"path":["B","SW2","R2","R1","SW1","A"],"via":[null,null,2,null,null],"tone":"reply","label":"Reply over the primary","tags":{"R2":"/24 · AD 1 via 10.0.12.1"}},{"path":["A","SW1","R1","R2"],"via":[null,null,2],"back":true,"label":"PC-A pings 192.168.20.1","tags":{"R1":"Only the /24 matches · via Gi0/0"}}],"chips":[{"node":"R1","text":"S 192.168.20.12/32 · AD 200"}],"rows":[["To 192.168.20.12","/32 · AD 200 via Gi0/1"],["To 192.168.20.1","/24 · AD 1 via Gi0/0"],["Replies","Can return over the primary","dim"]]}
 ```
 
-## Step 10: Create a real destination for the default route
+## Step 10: Extension: Create a real destination for the default route
 
 On R2, add a loopback. It needs no cable.
 
@@ -271,7 +275,7 @@ R2 has a connected entry for `203.0.113.8/32`. From PC-A, `ping 203.0.113.8` fai
 {"status":"Loopback not reachable","tone":"bad","focus":["R2"],"flows":[{"path":["A","SW1","R1"],"label":"PC-A pings 203.0.113.8","stop":"R1","stopText":"No route or default for 203.0.113.8"}],"chips":[{"node":"R1","text":"S 192.168.20.12/32 · AD 200"},{"node":"R2","text":"Lo0 203.0.113.8/32","tone":"accent"}],"rows":[["R2 Loopback0","203.0.113.8/32 · connected"],["R1","No matching route or default","bad"],["PC-A to 203.0.113.8","Fails","bad"]]}
 ```
 
-## Step 11: Add the default and verify its limits
+## Step 11: Extension: Add the default and verify its limits
 
 Add a default route on R1. Predict which entry will forward packets for the loopback, and whether the PC-B host route will still be used for PC-B.
 
@@ -290,7 +294,7 @@ R1 lists an `S*` /0 route through R2, and the `Gateway of last resort` line name
 {"status":"Default reaches the loopback","tone":"warn","focus":["R1"],"flows":[{"path":["A","SW1","R1","R2"],"via":[null,null,2],"back":true,"label":"PC-A pings 203.0.113.8","tags":{"R1":"Only /0 matches · via 10.0.12.2"},"backTags":{"R2":"Return /24 via 10.0.12.1"}}],"chips":[{"node":"R1","text":"S* 0.0.0.0/0 via 10.0.12.2"},{"node":"R1","text":"S 192.168.20.12/32 · AD 200"},{"node":"R2","text":"Lo0 203.0.113.8/32","tone":"accent"}],"rows":[["R1 default","S* /0 via 10.0.12.2","ok"],["PC-A to 203.0.113.8","Replies","ok"],["PC-B lookup","/32 still wins over /0"],["Proves","A lab default, not Internet access","dim"]]}
 ```
 
-## Step 12: Remove temporary routes and save the baseline
+## Step 12: Extension: Remove temporary routes and save the baseline
 
 ```ios R1
 R1# configure terminal

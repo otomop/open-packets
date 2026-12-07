@@ -254,7 +254,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "PoE allocation evidence — representative excerpt",
+      "title": "PoE allocation evidence — excerpt",
       "text": "Available: 370.0 W\nAllocated: 345.0 W\nRemaining:  25.0 W\nRequested allocation on Gi1/0/13: 30.0 W\nOperational state: power-deny"
     },
     "prompt": "A compatible AP requests 30 W of PSE allocation on a port whose configured maximum is 30 W. Its cable and hardware capability pass checks. What best explains the denial shown?",
@@ -412,7 +412,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative PoE configuration and state",
+      "title": "PoE configuration and state",
       "text": "Interface Gi1/0/7\n power inline never\nVerified per-port capability: sufficient for this endpoint\nShared remaining allocation: sufficient\nObserved endpoint power: off"
     },
     "prompt": "The endpoint and cable work on a second PoE port, and this port has enough power and budget. Which change fixes the displayed administrative condition?",
@@ -672,6 +672,84 @@
       "1": "`switchport mode access` fixes the mode but sets no VLAN.",
       "2": "`switchport voice vlan 10` sets the voice VLAN.",
       "3": "That sets a trunk’s native VLAN, not an access VLAN."
+    }
+  },
+  {
+    "id": "vlans-and-access-ports-q32",
+    "type": "single",
+    "objectives": [
+      "v1:2.1",
+      "v2:2.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On SW1, PC-A (Fa0/1) and PC-B (Fa0/2) are in VLAN 10 and can no longer ping each other. Both links show connected. In show vlan brief, VLAN 10 is listed with Fa0/1 and Fa0/2 under it and the status act/lshut. What is the cause?",
+    "options": [
+      "VLAN 10 has been shut down in VLAN configuration mode",
+      "VLAN 10 has been deleted from the VLAN database",
+      "Fa0/1 and Fa0/2 have been shut down with the interface shutdown command",
+      "Fa0/1 and Fa0/2 have negotiated trunks"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "act/lshut means the VLAN was shut down locally. The VLAN and its port list remain, but nothing is forwarded in it until no shutdown is entered under vlan 10.",
+    "whyWrong": {
+      "1": "A deleted VLAN disappears from show vlan brief, and so do its ports.",
+      "2": "Shut interfaces show disabled in show interfaces status; the links here are connected.",
+      "3": "Trunk ports are not listed under any VLAN in show vlan brief."
+    }
+  },
+  {
+    "id": "vlans-and-access-ports-q33",
+    "type": "single",
+    "objectives": [
+      "v1:2.1",
+      "v2:2.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "PC-B (192.168.10.12/24) on SW1 Fa0/2 cannot ping PC-A (192.168.10.11/24) on Fa0/1. VLAN 10 serves 192.168.10.0/24 and VLAN 20 serves 192.168.20.0/24. show vlan brief lists VLAN 10 active with Fa0/1, and VLAN 20 active with Fa0/2, Fa0/3 and Fa0/4. What is the correct fix?",
+    "options": [
+      "Configure switchport access vlan 10 on Fa0/2",
+      "Change PC-B's address to 192.168.20.12/24",
+      "Create VLAN 10 on SW1",
+      "Configure switchport mode trunk on Fa0/2"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Fa0/2 is in VLAN 20, but PC-B's address belongs to VLAN 10's subnet. Restore the intended access VLAN rather than changing the host to fit the wrong port.",
+    "whyWrong": {
+      "1": "Readdressing PC-B would hide the wrong port assignment and still leave it unable to reach PC-A in VLAN 10.",
+      "2": "VLAN 10 already exists and is active.",
+      "3": "PC-B sends untagged frames; a host port needs access mode, not a trunk."
+    }
+  },
+  {
+    "id": "vlans-and-access-ports-q34",
+    "type": "single",
+    "objectives": [
+      "v1:2.1",
+      "v2:2.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A user plugs a small Cisco switch, whose uplink is set to dynamic desirable, into SW1 Fa0/6, which was never configured. VLAN 1 is active, yet Fa0/6 no longer appears in any row of show vlan brief. What is the most likely explanation?",
+    "options": [
+      "Fa0/6 negotiated a trunk because its default mode is dynamic",
+      "VLAN 1 was deleted when the switch was connected",
+      "Fa0/6 is in a VLAN that does not exist",
+      "Fa0/6 is administratively shut down"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "An unconfigured port is in a dynamic mode and can negotiate a trunk with another switch. Trunk ports are not listed in show vlan brief. switchport mode access on host-facing ports prevents this.",
+    "whyWrong": {
+      "1": "VLAN 1 cannot be deleted, and the stem says it is active.",
+      "2": "The port was never configured, so it is still assigned to VLAN 1, which exists.",
+      "3": "A shut-down access port is still listed under its VLAN; the absence points to trunking."
     }
   }
 ]

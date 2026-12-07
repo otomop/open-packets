@@ -2,9 +2,9 @@
 title: Verify an access-port security policy
 environment: packet-tracer
 devices: ["1 × 2960-24TT switch (SW1)", "1 × 2911 router (R1)", "2 × PC-PT (PC-A, PC-B)", "1 × Printer-PT (PRINTER)"]
-minutes: 60
+minutes: 45
 ---
-Practice revised November 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **Steps 1–7 are the core and take about 60 minutes in Packet Tracer:** port security, DHCP snooping and Dynamic ARP Inspection (DAI) on one 2960. **Steps 8–9 are an optional 20-minute extension** on storm control and IPv6 RA guard. RA guard needs a Catalyst 9300 and a packet capture, so both extension steps are read-and-answer exercises.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **Steps 1–5 are the core and take about 45 minutes in Packet Tracer:** port security with a violation and recovery, then DHCP snooping with a fault to repair, on one 2960. **Steps 6–9 are optional extensions.** Steps 6–7 (about 15 minutes) add Dynamic ARP Inspection (DAI) in Packet Tracer and build the file the Challenge uses. Steps 8–9 (about 20 minutes) cover storm control and IPv6 RA guard; RA guard needs a Catalyst 9300 and a packet capture, so both are read-and-answer exercises.
 
 For each control you watch it block something, read the evidence on the switch, and repair the result. Keep everything on an isolated lab network. The DHCP server commands on R1 are supplied and explained briefly; Chapter 24 teaches them in full.
 
@@ -172,17 +172,17 @@ SW1(config-if)# ip dhcp snooping trust
 SW1(config-if)# end
 ```
 
-Renew PC-B's lease again and ping the gateway.
+Renew PC-B's lease again and ping the gateway. This is the end of the core: run `show ip dhcp snooping binding` once more and save SW1 with `copy running-config startup-config`.
 
 :::expected
-Without trust, PC-B gets no lease and falls back to a `169.254.x.x` address. R1 still answers: its Offer reaches SW1 and is dropped at untrusted Gi0/1, and `show ip dhcp snooping` no longer lists Gi0/1 as trusted. With trust restored, PC-B gets a lease and a new binding on Fa0/2. Trusting every port would also bring the lease back, but it would let any port act as a DHCP server.
+Without trust, PC-B gets no lease and falls back to a `169.254.x.x` address. R1 still answers: its Offer reaches SW1 and is dropped at untrusted Gi0/1, and `show ip dhcp snooping` no longer lists Gi0/1 as trusted. With trust restored, PC-B gets a lease and a new binding on Fa0/2, and the binding table again holds one row for each PC. Trusting every port would also bring the lease back, but it would let any port act as a DHCP server.
 :::
 
 ```state
 {"status":"Reply path restored","tone":"ok","focus":["SW1","B"],"flows":[{"path":["R1","SW1"],"tone":"reply","label":"R1's Offer","stop":"SW1","stopText":"Dropped · Gi0/1 untrusted"},{"event":["SW1"],"wait":1.2,"tags":{"SW1":"Gi0/1 DHCP-trusted again"}},{"path":["B","SW1","R1"],"back":true,"label":"PC-B renews its lease","backTags":{"SW1":"Binds PC-B, Fa0/2"}}],"roles":[{"node":"SW1","peer":"R1","text":"DHCP untrusted","tone":"bad","until":1},{"node":"SW1","peer":"R1","text":"DHCP trusted","tone":"ok","from":1}],"rows":[["Fault","Gi0/1 not trusted","bad"],["Symptom","No lease · 169.254.x.x"],["Repair","Trust Gi0/1 only","ok"]]}
 ```
 
-## Step 6: Turn on DAI and observe the static printer
+## Step 6: Extension: Turn on DAI and observe the static printer
 
 Four devices send ARP on this LAN: two DHCP clients, the router and the printer. Predict which have a snooping binding and how DAI will treat the others. Trust ARP on the router port with its own command, then inspect VLAN 10.
 
@@ -207,7 +207,7 @@ Both PCs reach the gateway: their ARP matches their bindings, and R1's ARP enter
 {"status":"Printer ARP rejected","tone":"bad","focus":["SW1","P"],"flows":[{"path":["A","SW1","R1"],"back":true,"label":"PC-A pings the gateway","tags":{"SW1":"PC-A's ARP matches its binding"}},{"path":["B","SW1","P"],"label":"PC-B's fresh ARP for 10.1.10.20"},{"path":["P","SW1"],"tone":"reply","label":"Printer's ARP reply","stop":"SW1","stopText":"No binding · ARP dropped"}],"roles":[{"node":"SW1","peer":"R1","text":"DHCP · DAI trusted","tone":"ok"},{"node":"SW1","peer":"P","text":"DAI untrusted"}],"rows":[["DHCP clients","Valid ARP passes","ok"],["Printer 10.1.10.20","No binding · ARP dropped","bad"],["Cause","Static host · not an attack","dim"]]}
 ```
 
-## Step 7: Permit the printer, verify and save
+## Step 7: Extension: Permit the printer, verify and save
 
 An ARP ACL permits one exact IP-and-MAC pair while Fa0/3 stays untrusted. Replace the example `000c.2911.7a3e` with the printer MAC you recorded in Step 1.
 

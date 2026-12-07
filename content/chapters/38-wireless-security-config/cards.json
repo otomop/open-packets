@@ -190,5 +190,21 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "wireless-security-config-c31",
+    "front": "Which two AireOS GUI pages connect a WPA2-Enterprise WLAN to a RADIUS server?",
+    "back": "Security → AAA → RADIUS → Authentication → New (server IP, shared secret, port 1812), then the WLAN's Security → AAA Servers tab to select that server.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "wireless-security-config-c32",
+    "front": "In an Enterprise WLAN join, what happens between the RADIUS Access-Accept and the client's first DHCP Discover?",
+    "back": "The WLC sends EAP Success, and the four-way handshake uses the PMK from the 802.1X exchange to derive the client's PTK. Only then may the client send data.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

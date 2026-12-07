@@ -190,5 +190,37 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "ios-essentials-c35",
+    "front": "What do RAM, NVRAM, flash and ROM hold on a Cisco router?",
+    "back": "RAM: the running configuration and tables (lost at reload). NVRAM: the startup configuration. Flash: the IOS image (and vlan.dat on switches). ROM: the bootstrap and ROMMON.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ios-essentials-c36",
+    "front": "`sh?` versus `show ?`: what does each return?",
+    "back": "`sh?` (no space) lists the commands that begin with sh. `show ?` (with a space) lists the next words that show accepts.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "ios-essentials-c37",
+    "front": "How do you return a router to a blank configuration, and what do you answer when reload asks to save?",
+    "back": "`erase startup-config`, then `reload`. Answer no to `System configuration has been modified. Save?`, or the running configuration is written straight back.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "ios-essentials-c38",
+    "front": "What does `logging synchronous` do on a line?",
+    "back": "When IOS prints a log message while you are typing, it reprints your partial command on a fresh line, so the message does not break up your input.",
+    "tags": [
+      "command"
+    ]
   }
 ]

@@ -878,5 +878,83 @@
       "2": "The broadcast address is reserved, not a device you count.",
       "3": "Addresses are needed for all configured interfaces, not just those up now."
     }
+  },
+  {
+    "id": "subnetting-vlsm-q34",
+    "type": "single",
+    "objectives": [
+      "v1:1.6",
+      "v2:1.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A site has 192.168.50.0/24. It needs at least 6 equal subnets, each with at least 25 usable host addresses. Which mask meets both requirements?",
+    "options": [
+      "255.255.255.192",
+      "255.255.255.224",
+      "255.255.255.240",
+      "255.255.255.128"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Six subnets need three borrowed bits (2^3 = 8), so /27 or longer. Twenty-five hosts need five host bits (2^5 − 2 = 30), so /27 or shorter. Only /27, 255.255.255.224, meets both.",
+    "whyWrong": {
+      "0": "/26 gives only four subnets.",
+      "2": "/28 gives 16 subnets but only 14 usable addresses each.",
+      "3": "/25 gives only two subnets."
+    }
+  },
+  {
+    "id": "subnetting-vlsm-q35",
+    "type": "single",
+    "objectives": [
+      "v1:1.6",
+      "v2:1.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A distant router should reach 192.168.8.0/23, 192.168.10.0/24, 192.168.11.0/25 and 192.168.11.128/25 through one route that covers exactly these networks. Which summary is correct?",
+    "options": [
+      "192.168.8.0/21",
+      "192.168.8.0/23",
+      "192.168.8.0/22",
+      "192.168.10.0/22"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The lowest address is 192.168.8.0 and the highest 192.168.11.255. Third octets 8 (00001000) and 11 (00001011) share six bits: 16 + 6 = 22. The /22 holds 1,024 addresses, the same as 512 + 256 + 128 + 128.",
+    "whyWrong": {
+      "0": "/21 covers 192.168.8.0–192.168.15.255, which includes networks not listed.",
+      "1": "/23 covers only 192.168.8.0–192.168.9.255.",
+      "3": "192.168.10.0 is not a /22 boundary; /22 networks start at multiples of 4 in the third octet."
+    }
+  },
+  {
+    "id": "subnetting-vlsm-q36",
+    "type": "single",
+    "objectives": [
+      "v1:1.6",
+      "v2:1.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A host is configured as 10.77.130.5 with mask 255.240.0.0. What are its network and broadcast addresses?",
+    "options": [
+      "10.77.0.0 and 10.77.255.255",
+      "10.64.0.0 and 10.79.255.255",
+      "10.64.0.0 and 10.80.0.0",
+      "10.77.128.0 and 10.77.191.255"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The mask stops in the second octet with 240, so the block size is 16. 77 lies in the 64–79 block. Octets to the right become 0 for the network and 255 for the broadcast.",
+    "whyWrong": {
+      "0": "That treats the mask as /16; a /12 spans sixteen second-octet values.",
+      "2": "10.80.0.0 is the next network; the broadcast is one address before it.",
+      "3": "That applies the block calculation to the third octet, where the mask is 0."
+    }
   }
 ]

@@ -6,7 +6,7 @@
       "v1:1.8",
       "v2:1.4"
     ],
-    "scenario": "A fresh LAN has one R1 router and several SLAAC-capable PCs. All physical links are up. R1 answers a manually configured PC at its global-form interface address. Automatic PCs receive no usable global prefix or default router. There is no other router and no DHCPv6 server. Excerpts are representative.",
+    "scenario": "A fresh LAN has one R1 router and several SLAAC-capable PCs. All physical links are up. R1 answers a manually configured PC at its global-form interface address. Automatic PCs receive no usable global prefix or default router. There is no other router and no DHCPv6 server.",
     "exhibits": [
       {
         "title": "Complete relevant R1 configuration",
@@ -44,7 +44,7 @@
         "text": "ipv6 address 2001:db8:acad:2::/64 eui-64\nipv6 address fe80::1 link-local"
       },
       {
-        "title": "Representative address display",
+        "title": "Address display",
         "text": "GigabitEthernet0/1 [up/up]\n FE80::1\n 2001:DB8:ACAD:2:21A:2BFF:FE3C:4D5E"
       }
     ],

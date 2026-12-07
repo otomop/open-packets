@@ -5,7 +5,7 @@ title: Virtualization
 subtitle: "Understand virtual machines, containers, host uplinks and separate routing contexts."
 part: automation
 domain: infra
-minutes: { lesson: 65, lab: 70 }
+minutes: { lesson: 105, lab: 40 }
 summary: "Compare virtualization boundaries, trace a virtual machine's Ethernet traffic, and explain why VRFs keep identical prefixes separate."
 objectives:
   v1: ["1.12", "1.2.f"]
@@ -77,6 +77,14 @@ Hypervisors come in two types. Tell them apart by what sits directly on the hard
 
 A Type 2 hypervisor depends on its host OS: if that OS crashes, every guest goes with it. A Type 1 hypervisor removes that layer, which is why production servers use it. Classify by architecture, not by the management screen: Hyper-V is managed from Windows, but that Windows runs in a privileged partition on top of the hypervisor, so Hyper-V is Type 1.
 
+To classify a hypervisor in a question, find the layer directly above the hardware: ESXi booted on a server is Type 1; VirtualBox started on a Windows laptop is a program Windows schedules like a browser, so it is Type 2.
+
+**Try it.** One administrator installs VMware Workstation on a Windows 11 desktop and starts two VMs. Another enables the Hyper-V role on Windows Server and starts two VMs from Hyper-V Manager on that same Windows Server. Both are managed from a Windows screen. Classify each hypervisor.
+
+:::solution
+VMware Workstation is Type 2: Windows 11 owns the hardware and Workstation runs as an application on it, so closing Workstation or restarting Windows 11 stops both guests. Hyper-V is Type 1: enabling the role installs the hypervisor under Windows Server, which then runs in the privileged parent partition beside the guests. The Windows screen is how each is managed, not what each is built on, which is why the exam treats Hyper-V as Type 1.
+:::
+
 ```diagram
 {"type":"layers","title":"Fig 39.1 — Locate the kernel boundary","columns":[{"title":"VM on a Type 1 hypervisor","rows":["Application","Guest OS and kernel","Virtual hardware","Hypervisor","Physical hardware"]},{"title":"VM on a Type 2 hypervisor","rows":["Application","Guest OS and kernel","Hosted hypervisor","Host OS","Physical hardware"]},{"title":"Container","rows":["Application and dependencies","Container","Container engine","Host OS and shared kernel","Physical hardware or a VM"]}],"caption":"A VM boots its own guest kernel; containers share the kernel of the host they run on."}
 ```
@@ -105,6 +113,20 @@ The kernel does the isolating: it gives each container its own view of processes
 | Typical size and start time | Larger and slower: a full OS boots | Smaller and faster: no OS boot |
 | Isolation | Stronger: separate kernels | Weaker: one kernel fault affects every container |
 
+The table above compares how the two behave. The next one answers the chapter's opening question for each: what does every tenant get a private copy of, and what is still shared?
+
+| Resource | Two VMs on one hypervisor | Two containers on one host |
+|---|---|---|
+| Physical CPU, memory, disk and NICs | Shared, divided by the hypervisor | Shared, divided by the host kernel |
+| Operating-system kernel | Isolated: one guest kernel each | Shared: the host's kernel |
+| Operating-system files and patches | Isolated: each guest is installed and patched on its own | Shared OS underneath; each image carries only its application libraries |
+| Process list | Isolated | Isolated: each container sees only its own processes |
+| File system seen by the application | Isolated: each VM has its own virtual disk | Isolated view, built from the image |
+| Network interface, IP address and MAC | Isolated: one or more vNICs per VM | Isolated view; on the default bridge, outbound traffic is translated to the host's address |
+| Effect of a kernel crash | Only the guest that crashed | Every container on that host |
+
+Work one example to see the boundaries add up. An ESXi host runs two VMs. VM1 runs Windows Server. VM2 runs Linux and, inside it, five containers. Kernels running: two, one Windows guest kernel and one Linux guest kernel. The five containers share VM2's Linux kernel. If VM2's kernel fails, all five containers stop and VM1 keeps running. If the ESXi host loses power, everything stops, because the hardware is the layer all of them share.
+
 The two are often combined. Cloud providers run customers' containers inside VMs, and Docker Desktop on Windows or macOS runs Linux containers inside a small Linux VM. The containers still share the kernel of the VM they run in.
 
 Container networking affects what your switch sees. On Docker's default bridge network, the host translates containers' outbound traffic to its own address with the source NAT from [chapter 26](#/chapter/nat-pat), so the physical switch learns only the host's MAC address. Other network drivers give each container its own MAC address. Count containers on the host, not in the MAC table.
@@ -112,6 +134,15 @@ Container networking affects what your switch sees. On Docker's default bridge n
 ## Virtual switches and physical uplinks
 
 The VMs on a host need a switch, and the hypervisor provides one in software. Each VM's **vNIC** plugs into a port on a **virtual switch**, and the host's physical NICs are that switch's uplinks to yours. The rules you know still apply: VMs in the same VLAN on the same virtual switch reach each other without the frame leaving the server, and VMs in different VLANs need a router even though they share a host.
+
+A VM's frame passes four pieces on its way to the wire, and each is configured in a different place:
+
+1. **The vNIC** inside the guest: an ordinary Ethernet adapter with a hypervisor-assigned MAC address, holding the VM's IP address, mask and gateway. It sends untagged frames.
+2. **The virtual port** the vNIC connects to. The hypervisor administrator assigns it a VLAN, often through a named group of ports (VMware calls it a *port group*): the equivalent of `switchport access vlan`.
+3. **The virtual switch**, which learns the vNICs' MAC addresses and forwards between VMs in the same VLAN without using the uplink.
+4. **The physical NIC (uplink)**, where frames for anything off the host leave, tagged if the uplink tags. Its cable ends on your switch port, the only piece the network engineer configures.
+
+The VLAN decision is therefore made twice, once by the server team on the virtual port and once by you on the physical port, and the two must agree. Most host-uplink problems are a disagreement between them.
 
 Work through a tagged uplink. VM-A sends an untagged frame into a virtual port assigned to VLAN 10. The virtual switch sends it out of the uplink with an 802.1Q tag for VLAN 10. SW1 learns VM-A's source MAC in VLAN 10 on that port and forwards by destination MAC within VLAN 10. The reply returns tagged, and the virtual switch strips the tag before delivering it. The VM never sees a tag, exactly like a PC on an access port.
 
@@ -136,6 +167,24 @@ SW1(config-if)# end
 SW1# show interfaces trunk
 ```
 
+Read the healthy result block by block. Each block answers a different question, and a VLAN must appear in all four to reach the host:
+
+```output SW1# show interfaces trunk
+Port        Mode             Encapsulation  Status        Native vlan
+Gi0/1       on               802.1q         trunking      999   ← trunk is up; untagged frames belong to 999
+
+Port        Vlans allowed on trunk
+Gi0/1       10,20,999                                          ← your allowed list
+
+Port        Vlans allowed and active in management domain
+Gi0/1       10,20,999                                          ← allowed and the VLAN exists on SW1
+
+Port        Vlans in spanning tree forwarding state and not pruned
+Gi0/1       10,20,999                                          ← actually forwarding now
+```
+
+`Mode on` means the port was set with `switchport mode trunk`. A VLAN that is allowed but was never created on SW1 appears in the second block and is missing from the third; that is why the example creates VLANs 10, 20 and 999 first. The output shows nothing about the host's side: whether the server team tagged VLAN 20 on the virtual port is checked on the hypervisor, or inferred from the MAC table later in this chapter.
+
 Typical virtual switches do not run spanning tree and do not forward frames between their own uplinks, so a host trunk is normally an edge port. `spanning-tree portfast trunk` from [chapter 15](#/chapter/stp-protection) spares it the 30-second listening and learning delay each time the link comes up. Use it only when nothing on the host bridges two uplinks together.
 
 Hosts usually have two or more uplinks, called **NIC teaming**, in one of two designs. With independent uplinks the virtual switch pins each VM to one NIC and moves it if that NIC fails; SW1's ports stay separate trunks. With an LACP bundle, SW1 needs a matching port-channel from [chapter 13](#/chapter/etherchannel). A port-channel facing a host that is not bundling, or the reverse, drops traffic or makes MAC addresses flap between ports.
@@ -156,16 +205,37 @@ The **service model** says how much the provider runs for you:
 | PaaS (platform as a service) | Everything up to the OS and runtime | Your application and data |
 | SaaS (software as a service) | The whole application, such as hosted email | Your users, settings and data |
 
+One concrete case of each makes the line between them visible:
+
+- **IaaS:** you rent a VM in a public cloud, choose its size, install Linux updates and a web server, and decide which subnet it sits in. A Cisco Catalyst 8000V router running as a VM in a public cloud is IaaS too: the provider runs the hardware and hypervisor, you configure the router.
+- **PaaS:** you upload your application code to a managed application platform or create a managed database. You never log in to the operating system underneath; the provider patches it and scales it.
+- **SaaS:** your users sign in to Webex or Microsoft 365. You manage accounts and settings, and nothing below the application is yours to touch.
+
+A quick test: if you patch the operating system, it is IaaS; if you supply only code, it is PaaS; if you supply only users and data, it is SaaS.
+
 The **deployment model** says who uses the cloud:
 
-- **Public cloud**: open to any customer, on shared resources.
-- **Private cloud**: used by one organization, on its premises or hosted by a provider.
-- **Community cloud**: shared by organizations with a common concern, such as the same regulations.
-- **Hybrid cloud**: two or more of these joined so that workloads and data can move between them.
+- **Public cloud**: open to any customer, on shared resources. Example: Amazon Web Services, Microsoft Azure or Google Cloud, where your VMs run on the same hardware pool as other customers'.
+- **Private cloud**: used by one organization, on its premises or hosted by a provider. Example: a hospital's own virtualization cluster with a self-service portal, so departments create VMs without raising a ticket.
+- **Community cloud**: shared by organizations with a common concern, such as the same regulations. Example: a cloud run for several government agencies that must all meet the same security certification.
+- **Hybrid cloud**: two or more of these joined so that workloads and data can move between them. Example: that hospital keeps patient records in its private cloud and starts extra web servers in a public cloud during busy periods, over a VPN between the two.
 
 The two labels answer different questions. Renting VMs and patching their guest OS yourself is IaaS. Extending an application from your private cloud into connected public-cloud capacity is hybrid. Owning a server and separately buying hosted email is not hybrid, because nothing connects the two.
 
 Reaching a cloud workload usually means an IPsec VPN across the internet, as in [chapter 35](#/chapter/vpns-ipsec), or a private WAN connection from a provider. The VPN is encrypted but shares the internet's unpredictable path. The private connection stays off the internet and behaves more predictably, but is not encrypted unless you add encryption.
+
+Moving a workload from on-premises to a public cloud changes the network engineer's job in specific ways:
+
+| Task | On-premises | Public cloud (IaaS) |
+|---|---|---|
+| Physical switches, cabling and the host uplink | Yours: you configure SW1's trunk | The provider's: you never see them |
+| Subnets and the VM's gateway | VLANs and SVIs or router subinterfaces you configure | Virtual networks and subnets you define in the provider's portal or API |
+| Filtering traffic to a server | ACLs on your routers and your own firewalls | Provider security rules attached to the VM or subnet, plus any virtual firewall you deploy |
+| Reaching the server from your sites | Your LAN and WAN | A VPN or private connection to the provider, sized and paid for |
+| Addressing | Your private plan | Must not overlap your on-premises ranges if the two are joined |
+| Capacity | Bought in advance, rarely changed | Added or removed in minutes, billed for use |
+
+Two consequences follow. The WAN or internet link to the provider becomes part of the path to every cloud application, so its bandwidth and redundancy matter as much as the core switches did. And configuration moves from device CLIs to portals and APIs, which [chapter 40](#/chapter/network-management-and-sdn) develops.
 
 ## VRFs: one router, several routing tables
 
@@ -181,6 +251,40 @@ Now the opening problem. Customers BLUE and RED both use `10.10.10.0/24` with a 
 | Gi0/2 | RED | 10.10.10.1/24 | `show ip route vrf RED` |
 
 In one table IOS would reject the second address because it overlaps the first. In separate VRFs both are accepted, because the two prefixes never meet in one lookup. A packet that enters R1 on a BLUE interface for `10.10.10.20` goes to BLUE's host; RED's host with the same address is never a candidate. Keep Layer 2 separate too: BLUE and RED hosts in one VLAN would share a broadcast domain whatever the routing tables say.
+
+Follow one packet that R1 must route. When a packet from BLUE's host `10.10.10.20` arrives, R1 does three things in order:
+
+1. It notes the ingress interface, Gi0/1, and the VRF that interface belongs to, BLUE.
+2. It looks up the destination in BLUE's table only, using longest match as in chapter 17.
+3. If BLUE's table has a match, it forwards out the interface that route names, which is also in BLUE. If not, it drops the packet, even when the global table or RED's table has a route.
+
+Each table reads like the global table, with a header naming the VRF:
+
+```output R1# show ip route vrf BLUE
+Routing Table: BLUE                                            ← this table only
+Gateway of last resort is not set                              ← no default route in BLUE
+      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks
+C        10.10.10.0/24 is directly connected, GigabitEthernet0/1  ← BLUE's LAN
+L        10.10.10.1/32 is directly connected, GigabitEthernet0/1  ← R1's own address in BLUE
+```
+
+`show ip route vrf RED` shows the same two lines on GigabitEthernet0/2, and plain `show ip route` shows neither, because both interfaces left the global table. `show vrf` is the quickest map of which interface belongs where:
+
+```output R1# show vrf
+  Name                             Default RD            Protocols   Interfaces
+  BLUE                             <not set>             ipv4        Gi0/1   ← BLUE's members
+  RED                              <not set>             ipv4        Gi0/2   ← RED's members
+```
+
+The route distinguisher (RD) column matters only with MPLS; VRF-lite leaves it unset.
+
+Enterprises use VRFs too: to keep guest traffic in a table that leads only to the internet edge, or to keep a management network's routes apart from user routes.
+
+**Try it.** R1 also has Gi0/3 in the global table, toward `198.51.100.1`, and a global default route `ip route 0.0.0.0 0.0.0.0 198.51.100.1`. A RED host sends a packet to `203.0.113.10`. What does R1 do with it, and why does the global default route not help?
+
+:::solution
+The packet arrived on Gi0/2, so R1 looks only in RED's table, which holds `10.10.10.0/24` and `10.10.10.1/32` and no default route. Nothing matches, so R1 drops the packet. The global default route is never consulted, because a VRF lookup does not fall back to the global table. Adding `ip route vrf RED 0.0.0.0 0.0.0.0 198.51.100.1` is not enough on its own either: `198.51.100.1` is reachable only through Gi0/3, which is in the global table, not in RED. RED needs its own path to the edge, or a deliberate route leak, which is beyond the CCNA.
+:::
 
 Service providers combine VRFs with MPLS to carry many customers over a shared backbone. VRFs used on their own, without MPLS, are called **VRF-lite**. Traffic crosses between VRFs only if you deliberately exchange routes between them (route leaking, outside this chapter). A VRF separates routes and nothing else: it does not encrypt like IPsec or filter like an ACL.
 
@@ -230,6 +334,21 @@ For a VRF, `show vrf` lists each VRF and its interfaces, `show ip route vrf BLUE
 
 Static routes have the same trap. `ip route 0.0.0.0 0.0.0.0 198.51.100.1` puts a default route in the global table, where BLUE's traffic never looks. BLUE needs `ip route vrf BLUE 0.0.0.0 0.0.0.0 198.51.100.1`, with a next hop reachable in BLUE.
 
+The classic faults, with the check that separates each from the others:
+
+| Symptom | Check | Cause |
+|---|---|---|
+| The host's management address answers; the VMs in VLAN 20 do not | `show interfaces trunk`: is 20 in the allowed list? | VLAN 20 missing from SW1's allowed list, or removed by `allowed vlan 20` typed without `add` |
+| VLAN 20 is allowed but absent from the "active in management domain" block | `show vlan brief` | VLAN 20 was never created on SW1 |
+| Every tagged VLAN works; the one VLAN the host sends untagged does not | Native VLAN on SW1 against the host's untagged VLAN | Native VLAN mismatch |
+| The port goes err-disabled when a second VM starts | `show port-security interface gi0/1` | Port security with its default maximum of one MAC address |
+| MAC addresses flap between two switch ports | `show etherchannel summary` and the host's teaming mode | SW1 bundles the ports but the host does not, or the reverse |
+| A VM loses connectivity after live migration | `show interfaces trunk` on the destination host's port | The destination host's uplink does not carry the VM's VLAN |
+| `show ip route` lacks a route that should exist | `show vrf`, then `show ip route vrf NAME` | The interface is in a VRF; the route is in that VRF's table |
+| A VRF's hosts cannot reach the internet | `show ip route vrf NAME` for a default route | The default route was added to the global table only |
+
+With those checks in hand, the exam points for this chapter come down to the boundaries below.
+
 ## Exam focus
 
 - Type 1 hypervisors run directly on hardware (ESXi, Hyper-V). Type 2 hypervisors run on a host OS (VirtualBox, VMware Workstation).
@@ -238,3 +357,4 @@ Static routes have the same trap. `ip route 0.0.0.0 0.0.0.0 198.51.100.1` puts a
 - A VRF is a separate routing table on one router. Overlapping prefixes can exist in different VRFs, a lookup never falls back to another table, and a VRF does not encrypt. VRF-lite is VRFs without MPLS.
 - Check a VRF with `show ip route vrf BLUE` and `ping vrf BLUE`. v1.1 asks you to explain VRFs, so treat the commands as reinforcement.
 - IaaS, PaaS and SaaS describe who manages what. Public, private, community and hybrid describe who uses the cloud.
+- In a public cloud you no longer configure the physical network; you define virtual subnets and security rules through the provider's portal or API, and the link to the provider becomes part of every cloud application's path.

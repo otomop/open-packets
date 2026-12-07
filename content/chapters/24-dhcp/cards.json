@@ -224,5 +224,29 @@
     "tags": [
       "command"
     ]
+  },
+  {
+    "id": "dhcp-c33",
+    "front": "In a selecting DHCPREQUEST, which options name the chosen server and the requested address?",
+    "back": "Option 54, the server identifier, names the chosen server. Option 50 carries the requested address.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "dhcp-c34",
+    "front": "Which UDP ports does a relayed DHCP message use on each leg?",
+    "back": "Client to relay: 68 → 67. Relay to server and server back to relay: 67 → 67. Relay to client: 67 → 68.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "dhcp-c35",
+    "front": "How do you read the client ID 0100.1122.3344.55 in `show ip dhcp binding`?",
+    "back": "01 is the hardware type, Ethernet. The rest is the client's MAC address, 0011.2233.4455.",
+    "tags": [
+      "command"
+    ]
   }
 ]

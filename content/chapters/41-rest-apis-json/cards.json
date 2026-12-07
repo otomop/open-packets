@@ -166,5 +166,37 @@
     "tags": [
       "compare"
     ]
+  },
+  {
+    "id": "rest-apis-json-c30",
+    "front": "Which HTTP method is safe, and what does safe mean?",
+    "back": "GET. A safe method only reads; it never changes the resource. PUT and DELETE are idempotent but not safe.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "rest-apis-json-c31",
+    "front": "What do 400 and 500 mean?",
+    "back": "400 Bad Request: the request is malformed, such as invalid JSON. 500 Internal Server Error: the server failed.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "rest-apis-json-c32",
+    "front": "Name the parts of https://controller.example/api/devices?site=branch1",
+    "back": "Scheme https, host controller.example, path /api/devices, query site=branch1 (after the ?).",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "rest-apis-json-c33",
+    "front": "Comments in JSON, XML and YAML?",
+    "back": "JSON allows none. XML uses <!-- ... -->. YAML uses # to the end of the line.",
+    "tags": [
+      "compare"
+    ]
   }
 ]

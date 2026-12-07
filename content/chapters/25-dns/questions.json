@@ -191,7 +191,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative dig excerpt",
+      "title": "dig excerpt",
       "text": ";; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 1042"
     },
     "prompt": "What does this reply show?",
@@ -273,7 +273,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative query result",
+      "title": "Query result",
       "text": "Query: app.lab.example A\nResolver: 10.1.1.53\nResult: NXDOMAIN\nAnswer section: no CNAME records"
     },
     "prompt": "The lab HTTP service works by IP address. What does this DNS result show?",
@@ -303,7 +303,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative mail lookup evidence",
+      "title": "Mail lookup evidence",
       "text": "lab.example.      MX 10 mail.lab.example.\nmail.lab.example. A query: NXDOMAIN\nwww.lab.example.  A 10.1.1.80"
     },
     "prompt": "The mail server at 10.1.1.25 works by address, but the MX target name does not resolve. What is the repair?",
@@ -333,7 +333,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative authoritative data and completed query",
+      "title": "Authoritative data and completed query",
       "text": "app.lab.example. A 10.1.1.80\nQuery: app.lab.example. AAAA\nStatus: NOERROR\nAnswer: no AAAA data\nAuthority: zone SOA; this is a completed NODATA answer, not a referral."
     },
     "prompt": "An IPv6-only application asks for an AAAA record. What is missing?",
@@ -389,7 +389,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative R1 configuration and host entry",
+      "title": "R1 configuration and host entry",
       "text": "no ip domain-lookup\nip name-server 10.1.1.53\nip host localweb 10.1.1.80\n\nHost table: localweb (perm, OK) 10.1.1.80"
     },
     "prompt": "A router can ping localweb but cannot resolve fresh.lab.example, and its resolver holds the record. Why?",
@@ -548,7 +548,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Evidence",
       "text": "Approved move: app.lab.example from .80 to .81\nDirect authoritative A query: 10.1.1.81\nAffected recursive resolver: 10.1.1.80, remaining TTL 120 seconds\nClient uses that resolver; no matching hosts override\nBoth old and new HTTP services currently respond"
     },
     "prompt": "The authority has the new record but the resolver still returns the old address. What do you do?",
@@ -577,7 +577,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Evidence",
       "text": "Approved files service: 10.1.1.81; both servers work by their own intended names.\nfiles.lab.example CNAME old.lab.example\nold.lab.example A 10.1.1.80 (still required by legacy users)\nnew.lab.example A 10.1.1.81\nFresh explicit query for files.lab.example returns the old alias chain."
     },
     "prompt": "Which repair keeps both the new and old services working?",
@@ -607,7 +607,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative teaching evidence",
+      "title": "Evidence",
       "text": "Approved app address: 10.1.1.80\nPC-B configured resolver: DNS1 10.1.1.53\nPC-B application uses 10.1.1.81; no local hosts entry is present\nExplicit nslookup app.lab.example 10.1.1.54 returns 10.1.1.80\nDNS2 is 10.1.1.54; no capture of the application's lookup was collected"
     },
     "prompt": "DNS2 returns .80, but PC-B's application uses .81. What fits, and what do you check first?",
@@ -729,6 +729,84 @@
       "1": "show ip dns is not an IOS command.",
       "2": "show name-server is not an IOS command.",
       "3": "show ip interface shows interface IP settings."
+    }
+  },
+  {
+    "id": "dns-q35",
+    "type": "single",
+    "objectives": [
+      "v1:4.3",
+      "v2:4.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "PC-A lists DNS servers 10.1.1.53 and 10.1.1.54. A lookup of new.lab.example returns NXDOMAIN from 10.1.1.53, although 10.1.1.54 holds the record. What happens?",
+    "options": [
+      "PC-A accepts the NXDOMAIN and does not ask 10.1.1.54",
+      "PC-A asks 10.1.1.54 next and uses its answer",
+      "PC-A asks both servers at once and uses the first address returned",
+      "PC-A retries 10.1.1.53 over TCP 53"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The second server is tried only when the first gives no reply. NXDOMAIN is a reply, so it is the final answer.",
+    "whyWrong": {
+      "1": "That happens after a timeout, not after a negative reply.",
+      "2": "A stub resolver asks its servers in order, not in parallel.",
+      "3": "TCP is used after a truncated (TC) reply, not after NXDOMAIN."
+    }
+  },
+  {
+    "id": "dns-q36",
+    "type": "single",
+    "objectives": [
+      "v1:4.3",
+      "v2:4.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "The lab.example SOA minimum field is 300. A resolver was told at 09:00:00 that docs.lab.example does not exist. The record is added at 09:01:00. When does the resolver first return the new address?",
+    "options": [
+      "At the first query after 09:05:00",
+      "Immediately at 09:01:00",
+      "At the first query after 10:00:00, when the zone's default TTL of 3,600 expires",
+      "Only after the SOA serial is increased and the resolver reloads the zone"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The negative answer is cached for the SOA minimum, 300 seconds, so it expires at 09:05:00 and the next query fetches the new record.",
+    "whyWrong": {
+      "1": "The resolver still holds the cached negative answer.",
+      "2": "The default TTL governs positive records; negative answers use the SOA minimum.",
+      "3": "The serial is for secondary authoritative servers. Resolvers do not load zones."
+    }
+  },
+  {
+    "id": "dns-q37",
+    "type": "single",
+    "objectives": [
+      "v1:4.3",
+      "v2:4.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 pings app.lab.example and the output shows no Translating line before the echoes. What explains that?",
+    "options": [
+      "R1 found the name in its host table, as a static or cached entry",
+      "R1's DNS server replied over TCP instead of UDP",
+      "ip domain-lookup is enabled and the query succeeded",
+      "The name server is an authoritative server for lab.example"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "IOS checks its host table first. A Translating line appears only when it sends a query to a name server.",
+    "whyWrong": {
+      "1": "The transport does not change the Translating message.",
+      "2": "A successful query prints a Translating line with the server address.",
+      "3": "An authoritative answer still needs a query, which prints the line."
     }
   }
 ]

@@ -173,7 +173,7 @@
     },
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1 MAC table",
+      "title": "SW1 MAC table",
       "text": "Vlan  Mac Address       Type     Ports\n10    0200.0000.0010    DYNAMIC  Gi0/1\n20    0200.0000.0020    DYNAMIC  Gi0/1"
     }
   },
@@ -371,7 +371,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Approved host and current observations — representative",
+      "title": "Approved host and current observations",
       "text": "Host application uplink: tags VLANs 10 and 20; management uses separate NIC\nSW1 uplink: trunk, both VLANs allowed/active/forwarding\nOld guest: 10.39.10.10/24, gateway 10.39.10.1; virtual port VLAN 10; service works\nNew guest: 10.39.20.10/24, gateway 10.39.20.1; approved VLAN 20\nNew guest's current virtual port: VLAN 10\nIndependent wired VLAN 20 host reaches 10.39.20.1"
     },
     "prompt": "A new guest cannot ping its default gateway, and the other VM works. What is the first correction?",
@@ -490,6 +490,108 @@
       "0": "A public cloud is open to the general public.",
       "1": "A private cloud serves a single organization.",
       "2": "A hybrid cloud joins two or more distinct clouds."
+    }
+  },
+  {
+    "id": "virtualization-q24",
+    "type": "single",
+    "objectives": [
+      "v1:1.12",
+      "v2:1.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An ESXi host runs VM1 (Windows Server) and VM2 (Linux). Five containers run inside VM2. VM2's kernel crashes. What stops?",
+    "options": [
+      "Only the one container that triggered the crash",
+      "VM2 and all five containers; VM1 keeps running",
+      "Everything on the host, because all VMs share one kernel",
+      "VM1 only, because Windows and Linux cannot share a host"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The five containers share VM2's Linux kernel, so they stop with it. VM1 boots its own guest kernel and is isolated from VM2's failure; only a host-level failure such as power loss stops both VMs.",
+    "whyWrong": {
+      "0": "Containers share their host's kernel, so a kernel crash stops every container on it, not just one.",
+      "2": "Each VM runs its own guest kernel; the hypervisor does not give all VMs one kernel.",
+      "3": "Different guest operating systems run side by side on one hypervisor; VM1 is the one that survives."
+    }
+  },
+  {
+    "id": "virtualization-q25",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.f"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A team uploads its application code to a provider's managed platform. The provider patches and scales the operating system, which the team never logs in to. Which service model is this?",
+    "options": [
+      "IaaS",
+      "PaaS",
+      "SaaS",
+      "Private cloud"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "In PaaS the provider runs everything up to the operating system and runtime; the customer supplies the application and its data.",
+    "whyWrong": {
+      "0": "In IaaS the customer manages the guest operating system, which this team does not touch.",
+      "2": "In SaaS the customer supplies no code; it only uses a finished application.",
+      "3": "Private cloud is a deployment model that says who uses the cloud, not a service model."
+    }
+  },
+  {
+    "id": "virtualization-q26",
+    "type": "single",
+    "objectives": [
+      "v1:1.12",
+      "v2:2.2.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On SW1, show interfaces trunk lists Gi0/1 (to a virtualized host) with VLANs 10,20,999 allowed, but only 10,999 under \"Vlans allowed and active in management domain\". VMs in VLAN 20 are unreachable. What is the cause?",
+    "options": [
+      "VLAN 20 has not been created on SW1",
+      "VLAN 20 is the native VLAN, so it is sent untagged",
+      "Gi0/1 is an access port in VLAN 10",
+      "The VMs in VLAN 20 need a VRF"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A VLAN that is allowed but does not exist in the switch's VLAN database appears in the allowed list and is missing from the active block. Create it with vlan 20.",
+    "whyWrong": {
+      "1": "The native VLAN is 999 here, and a native VLAN would still appear in the active block.",
+      "2": "An access port would not be listed by show interfaces trunk at all.",
+      "3": "A VRF separates routing tables; it does not make a VLAN forward on a trunk."
+    }
+  },
+  {
+    "id": "virtualization-q27",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.f"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A server moves from an on-premises virtualized host to an IaaS VM in a public cloud. Which task does the network engineer no longer perform for it?",
+    "options": [
+      "Choosing which subnet the server is in",
+      "Controlling which traffic may reach the server",
+      "Configuring the physical switch port and trunk to the server's host",
+      "Providing a path from the company's sites to the server"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The provider owns and configures the physical network in a public cloud. The engineer still defines subnets and security rules, through the provider's portal or API, and still provides the VPN or private connection to it.",
+    "whyWrong": {
+      "0": "The engineer still defines the virtual network and subnet, through the provider's portal or API.",
+      "1": "Filtering moves to provider security rules or a virtual firewall, but it is still the customer's job.",
+      "3": "The VPN or private connection to the provider is still the customer's to build and size."
     }
   }
 ]

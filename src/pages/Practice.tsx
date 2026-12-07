@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { chapterById, domainsFor, isRequired, objectiveText } from "@/lib/course";
 import { questionBank, questionById } from "@/lib/banks/questions";
-import { chapterHref, href } from "@/lib/router";
+import { chapterHref, href, useRoute } from "@/lib/router";
 import { logActivity, recordPracticeAttempt, recordQuestionResult, updateChapter, useProgress } from "@/lib/store";
 import { mistakeIds } from "@/lib/mastery";
 import { inlineHtml } from "@/lib/markdown";
@@ -128,7 +128,8 @@ function CheckpointContent({ chapter }: { chapter: ChapterSummary }) {
 
 /* ---------- practice sessions ---------- */
 
-type Mode = "quick" | "focus" | "exam" | "mistakes";
+type Mode = "quick" | "focus" | "exam" | "mistakes" | "placement";
+const UNGRADED_UNTIL_END: Mode[] = ["exam", "placement"];
 
 function selectQuestions(p: Progress, mode: Mode, scope: string, n: number): BankQuestion[] {
   const track = p.settings.track;
@@ -149,6 +150,16 @@ function selectQuestions(p: Progress, mode: Mode, scope: string, n: number): Ban
   };
   const ranks = new Map(pool.map(q => [q.id, rank(q)]));
   const byRank = (a: BankQuestion, b: BankQuestion) => ranks.get(a.id)! - ranks.get(b.id)!;
+  if (mode === "placement") {
+    // One question per required chapter, in course order: enough to sort chapters into "study" and "check, then skim".
+    const picked: BankQuestion[] = [];
+    for (const c of chapterById.values()) {
+      if (!isRequired(c, track)) continue;
+      const best = pool.filter((q) => q.chapterId === c.id).sort(byRank)[0];
+      if (best) picked.push(best);
+    }
+    return picked;
+  }
   if (mode === "exam") {
     const domains = domainsFor(track);
     const total = n;
@@ -166,7 +177,8 @@ function selectQuestions(p: Progress, mode: Mode, scope: string, n: number): Ban
 export default function Practice() {
   const p = useProgress(p => p, (a, b) => a.settings.track === b.settings.track && a.questions === b.questions && a.attempts === b.attempts);
   const track = p.settings.track;
-  const [mode, setMode] = useState<Mode>("quick");
+  const asked = useRoute().query.get("mode");
+  const [mode, setMode] = useState<Mode>(asked === "placement" || asked === "exam" ? asked : "quick");
   const [scope, setScope] = useState<string>("");
   const [session, setSession] = useState<BankQuestion[] | null>(null);
   const [states, setStates] = useState<QState[]>([]);
@@ -212,6 +224,9 @@ export default function Practice() {
     const revealed = states.map((s) => ({ ...s, revealed: true }));
     setStates(revealed);
     setFinished(true);
+    // The result summary sits above question 1, so finishing returns there.
+    setCur(0);
+    window.scrollTo({ top: 0 });
     let score = 0;
     const results: { questionId: string; correct: boolean }[] = [];
     session.forEach((q, i) => { const ok = isCorrect(q, revealed[i].picked); if (ok) score++; if (!states[i].revealed) results.push({ questionId: q.id, correct: ok }); });
@@ -224,7 +239,7 @@ export default function Practice() {
       <div className="page">
         <div className="page-head"><div className="eyebrow tone-accent">Practice · {questionBank.length} questions</div><h1 className="display wipe">Find out what you know.</h1><p className="lead">Exhibit-based questions, shuffled options, and an explanation for every wrong answer. Unseen and missed questions are served first.</p></div>
         <div className="modes">
-          {([["quick", "Quick 10", "Ten questions, check each as you go."], ["focus", "Focused 20", "Twenty from one chapter, domain or objective."], ["exam", "Exam simulation", `60 questions · 120 minutes · ${track === "v1" ? "v1.1" : "v2.0"} domain weights · no feedback until the end.`], ["mistakes", `Mistakes (${mistakes.size})`, "Questions you last got wrong, until you beat them."]] as const).map(([m, t, d]) => (
+          {([["quick", "Quick 10", "Ten questions, check each as you go."], ["focus", "Focused 20", "Twenty from one chapter, domain or objective."], ["exam", "Exam simulation", `60 questions · 120 minutes · ${track === "v1" ? "v1.1" : "v2.0"} domain weights · no feedback until the end.`], ["mistakes", `Mistakes (${mistakes.size})`, "Questions you last got wrong, until you beat them."], ["placement", "Placement test", "Already know some networking? One question per chapter, no feedback until the end, then a list of what to study and what to skim."]] as const).map(([m, t, d]) => (
             <button key={m} type="button" className={mode === m ? "on" : ""} onClick={() => setMode(m)}><b>{t}</b><small>{d}</small></button>
           ))}
         </div>
@@ -262,6 +277,10 @@ export default function Practice() {
   const score = session.filter((x, i) => states[i].revealed && isCorrect(x, states[i].picked)).length;
   const answered = states.filter((s) => s.picked.length).length;
   const byDomain = finished ? domains.map((d) => { const idx = session.map((x, i) => [x, i] as const).filter(([x]) => (track === "v1" ? x.domainV1 : x.domainV2) === d.id); return { d, total: idx.length, ok: idx.filter(([x, i]) => isCorrect(x, states[i].picked)).length }; }).filter((r) => r.total) : [];
+  const byChapter = finished ? [...session.reduce((m, x, i) => { const r = m.get(x.chapterId) ?? { id: x.chapterId, title: x.chapterTitle, total: 0, ok: 0 }; r.total++; if (isCorrect(x, states[i].picked)) r.ok++; return m.set(x.chapterId, r); }, new Map<string, { id: string; title: string; total: number; ok: number }>()).values()] : [];
+  const revisit = byChapter.filter((r) => r.ok < r.total).sort((a, b) => (b.total - b.ok) - (a.total - a.ok));
+  const solid = byChapter.filter((r) => r.ok === r.total);
+  const pct = Math.round((score / session.length) * 100);
   return (
     <div className="page">
       <div className="q-bar toolbar">
@@ -271,16 +290,22 @@ export default function Practice() {
       </div>
       {finished && cur === 0 && (
         <Reveal className="results-grid" stagger>
-          <div><span className="eyebrow">Session result</span><div className="score num">{score}<span>/{session.length}</span></div><p className="muted">{Math.round((score / session.length) * 100)}% · {mode}{scope ? ` · ${scope}` : ""}</p></div>
+          <div><span className="eyebrow">Session result</span><div className="score num">{score}<span>/{session.length}</span></div><p className="muted">{pct}% · {mode}{scope ? ` · ${scope}` : ""}</p>{mode === "exam" && <p className="small" style={{ marginTop: 10 }}>{pct >= 85 ? "Above this course's readiness bar of 85% on questions you had not seen before." : pct >= 70 ? "Close. This course's readiness bar is 85% on questions you had not seen before; work through the chapters listed below, then sit another simulation." : "Not ready yet. Study the chapters listed below before another simulation."} Cisco does not publish its passing score.</p>}{mode === "placement" && <p className="small" style={{ marginTop: 10 }}>One question per chapter is a first sort, not a verdict. Study every chapter you missed. For a chapter you got right, pass its checkpoint before you skim it.</p>}</div>
           <div className="mastery-rows">{byDomain.map(({ d, total, ok }) => <Fragment key={d.id}><span>{d.title}</span><span className="val">{ok}/{total}</span><span className="bar"><i className={`tone-${d.id}`} style={{ width: `${(ok / total) * 100}%` }} /></span></Fragment>)}</div>
         </Reveal>
       )}
+      {finished && cur === 0 && byChapter.length > 1 && (
+        <div className="chapter-verdicts">
+          {revisit.length > 0 && <div><span className="eyebrow">{mode === "placement" ? "Study these chapters" : "Chapters to revisit"}</span><ul>{revisit.map((r) => <li key={r.id}><a href={chapterHref(r.id)}>{r.title}</a><span className="num dim">{r.total - r.ok} missed{r.total > 1 ? ` of ${r.total}` : ""}</span></li>)}</ul></div>}
+          {solid.length > 0 && <div><span className="eyebrow">{mode === "placement" ? "Check, then skim" : "All correct"}</span><ul>{solid.map((r) => <li key={r.id}><a href={chapterHref(r.id, mode === "placement" ? "check" : undefined)}>{r.title}</a><span className="num dim">{r.ok} / {r.total}</span></li>)}</ul></div>}
+        </div>
+      )}
       <QuestionView q={q} state={st} index={cur} total={session.length} chapterLink={{ id: q.chapterId, title: q.chapterTitle }}
         onPick={(picked) => setStates((s) => s.map((x, i) => (i === cur ? { ...x, picked } : x)))}
-        onCheck={mode === "exam" ? undefined : () => { recordQuestionResult(q.id, isCorrect(q, st.picked)); setStates((s) => s.map((x, i) => (i === cur ? { ...x, revealed: true } : x))); }} />
+        onCheck={UNGRADED_UNTIL_END.includes(mode) ? undefined : () => { recordQuestionResult(q.id, isCorrect(q, st.picked)); setStates((s) => s.map((x, i) => (i === cur ? { ...x, revealed: true } : x))); }} />
       <div className="q-bar toolbar">
         <button type="button" className="btn ghost" disabled={cur === 0} onClick={() => setCur(cur - 1)}>← Previous</button>
-        <span className="muted num">{answered} / {session.length} answered{!finished && mode !== "exam" ? ` · ${score} correct` : ""}</span>
+        <span className="muted num">{answered} / {session.length} answered{!finished && !UNGRADED_UNTIL_END.includes(mode) ? ` · ${score} correct` : ""}</span>
         {cur < session.length - 1 ? <button type="button" className="btn" onClick={() => setCur(cur + 1)}>Next →</button> : !finished ? <button type="button" className="btn accent" onClick={finish}>Finish &amp; review</button> : <button type="button" className="btn" onClick={() => setSession(null)}>New session</button>}
       </div>
       {finished && (

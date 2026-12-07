@@ -116,7 +116,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1# show mac address-table dynamic",
+      "title": "SW1# show mac address-table dynamic",
       "text": "Vlan    Mac Address       Type        Ports\n----    -----------       --------    -----\n   1    00aa.aaaa.aaaa    DYNAMIC     Fa0/1\n   1    00bb.bbbb.bbbb    DYNAMIC     Fa0/2\n   1    00dd.dddd.dddd    DYNAMIC     Fa0/24\n   1    00ee.eeee.eeee    DYNAMIC     Fa0/24"
     },
     "prompt": "Fa0/1–Fa0/4 and Fa0/24 are VLAN 1 forwarding ports with no filtering policy. A valid frame from 00aa.aaaa.aaaa to 00bb.bbbb.bbbb enters Fa0/1. Which egress choice follows?",
@@ -146,7 +146,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1# show mac address-table dynamic",
+      "title": "SW1# show mac address-table dynamic",
       "text": "Vlan    Mac Address       Type        Ports\n----    -----------       --------    -----\n   1    00aa.aaaa.aaaa    DYNAMIC     Fa0/1\n   1    00bb.bbbb.bbbb    DYNAMIC     Fa0/2\n   1    00dd.dddd.dddd    DYNAMIC     Fa0/24\n   1    00ee.eeee.eeee    DYNAMIC     Fa0/24"
     },
     "prompt": "With normal dynamic learning enabled, C (00cc.cccc.cccc) sends its first valid frame on VLAN 1 Fa0/3 to B (00bb.bbbb.bbbb). Fa0/2 is forwarding and no policy blocks the frame. What does SW1 do?",
@@ -176,7 +176,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative Port-state summary for this exercise",
+      "title": "Port-state summary for this exercise",
       "text": "Port    VLAN  Link  Forwarding for VLAN\nFa0/1   10    Up    Yes (ingress)\nFa0/2   10    Up    Yes\nFa0/3   10    Down  No\nFa0/4   10    Up    No\nFa0/5   20    Up    Yes"
     },
     "prompt": "An ordinary broadcast arrives on VLAN 10 Fa0/1. No storm-control or filtering policy applies. Which ports transmit a copy?",
@@ -281,10 +281,10 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1# show mac address-table · host rows",
+      "title": "SW1# show mac address-table · host rows",
       "text": "Vlan    Mac Address       Type        Ports\n   1    00aa.aaaa.aaaa    DYNAMIC     Fa0/1\n   1    00bb.bbbb.bbbb    DYNAMIC     Fa0/2\n  10    0050.56be.1a2b    STATIC      Fa0/5"
     },
-    "prompt": "After the representative display, an administrator enters clear mac address-table dynamic. No new host frame arrives before the next display. Which host entry remains?",
+    "prompt": "After the display, an administrator enters clear mac address-table dynamic. No new host frame arrives before the next display. Which host entry remains?",
     "options": [
       "No host entry remains because clear removes configured and learned entries.",
       "Only A remains because it is learned in the switch’s default VLAN.",
@@ -459,10 +459,10 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1# show mac address-table interface gigabitethernet0/1 · abbreviated",
+      "title": "SW1# show mac address-table interface gigabitethernet0/1 · abbreviated",
       "text": "Vlan    Mac Address       Type        Ports\n  10    0011.2233.0001    DYNAMIC     Gi0/1\n  10    0011.2233.0002    DYNAMIC     Gi0/1\n  20    0011.2233.0044    DYNAMIC     Gi0/1\n...\nTotal Mac Addresses for this criterion: 38"
     },
-    "prompt": "An inventory shows Gi0/1 connects to another access switch. The representative table has several VLANs and 38 distinct source MACs on Gi0/1. What is the appropriate first interpretation?",
+    "prompt": "An inventory shows Gi0/1 connects to another access switch. The table has several VLANs and 38 distinct source MACs on Gi0/1. What is the appropriate first interpretation?",
     "options": [
       "The 38 distinct sources require a separate physical port for each learned address.",
       "The expected uplink can learn downstream hosts; compare the observed paths with inventory.",
@@ -514,7 +514,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative source-move evidence",
+      "title": "Source-move evidence",
       "text": "VLAN 1: A is on Fa0/1.\nInitial table: B = 00bb.bbbb.bbbb, DYNAMIC, Fa0/2.\nB is moved from Fa0/2 to enabled forwarding Fa0/4.\nA retains the correct IP-to-MAC mapping for B.\nA valid frame sourced by B then arrives on Fa0/4."
     },
     "prompt": "PC-B is physically moved as shown and then sends the first new frame. No static entries, security policies or loop are present. Which forwarding result follows?",
@@ -544,7 +544,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative switching worksheet · VLAN 1",
+      "title": "Switching worksheet · VLAN 1",
       "text": "Initial dynamic table:\n00aa.aaaa.aaaa -> Fa0/1\n00dd.dddd.dddd -> Fa0/24\n00ee.eeee.eeee -> Fa0/24\n\nFrame 1: source 00ee.eeee.eeee, destination 00aa.aaaa.aaaa, arrives Fa0/3\nFrame 2: source 00dd.dddd.dddd, destination 00ee.eeee.eeee, arrives Fa0/24\nAll listed ports are forwarding; ordinary dynamic learning, no security restriction."
     },
     "prompt": "Initially D and E are reached through Fa0/24. Apply the two received frames in order. What happens to the second frame?",
@@ -574,7 +574,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative two-switch frame sequence",
+      "title": "Two-switch frame sequence",
       "text": "All ports are forwarding in VLAN 1, with ordinary bridging.\nA -- S1 Fa0/1     S1 Fa0/24 -- S2 Fa0/24\nB -- S2 Fa0/2     C -- S2 Fa0/3\n\n1. A sends a unicast Ethernet frame to B (A already knows B’s MAC).\n2. B sends a unicast reply to A.\n3. C sends a unicast Ethernet frame to B (C already knows B’s MAC)."
     },
     "prompt": "Both tables begin empty. The three frames below occur in order, and no other host transmits. Which host locations has S1 learned after frame 3?",
@@ -692,6 +692,81 @@
       "1": "The switch forwards the frame rather than dropping it.",
       "2": "A switch has no special path to a router for unknown destinations.",
       "3": "The ingress port is excluded, and so are ports in other VLANs."
+    }
+  },
+  {
+    "id": "ethernet-switching-q24",
+    "type": "single",
+    "objectives": [
+      "v1:1.13"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 Fa0/24 connects to SW2 Fa0/24. Pings across the link succeed but file transfers are slow. SW1 Fa0/24 shows Half-duplex, 100Mb/s and a rising late collision counter; SW2 Fa0/24 shows Full-duplex, 100Mb/s with rising CRC and runt counters. What is the most likely cause?",
+    "options": [
+      "SW2 Fa0/24 is hard-coded to full duplex while SW1 Fa0/24 is left on auto",
+      "Both ends are hard-coded to different speeds",
+      "SW1 Fa0/24 is hard-coded to full duplex while SW2 Fa0/24 is left on auto",
+      "A bridging loop is flooding frames between the switches"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "An auto port that receives no advertisement detects the speed but falls back to half duplex at 100 Mb/s. The half-duplex end then counts late collisions, and the full-duplex end receives truncated frames that show as runts and CRC errors.",
+    "whyWrong": {
+      "1": "A speed mismatch between two hard-coded ends keeps the link down; here the link is up at 100 Mb/s on both ends.",
+      "2": "SW1 is the end running half duplex, so SW1 is the one that fell back from auto, not the hard-coded full-duplex end.",
+      "3": "A loop shows as MAC addresses moving between ports and very high broadcast load, not as a half/full duplex split with late collisions."
+    }
+  },
+  {
+    "id": "ethernet-switching-q25",
+    "type": "single",
+    "objectives": [
+      "v1:1.13"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A router connects G0/0 to SW1 and G0/1 to SW2. SW1 has three PCs on separate ports. SW2 has two PCs on separate ports and a hub on a third port with four PCs attached to the hub. All switch ports are in VLAN 1. How many collision domains and broadcast domains are there?",
+    "options": [
+      "8 collision domains and 2 broadcast domains",
+      "11 collision domains and 2 broadcast domains",
+      "8 collision domains and 1 broadcast domain",
+      "10 collision domains and 2 broadcast domains"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Each switch port in use is one collision domain: 4 on SW1 (three PCs and the router) and 4 on SW2 (two PCs, the hub and the router). The hub and its PCs share one. The router's two interfaces separate 2 broadcast domains.",
+    "whyWrong": {
+      "1": "This counts each PC behind the hub separately; a hub and everything attached to it form one collision domain.",
+      "2": "The router separates broadcast domains, so each switch is its own broadcast domain even though both use VLAN 1.",
+      "3": "This counts each router link twice; the switch port and the router interface are two ends of one link."
+    }
+  },
+  {
+    "id": "ethernet-switching-q26",
+    "type": "single",
+    "objectives": [
+      "v1:1.13.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 learned a syslog server's MAC on Fa0/3 when the server last sent a frame, six minutes ago. Since then, routers have sent it a steady stream of UDP syslog messages and the server has sent nothing. The aging time is the default. What does SW1 do with the next syslog frame for the server?",
+    "options": [
+      "Floods it to eligible ports in the VLAN except the ingress port",
+      "Forwards it out of Fa0/3 only, because the incoming frames kept the entry fresh",
+      "Drops it, because the entry has aged out",
+      "Sends an ARP request to find the server's port"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Only frames with the server as their source reset its timer. After 300 seconds of silence the entry was removed, so the next frame for it is an unknown unicast and is flooded.",
+    "whyWrong": {
+      "1": "Frames addressed to a host do not refresh its entry; only frames from it do.",
+      "2": "A switch floods an unknown unicast rather than dropping it.",
+      "3": "A Layer 2 switch does not use ARP to locate ports; it learns from source addresses."
     }
   }
 ]

@@ -85,7 +85,7 @@ function validCard(v: unknown) {
 }
 function validAttempt(v: unknown) {
   if (!record(v) || !keys(v, ["id", "date", "mode", "scope", "score", "total", "questionIds", "answers", "durationSec"])) return false;
-  return text(v.id) && date(v.date) && typeof v.mode === "string" && ["quick", "focus", "exam", "mistakes"].includes(v.mode) && text(v.scope, 300)
+  return text(v.id) && date(v.date) && typeof v.mode === "string" && ["quick", "focus", "exam", "mistakes", "placement"].includes(v.mode) && text(v.scope, 300)
     && integer(v.score) && integer(v.total, 1, 2000) && v.score <= v.total && strings(v.questionIds) && (v.questionIds as string[]).length === v.total
     && dictionary(v.answers, a => Array.isArray(a) && a.length <= 100 && a.every(x => integer(x, 0, 100)) && new Set(a).size === a.length)
     && Object.keys(v.answers as object).every(id => (v.questionIds as string[]).includes(id)) && integer(v.durationSec);
@@ -297,13 +297,23 @@ export function useStorageStatus(): StorageStatus {
   return useSyncExternalStore(subscribeStorage, () => storageStatus, () => storageStatus);
 }
 
+function systemPrefersLight(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: light)").matches;
+}
+// Re-apply when the system switches between light and dark while the app is open.
+if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+  window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => { if (state.settings.theme === "system") applyTheme(); });
+}
+
 /** Apply saved appearance before React renders, and whenever settings change. */
 export function applyTheme() {
   const { theme, motion, accentColor } = state.settings;
   const root = document.documentElement;
   for (const [name, value] of Object.entries(accentVariables(accentColor))) root.style.setProperty(name, value);
-  if (theme === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", theme);
+  // "Follow system": the default palette is the dark one, so only a light system needs an attribute.
+  if (theme !== "system") root.setAttribute("data-theme", theme);
+  else if (systemPrefersLight()) root.setAttribute("data-theme", "light");
+  else root.removeAttribute("data-theme");
   root.setAttribute("data-motion", motion);
   try {
     localStorage.setItem("ccna.theme", theme);

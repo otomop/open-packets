@@ -5,7 +5,7 @@ title: Client OS troubleshooting
 subtitle: Read the endpoint, test a specific path, and separate symptoms from causes.
 part: services
 domain: infra
-minutes: { lesson: 65, lab: 45 }
+minutes: { lesson: 95, lab: 45 }
 summary: Verify IP configuration on Windows, macOS and Linux, diagnose address, mask, gateway and DNS faults, and check wireless connection and security evidence without overclaiming what a ping or connection icon proves.
 objectives:
   v1: ["1.10"]
@@ -50,6 +50,16 @@ You already know what an address, a mask and a gateway do, how DHCP hands them o
 
 ## Start with the active adapter and its parameters
 
+Every case in this chapter is worked with the same seven-step method. Each step depends on the ones before it, so the first step that fails is where you look:
+
+1. **Identify the scope.** One user, one desk, one VLAN or everyone? One application or all of them? A fault shared by many clients is in the network; a fault on one client is usually in its settings.
+2. **Check the link.** Cable connected and link light on, or Wi-Fi associated to the right SSID.
+3. **Check the client's own IP configuration:** address, mask, gateway and DNS server on the adapter in use.
+4. **Ping the default gateway.**
+5. **Ping a remote IP address,** on another subnet.
+6. **Resolve a name** with `nslookup`.
+7. **Test the application port,** for example TCP 443 for a website.
+
 Before you read any setting, find the adapter the failing traffic uses. A laptop may have Ethernet, Wi-Fi, a VPN and virtual-machine adapters at the same time. A **virtual adapter** is a software interface: a VPN client uses one to send traffic into its tunnel, and virtual-machine software uses them to connect guest computers. Reading a correct address on the wrong adapter tells you nothing. The name is not always `Ethernet`, `en0` or `eth0`, so list the adapters first.
 
 On that adapter, four IPv4 settings decide almost everything:
@@ -87,6 +97,28 @@ Linux distributions use different network managers: `nmcli` belongs to NetworkMa
 
 The neighbor cache (`arp -a`, `ip neigh`) lists the IP-to-MAC mappings the host has learned. An entry for the gateway shows that the gateway answered ARP at some point. Entries can be stale, so send a fresh ping before you rely on one.
 
+```output Windows: arp -a
+Interface: 192.168.40.100 --- 0xb
+  Internet Address      Physical Address      Type
+  192.168.40.1          00-1a-2b-3c-4d-01     dynamic    ← gateway answered ARP: step 4 has a Layer 2 path
+  192.168.40.20         00-1a-2b-3c-4d-14     dynamic
+  192.168.40.255        ff-ff-ff-ff-ff-ff     static     ← subnet broadcast, always present
+```
+
+The `Interface` line names the adapter's own address, so check it is the adapter you meant. A host never has ARP entries for remote hosts: traffic to them goes to the gateway's MAC, which is why the gateway is the entry that matters.
+
+The test tools are also nearly the same on all three systems, with a few differences the exam likes:
+
+| Tool | Windows | macOS and Linux | What it tells you |
+|---|---|---|---|
+| Ping | `ping 192.168.50.10` sends 4 echoes; `-t` repeats until Ctrl+C, `-n 10` sends 10, `-l 1400` sets the payload size | `ping` repeats until Ctrl+C; `-c 4` sends 4 | Whether ICMP echo replies come back, and the round-trip time |
+| Trace the path | `tracert 192.168.50.10`, using ICMP echo | `traceroute 192.168.50.10`, using UDP by default; `-I` for ICMP | Each router hop, from replies to packets sent with TTL 1, 2, 3 and so on |
+| Name lookup | `nslookup name [server]` | `nslookup`, `dig` or `host` | Which server answered and what it returned |
+| Connections and ports | `netstat -an` | `netstat -an`; `ss -tan` on Linux | Open TCP connections and listening ports on this host |
+| DNS cache | `ipconfig /displaydns`, `ipconfig /flushdns` | Varies by system | The cached answers the client is using |
+
+Traceroute works by sending probes with a time-to-live of 1, then 2, then 3. Each router that decrements the TTL to 0 discards the probe and returns an ICMP Time Exceeded message, which reveals its address. A line of asterisks means a hop did not answer in time, often a firewall dropping the probes rather than a broken path; because the probe types differ, the same path can look different from a Windows and a Linux client.
+
 ## Read Windows configuration and routes
 
 Plain `ipconfig` prints the address, mask and default gateway of each adapter. `ipconfig /all` adds the MAC address, whether DHCP is enabled, the DHCP server, the lease times and the DNS servers, so it is the command to start with. Find the adapter the user is actually connected through and ignore disconnected ones.
@@ -95,13 +127,23 @@ An excerpt:
 
 ```output Windows: ipconfig /all
 Ethernet adapter Ethernet:
+
+   Connection-specific DNS Suffix  . : lab.example      ← domain added to short names
+   Description . . . . . . . . . . . : Intel(R) Ethernet Connection I219-LM
+   Physical Address. . . . . . . . . : 00-1B-21-3A-4F-57    ← this adapter's MAC
    DHCP Enabled. . . . . . . . . . . : Yes              ← address configuration uses DHCP
-   IPv4 Address. . . . . . . . . . . : 10.1.20.57
+   Autoconfiguration Enabled . . . . : Yes              ← APIPA used if DHCP fails
+   Link-local IPv6 Address . . . . . : fe80::4c1a:9b2e:7d10:3f21%12(Preferred)
+   IPv4 Address. . . . . . . . . . . : 10.1.20.57(Preferred)
    Subnet Mask . . . . . . . . . . . : 255.255.255.0    ← expected /24
+   Lease Obtained. . . . . . . . . . : Monday, December 7, 2026 8:02:11 AM
+   Lease Expires . . . . . . . . . . : Tuesday, December 8, 2026 8:02:11 AM
    Default Gateway . . . . . . . . . : 10.1.20.1
    DHCP Server . . . . . . . . . . . : 10.1.10.5        ← can be remote through a relay
    DNS Servers . . . . . . . . . . . : 10.1.10.5
 ```
+
+Read it top to bottom. The heading names the adapter; a Wi-Fi adapter is headed `Wireless LAN adapter Wi-Fi`, and one with no link says `Media State . . . : Media disconnected` and nothing else. `Physical Address` is the MAC you would look for in the switch's MAC address table. `(Preferred)` after an address means it is valid and in use; `(Duplicate)` means another host already has it. The two lease lines show when DHCP last answered, a quick way to tell an old lease from a fresh one.
 
 Two details in this output catch people out. `DHCP Enabled: Yes` covers the address; the DNS servers can still be typed in by hand on the same adapter, and a manual value wins over the one DHCP offers. And a DHCP server on another subnet (here 10.1.10.5) is normal: the router relays the client's broadcasts to it, as you configured with `ip helper-address` in the DHCP chapter.
 
@@ -121,7 +163,28 @@ On macOS, Network settings shows each network service's details. TCP/IP shows th
 
 In `ifconfig en0`, a mask such as `0xffffff00` is hexadecimal. Each `f` represents four one-bits: six of them give 24 one-bits, so the mask is `255.255.255.0` or /24. `0xffffff80` is /25 because `0x80` adds one further one-bit. Use the actual interface, which may differ from en0.
 
-`route -n get default` shows the default IPv4 route: its gateway and its interface. `netstat -rn` prints the whole routing table. `scutil --dns` lists every DNS resolver the Mac uses. A VPN often adds a resolver for one domain only, so the first server in the list does not answer every query.
+```output macOS: ifconfig en0
+en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
+	ether a4:83:e7:12:34:56                                   ← MAC address
+	inet6 fe80::1c2b:3d4e:5f60:7182%en0 prefixlen 64 secured scopeid 0x6
+	inet 192.168.40.105 netmask 0xffffff00 broadcast 192.168.40.255   ← address, /24 in hex
+	status: active                                            ← link is up
+```
+
+`UP`, `RUNNING` and `status: active` mean the interface has a link. The `inet` line gives address, hex mask and broadcast; `ifconfig` shows no gateway or DNS server.
+
+`route -n get default` shows the default IPv4 route: its gateway and its interface. `netstat -rn` prints the whole routing table:
+
+```output macOS: netstat -rn
+Routing tables
+
+Internet:
+Destination        Gateway            Flags               Netif Expire
+default            192.168.40.1       UGScg                 en0       ← default gateway
+192.168.40         link#6             UCS                   en0       ← connected subnet, on-link
+```
+
+`G` in the flags marks a route through a gateway, and `link#6` instead of a gateway means the subnet is on-link. `networksetup -getinfo "Wi-Fi"` prints the same address, mask and router for one named service in plain dotted decimal, which is easier to read than the hex mask. `scutil --dns` lists every DNS resolver the Mac uses. A VPN often adds a resolver for one domain only, so the first server in the list does not answer every query.
 
 On Linux, `ip -br address` provides a compact interface/address view. `ip route` shows IPv4 routes:
 
@@ -132,6 +195,19 @@ default via 10.1.20.1 dev enp0s3 proto dhcp src 10.1.20.59 metric 100
 ```
 
 Read the first line as “interface enp0s3 is up with 10.1.20.59/24.” In the second line, the address after `via` (10.1.20.1) is the default gateway. The address after `src` (10.1.20.59) is the host's own source address, not a second gateway. `proto dhcp` means DHCP installed this route. The third line is the connected subnet: no `via`, so the host delivers to 10.1.20.0/24 directly.
+
+The full `ip address` form shows more about the same interface:
+
+```output Linux: ip address show enp0s3
+2: enp0s3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    link/ether 08:00:27:4e:66:a1 brd ff:ff:ff:ff:ff:ff          ← MAC address
+    inet 10.1.20.59/24 brd 10.1.20.255 scope global dynamic enp0s3   ← dynamic: learned from DHCP
+       valid_lft 85733sec preferred_lft 85733sec                ← lease time left
+    inet6 fe80::a00:27ff:fe4e:66a1/64 scope link                ← link-local only
+       valid_lft forever preferred_lft forever
+```
+
+`UP` means the interface is enabled and `LOWER_UP` that it has a physical link; `UP` without `LOWER_UP` is an unplugged cable. `dynamic` and the lifetime in seconds show a DHCP lease; a manual address has `valid_lft forever`. The only IPv6 address is `scope link`, so IPv6 reaches no further than this link.
 
 Linux DNS settings depend on the resolver in use. On a system running systemd-resolved, `/etc/resolv.conf` usually lists only `127.0.0.53`. That is a local stub that forwards queries; `resolvectl status` shows the real upstream servers for each link. With NetworkManager, `nmcli device show` prints the addresses, gateway and DNS servers together.
 
@@ -149,9 +225,7 @@ Each wrong setting breaks a different set of destinations, so the pattern of wha
 | Wrong DNS server | Addresses work; names fail | Query the correct server by name with `nslookup` |
 | Duplicate address | An address-conflict warning; connectivity comes and goes | Find the second device using the address in the ARP table or DHCP leases |
 
-Give PC-A the wrong gateway, `192.168.40.254`, an address nothing uses. A ping to the local server `192.168.40.20` still works, because PC-A sends on-link traffic directly. A ping to `192.168.50.10` fails: PC-A sends ARP requests for .254 and nobody answers, so the packet never leaves. The user will say “the website is down,” but the fault is the next hop, not DNS.
-
-Now give PC-A the right gateway but a /16 mask. PC-A believes all of `192.168.0.0/16` is on-link, so for `192.168.50.10` it does not use the gateway at all. It sends an ARP request for .50.10 on its own LAN, where that host does not exist. The ping fails even though the gateway setting is correct. A destination outside 192.168.0.0/16, such as 10.1.1.1, is still sent to the gateway and still works, so one successful remote ping does not clear the mask.
+The wrong-gateway row is the simplest: local traffic is sent directly and never touches the gateway, so only remote destinations fail (Case 1 below works it through). The mask row needs more thought. Give PC-A the right gateway but a /16 mask. PC-A believes all of `192.168.0.0/16` is on-link, so for `192.168.50.10` it does not use the gateway at all. It sends an ARP request for .50.10 on its own LAN, where that host does not exist. The ping fails even though the gateway setting is correct. A destination outside 192.168.0.0/16, such as 10.1.1.1, is still sent to the gateway and still works, so one successful remote ping does not clear the mask.
 
 One IOS default can hide this fault. With **proxy ARP**, which is on by default on router interfaces, a router answers an ARP request for an address on another subnet it can route to, giving its own MAC address. R1 would answer PC-A's request for .50.10 and the ping would work despite the wrong mask. The lab turns proxy ARP off on R1 so that you can see the failure.
 
@@ -160,6 +234,48 @@ One IOS default can hide this fault. With **proxy ARP**, which is on by default 
 ```
 
 DNS faults come in three kinds, and `nslookup` tells them apart. A **timeout** means no server answered: the client is asking the wrong address, or the server or the path to it is down. **NXDOMAIN** means a server did answer and said the name does not exist. A **wrong answer** means the server is reachable but its record is wrong. To test one particular server, name it: `nslookup lab.example 192.168.40.20`.
+
+The three cases below put the method to work on PC-A, in rising order of difficulty. Each runs symptom, evidence, cause, fix. The local server `192.168.40.20` is also the site's DNS server.
+
+**Case 1: wrong gateway.** *Symptom:* PC-A reaches the local file server but no website and nothing on 192.168.50.0/24. *Evidence:* step 3 shows `Default Gateway . . . : 192.168.40.254`. Step 4, `ping 192.168.40.254`, fails, and `arp -a` has no entry for .254. A ping to the remote PC fails in a telling way:
+
+```output Windows: ping 192.168.50.10
+Pinging 192.168.50.10 with 32 bytes of data:
+Reply from 192.168.40.100: Destination host unreachable.   ← PC-A itself replies: its ARP for the next hop failed
+```
+
+*Cause:* the next hop does not exist, so nothing leaves the subnet. The "reply" comes from PC-A's own address, which shows the packet never left. *Fix:* set the gateway to `192.168.40.1` (in the DHCP scope's router option if DHCP supplied it, then `ipconfig /renew`), and repeat step 5.
+
+**Case 2: wrong mask, so some hosts PC-A believes are local never answer.** *Symptom:* PC-A reaches the local server, the gateway and a server at `10.1.1.1` on another network, but not PC-B at `192.168.50.10`. *Evidence:* steps 4 and 5 pass for one remote address and fail for another, which already rules out the gateway. `ipconfig` shows mask `255.255.0.0`, and the routing table shows why:
+
+```output Windows: route print -4 (excerpt)
+Network Destination        Netmask          Gateway       Interface  Metric
+          0.0.0.0          0.0.0.0     192.168.40.1   192.168.40.100     25
+      192.168.0.0      255.255.0.0         On-link    192.168.40.100    281   ← all of 192.168.x.x treated as local
+```
+
+*Cause:* the /16 puts 192.168.50.10 on-link, so PC-A ARPs for it on its own LAN instead of using the gateway, and with proxy ARP off on R1 nobody answers. *Fix:* correct the mask to `255.255.255.0`; the on-link route becomes `192.168.40.0 255.255.255.0` and the ping to PC-B goes through R1.
+
+**Case 3: DNS only.** *Symptom:* "the intranet is down." *Evidence:* steps 2 to 5 pass: PC-A pings its gateway and PC-B by address. Step 6 fails:
+
+```output Windows: ping and nslookup by name
+C:\> ping pc-b.lab.example
+Ping request could not find host pc-b.lab.example. Please check the name and try again.
+
+C:\> nslookup pc-b.lab.example
+DNS request timed out.
+    timeout was 2 seconds.
+Server:  UnKnown
+Address:  192.168.40.53          ← the DNS server PC-A is asking
+```
+
+`ipconfig /all` confirms `DNS Servers . . . : 192.168.40.53`, an address no server uses, and `nslookup pc-b.lab.example 192.168.40.20` returns the right address. *Cause:* the wrong DNS server, a timeout rather than NXDOMAIN, so no server answered at all. *Fix:* correct the DNS server in the DHCP scope or on the adapter, run `ipconfig /renew` and `ipconfig /flushdns`, and repeat step 6 with a name PC-A has not looked up before.
+
+**Try it.** A user on Wi-Fi says nothing works. The icon shows connected to `CCNA-Lab` with a strong signal. `ipconfig /all` on the `Wireless LAN adapter Wi-Fi` shows `DHCP Enabled: Yes`, `Autoconfiguration IPv4 Address: 169.254.37.112(Preferred)`, `Subnet Mask: 255.255.0.0`, and a blank `Default Gateway` and `DHCP Server`. Three wired PCs in the same VLAN have normal 192.168.40.x leases. What has failed, what has not, and what do you check next?
+
+:::solution
+The client associated, so the radio link works, but it never got a DHCP lease: a 169.254.0.0/16 address with no gateway is APIPA, which Windows assigns only when DHCP goes unanswered. The wired PCs get leases, so the DHCP server, pool and relay for 192.168.40.0/24 are working; the fault is in how this client reaches that VLAN. Run `netsh wlan show interfaces` to confirm the state is connected with the expected authentication and cipher. A wrong WPA2 passphrase fails the four-way handshake, so no DHCP traffic passes, but Windows then reports that it cannot connect. If the state is connected, check that the `CCNA-Lab` WLAN maps to the same VLAN as the wired PCs. The strong signal rules out neither.
+:::
 
 :::trap A failed ping does not name its cause
 A timeout says only that no reply came back. The request may never have left the client, a firewall may have dropped it, or the reply may have been lost on the way back. Check the client's route and ARP cache before you blame the far end.
@@ -175,17 +291,17 @@ In **Personal** security, every client uses the same shared passphrase. **Enterp
 
 A WPA2-Personal passphrase is 8 to 63 ASCII characters, or the key can be entered directly as 64 hexadecimal digits. WPA3-Personal replaces the WPA2 key exchange with **SAE (Simultaneous Authentication of Equals)**, which resists offline guessing of the passphrase. Enterprise security uses 802.1X/EAP with certificates, usernames and passwords, or both.
 
-A wrong passphrase fails at a specific stage. In WPA2-Personal the client first associates with the AP, and only then do the two run the **four-way handshake** that proves both hold the same key and derives the encryption keys. With the wrong passphrase the association succeeds and the handshake fails. No data passes until the handshake completes, and that includes DHCP, so the client ends up with no lease.
+A wrong passphrase fails at a specific stage. In WPA2-Personal the client first associates with the AP, and only then do the two run the **four-way handshake** that proves both hold the same key and derives the encryption keys. With the wrong passphrase the association succeeds and the handshake fails. No data passes until the handshake completes, and that includes DHCP, so the client gets no lease, and the operating system reports that it cannot connect rather than showing the network as connected.
 
 On Windows, `netsh wlan show interfaces` shows the current connection: its state, SSID, authentication (such as WPA2-Personal), cipher (such as CCMP, the AES-based cipher) and signal. `netsh wlan show profiles` lists saved profiles; `netsh wlan show profile name="CCNA-LAB"` shows a saved profile's security settings without displaying its key.
 
 On macOS, hold Option and click the Wi-Fi icon in the menu bar to see the current SSID, security type, channel and signal, and to open Wireless Diagnostics. On Linux with NetworkManager, `nmcli device wifi list` shows nearby networks with their security, and `nmcli connection show` lists saved profiles. A profile's `802-11-wireless-security.key-mgmt` field gives its authentication method.
 
-A Wi-Fi icon that says “connected” next to a 169.254 address means the client associated but did not get a lease. Check the security handshake first, then whether the WLAN maps to the right VLAN, then the DHCP server or relay for that VLAN. Signal strength is a separate matter: a strong signal says nothing about the passphrase, DHCP or DNS.
+A Wi-Fi icon that says “connected” next to a 169.254 address means the client joined the WLAN but did not get a lease. Confirm the authentication state, then check whether the WLAN maps to the right VLAN, then the DHCP server or relay for that VLAN. Signal strength is a separate matter: a strong signal says nothing about the passphrase, DHCP or DNS.
 
 ## Test a path and verify the repair
 
-Once you have read the settings, test outward from the client one step at a time, so that the first test that fails marks where the fault begins:
+Once you have read the settings (steps 1 to 3 of the method), test outward from the client one step at a time, so that the first test that fails marks where the fault begins. Starting with a ping to a host on the same subnet adds one check before the gateway:
 
 1. Ping a host on the same subnet. This checks the adapter, cable or WLAN, and the address and mask.
 2. Ping the default gateway. This checks that the client can reach its router.
@@ -201,6 +317,19 @@ Change one setting at a time and repeat the test that failed. After you correct 
 
 If the DHCP settings were wrong, fix them on the server, then renew the client's lease: `ipconfig /renew` on Windows, Renew DHCP Lease in the service's TCP/IP pane on macOS, and on Linux with NetworkManager `nmcli connection up "<profile>"`. Renewing briefly interrupts the client's traffic.
 
+When a client fails, match what you see to one check:
+
+| Symptom | Check | Likely cause |
+|---|---|---|
+| Address in 169.254.0.0/16, no gateway | `ipconfig /all`; the DHCP server, pool and relay for the VLAN | DHCP unanswered: server down, pool empty, relay missing, or the port or WLAN in the wrong VLAN |
+| `Media disconnected`, or no `LOWER_UP` on Linux | Cable, switch port status, Wi-Fi association | No link; IP settings are irrelevant until it is fixed |
+| Local hosts answer; every remote host fails | Gateway setting; `ping` the gateway; `arp -a` | Wrong or unreachable default gateway |
+| Some remote hosts answer and others do not | Mask; `route print` or `ip route` for an over-wide on-link route | Wrong subnet mask |
+| Ping by address works; ping by name fails | `ipconfig /all` DNS servers; `nslookup name server` | Wrong DNS server, or a missing or wrong record |
+| Old address returned after a DNS fix | `ipconfig /displaydns` | Cached answer; run `ipconfig /flushdns` |
+| Ping and DNS work; the application fails | `Test-NetConnection server -Port 443` | Service not listening, or a firewall blocking the port |
+| `tracert` stops at the same hop every time | The routing table of the last router that answered | Missing route or ACL beyond that hop |
+
 ## Exam focus
 
 For v1.1, read and verify client IP parameters on Windows, macOS and Linux. For v2.0, also verify wired and wireless reachability and the wireless security settings. Be able to name the next test and say what its result tells you.
@@ -212,4 +341,5 @@ Expect exhibits of client output with a question about what is wrong or which co
 - Local hosts reachable but remote ones not: suspect the default gateway, then the mask.
 - Addresses reachable but names not: suspect the DNS server setting.
 - `/release` and `/renew` act on the DHCP lease; `/flushdns` acts on the DNS cache.
+- `tracert` on Windows uses ICMP; `traceroute` on Linux and macOS uses UDP by default.
 - A wireless client needs the right SSID, security mode and credential; a wrong WPA2 passphrase fails at the four-way handshake.

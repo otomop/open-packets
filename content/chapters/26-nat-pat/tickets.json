@@ -6,7 +6,7 @@
       "v2:4.3",
       "v1:4.1"
     ],
-    "scenario": "An isolated branch exercise uses EDGE with the displayed interface-overload rule and no other NAT rules or interface filters. Fresh LAN traffic from 10.20.30.0/24 can reach gateway 10.20.30.1 but cannot complete outside requests. The provider has a return path to EDGE’s outside address, but no route to the untranslated LAN. The excerpts below are representative. The next hop 198.51.100.2 answers EDGE's direct ping during the same test interval.",
+    "scenario": "An isolated branch exercise uses EDGE with the displayed interface-overload rule and no other NAT rules or interface filters. Fresh LAN traffic from 10.20.30.0/24 can reach gateway 10.20.30.1 but cannot complete outside requests. The provider has a return path to EDGE’s outside address, but no route to the untranslated LAN. The next hop 198.51.100.2 answers EDGE's direct ping during the same test interval.",
     "exhibits": [
       {
         "title": "EDGE# show ip interface brief | exclude unassigned",
@@ -41,7 +41,7 @@
       "v2:4.3",
       "v1:4.1"
     ],
-    "scenario": "EDGE now uses pool overload with global addresses 198.51.100.20–198.51.100.23 in an isolated routed exercise. Its neighbor CORE receives replies from test server 203.0.113.10 for those global addresses. A packet capture confirms the replies arrive on CORE’s upstream interface. CORE has no policy routing or filtering; the representative excerpts show the relevant destination routes. The CORE–EDGE link is 198.51.100.0/30, with EDGE at .1.",
+    "scenario": "EDGE now uses pool overload with global addresses 198.51.100.20–198.51.100.23 in an isolated routed exercise. Its neighbor CORE receives replies from test server 203.0.113.10 for those global addresses. A packet capture confirms the replies arrive on CORE’s upstream interface. CORE has no policy routing or filtering; the excerpts show the relevant destination routes. The CORE–EDGE link is 198.51.100.0/30, with EDGE at .1.",
     "exhibits": [
       {
         "title": "EDGE# show ip nat translations",

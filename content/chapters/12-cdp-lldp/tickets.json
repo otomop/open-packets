@@ -6,7 +6,7 @@
       "v1:2.3",
       "v2:2.3"
     ],
-    "scenario": "The documentation and monitoring configuration claim that SW1 Gi0/1 connects to SW2 Gi0/1. The technician has just inspected the cable labels and sees its SW2 end on Gi0/2. Fresh CDP observations were collected at both ends. The exhibits are representative records, not live output from this app.",
+    "scenario": "The documentation and monitoring configuration claim that SW1 Gi0/1 connects to SW2 Gi0/1. The technician has just inspected the cable labels and sees its SW2 end on Gi0/2. Fresh CDP observations were collected at both ends. The exhibits are records, not live output from this app.",
     "exhibits": [
       {
         "title": "SW1 discovery record",

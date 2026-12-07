@@ -5,7 +5,7 @@ title: Wireless architectures
 subtitle: Follow AP management, client data and VLANs through each deployment model.
 part: wireless
 domain: switching
-minutes: { lesson: 65, lab: 80 }
+minutes: { lesson: 65, lab: 50 }
 summary: Compare autonomous, controller-based and cloud-managed WLANs, follow CAPWAP discovery and forwarding, and choose AP and controller switchport settings from the traffic they actually carry.
 objectives:
   v1: ["2.6", "2.7"]
@@ -146,7 +146,20 @@ Step 2 needs controller addresses. A Cisco AP collects them in four ways:
 - DHCP option 43 in its lease;
 - a DNS lookup ([chapter 25](#/chapter/dns)) of `CISCO-CAPWAP-CONTROLLER` in the domain its lease supplied.
 
+An AP that gets discovery responses from several controllers chooses in this order: the primary, secondary or tertiary controller configured on the AP, if one answered; otherwise a controller configured as the master controller; otherwise the controller with the most spare AP capacity. That is why a production AP is given a primary and secondary controller: without them it joins whichever controller is least loaded.
+
 A new AP in a different subnet from its controller has no stored address and its broadcast stays local, so it depends on option 43 or DNS. Option 43 is vendor-specific. For Cisco APs, `f104.c0a8.0a05` means type `f1` (suboption 241), length `04` (one IPv4 address) and the address `c0a8.0a05`, which is `192.168.10.5`.
+
+Building the value is a conversion you should be able to do by hand: each octet of an address becomes two hex digits, and the length is 4 bytes per controller.
+
+- **One controller, `192.168.10.5`.** 192 = `c0`, 168 = `a8`, 10 = `0a`, 5 = `05`. Length 4 = `04`. Value: `f104.c0a8.0a05`.
+- **Two controllers, `192.168.10.5` and `10.10.10.10`.** The second address is `0a0a0a0a`. Two addresses are 8 bytes, so the length is `08`. Value: `f108.c0a8.0a05.0a0a.0a0a`. The dots only group digits for readability; IOS ignores them.
+
+**Try it.** Write the option 43 value for a single controller at `172.16.1.10`.
+
+:::solution
+172 = `ac`, 16 = `10`, 1 = `01`, 10 = `0a`, and one address is length `04`. The value is `f104.ac10.010a`, entered as `option 43 hex f104.ac10.010a`. A common mistake is writing 10 as `10`: that is decimal 16.
+:::
 
 ```ios R1 — example inside the AP DHCP pool
 R1(config)# ip dhcp pool AP-MGMT
@@ -205,6 +218,9 @@ On an AireOS controller, a **port** is a physical connector and an **interface**
 | Management interface | In-band management such as the web GUI, SSH and RADIUS; on current AireOS it is also the address APs discover and join (the AP-manager function) |
 | Dynamic interface | Maps a WLAN to a wired VLAN; has an address in that VLAN plus its gateway and DHCP server. One per client VLAN |
 | Virtual interface | An address the controller presents to clients for jobs such as DHCP relay and web authentication; not the clients' default gateway |
+| Service-port interface | The address of the service port, for out-of-band management; it must be in a different subnet from the management interface |
+| Redundancy management interface | Used with high availability to monitor the peer controller; in the same subnet as the management interface |
+| AP-manager interface | On older AireOS releases, a separate address that APs joined; current releases use the management interface for this by default |
 
 A dynamic interface links a WLAN to a VLAN. Suppose WLAN `STAFF` is mapped to a dynamic interface named `users` in VLAN 20. A client that joins `STAFF` gets a VLAN 20 address, and its traffic leaves the controller's distribution port tagged with VLAN 20. That is why the controller's switch port is a trunk.
 
@@ -259,6 +275,8 @@ SW1(config-if-range)# switchport trunk native vlan 10
 SW1(config-if-range)# switchport trunk allowed vlan 10,20
 SW1(config-if-range)# channel-group 1 mode on
 ```
+
+Three AireOS LAG rules complete the picture. A controller supports one LAG, and enabling it places every distribution port in it. Enabling or disabling LAG takes effect only after the controller reboots. And because all the ports act as one, the management and dynamic interfaces no longer name a physical port: they use the LAG, and if one cable fails, its traffic moves automatically to the remaining links.
 
 Catalyst 9800 appliances also support LACP and PAgP. A few two-port APs bundle too: the Meraki MR52 and MR53 run LACP in passive mode, so the switch uses mode `active`. Check the AP's guide first; a second AP port often has another purpose.
 

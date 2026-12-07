@@ -5,7 +5,7 @@ import { logActivity, prefersReducedMotion, toggleInList, updateChapter, updateS
 import { parseBlocks } from "@/lib/markdown";
 import { isCheckableSection, itemProgress, sectionProgress } from "@/lib/section-progress";
 import Markdown, { Blocks } from "@/components/Markdown";
-import { Eyebrow, fmtMinutes } from "@/components/ui";
+import { Eyebrow, caps, fmtMinutes } from "@/components/ui";
 import { JumpList, TabLayout, jumpToId } from "@/components/ChapterLayout";
 import { loadChapterContent } from "@/lib/chapter-content";
 import { LoadingContent } from "@/components/LoadBoundary";
@@ -17,7 +17,9 @@ import type { ChapterSummary, ReadingChapter } from "@/lib/types";
 
 const TABS = [["learn", "Learn"], ["lab", "Guided lab"], ["check", "Checkpoint"], ["cards", "Flashcards"], ["drill", "Command drill"]] as const;
 
-export default function ChapterPage({ id, tab }: { id: string; tab: string }) {
+export default function ChapterPage({ id, tab: requestedTab }: { id: string; tab: string }) {
+  // A mistyped or outdated tab in a link opens the lesson instead of an empty page.
+  const tab = TABS.some(([t]) => t === requestedTab) ? requestedTab : "learn";
   const c = chapterById.get(id);
   const section = useRoute().query.get("section");
   useEffect(() => {
@@ -41,7 +43,7 @@ export default function ChapterPage({ id, tab }: { id: string; tab: string }) {
       <div className="chapter-head">
         <div>
           <Eyebrow tone="accent">{partById.get(c.part)?.title} · chapter {String(c.number).padStart(2, "0")} of 46{objs.length ? ` · ${track === "v1" ? "v1.1" : "v2.0"} ${objs.filter((o) => o.split(".").length === 2).join(", ")}` : ""}</Eyebrow>
-          <h1 className="display vt-headline wipe" style={{ marginTop: 6 }}>{c.title}</h1>
+          <h1 className="display vt-headline wipe" style={{ marginTop: 6 }}>{caps(c.title)}</h1>
           <p className="subtitle">{c.subtitle}</p>
         </div>
         <div className="facts">

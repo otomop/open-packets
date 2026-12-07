@@ -238,5 +238,37 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "ospfv2-c34",
+    "front": "Must an interface run OSPF to supply the router ID? Does a shut-down loopback count?",
+    "back": "No: any up interface is a candidate, in OSPF or not. A loopback that is down is skipped.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ospfv2-c35",
+    "front": "On which routers does show ip ospf neighbor list a neighbor as FULL/DROTHER?",
+    "back": "Only on the DR and the BDR. Another DROTHER lists it as 2WAY/DROTHER.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ospfv2-c36",
+    "front": "An interface is covered by a network statement and also has ip ospf 10 area 0. Which applies?",
+    "back": "The interface command takes precedence. show ip protocols lists it under Routing on Interfaces Configured Explicitly.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "ospfv2-c37",
+    "front": "What does the bandwidth interface command change for OSPF?",
+    "back": "The bandwidth used in the cost formula, and so the OSPF cost. The link's real speed does not change.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

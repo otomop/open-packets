@@ -9,7 +9,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1# show etherchannel summary",
+      "title": "SW1# show etherchannel summary",
       "text": "Group  Port-channel  Protocol  Ports\n1      Po1(SU)       LACP      Fa0/23(P) Fa0/24(P)"
     },
     "prompt": "Which statement does the summary support?",
@@ -91,7 +91,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative D1# show etherchannel summary",
+      "title": "D1# show etherchannel summary",
       "text": "Group  Port-channel  Protocol  Ports\n1      Po1(RU)       LACP      Fa0/1(P) Fa0/2(P)"
     },
     "prompt": "What does RU mean in this summary?",
@@ -303,7 +303,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative failure evidence",
+      "title": "Failure evidence",
       "text": "Po1(SU) LACP Fa0/23(P) Fa0/24(s)\nRecorded log reason: vlan mask is different"
     },
     "prompt": "The configuration shows Po1 and Fa0/23 allow VLANs 10,99 but Fa0/24 allows 10,20,99, and the log reports a VLAN mask mismatch. What do you check first?",
@@ -737,6 +737,84 @@
       "0": "Active starts LACP negotiation.",
       "1": "Desirable starts PAgP negotiation.",
       "3": "Passive responds to LACP."
+    }
+  },
+  {
+    "id": "etherchannel-q33",
+    "type": "single",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1's members use channel-group 1 mode active and SW2's use channel-group 1 mode desirable. Both links are up and the VLAN settings match. What does SW1 show?",
+    "options": [
+      "Po1 down with no member bundled, because LACP and PAgP cannot negotiate with each other",
+      "Po1(SU) with both members (P), because one end is willing to start negotiation",
+      "Po1(SU) running PAgP, because desirable overrides active",
+      "Po1(SU) with one member (P) and one member (H)"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Active is LACP and desirable is PAgP. A bundle needs the same protocol at both ends, so no member reaches (P). Change SW2 to an LACP mode.",
+    "whyWrong": {
+      "1": "One end starting negotiation is enough only when both ends run the same protocol.",
+      "2": "Neither mode overrides the other; they are different protocols.",
+      "3": "H is LACP hot standby for members beyond the active limit, not a protocol mismatch."
+    }
+  },
+  {
+    "id": "etherchannel-q34",
+    "type": "single",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "D1 and D2 are joined by a routed Po1. Every frame on it carries D1's MAC as source and D2's MAC as destination, while the IP packets inside come from many hosts to many destinations. Which load-balancing method spreads this traffic across the members?",
+    "options": [
+      "src-dst-ip",
+      "src-mac",
+      "dst-mac",
+      "src-dst-mac"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The hash needs inputs that vary. Between two routed interfaces both MACs are fixed, but the IP address pairs vary, so src-dst-ip spreads the conversations across members.",
+    "whyWrong": {
+      "1": "Every frame has the same source MAC, so all of it hashes to one member.",
+      "2": "Every frame has the same destination MAC, so all of it hashes to one member.",
+      "3": "The MAC pair never changes on this link, so the result never changes either."
+    }
+  },
+  {
+    "id": "etherchannel-q35",
+    "type": "single",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 logs %EC-5-CANNOT_BUNDLE2: Fa0/24 is not compatible with Fa0/23 and will be suspended (vlan mask is different). Po1 is SU. What is the best fix?",
+    "options": [
+      "Set the allowed VLAN list on interface port-channel 1",
+      "Change Fa0/24 to channel-group 1 mode on",
+      "Change the load-balancing method to src-dst-ip",
+      "Remove Fa0/23 from the bundle so that Fa0/24 can join"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Fa0/24's allowed VLAN list differs from the bundle's, so it is suspended. Configuring the list on Po1 copies it to every member and Fa0/24 returns to (P).",
+    "whyWrong": {
+      "1": "Mode on removes negotiation but leaves the VLAN mismatch that suspended the port.",
+      "2": "Load balancing decides which member carries a frame; it does not make a member compatible.",
+      "3": "That swaps which member is missing and leaves the bundle at half capacity."
     }
   }
 ]

@@ -182,5 +182,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "ipv4-addressing-c28",
+    "front": "Which first-octet values belong to historical classes A, B, C, D and E?",
+    "back": "A 1–126, B 128–191, C 192–223, D 224–239 (multicast), E 240–255 (reserved). 127 is loopback.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "ipv4-addressing-c29",
+    "front": "With the magic-number method, how do you find a subnet's broadcast address?",
+    "back": "In the interesting octet, network value + magic number − 1; every octet to its right becomes 255. For 172.20.64.0/20: 172.20.79.255.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ipv4-addressing-c30",
+    "front": "`show ip interface` says `Broadcast address is 255.255.255.255`. Is that the subnet broadcast?",
+    "back": "No. It is the address IOS uses for its own broadcasts. Calculate the subnet broadcast from the `Internet address` line.",
+    "tags": [
+      "command"
+    ]
   }
 ]

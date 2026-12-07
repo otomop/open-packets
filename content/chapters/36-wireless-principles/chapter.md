@@ -105,6 +105,18 @@ A laptop that receives −65 dBm where the noise floor is −92 dBm has an SNR o
 A client receiving −55 dBm over −60 dBm noise has only 5 dB SNR. Another receiving −65 dBm over −92 dBm noise has 27 dB SNR. The stronger signal is not automatically the more usable link.
 :::
 
+Reading a measurement is a three-step routine: compare the signal with a design target, subtract the noise, and compare the SNR with a target. Cisco's voice-grade WLAN designs aim for a signal of at least −67 dBm and an SNR of at least 25 dB at the client; data-only cells tolerate less.
+
+**Worked reading 1.** A laptop by a meeting-room door reports RSSI −62 dBm, with noise −95 dBm. Signal: −62 is above −67, so it is 5 dB better than the target. SNR: −62 − (−95) = 33 dB, comfortably above 25. The radio link is good; if calls still freeze here, look at airtime and the IP path, not coverage.
+
+**Worked reading 2.** At the back of a warehouse a scanner reports −74 dBm, with noise −88 dBm, and its user complains of drops. Signal: −74 is 7 dB weaker than −67, which is about a fifth of the target power (−7 dB is −10 dB plus 3 dB: a tenth, doubled). SNR: −74 − (−88) = 14 dB, well below 25. Both readings fail. A noise floor of −88 dBm is also higher than the −90 to −95 dBm of a quiet channel, so check for a noise source as well as for coverage; adding an AP fixes the signal but not the noise.
+
+**Try it.** Two clients report readings on the same channel. Client A: signal −58 dBm, noise −70 dBm. Client B: signal −66 dBm, noise −94 dBm. Which has the better link, and how many times stronger is A's received signal than B's?
+
+:::solution
+SNR for A is −58 − (−70) = 12 dB; for B it is −66 − (−94) = 28 dB. B has the better link, even though A's signal is stronger. A's signal is 8 dB stronger: +10 dB is ten times, and −2 dB more is close to −3 dB, a halving, so A receives a little over five times B's power (the exact figure is 6.3). A's problem is the noise around it, not distance from the AP.
+:::
+
 An antenna shapes where the power goes; it does not add power. An **omnidirectional** antenna spreads energy in every horizontal direction, as an indoor AP does. A **directional** antenna, such as a patch, Yagi or dish, concentrates it one way, which suits a building-to-building link. That concentration is the antenna's gain, measured in **dBi**.
 
 ## Choose bands and channels
@@ -112,6 +124,18 @@ An antenna shapes where the power goes; it does not add power. An **omnidirectio
 Each band is divided into numbered **channels**. A channel is a slice of frequencies with a center and a width, and two radios interfere whenever their slices overlap. Channel planning means giving neighboring APs slices that do not overlap.
 
 **2.4 GHz.** Channel centers are only 5 MHz apart, but a transmission is about 20 MHz wide (22 MHz for old 802.11b), so each channel overlaps several channels on either side of it. Channel 1 is centered on 2412 MHz, channel 6 on 2437 MHz and channel 11 on 2462 MHz. Those centers are 25 MHz apart, enough to clear one another. North America allows channels 1–11, so **1, 6 and 11** are its only three nonoverlapping channels. Most other countries also allow 12 and 13, but 1, 6 and 11 remains the standard plan and the answer the exam expects.
+
+The arithmetic shows why. For channels 1 to 13, the center frequency is 2407 MHz plus 5 MHz times the channel number, and a 20 MHz channel reaches 10 MHz either side of its center:
+
+| Channel | Center | Occupies | Overlaps channel 1? |
+|---|---|---|---|
+| 1 | 2412 MHz | 2402–2422 MHz | — |
+| 3 | 2422 MHz | 2412–2432 MHz | Yes: 2412–2422 is shared |
+| 5 | 2432 MHz | 2422–2442 MHz | Only at the 2422 MHz edge; in practice yes, because real signals spill past their nominal width |
+| 6 | 2437 MHz | 2427–2447 MHz | No: a 5 MHz gap from 2422 to 2427 |
+| 11 | 2462 MHz | 2452–2472 MHz | No |
+
+Channel 6 is the first channel with clear space above channel 1, and channel 11 the first with clear space above 6. Count again from channel 2 and you get 2, 7 and 12, which works only where channel 12 is legal; in North America only one set of three exists.
 
 Suppose AP-A, AP-B and AP-C in the figure all used channel 1. Wherever their coverage overlapped, the three APs and all their clients would take turns on one channel. On channels 1, 6 and 11, each cell has its own airtime. Channels 1, 2 and 3 would be worse than sharing channel 1: the transmissions overlap, but each radio hears the others as noise instead of as frames it can wait for.
 
@@ -134,6 +158,18 @@ Some 5 GHz channels are shared with radar. On those channels an AP must use **dy
 | 6 GHz | 59 in the United States | Most spectrum; no old devices | Needs Wi-Fi 6E or Wi-Fi 7 hardware |
 
 **Channel bonding** joins neighboring 20 MHz channels into one channel of 40, 80 or 160 MHz. A wider channel carries more data per second, but it uses up the channels it is made of. One 80 MHz channel occupies four 20 MHz channels, for example 36, 40, 44 and 48, and a neighbor on 20 MHz channel 44 now overlaps it. At 2.4 GHz a 40 MHz channel takes most of the band, so use 20 MHz there.
+
+Every doubling of width halves the number of nonoverlapping channels. With the common United States channel sets:
+
+| Width | 5 GHz (channels 36–165) | 6 GHz (Wi-Fi 6E and 7) |
+|---|---|---|
+| 20 MHz | 25 | 59 |
+| 40 MHz | 12 | 29 |
+| 80 MHz | 6 | 14 |
+| 160 MHz | 2 | 7 |
+| 320 MHz | Not available | 3, Wi-Fi 7 only |
+
+Read the table as a design trade-off. A building with 30 APs on 5 GHz can give every neighbor a different channel at 20 or 40 MHz, but at 80 MHz only six channels exist and neighbors start sharing airtime, which can cost more than the wider channel gains. Enterprise designs therefore commonly use 20 or 40 MHz on 5 GHz, and save 80 MHz and wider for 6 GHz, where far more channels exist.
 
 ## Recognize Wi-Fi generations
 
@@ -219,9 +255,9 @@ Summary tables often pair WPA3 with GCMP. WPA3-Personal's required cipher is AES
 
 ## Read a wireless connection report
 
-Windows reports most of this chapter's terms with one command. The excerpt is representative; the fields vary with the Windows version and the adapter.
+Windows reports most of this chapter's terms with one command. The fields vary with the Windows version and the adapter.
 
-```output netsh wlan show interfaces — representative excerpt
+```output netsh wlan show interfaces — excerpt
 State                  : connected
 SSID                   : STAFF                  ← WLAN name
 BSSID                  : 02:11:22:33:44:55       ← current service-set identifier

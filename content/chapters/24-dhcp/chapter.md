@@ -5,7 +5,7 @@ title: DHCP
 subtitle: Obtain, renew, and troubleshoot IPv4 leases across local and routed networks.
 part: services
 domain: infra
-minutes: { lesson: 65, lab: 85 }
+minutes: { lesson: 100, lab: 45 }
 summary: Explain DHCPv4 messages and lease state, configure IOS clients and a server, relay requests to a remote subnet, and isolate failures using client, relay, and server evidence.
 objectives:
   v1: ["4.3", "4.6"]
@@ -71,6 +71,17 @@ A new client needs to talk to a server, but it has no address and does not know 
 | Selecting Request | Client | Broadcast identifies the selected server and address |
 | ACK | Server | Confirms the lease; delivery follows state and message fields |
 
+Put real addresses on the four messages. Suppose, for this example only, that R1 itself is the DHCP server for `10.10.10.0/24` at `10.10.10.1`, PC-A's MAC address is `0011.2233.4455`, and PC-A sets the broadcast flag. PC-A will receive `10.10.10.50`.
+
+| Message | Source MAC → destination MAC | Source IP → destination IP | UDP | Key contents |
+|---|---|---|---|---|
+| Discover | `0011.2233.4455` → `ffff.ffff.ffff` | `0.0.0.0` → `255.255.255.255` | 68 → 67 | chaddr `0011.2233.4455` |
+| Offer | R1's MAC → `ffff.ffff.ffff` | `10.10.10.1` → `255.255.255.255` | 67 → 68 | yiaddr `10.10.10.50`; options 1, 3, 6, 51, 54 |
+| Request | `0011.2233.4455` → `ffff.ffff.ffff` | `0.0.0.0` → `255.255.255.255` | 68 → 67 | option 50 `10.10.10.50`, option 54 `10.10.10.1` |
+| ACK | R1's MAC → `ffff.ffff.ffff` | `10.10.10.1` → `255.255.255.255` | 67 → 68 | yiaddr `10.10.10.50`, lease time and options |
+
+Three patterns are worth memorizing. The client always sends from port 68 to port 67 and the server answers from 67 to 68. Until the ACK arrives, the client's source IP is `0.0.0.0`. The server is identified in two places: the source IP of its Offer and option 54, the **server identifier**, which the client copies into its Request. Without the broadcast flag, the Offer and ACK go instead to PC-A's MAC and to `10.10.10.50`; the ports and contents stay the same.
+
 Before it uses the address, the client checks that no other device has it, normally with an ARP request for its own new address. If a device answers, the client sends a DHCPDECLINE and starts again.
 
 Whether the Offer and ACK are broadcast or unicast depends on the client. A client that cannot receive unicast frames before it has an address sets the **broadcast flag** in its Discover, and the server broadcasts its replies. Otherwise the server can unicast them to the client's MAC address and the offered IP address. When a relay is involved, the server sends its replies to the relay.
@@ -93,6 +104,14 @@ If no ACK has arrived by **T2**, 87.5% of the lease, the client **rebinds**. It 
 
 Take an eight-hour lease. T1 is at four hours and T2 at seven. The client asks its own server by unicast from hour four, asks any server by broadcast from hour seven, and gives up the address at hour eight. A server can send different timers in options **58** and **59**. If a question states them, use them.
 
+A second example, with the IOS default lease of one day. T1 is 24 × 0.5 = 12 hours. T2 is 24 × 0.875 = 21 hours. A PC that leased its address at 08:00 on Monday renews by unicast at 20:00, rebinds by broadcast from 05:00 on Tuesday if its server has not answered, and loses the address at 08:00 on Tuesday. The hours count from the moment of the last ACK, so every successful renewal restarts all three clocks.
+
+**Try it.** A pool has `lease 0 2 0`. When do T1 and T2 fall, and what does the client send at each?
+
+:::solution
+The lease is two hours, so T1 falls at one hour and T2 at 2 × 0.875 = 1.75 hours, one hour and 45 minutes. At T1 the client sends a unicast DHCPREQUEST, from its own address with ciaddr filled in, to the server that leased the address. At T2 it broadcasts the DHCPREQUEST to any server. At two hours, with no ACK, it stops using the address and starts over with a Discover.
+:::
+
 | Message outside initial DORA | Purpose |
 |---|---|
 | DHCPNAK, server to client | Reject an address/configuration the server can determine is invalid |
@@ -103,6 +122,8 @@ Take an eight-hour lease. T1 is at four hours and T2 at seven. The client asks i
 Renewal explains a confusing symptom. Suppose someone removes the relay configuration from a router. Clients that already hold leases keep working, and they can even renew, because a renewal is an ordinary routed unicast. Only a new client, which has to broadcast, fails. When some hosts work and others do not, ask which ones are new.
 
 A Windows client that completes no exchange assigns itself an address in `169.254.0.0/16`. This is Automatic Private IP Addressing (APIPA), an IPv4 link-local address. It comes with no gateway and is never routed. A `169.254.x.x` address tells you the host asked for DHCP and got no lease. It does not tell you why.
+
+The host picks the APIPA address itself, at random from `169.254.1.0` to `169.254.254.255`, checks with ARP that no neighbor uses it, and keeps sending Discovers in the background; Windows retries every five minutes. Two APIPA hosts on the same switch can ping each other, because both are in `169.254.0.0/16`, which explains a puzzling result: local tests succeed and nothing off the subnet works. Once a server answers, the host replaces the APIPA address with its lease. In `ipconfig /all` the address appears as an "Autoconfiguration IPv4 Address" with no default gateway, which is the quickest way to recognize it.
 
 ## Configure an IOS DHCP server
 
@@ -131,9 +152,44 @@ R2# show ip dhcp binding
 - `dns-server` tells clients where to send DNS queries. It does not make that device a DNS server.
 - `lease 0 8 0` sets the lease to 0 days, 8 hours and 0 minutes. Without it, IOS uses **one day**.
 
+Counting what a pool can hand out is a procedure: start with the host addresses in the `network`, subtract every excluded address inside it, and what is left is the dynamic range. Exclusions can be entered in any order and as many lines as you need.
+
+**Example 1.** The pool above serves `10.10.10.0/24`, which has 254 host addresses, `.1` to `.254`. One exclusion removes `.1` to `.49`, which is 49 addresses (49 − 1 + 1). The server can offer 254 − 49 = **205** addresses, `.50` to `.254`.
+
+**Example 2.** Keep the first exclusion and add `ip dhcp excluded-address 10.10.10.200 10.10.10.254` for printers at the top of the range. That second range holds 254 − 200 + 1 = 55 addresses. The pool now offers 254 − 49 − 55 = **150** addresses, `.50` to `.199`. The usual slip is to forget the + 1: a range from `.200` to `.254` includes both ends.
+
+**Try it.** A pool serves `10.10.30.0/26` with `ip dhcp excluded-address 10.10.30.1 10.10.30.9`. How many addresses can it offer, and which is the first?
+
+:::solution
+A /26 has 64 addresses, 62 of them hosts: `.1` to `.62`. The exclusion removes nine, `.1` to `.9`, which leaves 53 addresses from `.10` to `.62`. The server's first offer is normally `.10`, unless a returning client asks for its old address.
+:::
+
+`show ip dhcp pool` confirms the count from the server's side:
+
+```output R2# show ip dhcp pool
+Pool USERS :
+ Utilization mark (high/low)    : 100 / 0
+ Subnet size (first/next)       : 0 / 0
+ Total addresses                : 254                       ← every host address in the network, exclusions included
+ Leased addresses               : 1                         ← current bindings from this pool
+ Pending event                  : none
+ 1 subnet is currently in the pool :
+ Current index        IP address range                    Leased addresses
+ 10.10.10.51          10.10.10.1       - 10.10.10.254      1   ← next address the server will try
+```
+
+`Total addresses` counts the whole subnet; the server does not subtract exclusions here, so compare `Leased addresses` with your own count of the dynamic range. `Current index` is the next candidate address, which tells you where in the range the server has reached. A pool whose leased count equals your dynamic range is exhausted, even though `Total addresses` looks large.
+
 The server chooses a pool by where the request came from. A client on a directly attached subnet gets the pool for that interface's subnet. A relayed client gets the pool that matches the relay's address, as the relay section explains. A returning client is normally offered the address it held before, so addresses are not always handed out in order.
 
 Before it offers an address, the IOS server pings it. If a device replies, the server records a **conflict**, withholds that address and offers another. `show ip dhcp conflict` lists the withheld addresses. Find the device that is using the address before you clear the entry, or the duplicate returns.
+
+```output R2# show ip dhcp conflict
+IP address        Detection method   Detection time          VRF
+10.10.10.60       Ping               Sep 20 2026 08:05 AM           ← a device answered the server's ping for .60
+```
+
+`Ping` means the server found the conflict with its own check before offering; the other value, `Gratuitous ARP`, means it was detected through ARP instead. Typical cause: someone gave a printer `10.10.10.60` by hand without excluding it. Exclude the address, or move the printer into the excluded range, then remove the entry with `clear ip dhcp conflict 10.10.10.60`, or `clear ip dhcp conflict *` for all of them.
 
 An exclusion is not a reservation. It stops the server from offering an address, but it does not give that address to any particular device.
 
@@ -153,6 +209,17 @@ R3# show dhcp lease
 ```
 
 `show ip interface brief` lists the learned address with `DHCP` in the Method column. `show dhcp lease` shows the lease time, the server and the options received; Packet Tracer does not always support it.
+
+In the lab, R3 Gi0/0 sits on the client subnet beside PC-A, so its request goes through the same relay and comes back from the same pool:
+
+```output R3# show ip interface brief — excerpt
+Interface              IP-Address      OK? Method Status                Protocol
+GigabitEthernet0/0     10.10.10.51     YES DHCP   up                    up      ← address learned, not typed
+```
+
+`Method DHCP` is the proof that the address was leased; a typed address shows `manual`, or `NVRAM` after a reload. While the interface is still waiting for an offer, the address column reads `unassigned`.
+
+A PC is a client by default on most operating systems. In Packet Tracer, select DHCP under Desktop → IP Configuration; on Windows, set the adapter to "Obtain an IP address automatically". `ipconfig /all` then lists the address, mask, gateway and DNS server, plus the DHCP server's address and the times the lease was obtained and expires, which lets you check T1 and T2 against the clock.
 
 If the server sends a default-router option, IOS installs a default route to that gateway with administrative distance **254**. The distance is high on purpose: any default route you configure yourself, or learn from a routing protocol, is preferred over it.
 
@@ -181,6 +248,17 @@ Follow a Discover through the relay:
 4. R1 receives the Offer and delivers it to the client on Gi0/0.
 
 The Request and ACK take the same path.
+
+Now the same Discover and Offer with every address and port, hop by hop. PC-A sets the broadcast flag, as in the earlier table.
+
+| Hop | Packet | Source IP → destination IP | UDP | giaddr |
+|---|---|---|---|---|
+| 1. PC-A → R1 Gi0/0 | Discover, broadcast | `0.0.0.0` → `255.255.255.255` | 68 → 67 | `0.0.0.0` |
+| 2. R1 → R2 | Discover, relayed unicast | R1 → `10.10.20.2` | 67 → 67 | `10.10.10.1` |
+| 3. R2 → R1 | Offer, unicast | `10.10.20.2` → `10.10.10.1` | 67 → 67 | `10.10.10.1` |
+| 4. R1 Gi0/0 → PC-A | Offer, broadcast on the client subnet | `10.10.10.1` → `255.255.255.255` | 67 → 68 | `10.10.10.1` |
+
+Read the table for what changes at R1. On the way in, R1 turns a broadcast into a routed unicast and stamps giaddr; the packet then crosses the network like any other unicast, so every router on the path just routes it. On the way back, R2's Offer is addressed to giaddr, which is why R2 needs a route to `10.10.10.0/24`. R1 recognizes a reply to a relayed request and turns it back into a frame on the client subnet, sent from port 67 to the client's port 68. Both legs between R1 and R2 use port 67 at each end, because port 67 is where servers and relay agents both listen. The client never learns that a relay was involved; it sees an ordinary Offer from its own subnet.
 
 ```diagram
 {"type":"sequence","title":"A Discover and Offer through the relay","caption":"R1 relays the broadcast as a unicast; R2 answers to giaddr.","actors":["Client","R1 relay","R2 server"],"steps":[{"from":0,"to":1,"label":"Discover","note":"Broadcast, arrives on Gi0/0","accent":true},{"from":1,"to":2,"label":"Discover, relayed","note":"Unicast to 10.10.20.2; giaddr 10.10.10.1","accent":true},{"from":2,"to":1,"label":"Offer","note":"Unicast to giaddr 10.10.10.1; pool 10.10.10.0/24"},{"from":1,"to":0,"label":"Offer","note":"Delivered on the client subnet"}]}
@@ -211,6 +289,8 @@ IP address       Client-ID/              Lease expiration        Type
 10.10.10.50       0100.1122.3344.55       Sep 20 2026 08:00 AM     Automatic  ← One recorded allocation, not proof of current reachability
 ```
 
+Read each column. `IP address` is the leased address. The client ID `0100.1122.3344.55` is the hardware type `01`, meaning Ethernet, followed by the MAC address `0011.2233.4455`, regrouped into fours; match it against `ipconfig /all` or the switch's MAC address table to find the host. `Lease expiration` is when the address returns to the pool if the client never renews; with the 8-hour lease above, a binding that expires at 08:00 was granted or last renewed at midnight. `Type` is `Automatic` for an address taken from the dynamic range and `Manual` for a fixed address that an administrator bound to one client. A binding is a record, not a test: a host that was unplugged an hour ago still has one until it expires, and `clear ip dhcp binding 10.10.10.50` removes it by hand.
+
 `show ip dhcp pool` shows how many addresses each pool holds and how many are leased. `show ip dhcp server statistics` counts the messages of each type that the server has received and sent.
 
 | Symptom | Likely cause | Check |
@@ -221,6 +301,8 @@ IP address       Client-ID/              Lease expiration        Type
 | Client has an address but reaches only its own subnet | Wrong `default-router` | The client's gateway and the pool |
 | Client reaches addresses but not names | Wrong `dns-server` | The client's DNS setting and the pool |
 | No client anywhere gets an address | `no service dhcp` on the server or relay | `show running-config` |
+| A client gets an address from another VLAN's subnet | The switch port is in the wrong access VLAN | `show vlan brief` on the access switch |
+| The pool has free addresses but one address is never offered | The server found it in use | `show ip dhcp conflict` |
 
 After you correct a pool option, existing clients keep the old value until they renew. Renew the client, then test again.
 

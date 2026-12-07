@@ -59,12 +59,24 @@ function checkTrace(where, t) {
   for (const k of ["down", "focus", "absent"]) if (t[k] !== undefined && !(Array.isArray(t[k]) && t[k].every(str))) err(`${where}: ${k} lists node ids`);
 }
 
+/** Cells in a table row: pipes outside code spans, less one. A backslash escapes the next character. */
+function tableCells(line) {
+  let n = 0, inCode = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === "`") inCode = !inCode;
+    else if (line[i] === "\\") i++;
+    else if (line[i] === "|" && !inCode) n++;
+  }
+  return n - 1;
+}
+
 function checkMarkdown(where, md) {
-  // fences balanced, containers balanced, diagram JSON valid
+  // fences balanced, containers balanced, diagram JSON valid, tables rectangular, try-it answers hidden
   const lines = md.split("\n");
   let fence = null;
   let container = 0;
   let buf = [];
+  let tableCols = 0;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const f = line.match(/^```\s*([a-zA-Z0-9-]*)(.*)$/);
@@ -121,6 +133,23 @@ function checkMarkdown(where, md) {
     if (fence) {
       buf.push(line);
       continue;
+    }
+    // A table row with the wrong number of cells, or prose run onto the end of a row, renders as a broken table.
+    const row = line.trimEnd();
+    if (row.startsWith("|")) {
+      const n = tableCells(row);
+      if (!row.endsWith("|")) err(`${where}: table row does not end with "|" (line ${i + 1})`);
+      else if (!tableCols) tableCols = n;
+      else if (n !== tableCols) err(`${where}: table row has ${n} cells but its header has ${tableCols} (line ${i + 1})`);
+    } else {
+      if (tableCols && row !== "" && !row.startsWith(":::")) err(`${where}: text directly after a table needs a blank line first (line ${i + 1})`);
+      tableCols = 0;
+    }
+    // The answer to a "Try it" problem sits in a collapsed box, so the learner works it before seeing it.
+    if (/^\*\*Try it\.\*\*/.test(line)) {
+      let j = i + 1;
+      while (j < lines.length && lines[j].trim() === "") j++;
+      if (!/^:::solution/.test(lines[j] ?? "")) warn(`${where}: "Try it" has no :::solution box after it (line ${i + 1})`);
     }
     const c = line.match(/^:::\s*([a-z]*)/);
     if (c) {
@@ -226,7 +255,37 @@ for (const track of ["v1", "v2"]) {
   if (missing.length) warn(`${track}: objectives not yet mapped to any chapter: ${missing.join(", ")}`);
 }
 
+// Glossary: unique, sorted terms, each pointing at a chapter that exists.
+let glossaryCount = 0;
+{
+  const fs = await import("node:fs");
+  const file = path.join(root, "content", "glossary.json");
+  if (!fs.existsSync(file)) err("content/glossary.json is missing");
+  else {
+    let entries = [];
+    try { entries = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { err(`glossary.json does not parse: ${e.message}`); }
+    if (!Array.isArray(entries)) { err("glossary.json must be an array"); entries = []; }
+    glossaryCount = entries.length;
+    const ids = new Set(course.chapters.map((c) => c.id));
+    const seen = new Set();
+    let prev = "";
+    for (const g of entries) {
+      const where = `glossary "${g?.term}"`;
+      if (typeof g?.term !== "string" || !g.term.trim() || typeof g.def !== "string" || typeof g.chapter !== "string") { err(`${where}: needs term, def and chapter strings`); continue; }
+      const key = g.term.toLowerCase();
+      if (seen.has(key)) err(`${where}: duplicate term`);
+      seen.add(key);
+      if (!ids.has(g.chapter)) err(`${where}: unknown chapter "${g.chapter}"`);
+      const words = g.def.trim().split(/\s+/).length;
+      if (words < 8 || words > 45) warn(`${where}: definition is ${words} words (aim for 12–40)`);
+      if (prev && key.localeCompare(prev, "en", { sensitivity: "base" }) < 0) warn(`${where}: out of alphabetical order after "${prev}"`);
+      prev = key;
+    }
+  }
+}
+
 const totals = {
+  glossary: glossaryCount,
   chapters: course.chapters.length,
   words: course.chapters.reduce((n, c) => n + c.words, 0),
   questions: course.chapters.reduce((n, c) => n + c.questions.length, 0),

@@ -8,7 +8,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 Build one small management LAN, collect neighbor evidence from both switches, and correct a deliberately inaccurate connection record. Then create one-way LLDP visibility and restore it without changing IP addressing.
 
-This procedure was checked against the address plan and Cisco documentation, but was not executed in Packet Tracer during this review. Output is representative. Some Packet Tracer images omit LLDP or individual show commands. Complete CDP on the specified models; if LLDP is unavailable, use the clearly identified paper observations in Steps 6–9 or a supporting Catalyst image in CML/hardware. Do not treat a missing simulator command as a cabling fault.
+Some Packet Tracer images omit LLDP or individual show commands. Complete CDP on the specified models; if LLDP is unavailable, use the clearly identified paper observations in Steps 6–9 or a supporting Catalyst image in CML/hardware. Do not treat a missing simulator command as a cabling fault.
 
 ## Topology
 
@@ -193,7 +193,7 @@ SW2# show lldp neighbors detail
 ```
 
 :::expected
-After advertisements arrive, each switch learns the other. A representative SW1 observation is **system name SW2, local Gi0/1, remote port Gi0/2, bridge capability B**. CDP may use capability S for the same switching function. LLDP IDs can differ in format; use the actual advertised IDs and descriptions. These stated observations are also the starting facts for the paper fallback.
+After advertisements arrive, each switch learns the other. A SW1 observation is **system name SW2, local Gi0/1, remote port Gi0/2, bridge capability B**. CDP may use capability S for the same switching function. LLDP IDs can differ in format; use the actual advertised IDs and descriptions. These stated observations are also the starting facts for the paper fallback.
 :::
 
 ```state

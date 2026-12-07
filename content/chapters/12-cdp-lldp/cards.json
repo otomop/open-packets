@@ -156,5 +156,37 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "cdp-lldp-c28",
+    "front": "Destination MAC addresses of CDP and LLDP frames?",
+    "back": "CDP `0100.0ccc.cccc`; LLDP `0180.c200.000e`. Devices that run the protocol consume the frame instead of forwarding it, so you only see directly connected neighbors.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "cdp-lldp-c29",
+    "front": "Which command shows the full CDP detail for one neighbor only?",
+    "back": "`show cdp entry SW2` (the Device ID). Add `version` or `protocol` for only the IOS release or the addresses; `show cdp entry *` lists all.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "cdp-lldp-c30",
+    "front": "Read: `%CDP-4-NATIVE_VLAN_MISMATCH: ... on GigabitEthernet0/1 (1), with SW2 GigabitEthernet0/2 (99).`",
+    "back": "The local Gi0/1 trunk uses native VLAN 1; SW2's Gi0/2 uses native VLAN 99. Make the two ends agree.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "cdp-lldp-c31",
+    "front": "Why disable CDP and LLDP on user-facing and Internet-facing ports?",
+    "back": "Advertisements reveal hostname, model, IOS version, management address and native VLAN in clear text, and forged ones can be accepted, for example to learn the voice VLAN.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

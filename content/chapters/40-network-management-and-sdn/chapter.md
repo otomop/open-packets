@@ -5,7 +5,7 @@ title: "Network management and SDN"
 subtitle: "Separate forwarding, control and management, then compare how networks are operated."
 part: automation
 domain: aiops
-minutes: { lesson: 65, lab: 75 }
+minutes: { lesson: 105, lab: 45 }
 summary: "Understand controllers and their APIs, trace traffic through an underlay and overlay, and compare device, cloud, controller, automation and infrastructure-as-code workflows."
 objectives:
   v1: ["6.1", "6.2", "6.3", "6.3.a", "6.3.b"]
@@ -65,7 +65,7 @@ Every job a router or switch does belongs to one of three planes. Exam questions
 
 OSPF exchanges information and computes routes. The routing information base, or **RIB**, holds selected routing information. A **forwarding information base (FIB)** supports forwarding lookups; Cisco Express Forwarding also uses adjacency information for the next-hop rewrite. OSPF does not recalculate the path separately for every application packet.
 
-Representative views of the same destination:
+Views of the same destination:
 
 ```output R1 route and forwarding views
 O 10.2.2.0/24 [110/2] via 10.0.12.2, GigabitEthernet0/0  ← learned routing information
@@ -74,9 +74,25 @@ show ip cef 10.2.2.10
   nexthop 10.0.12.2 GigabitEthernet0/0                    ← forwarding next hop
 ```
 
-An SSH connection terminating on R2 is management traffic at R2. The same packets traversing R1 are forwarded by R1's data plane. Their role depends on the device and function under discussion. Similarly, packets requiring exceptional processing can reach a device CPU without becoming a routing-protocol exchange.
+The `O` line is the control plane's result: OSPF chose the route and placed it in the RIB. The CEF entry is what the data plane uses: when a packet for `10.2.2.10` arrives, R1 matches it in the FIB and rewrites it for `10.0.12.2` without asking OSPF anything.
 
-A quick test sorts most cases. Traffic passing *through* the device is data plane. Traffic addressed *to* the device that builds its tables, such as OSPF hellos, STP BPDUs and ARP, is control plane. Traffic between the device and an administrator or monitoring system, such as SSH, SNMP and syslog, is management plane.
+An SSH connection terminating on R2 is management traffic at R2. The same packets crossing R1 are forwarded by R1's data plane. A packet's plane depends on the device you are asking about.
+
+A quick test sorts most cases. Traffic passing *through* the device is data plane. Traffic addressed *to* the device that builds its tables, such as OSPF hellos, STP BPDUs and ARP, is control plane. Traffic between the device and an administrator or monitoring system, such as SSH, SNMP and syslog, is management plane. The table lists what you will meet in this course:
+
+| Plane | Protocols and functions that live there |
+|---|---|
+| Data | Switching frames by the MAC table; routing packets by the FIB; adding and removing 802.1Q tags; applying interface ACLs; NAT translation of transit packets; QoS marking and queuing |
+| Control | OSPF, EIGRP and BGP; STP; ARP and IPv6 neighbor discovery; LACP and PAgP; DTP |
+| Management | Console, SSH and Telnet; SNMP; syslog; NTP; the web GUI; NETCONF and RESTCONF |
+
+Two worked cases show the test in use. First, PC-A in the chapter's topology pings PC-B, and the echo crosses R1. R1 is neither the source nor the destination, so for R1 this is data plane: a FIB lookup and a rewrite. Second, R1 receives an OSPF hello from R2, notices a change and reruns SPF. The hello is addressed to R1 (to the OSPF multicast group) and its purpose is to build R1's tables, so it is control plane. The route SPF installs is control-plane output; the packets that later use it are data-plane work.
+
+**Try it.** Name the plane for each activity on SW1: (a) SW1 adds a VLAN 20 tag to a frame leaving a trunk; (b) SW1 sends BPDUs out of its ports; (c) a controller reads SW1's interface counters with SNMP; (d) SW1's SVI uses ARP to learn its gateway's MAC address.
+
+:::solution
+(a) Data plane: tagging is part of forwarding a user's frame. (b) Control plane: BPDUs build the spanning-tree topology. (c) Management plane: SNMP is monitoring. (d) Control plane: ARP builds the table the data plane later uses to rewrite frames.
+:::
 
 ## Traditional versus controller-based networking
 
@@ -84,16 +100,29 @@ A traditional network has a **distributed control plane**: every router runs its
 
 **Controller-based networking** adds a central service, the controller, that holds a view of the whole network and takes over some or all of the control and management work. In some designs the controller programs forwarding entries directly. In others, including Cisco's, devices keep running routing protocols and the controller centralizes policy, provisioning and monitoring. In every design the devices still forward the traffic.
 
-| Question | Distributed device control | Controller-based approach |
+| Question | Traditional (distributed control) | Controller-based |
 |---|---|---|
-| Where are routes learned? | Commonly through protocols on devices | Depends on architecture; device protocols may remain |
-| Where is policy expressed? | Device configurations and operational tools | A controller can translate network-level policy |
-| Can software automate it? | Yes, through device interfaces | Yes, often through controller APIs |
-| Where is user traffic forwarded? | By network devices | Usually by network devices; verify the actual data path |
+| Where are routes learned? | On each device, by routing protocols | On the devices in Cisco's designs; by the controller in pure SDN designs such as OpenFlow |
+| Where is policy expressed? | Line by line in each device's configuration | Once, as network-wide intent, which the controller translates into device configuration |
+| Who has the whole-network view? | Nobody; each device knows its neighbors | The controller |
+| How is it automated? | Scripts that talk to each device | Applications that call the controller's API |
+| Where is user traffic forwarded? | By the network devices | By the network devices; it does not pass through the controller |
 
-**Logically centralized** describes the service presented to applications. It does not require a single physical appliance. Redundant controllers and distributed device functions address different failure dependencies.
+The difference shows most clearly in day-to-day device management:
 
-When a controller becomes unavailable, ask what service was lost and what state remains. A management-controller outage may prevent provisioning while existing forwarding continues. Loss of a control-plane service can affect new routes, endpoint discovery or forwarding after retained state expires. A cloud-hosted authentication dependency can affect new clients even when established traffic survives.
+| Task | CLI, device by device | Through a controller |
+|---|---|---|
+| Find the devices | Your inventory spreadsheet, CDP and memory | The controller discovers them and keeps the inventory |
+| Make a change on 40 switches | 40 SSH sessions, the same lines typed or pasted 40 times | One change to a template or policy, pushed to all 40 |
+| Consistency | Depends on the person typing; drift is common | Every device gets the same generated configuration; drift is reported |
+| Check the result | `show` commands on each device | Health and compliance views for all devices, then spot checks |
+| Record of who changed what | Whatever AAA accounting and syslog record (chapters 27 and 33) | The controller's change log for every job |
+| Skills needed | IOS command syntax per platform | The controller's model and its API; IOS for troubleshooting |
+| Single point of failure | None for management | The controller, so it is usually deployed as a cluster |
+
+**Logically centralized** means applications see one controller service. It does not require a single physical appliance: a cluster of three controllers is still logically one.
+
+When a controller becomes unavailable, ask what it was providing. If it only manages and provisions, existing forwarding continues and you cannot make changes until it returns. If it also supplies control-plane information, such as endpoint locations, new endpoints or new routes are affected once state the devices already hold runs out. If new wireless or wired clients authenticate through a cloud-hosted service, new clients fail while established traffic carries on.
 
 :::trap Losing the controller is not losing the network
 Devices keep forwarding with the tables they already hold, so users may notice nothing at first. What stops is whatever the controller provided: new policy, new provisioning and, in some designs, learning new routes or endpoints. An answer that says all forwarding stops the moment a controller fails is wrong for the designs the CCNA covers.
@@ -113,7 +142,7 @@ Northbound APIs are almost always **REST** APIs: HTTPS requests that return data
 
 Here is a small northbound exchange:
 
-```output Application to controller — representative
+```output Application to controller
 GET /inventory                              ← request to read the inventory resource
 HTTP/1.1 200 OK                              ← successful HTTP response
 {"device":"SW1","collectedAt":"09:00:00Z"}    ← JSON body with two named values
@@ -124,6 +153,25 @@ HTTP/1.1 200 OK                              ← successful HTTP response
 [Chapter 41](#/chapter/rest-apis-json) covers HTTP methods, status codes and JSON in detail, and [chapter 42](#/chapter/ansible-terraform) puts automation tools to work.
 
 Two more southbound names appear in exam questions. **OpenFlow** lets a controller program a switch's flow table directly and is the classic open SDN protocol. **OpFlex** carries declarative policy from Cisco's APIC to ACI switches. Catalyst Center mostly uses SSH, SNMP and NETCONF. The southbound list to recognize is therefore OpenFlow, OpFlex, NETCONF, RESTCONF, SNMP and SSH.
+
+Now trace the opening job, adding NTP server `10.200.0.11` beside `10.200.0.10`, from intent to device, once each way.
+
+**By CLI.** The intent lives in your head or a change ticket.
+
+1. You open SSH to SW1 (TCP 22, management plane).
+2. You type `configure terminal`, `ntp server 10.200.0.11` and `end`. IOS checks the syntax and applies the line to the running configuration at once.
+3. You verify on that switch: `show running-config | include ntp` shows the line, and `show ntp associations` shows whether SW1 reached the server.
+4. You save with `copy running-config startup-config`, then repeat steps 1–4 on the other 39 switches. The only record is what you noted and what AAA accounting logged.
+
+**Through a controller.** The intent is stored in the controller.
+
+1. You set the site's NTP servers to `10.200.0.10` and `10.200.0.11` once, in the controller's GUI, or a script sends the same values in JSON to the controller's REST API over HTTPS. Either way the request is northbound.
+2. The controller saves the new intent, works out which of its 40 switches belong to that site and generates each one's configuration lines.
+3. It pushes them southbound, over SSH or NETCONF, to all 40 switches.
+4. Each switch applies the lines exactly as if you had typed them. The controller reads the configuration back and records a result per device.
+5. The results travel the other way: the controller collects state from the devices (southbound), and you or your script read the job status and compliance report from the controller (northbound).
+
+The device ends up with the same `ntp server 10.200.0.11` line either way. What changed is who typed it, how many times, and where the record of intent and result is kept. Step 5 is still not proof of service: confirm with `show ntp associations` on a sample of switches, as the first section of this chapter required.
 
 ## Underlay, overlay and fabric
 
@@ -139,6 +187,21 @@ In this example the inner conversation is `10.20.0.10 → 10.20.0.20`; the outer
 
 Encapsulation costs space. A 1500-byte inner IPv4 packet gains an inner Ethernet header (14 bytes), a VXLAN header (8), a UDP header (8) and an outer IPv4 header (20), so the **outer IP packet is 1550 bytes**. This is the "VXLAN adds 50 bytes" rule: the underlay needs an IP MTU of at least 1550, or full-size packets are fragmented or dropped. An inner VLAN tag or an IPv6 outer header adds more.
 
+Work two cases of the same sum. In each, add the headers that the underlay must carry on top of the inner IP packet:
+
+| Case | Inner packet | Inner Ethernet | Inner 802.1Q tag | VXLAN | UDP | Outer IP | Outer IP packet |
+|---|---|---|---|---|---|---|---|
+| Untagged inner frame, IPv4 underlay | 1500 | 14 | — | 8 | 8 | 20 | 1550 |
+| Tagged inner frame, IPv6 underlay | 1500 | 14 | 4 | 8 | 8 | 40 | 1574 |
+
+The outer Ethernet header of each underlay hop is not counted, because IP MTU measures the IP packet only. This is why fabric designs simply raise the underlay MTU to 9100 bytes, which Cisco SD-Access uses, instead of sizing it to the byte.
+
+**Try it.** An underlay link keeps the default IP MTU of 1500 and carries IPv4 VXLAN with untagged inner frames. What is the largest inner IP packet that crosses without fragmentation?
+
+:::solution
+The underlay adds 50 bytes to every inner packet, so the inner packet can be at most 1500 − 50 = 1450 bytes. Full-size 1500-byte packets from hosts are fragmented or dropped, while pings at the default small size succeed, which is why this fault hides from a quick test.
+:::
+
 A **fabric** is the underlay and overlay operating together as one system, managed as a whole and not switch by switch. For the exam: the underlay is the physical IP network, the overlay is the virtual network tunneled across it, and the fabric is the two together.
 
 ## Cisco SD-Access, ACI and SD-WAN
@@ -151,13 +214,39 @@ You do not configure these products for the CCNA, but questions use them as the 
 | ACI | Data center | APIC | VXLAN across a spine-leaf fabric |
 | Catalyst SD-WAN | WAN | Manager, Controller, Validator | IPsec tunnels between WAN edge routers |
 
-In **SD-Access**, Catalyst Center automates and manages campus infrastructure. Fabric nodes use LISP-based endpoint/location information and VXLAN forwarding. Edge nodes attach endpoints; border nodes provide external connectivity; control-plane nodes maintain endpoint-location information; intermediate nodes transport underlay traffic. Catalyst Center and the fabric's control-plane nodes have different jobs.
+**Cisco Catalyst Center**, called DNA Center until 2023, is Cisco's controller for enterprise campus and branch networks. It runs as an appliance or a VM and works through four workflows:
+
+- **Design**: describe sites, buildings and floors, and the network settings each site uses, such as DNS, NTP, AAA servers and IP address pools.
+- **Policy**: define who may talk to whom, by group rather than by IP address.
+- **Provision**: discover devices, apply configuration templates, upgrade software images and build SD-Access fabrics.
+- **Assurance**: collect telemetry, SNMP and syslog from the devices and show health scores per device, client and application, with suggested causes for problems.
+
+Its northbound REST API, which Cisco calls the Intent API, lets scripts do the same things; southbound it uses SSH, SNMP and NETCONF. Catalyst Center manages ordinary IOS XE networks as well as fabrics: an SD-Access fabric needs Catalyst Center, but Catalyst Center does not need a fabric.
+
+In **SD-Access**, Catalyst Center builds and manages a campus fabric. The underlay is a routed network of Layer 3 links between switches, which Catalyst Center can configure automatically; no spanning tree crosses it. The overlay has three parts:
+
+| Fabric plane | Protocol | Job |
+|---|---|---|
+| Control plane | LISP | Records which edge each endpoint sits behind |
+| Data plane | VXLAN | Tunnels the endpoint's frame from edge to edge |
+| Policy plane | Cisco TrustSec | Carries a scalable group tag (SGT) that says which group the endpoint belongs to, so policy follows the user, not the IP address |
+
+Edge nodes attach endpoints; border nodes provide external connectivity; control-plane nodes maintain endpoint-location information; intermediate nodes only route underlay traffic. Catalyst Center and the fabric's control-plane nodes have different jobs: the first is the management controller, the second answers LISP lookups inside the fabric.
 
 LISP keeps two facts apart: the endpoint identifier says who an endpoint is, and the routing locator says which fabric edge it sits behind. An endpoint can move between edges and keep its address, because only the locator changes.
 
 **Cisco ACI** runs a data-center fabric built as **spine-leaf**: every leaf switch connects to every spine, and servers attach only to leaves. The APIC controller holds the policy. Endpoints are placed in endpoint groups (EPGs), and by default two EPGs cannot communicate until a **contract** permits it. The switches forward the traffic; application packets do not pass through APIC.
 
-**Catalyst SD-WAN** separates management, control, orchestration and edge forwarding functions. Manager provides administration; Controllers distribute control information; Validator helps onboarding; WAN edge routers forward traffic over transport networks. Older documentation calls these vManage, vSmart and vBond. IPsec overlays can operate over internet or other WAN transports. Losing a management component and losing a control component are different events.
+**Catalyst SD-WAN** separates management, control, orchestration and edge forwarding functions, each in its own component:
+
+| Component | Older name | Plane | Job |
+|---|---|---|---|
+| Manager | vManage | Management | GUI and API: configuration templates, monitoring |
+| Controller | vSmart | Control | Distributes routes and policy to the edge routers with the Overlay Management Protocol (OMP) |
+| Validator | vBond | Orchestration | Authenticates new routers and points them to the controllers; enables zero-touch provisioning |
+| WAN edge router | vEdge or cEdge | Data | Forwards traffic over IPsec tunnels across each available transport |
+
+A branch router typically has two or more transports, such as an MPLS circuit, a broadband internet link and LTE, and builds IPsec tunnels to the other sites over each. **Application-aware routing** then measures loss, latency and jitter on every tunnel and sends each application over a path that meets its policy, for example voice over the tunnel with the lowest jitter. Losing a management component and losing a control component are different events: without Manager you cannot change templates, while tunnels and routing continue; without Controllers, the edges keep forwarding on what they last learned until that information times out.
 
 ## Five ways to manage a network
 
@@ -189,6 +278,17 @@ For overlay trouble, check the underlay first: tunnel-endpoint addresses, routes
 
 For drift, compare approved intent with the actual relevant state. If the desired NTP set is `10.200.0.10` and `10.200.0.11` but the device has `.10` and `.19`, retain `.10`, remove the unintended `.19` and add `.11`. Afterward check configuration and synchronization separately.
 
+| Symptom | Check | Cause |
+|---|---|---|
+| Controller marks a switch unreachable; its users are fine | From the controller's source address, test SSH and SNMP to the switch; read the VTY `access-class` | Management path blocked or credentials changed; the data plane is unaffected |
+| A controller job reports success but the service does not work | `show ntp associations` (or the relevant `show`) on the device | The job proved the configuration was accepted, not that the service works |
+| Overlay pings succeed; file transfers stall | `ping` the far tunnel endpoint with `size 1550` and `df-bit` | Underlay MTU too small for the 50-byte VXLAN overhead |
+| Overlay endpoints unreachable from one edge only | The underlay route to the far tunnel endpoint's address | Underlay routing, not the overlay |
+| A setting you changed by CLI reverts after the next controller job | The controller's intended configuration for that device | The job re-applied the controller's intent; your manual change was drift. Change the intent instead |
+| Nobody can provision anything; traffic flows | Controller cluster health | Management-controller outage; forwarding never depended on it |
+
+The last row is the idea to carry into the exam: separate which plane failed from which plane the symptom appears in.
+
 ## Exam focus
 
 - Sort activities into planes: forwarding, ACL filtering and VLAN tagging are data; OSPF, STP and ARP are control; SSH, SNMP and syslog are management.
@@ -196,3 +296,4 @@ For drift, compare approved intent with the actual relevant state. If the desire
 - Northbound is controller to applications (REST). Southbound is controller to devices (NETCONF, RESTCONF, OpenFlow, OpFlex, SNMP, SSH).
 - The underlay carries the tunnels, the overlay is the virtual network and the fabric is both together. VXLAN uses UDP 4789 and a 24-bit VNI, adds 50 bytes and does not encrypt.
 - Name the five management approaches and know that one deployment can be several at once. A successful job is not a verified result.
+- Catalyst Center (formerly DNA Center) is the campus controller: Design, Policy, Provision, Assurance; REST Intent API northbound. SD-Access uses LISP (control), VXLAN (data) and TrustSec SGTs (policy). SD-WAN uses Manager, Controller (OMP), Validator and WAN edge routers with IPsec tunnels.

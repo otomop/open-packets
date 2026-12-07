@@ -2,11 +2,13 @@
 title: Build and verify an IPv4 access policy in both directions
 environment: packet-tracer
 devices: ["1 × Cisco 2911 router (R1)", "2 × Catalyst 2960 switches (SW1, SW2)", "2 × PC-PT (PC-A, PC-B)", "2 × Server-PT (WEB, FILES)"]
-minutes: 85
+minutes: 45
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 Use a new Packet Tracer file and devices with default configurations. You will establish connectivity before filtering, compare standard and extended lists, insert an exception, restrict management, and diagnose a missing return rule. Work through R1's local CLI tab so a management restriction cannot disconnect your configuration session.
+
+The core lab, Steps 1–4, takes about 45 minutes: you build the baseline, apply a numbered standard ACL, replace it with a named extended ACL, insert an exception by sequence number and verify each with `show access-lists` and `show ip interface`. The optional extension, Steps 5–8, adds about 40 minutes: a return-traffic filter and the limit of `established`, an `access-class` on the VTY lines, and a missing-return-rule fault with its repair.
 
 The expected results were written from the design, not captured from a run, so counters and failure messages may differ in your version. Where a step inserts or deletes a numbered entry, a replacement-list alternative is given in case your image does not support sequence editing.
 
@@ -168,11 +170,13 @@ Ping WEB from each PC. On supported IOS, optionally run `ip access-list resequen
 PC-A's echo matches its exception before the deny and succeeds. PC-B's echo still reaches the deny. The HTTP policy is unchanged. An exception below the deny would have no effect.
 :::
 
+This ends the core lab. Run `show ip interface gigabitethernet0/0` once more and confirm the inbound access list is the active client list. If you stop here, save with `copy running-config startup-config` and save the project as `acl-core.pkt`.
+
 ```state
 {"status":"Exception 15 before deny 20","tone":"ok","focus":["R"],"flows":[{"event":["R"],"wait":1.2,"tags":{"R":"Insert 15 before deny 20"}},{"path":["A","S1","R","S2","W"],"back":true,"label":"PC-A pings WEB","tags":{"R":"Permit 15 · echo from host .10"}},{"path":["B","S1","R"],"label":"PC-B pings WEB","stop":"R","stopText":"Misses 15 · deny 20"}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"}],"chips":[{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["PC-A echo to WEB","Permit 15 · succeeds","ok"],["PC-B echo to WEB","Still deny 20"],["HTTP policy","Unchanged","ok"],["Exception below deny 20","Would have no effect"]]}
 ```
 
-## Step 5: Filter return traffic and recognize the limit of established
+## Step 5: Extension: Filter return traffic and recognize the limit of established
 
 Before applying this limited inbound filter on G0/1, classify three packets on paper: WEB → PC-A TCP SYN-ACK, WEB → PC-A ICMP echo-reply, and WEB → PC-A ICMP echo request. Add a fourth invented TCP ACK that has no prior client session. Predict each first match before testing.
 
@@ -201,7 +205,7 @@ PC-A's HTTP responses and echo replies are permitted. WEB's own echo requests ar
 {"status":"SERVERS-IN in on G0/1","focus":["R"],"flows":[{"event":["R"],"wait":1.2,"tags":{"R":"ip access-group SERVERS-IN in · G0/1"}}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"},{"node":"R","peer":"S2","text":"SERVERS-IN in","tone":"ok","from":0}],"chips":[{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["SERVERS-IN","Inbound on G0/1 · server side"],["Entries","10 TCP established · 20 echo-reply · 30 deny"],["Packets to classify","SYN-ACK, echo-reply, echo, ACK with no session"]]}
 ```
 
-## Step 6: Restrict incoming SSH management to PC-A
+## Step 6: Extension: Restrict incoming SSH management to PC-A
 
 Create the SSH service first. These credentials are for this isolated exercise. Use the local CLI tab throughout. When the RSA command asks for a modulus, enter `2048`, then continue with the next block. If your image cannot create that key, complete the VTY policy as a configuration review and use a supported IOS image for live SSH; do not silently substitute an insecure production setting.
 
@@ -239,7 +243,7 @@ PC-A can authenticate to R1. PC-B cannot open an allowed SSH management session,
 {"status":"SSH limited to PC-A","tone":"ok","focus":["R"],"flows":[{"path":["A","S1","R"],"label":"ssh -l labadmin 10.100.10.1","tags":{"R":"Permitted by CLIENTS-IN and VTY-ADMINS"}},{"path":["R","S1","A"],"tone":"reply","label":"SSH session to R1","tags":{"A":"Authenticates to R1"}},{"path":["B","S1","R"],"label":"PC-B ssh 10.100.10.1","stop":"R","stopText":"VTY-ADMINS refuses PC-B"},{"path":["B","S1","R","S2","F"],"back":true,"label":"PC-B pings FILES","tags":{"R":"Transit · CLIENTS-IN final permit"}}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"},{"node":"R","peer":"S2","text":"SERVERS-IN in","tone":"ok"}],"chips":[{"node":"R","text":"SSH · VTY-ADMINS","tone":"ok"},{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["PC-A SSH to 10.100.10.1","Authenticates","ok"],["PC-B SSH","No session · VTY-ADMINS"],["PC-B ping FILES","Still works","ok"],["Every VTY range","Same three line commands"]]}
 ```
 
-## Step 7: Introduce a missing return rule and observe the failure
+## Step 7: Extension: Introduce a missing return rule and observe the failure
 
 Predict which previously permitted service will fail and which PC-A test should continue working. Then remove only the TCP permit from SERVERS-IN. Use the sequence displayed for that permit; it is 10 in the explicit configuration above.
 
@@ -261,7 +265,7 @@ The HTTP request is allowed into R1 by the client list, but WEB's TCP response r
 {"status":"HTTP return denied","tone":"bad","focus":["R"],"flows":[{"event":["R"],"wait":1.2},{"path":["B","S1","R","S2","W"],"label":"PC-B requests http://10.100.20.20","tags":{"R":"Allowed in by CLIENTS-IN"}},{"path":["W","S2","R"],"tone":"reply","label":"WEB's TCP response","stop":"R","stopText":"SERVERS-IN deny 30 · TCP reply"},{"path":["A","S1","R","S2","W"],"back":true,"label":"PC-A pings WEB","backTags":{"R":"SERVERS-IN 20 · echo-reply"}}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"},{"node":"R","peer":"S2","text":"SERVERS-IN in","tone":"ok"}],"chips":[{"node":"R","text":"SERVERS-IN · no TCP permit","tone":"bad","from":0},{"node":"R","text":"SSH · VTY-ADMINS","tone":"ok"},{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["PC-B HTTP to WEB","Fails · reply denied","bad"],["PC-A ping WEB","Still succeeds","ok"],["A working ping","Does not prove TCP returns"]]}
 ```
 
-## Step 8: Restore the rule, retest and save
+## Step 8: Extension: Restore the rule, retest and save
 
 On an image supporting sequence insertion, restore the missing permit before the deny:
 

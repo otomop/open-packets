@@ -2,14 +2,14 @@
 title: Observe a redundant gateway and track its uplink
 environment: mixed
 devices: ["3 x 2911 routers", "1 x 2960 switch", "1 x PC", "1 x Server"]
-minutes: 75
+minutes: 45
 ---
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will build the lesson's two-gateway LAN, watch HSRP elect R1, and then break things on purpose: first R1's LAN interface, then its uplink. At each stage you read `show standby` on both routers and check whether PC-A still reaches the server. The skill being practised is reading gateway roles, so the configuration is given to you in full.
 
-Steps 1–6 are the core lab. Steps 7–10 are optional: they add uplink tracking and HSRP version 2, and depend on what your Packet Tracer image accepts. Step 11 and the challenge are done on paper, because Packet Tracer does not include VRRP.
+The core lab, Steps 1–6, takes about 45 minutes: you build the group, read the virtual identity, fail R1's LAN interface and watch R1 preempt back. The optional extension, Steps 7–12, adds about 30 minutes: uplink tracking and HSRP version 2, which depend on what your Packet Tracer image accepts, then VRRP status read on paper, because Packet Tracer does not include VRRP, and a final save. The challenge is also done on paper.
 
 Use blank devices and a new file. The 2911 has the three GigabitEthernet ports named below. Use straight-through copper between the switch and the routers and PC; use crossover or auto-connect for the router-to-router and server-to-router links. In CML or on hardware, map your image's interface names before typing. The expected outputs were written for this lab, not captured from a device, so spacing may differ.
 
@@ -302,11 +302,13 @@ R3# show ip route 192.168.10.0
 R1 becomes Active again because it has the higher priority and preempt. R3 returns to the cost-11 path through R1. Without preempt on R1, R2 would have stayed Active.
 :::
 
+This completes the core lab. Confirm that PC-A reaches the server once more; the running configuration now matches the baseline you saved in Step 3.
+
 ```state
 {"status":"R1 preempts back","tone":"ok","focus":["R1","R3"],"flows":[{"event":["R1","R2","R3"],"wait":1.2,"tags":{"R1":"Preempts · 110 > 100","R2":"Active → Standby","R3":"Back via R1 · cost 11"}}],"chips":[{"node":"R1","text":"Gi0/0 no shutdown","until":0},{"node":"R1","text":"ACTIVE · 110","tone":"accent","from":0},{"node":"R2","text":"ACTIVE · 100","tone":"accent","until":0},{"node":"R2","text":"STANDBY · 100","from":0}],"rows":[["R1","Active · priority 110 + preempt","ok"],["R2","Standby again"],["R3 → 192.168.10.0/24","Back via R1 · cost 11","ok"],["Without R1 preempt","R2 would stay Active","dim"]]}
 ```
 
-## Step 7: Add optional uplink tracking
+## Step 7: Extension: Add uplink tracking
 
 Tracking lets R1 give up the gateway when its uplink fails. The syntax depends on the image, so enter `standby 1 track ?` in interface mode on R1 first. If the help lists interface names, which is the older form that Packet Tracer uses, enter this block:
 
@@ -342,7 +344,7 @@ While the uplink is up, `show standby` on R1 still reports priority 110 and list
 {"status":"Uplink tracking added","focus":["R1"],"chips":[{"node":"R1","text":"ACTIVE · 110 · track Up","tone":"accent"},{"node":"R2","text":"STANDBY · 100 · P"}],"rows":[["R1 tracks","Gi0/1 · decrement 20"],["R1 priority","110 current · 110 configured"],["Track state","Up","ok"],["R2 preempt","Already configured"]]}
 ```
 
-## Step 8: Fail the uplink while the gateway stays on the LAN
+## Step 8: Extension: Fail the uplink while the gateway stays on the LAN
 
 Before the fault, work out 110 − 20, compare the result with R2's priority, and decide which router needs preempt for the roles to change. Then shut only Gi0/1 on R1 and leave Gi0/0 up. Inspect both HSRP peers and R3, and repeat the server ping.
 
@@ -371,7 +373,7 @@ The track state goes Down and R1's priority becomes 110 − 20 = 90 (100, agains
 {"status":"Uplink down · R2 preempts","tone":"warn","focus":["R1","R2"],"cut":[["R1","R3"]],"flows":[{"event":["R1","R2","R3"],"wait":1.2,"tags":{"R1":"Track Down · 110 − 20 = 90","R2":"100 > 90 · preempts → Active","R3":"192.168.10.0/24 via R2 · cost 21"}},{"path":["PC","SW","R2","R3","S"],"back":true,"label":"Remote ping after OSPF converges","tags":{"SW":"dst 0000.0c07.ac01 → Fa0/2","R2":"Active · route 203.0.113.0/24"},"backTags":{"R3":"Return via R2 · cost 21"}}],"chips":[{"node":"R1","text":"ACTIVE · 110","tone":"accent","until":0},{"node":"R1","text":"STANDBY · 90 (configured 110)","tone":"warn","from":0},{"node":"R2","text":"STANDBY · 100","until":0},{"node":"R2","text":"ACTIVE · 100","tone":"accent","from":0}],"rows":[["R1 priority","90 current · 110 configured","warn"],["R2","100 · preempts → Active"],["R3 → 192.168.10.0/24","Via R2 · cost 21"],["R1 Gi0/0","Still up on the LAN"]]}
 ```
 
-## Step 9: Restore the uplink and verify recovery
+## Step 9: Extension: Restore the uplink and verify recovery
 
 Restore the interface you shut in Step 8. If you are working on paper, write down the transition you expect instead.
 
@@ -397,7 +399,7 @@ The track state returns to Up, R1's priority returns to 110, and R1 preempts and
 {"status":"Uplink back · R1 Active","tone":"ok","focus":["R1"],"flows":[{"event":["R1","R2","R3"],"wait":1.2,"tags":{"R1":"Track Up · 110 · preempts","R2":"Active → Standby","R3":"OSPF Full · via R1 · cost 11"}},{"path":["PC","SW","R1","R3","S"],"back":true,"label":"Remote ping","tags":{"SW":"dst 0000.0c07.ac01 → Fa0/1","R1":"Active · route 203.0.113.0/24"}}],"chips":[{"node":"R1","text":"STANDBY · 90 (configured 110)","tone":"warn","until":0},{"node":"R1","text":"ACTIVE · 110","tone":"accent","from":0},{"node":"R2","text":"ACTIVE · 100","tone":"accent","until":0},{"node":"R2","text":"STANDBY · 100","from":0}],"rows":[["Track","Up · decrement still 20","ok"],["R1 priority","110 again · can preempt","ok"],["OSPF","Full again","ok"],["Remote ping","Works","ok"]]}
 ```
 
-## Step 10: Compare HSRP versions as an optional extension
+## Step 10: Extension: Compare HSRP versions
 
 Change both LAN interfaces to HSRP version 2 and check the group again. While only one router has been changed, the two cannot hear each other and both become Active, so finish both before you test. If your image lacks `standby version 2`, work out the new virtual MAC on paper instead.
 
@@ -429,10 +431,10 @@ The virtual IP stays 192.168.10.1, but the group 1 virtual MAC becomes 0000.0c9f
 {"status":"HSRPv2 · new virtual MAC","tone":"warn","focus":["R1","R2"],"flows":[{"event":["R1"],"wait":1.2,"tone":"warn","tags":{"R1":"Version 2 · R2 still v1"}},{"event":["R1","R2"],"tags":{"R1":"Virtual MAC 0000.0c9f.f001","R2":"Version 2 · peers match"}},{"path":["PC","SW","R1","R3","S"],"back":true,"label":"Retest after the ARP refresh","tags":{"PC":"ARP .1 → 0000.0c9f.f001","SW":"dst 0000.0c9f.f001 → Fa0/1"}}],"chips":[{"node":"R1","text":"ACTIVE · HSRPv1","tone":"accent","until":0},{"node":"R1","text":"HSRPv2 · mismatch","tone":"warn","from":0,"until":1},{"node":"R1","text":"ACTIVE · HSRPv2","tone":"accent","from":1},{"node":"R2","text":"STANDBY · HSRPv1","until":0},{"node":"R2","text":"HSRPv1 · mismatch","tone":"warn","from":0,"until":1},{"node":"R2","text":"STANDBY · HSRPv2","from":1}],"rows":[["Virtual IP","192.168.10.1 · unchanged"],["Virtual MAC","0000.0c07.ac01 → 0000.0c9f.f001"],["Both peers","Same version required"],["Stale PC cache","arp -d or wait for refresh","dim"]]}
 ```
 
-## Step 11: Interpret VRRP status on paper
+## Step 11: Extension: Interpret VRRP status on paper
 
 These summaries describe an IOS XE pair running VRRPv3. They are for reading, not typing.
-```output Representative VRRP status summaries
+```output VRRP status summaries
 R1 — Group 1 — Address-Family IPv4
   State Master, Priority 110, Preemption enabled, Address owner No
   Virtual address 192.168.10.1, Master address 192.168.10.2
@@ -454,7 +456,7 @@ R1 is the IPv4 Master, so it forwards for 192.168.10.1. For IPv6, R1 is Backup a
 {"status":"VRRP read on paper","tone":"dim","rows":[["IPv4 group 1","R1 Master 110 · R2 Backup 100"],["IPv4 virtual MAC","0000.5e00.0101"],["IPv6 group 1","R1 Backup 90 · Master address FE80::3"],["Predict a joiner","IPv4 non-owner · priority 120 · preempt"]]}
 ```
 
-## Step 12: Save only the restored working configuration
+## Step 12: Extension: Save only the restored working configuration
 
 Confirm that R1 Gi0/0 and Gi0/1 are up, both routers run the same HSRP version, R1 is Active, and PC-A reaches the server. Then save all four device configurations and the project file.
 

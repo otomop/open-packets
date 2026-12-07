@@ -405,5 +405,80 @@
       "1": "Port 53 is DNS, and ping does not use UDP.",
       "3": "ARP only maps IP addresses to MACs on the local link."
     }
+  },
+  {
+    "id": "network-models-q25",
+    "type": "single",
+    "objectives": [
+      "v2:2.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "PC-A (192.168.10.10/24) opens a web page on Server-B (192.168.20.20/24). The request passes SW1, then R1, then SW2. No NAT is configured. Which value is different in the copy of the request that arrives at Server-B compared with the copy that left PC-A?",
+    "options": [
+      "The destination TCP port",
+      "The source IPv4 address",
+      "The source MAC address",
+      "The HTTP request text"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "R1 removes the Ethernet header and builds a new frame for LAN-B, so the source MAC becomes R1 Gi0/1's MAC. The switches change nothing, and the router leaves the IP addresses, TCP ports and data alone; only the TTL and IPv4 checksum also change.",
+    "whyWrong": {
+      "0": "Ports are read only by the end hosts; neither the switches nor R1 change them.",
+      "1": "Without NAT the IPv4 source and destination stay the same end to end.",
+      "3": "The application data is untouched until Server-B de-encapsulates it."
+    }
+  },
+  {
+    "id": "network-models-q26",
+    "type": "single",
+    "objectives": [
+      "v2:2.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "PC-A can ping Server-B at 192.168.20.20, but a browser on PC-A cannot load the web page from Server-B. Which layers has the ping already proved to be working in both directions?",
+    "options": [
+      "Layers 1 to 3",
+      "Layers 1 to 4",
+      "Layers 1 to 7",
+      "Layers 1 and 2 only"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A ping reply proves the physical links, the frames on each link and IP routing both ways. ICMP rides directly in IP with no port, so it says nothing about TCP port 80 or the web service. Look next at Layers 4 to 7.",
+    "whyWrong": {
+      "1": "Ping uses no TCP or UDP header, so it cannot prove anything about Layer 4 or port 80.",
+      "2": "If Layer 7 were proved, the page would load; the application is the next suspect.",
+      "3": "The reply crossed a router, so Layer 3 forwarding and both gateways also worked."
+    }
+  },
+  {
+    "id": "network-models-q27",
+    "type": "single",
+    "objectives": [
+      "v2:2.4"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "An administrator connects to a router's command line with SSH. Which transport and destination port carry the session?",
+    "options": [
+      "TCP 22",
+      "TCP 23",
+      "UDP 22",
+      "UDP 161"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SSH is an application-layer protocol that runs over TCP, with the server listening on port 22.",
+    "whyWrong": {
+      "1": "TCP 23 is Telnet, which sends everything, passwords included, in clear text.",
+      "2": "SSH needs TCP's reliable, ordered delivery; it does not use UDP.",
+      "3": "UDP 161 is SNMP, used for monitoring, not remote command-line access."
+    }
   }
 ]

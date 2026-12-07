@@ -198,5 +198,38 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "client-os-troubleshooting-c30",
+    "front": "What does `tracert` send on Windows, and what does `traceroute` send by default on Linux and macOS?",
+    "back": "ICMP echo requests on Windows; UDP probes on Linux and macOS (`-I` switches to ICMP). Both raise the TTL by one per hop.",
+    "tags": [
+      "compare",
+      "command"
+    ]
+  },
+  {
+    "id": "client-os-troubleshooting-c31",
+    "front": "Windows ping returns `Reply from 192.168.40.100: Destination host unreachable`, and that is the PC's own address. What does it mean?",
+    "back": "The packet never left the PC: its ARP request for the next hop (the gateway or an on-link destination) got no reply.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "client-os-troubleshooting-c32",
+    "front": "In Linux `ip address` output, what do `UP`, `LOWER_UP` and `dynamic` tell you?",
+    "back": "`UP`: the interface is enabled. `LOWER_UP`: it has a physical link. `dynamic`: the address came from DHCP and has a lease lifetime.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "client-os-troubleshooting-c33",
+    "front": "List the seven-step client troubleshooting method.",
+    "back": "Identify the scope, check the link, check the client's IP configuration, ping the gateway, ping a remote IP, resolve a name, test the application port.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

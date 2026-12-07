@@ -5,7 +5,7 @@ title: Layer 2 security
 subtitle: Control endpoint traffic with port security, DHCP snooping, ARP inspection, storm control and RA guard.
 part: switching
 domain: services
-minutes: { lesson: 75, lab: 60 }
+minutes: { lesson: 75, lab: 45 }
 summary: Build an access-port policy from the traffic it must permit. Configure and verify MAC limits, DHCP and ARP trust boundaries, storm thresholds and IPv6 router-advertisement protection, then diagnose failures without disabling every control.
 objectives:
   v1: ["5.7"]
@@ -99,7 +99,7 @@ Secure addresses do not age out by default (aging time `0`). `switchport port-se
 
 ## Choose a violation response and recover service
 
-The **violation mode** decides what the switch does about the extra address. All three modes drop the offending frames. They differ in how much they tell you and how much service they take away.
+The **violation mode** decides what the switch does about the extra address. All three modes drop the offending frames. They differ in how much they tell you and how much service they take away. "Tell you" means a syslog message (an entry in the switch's log) and an SNMP trap (an alert pushed to a management server); [NTP, syslog and SNMP](#/chapter/ntp-syslog-snmp) covers both.
 
 | Mode | Violating traffic | Traffic from secure addresses | What you see |
 |---|---|---|---|
@@ -108,6 +108,31 @@ The **violation mode** decides what the switch does about the extra address. All
 | `shutdown` (default) | Dropped: the whole port stops | Stops too | Violation logged and counted; port `err-disabled`, status `Secure-shutdown` |
 
 To see the difference, picture PC-A secured on Fa0/1 with maximum 1, and someone adding a small unmanaged switch so that PC-B shares the port. In protect mode PC-A keeps working, PC-B's frames vanish and nothing on SW1 records it. In restrict mode PC-A keeps working and PC-B's frames are dropped, but now a `%PORT_SECURITY-2-PSECURE_VIOLATION` syslog message names PC-B's MAC, an SNMP trap is sent and the counter rises with every dropped frame. In shutdown mode the first frame from PC-B err-disables Fa0/1, the state BPDU guard used in [STP protection](#/chapter/stp-protection), so PC-A loses service too.
+
+Now count. PC-B sends 12 frames into Fa0/1, one run per mode:
+
+| Mode | PC-B's 12 frames | Security Violation Count | Port Status | Syslog and SNMP |
+|---|---|---|---|---|
+| `protect` | All 12 dropped | 0 | `Secure-up` | Nothing |
+| `restrict` | All 12 dropped | 12, one per frame | `Secure-up` | Message and trap |
+| `shutdown` | First frame triggers the shutdown | 1 | `Secure-shutdown` | Message and trap; port `err-disabled` |
+
+Protect is the only mode that leaves no evidence, which is why it is rarely the right choice. In restrict mode the output tells you who the intruder is:
+
+```output SW1# show port-security interface fastethernet0/1
+Port Security              : Enabled
+Port Status                : Secure-up              ← restrict keeps the port up
+Violation Mode             : Restrict
+Aging Time                 : 0 mins                 ← default: secure addresses never age
+Aging Type                 : Absolute
+SecureStatic Address Aging : Disabled
+Maximum MAC Addresses      : 1
+Total MAC Addresses        : 1                      ← PC-A's sticky entry fills the port
+Configured MAC Addresses   : 0
+Sticky MAC Addresses       : 1
+Last Source Address:Vlan   : 00aa.0000.0002:10      ← the most recent source seen: PC-B in VLAN 10
+Security Violation Count   : 12                     ← one per dropped frame
+```
 
 Shutdown is the default. To choose another mode on a port that is already secured:
 
@@ -145,6 +170,12 @@ SW1# show port-security interface fastethernet0/1
 ```
 
 The switch can also reset the port for you. `errdisable recovery cause psecure-violation` in global configuration re-enables a port **300 seconds** after a port-security shutdown, and `errdisable recovery interval` changes that timer. Recovery is off for every cause by default; `show errdisable recovery` lists the causes that are enabled. A timer cannot fix the cause. If the offending device is still attached, the port comes back, sees the same violation and shuts down again.
+
+**Try it.** A port has maximum 2 and no sticky learning. A phone and a PC are secured on it, then a second PC behind a small switch sends 5 frames. What do the violation count and port status show in restrict mode, and in shutdown mode?
+
+:::solution
+The third address is the violation. In restrict mode the second PC's 5 frames are dropped, the count rises by 5 and the port stays `Secure-up`, so the phone and the first PC keep working. In shutdown mode its first frame err-disables the port: the count rises by 1, the status is `Secure-shutdown`, and the phone and the first PC go down with it until the port is reset.
+:::
 
 ## Establish DHCP snooping trust and bindings
 
@@ -185,6 +216,15 @@ SW1(config-if)# end
 SW1# show ip dhcp snooping
 SW1# show ip dhcp snooping binding
 ```
+
+Follow one lease with this configuration in place, while someone has plugged a home router into SW1 Fa0/3 and it is running a DHCP server:
+
+1. PC-A broadcasts a Discover. It enters untrusted Fa0/1, but a Discover is a client message, so SW1 forwards it.
+2. The home router sends an Offer with itself as the default gateway. The Offer enters untrusted Fa0/3. It is a server message on an untrusted port, so SW1 drops it. PC-A never sees it.
+3. R1 sends its Offer. It enters trusted Gi0/1, so SW1 forwards it to PC-A.
+4. PC-A sends a Request (a client message, allowed), and R1's ACK enters trusted Gi0/1. SW1 forwards the ACK and writes the binding: PC-A's MAC, its new address, VLAN 10, Fa0/1.
+
+PC-A ends up with R1's settings because R1's was the only Offer it ever received. Nobody had to find the home router first, but you should still find it: the drop protects the clients, not the port.
 
 Snooping runs two checks on client messages from untrusted ports. It drops a message whose Ethernet source MAC differs from the client hardware address (`chaddr`) inside it. And `ip dhcp snooping limit rate 15` caps DHCP packets on that port at 15 per second; a port that exceeds its limit is err-disabled. There is no limit until you configure one. The limit blunts a **DHCP starvation** attack, in which one host requests lease after lease under invented client addresses until the pool is empty. Set it on access ports; an uplink carries the DHCP traffic of every client behind it.
 
@@ -324,7 +364,7 @@ Start from the service that failed and work toward the feature responsible. Chan
 | Broadcasts disappear in bursts | Storm control is above its rising threshold | `show storm-control` |
 | IPv4 works but IPv6 router discovery fails | Host role on the router's port, or a policy that is defined but not attached | `show ipv6 nd raguard policy`, the interface's running configuration |
 
-Three kinds of evidence answer three different questions. The running configuration shows what you intended. Bindings, counters and port states show what the switch is doing now. A fresh test, such as a renewed lease or a ping after clearing the ARP cache, shows whether the service works. An old lease or a cached ARP entry can make a broken policy look healthy, so test with fresh traffic.
+Three kinds of evidence answer three different questions. The running configuration shows what you intended. Bindings, counters and port states show what the switch is doing now. A fresh test, such as a renewed lease or a ping after clearing the ARP cache, shows whether the service works. An old lease or a cached ARP entry can make a broken policy look healthy, so test with fresh traffic. Exam questions turn on the same defaults and behaviors, gathered below.
 
 ## Exam focus
 

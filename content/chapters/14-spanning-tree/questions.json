@@ -835,5 +835,83 @@
       "2": "4 is the cost of a 1 Gbps link, not the root's cost.",
       "3": "The root adds no link cost."
     }
+  },
+  {
+    "id": "spanning-tree-q32",
+    "type": "single",
+    "objectives": [
+      "v1:2.5.a",
+      "v2:2.5.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Three switches form a triangle in VLAN 10, all at default priority. SW1 has the lowest MAC. SW1-SW2 is FastEthernet (cost 19); SW1-SW3 and SW2-SW3 are Gigabit (cost 4). Which port is alternate?",
+    "options": [
+      "SW2's port toward SW1",
+      "SW1's port toward SW2",
+      "SW3's port toward SW2",
+      "SW2's port toward SW3"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SW1 is root by MAC. SW2 reaches it at 4 + 4 = 8 through SW3, not 19 directly, so its SW3 port is root port. SW1 is designated on SW1-SW2, which leaves SW2's port toward SW1 as the alternate.",
+    "whyWrong": {
+      "1": "The root's ports are designated; SW1 advertises cost 0 on that link.",
+      "2": "SW3 advertises 4 against SW2's 8, so SW3's end of that link is designated.",
+      "3": "That is SW2's root port, cost 8 through SW3."
+    }
+  },
+  {
+    "id": "spanning-tree-q33",
+    "type": "single",
+    "objectives": [
+      "v1:2.5.b",
+      "v2:2.5.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW3's only path to the root fails. SW3 has no alternate port, so it sends BPDUs naming itself as root to SW1. SW1 still receives the real root's BPDUs on its alternate port. What does SW1 do?",
+    "options": [
+      "Promotes its alternate port to root port and sends SW3 the real root's information on the link to SW3",
+      "Accepts SW3 as the new root because SW3's BPDU is the most recent",
+      "Waits 50 seconds for max age and forward delay before changing any role",
+      "Err-disables the port toward SW3 because it received an inferior BPDU"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SW3's BPDU is inferior to the root information SW1 holds on its alternate port. SW1 makes that port its root port at once, becomes designated toward SW3 and proposes; SW3 agrees and reaches the root through SW1.",
+    "whyWrong": {
+      "1": "A BPDU naming a higher BID is worse, however recent it is.",
+      "2": "That is the classic 802.1D worst case; RSTP acts on the alternate port at once.",
+      "3": "Receiving an inferior BPDU is normal STP operation, not a violation."
+    }
+  },
+  {
+    "id": "spanning-tree-q34",
+    "type": "single",
+    "objectives": [
+      "v1:2.5.b",
+      "v2:2.5.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "In show spanning-tree vlan 10, an interswitch port shows Type Shr, and after a link change it takes about 30 seconds to forward. What is the most likely cause?",
+    "options": [
+      "The port runs half duplex, so RSTP falls back to timers",
+      "The port is an alternate port, and alternate ports always wait 30 seconds",
+      "PortFast is enabled on the port, which delays forwarding",
+      "The neighbor switch has a lower bridge priority in VLAN 10"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "RSTP's fast handshake needs a point-to-point link, which it assumes for full duplex. Half duplex makes the link shared, so the port falls back to forward-delay timers. Fix the duplex setting.",
+    "whyWrong": {
+      "1": "The role does not set the link type, and an alternate port can take over at once.",
+      "2": "A PortFast port forwards immediately and shows Edge.",
+      "3": "Priority decides the root, not the link type or how quickly the port forwards."
+    }
   }
 ]

@@ -140,7 +140,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative CLI excerpt",
+      "title": "CLI excerpt",
       "text": "Switch> show running-config\n             ^\n% Invalid input detected at '^' marker."
     },
     "prompt": "Why is this command rejected on a default lab switch?",

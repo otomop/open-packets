@@ -5,7 +5,7 @@ title: IPv4 addressing
 subtitle: Read an address and mask, decide what is local, and verify the configuration.
 part: foundations
 domain: infra
-minutes: { lesson: 75, lab: 65 }
+minutes: { lesson: 110, lab: 40 }
 summary: Build an IPv4 address from binary, calculate subnet boundaries and usable ranges, then configure router and host addresses and diagnose mask and gateway errors.
 objectives:
   v1: ["1.6"]
@@ -65,6 +65,18 @@ For `173`, start with 128 and subtract it: 45 remains. Skip 64 because it is too
 
 The reverse operation uses the same table. Binary `11010010` contains `128 + 64 + 16 + 2`, which equals 210. Practice with individual octets first. An entire address is simply four of these conversions separated by dots.
 
+**Worked example 1, a small octet.** Convert `37`. The 128, 64 and 32 positions: 128 and 64 are too large, so write `0 0`; 32 fits, leaving 5. Then 16 and 8 are too large (`0 0`), 4 fits leaving 1, 2 is too large, 1 fits. Reading the eight positions left to right gives `00100101`. Check: `32 + 4 + 1 = 37`. The two leading zeros matter: drop them and `100101` reads as a six-bit number.
+
+**Worked example 2, a whole address.** Convert `172.16.200.9` octet by octet. `172 = 128 + 32 + 8 + 4` gives `10101100`. `16` is the single 16 bit: `00010000`. `200 = 128 + 64 + 8` gives `11001000`. `9 = 8 + 1` gives `00001001`. The address is `10101100.00010000.11001000.00001001`, 32 bits in all.
+
+**Worked example 3, binary back to decimal for a mask.** A question shows a mask as `11111111.11111111.11111000.00000000`. The first two octets are 255. The third has five ones: `128 + 64 + 32 + 16 + 8 = 248`. The fourth is 0. The mask is `255.255.248.0`, and counting the ones, `8 + 8 + 5 = 21`, gives the prefix /21. A run of ones from the left always produces one of the nine values in the table in the next section, so after a few conversions you will recognize them on sight.
+
+**Try it.** Convert `199` to binary, and `10110110` to decimal.
+
+:::solution
+`199 = 128 + 64 + 4 + 2 + 1`, so it is `11000111`. `10110110` has ones in the 128, 32, 16, 4 and 2 positions: `128 + 32 + 16 + 4 + 2 = 182`. A quick sanity check for any octet: it is 128 or more exactly when its first bit is 1, and 192 or more exactly when its first two bits are 1.
+:::
+
 An **AND** operation compares corresponding bits in two values. Its result is 1 only when both bits are 1: `1 AND 1 = 1`; all other combinations produce 0. A mask bit of 1 therefore retains the address bit, while a mask bit of 0 clears it. That is how the mask separates the network portion from the host portion.
 
 ```text
@@ -98,29 +110,69 @@ The ones must be consecutive from the left. `255.0.255.0` is not a valid contigu
 | 7 | `11111110` | 254 |
 | 8 | `11111111` | 255 |
 
-To convert `/20`, fill two complete octets with ones: that accounts for 16 bits. Put four ones in the third octet, giving 240, and zeros in the fourth. The result is `255.255.240.0`. In the other direction, `255.255.254.0` contains `8 + 8 + 7 = 23` ones, so it is `/23`.
+Converting between the two notations is a counting exercise. Work in whole octets of eight bits: every complete octet of ones is 255, the octet where the ones stop takes its value from the table, and every octet after it is 0.
 
-For a partial octet, the **block increment** is `256 − mask value`. With 192 in the fourth octet, the increment is 64. Subnets therefore start at fourth-octet values 0, 64, 128, and 192. With 240 in the third octet, they start at 0, 16, 32, 48, and so on in the third octet; the whole fourth octet varies inside each block.
+**Worked example 1.** `/27` is three full octets (24 bits) plus three ones in the fourth: `255.255.255.224`.
+
+**Worked example 2.** To convert `/20`, fill two complete octets with ones: that accounts for 16 bits. Put four ones in the third octet, giving 240, and zeros in the fourth. The result is `255.255.240.0`. In the other direction, `255.255.254.0` contains `8 + 8 + 7 = 23` ones, so it is `/23`.
+
+**Worked example 3.** `/13` fills one octet (8 bits) and puts five ones in the second: `255.248.0.0`. In reverse, `255.255.255.252` has `8 + 8 + 8 + 6 = 30` ones, so it is /30. Watch for a mask that stops in the first or second octet: the method is identical, only the octet changes.
+
+**Try it.** Write the dotted mask for /19 and the prefix for `255.255.255.240`.
+
+:::solution
+/19 is two full octets plus three ones, `255.255.224.0`; `255.255.255.240` is `24 + 4 = 28` ones, /28.
+:::
+
+For a partial octet, the **block increment** is `256 − mask value`. Many study guides call it the **magic number**; the octet where the mask stops is the **interesting octet**. With 192 in the fourth octet, the increment is 64. Subnets therefore start at fourth-octet values 0, 64, 128, and 192. With 240 in the third octet, they start at 0, 16, 32, 48, and so on in the third octet; the whole fourth octet varies inside each block.
 
 An increment is not always the total number of addresses. A /20 increment of 16 covers 16 complete fourth-octet ranges: `16 × 256 = 4,096` addresses. At an octet boundary such as /24, there is no partial octet: retain the first three octets and vary the fourth from 0 through 255.
 
+Before masks were written explicitly, the first octet decided the network size. This **classful** scheme is gone from configuration, but the exam still uses its names, and you will meet "class B network" in questions and documentation. The class comes from the leading bits of the first octet:
+
+| Class | First octet | Leading bits | Default mask | Purpose |
+|---|---|---|---|---|
+| A | 1–126 | `0` | /8 (`255.0.0.0`) | Unicast, very large networks |
+| B | 128–191 | `10` | /16 (`255.255.0.0`) | Unicast, medium networks |
+| C | 192–223 | `110` | /24 (`255.255.255.0`) | Unicast, small networks |
+| D | 224–239 | `1110` | None | Multicast |
+| E | 240–255 | `1111` | None | Reserved (experimental) |
+
+First octet 0 is reserved and 127 is the loopback range, which is why class A unicast is usually listed as 1–126. **Classless Inter-Domain Routing (CIDR)** replaced the fixed class sizes with a prefix length written after the address, so any unicast block can be cut at any boundary. Chapter 05 shows which ranges are private.
+
 :::trap Use the stated mask
-Modern addressing is classless. You cannot infer a device's configured prefix from its first octet. An address starting with 10 can use /25, /30, or another valid prefix. Historical class A, B, and C defaults were /8, /16, and /24; they are background terminology, not a substitute for reading today's configuration.
+Modern addressing is classless. You cannot infer a device's configured prefix from its first octet. An address starting with 10 can use /25, /30, or another valid prefix. Historical class A, B, and C defaults were /8, /16, and /24; they are background terminology, not a substitute for reading today's configuration. Packet Tracer and many PC dialogs still pre-fill the class default mask when you type an address, which is a common source of wrong masks.
 :::
 
 ## Network, broadcast and usable hosts
 
 The **network address** identifies the subnet as a whole. All host bits are zero. The **subnet broadcast address** has the same network bits with all host bits set to one. On an ordinary LAN, neither address is assigned to a workstation or gateway. Addresses between them are available for interfaces.
 
-For `192.168.44.173/26`, the final-octet increment is 64. The boundaries are 0, 64, 128, and 192; 173 lies in the block starting at 128. Its network is `192.168.44.128`, broadcast is `192.168.44.191`, and usable range is `192.168.44.129–192.168.44.190`. Six host bits provide `2^6 = 64` total addresses and 62 usable addresses.
+The magic-number method finds all of these in five steps without writing out 32 bits:
+
+1. Convert the prefix to a dotted mask and find the interesting octet, the one that is neither 255 nor 0. If there is none, the prefix is octet-aligned (/8, /16, /24): keep the network octets and set the rest to 0 for the network, 255 for the broadcast.
+2. Magic number = `256 − mask value` in that octet.
+3. Network: in the interesting octet, take the largest multiple of the magic number that is not above the address's value. Octets to the left are copied; octets to the right become 0.
+4. Broadcast: in the interesting octet, network value + magic number − 1. Octets to the right become 255.
+5. Usable range: network + 1 through broadcast − 1. Usable count: `2^host bits − 2`.
+
+**Worked example 1, fourth octet.** For `192.168.44.173/26`, the final-octet increment is 64. The boundaries are 0, 64, 128, and 192; 173 lies in the block starting at 128. Its network is `192.168.44.128`, broadcast is `192.168.44.191`, and usable range is `192.168.44.129–192.168.44.190`. Six host bits provide `2^6 = 64` total addresses and 62 usable addresses.
 
 A gateway consumes one of those 62 addresses. It does not have to be the first or last usable address; that is an administrative convention. If a requirement says “62 PCs plus a router interface,” a /26 is too small because you need 63 usable addresses. Establish what the device count includes before choosing a mask.
 
 In the capacity formula, `2^6` means two raised to the sixth power, or six factors of two multiplied together. Each additional host bit doubles the possible address combinations. This is why subnet capacities change in powers of two rather than one address at a time.
 
-For `172.20.77.210/20`, the third-octet boundaries are multiples of 16. The value 77 falls in the 64–79 block. Set the host bits to zero for `172.20.64.0`; set them to one for `172.20.79.255`. The usable range is `172.20.64.1–172.20.79.254`, with 4,094 usable addresses. Both the low four bits of the third octet and all eight bits of the fourth octet are host bits.
+**Worked example 2, third octet.** For `172.20.77.210/20`, the mask is `255.255.240.0`, so the third octet is interesting and the magic number is 16. The third-octet boundaries are multiples of 16. The value 77 falls in the 64–79 block. Set the host bits to zero for `172.20.64.0`; set them to one for `172.20.79.255`. The usable range is `172.20.64.1–172.20.79.254`, with 4,094 usable addresses. Both the low four bits of the third octet and all eight bits of the fourth octet are host bits.
 
-The method also works in the second octet. For `10.203.15.77/13`, the mask is `255.248.0.0`, with an increment of 8 in the second octet. The containing block begins at 200 and ends at 207, giving network `10.200.0.0` and broadcast `10.207.255.255`. Do not stop the calculation at an octet that still contains host bits.
+**Worked example 3, second octet.** The method also works in the second octet. For `10.203.15.77/13`, the mask is `255.248.0.0`, with an increment of 8 in the second octet. The containing block begins at 200 and ends at 207, giving network `10.200.0.0` and broadcast `10.207.255.255`. The usable range is `10.200.0.1–10.207.255.254`: 19 host bits, so `2^19 − 2 = 524,286` usable addresses. Do not stop the calculation at an octet that still contains host bits.
+
+The most common slip is in step 4: writing the broadcast as the *next* network's address. For example 2 the next block starts at `172.20.80.0`; the broadcast is one address earlier, `172.20.79.255`. The second most common is forgetting to set the octets to the right of the interesting octet to 0 or 255.
+
+**Try it.** Find the network, broadcast, usable range and usable count for `10.130.97.200/19`.
+
+:::solution
+The mask is `255.255.224.0`, so the third octet is interesting and the magic number is 32. Multiples of 32 around 97 are 96 and 128, so the network is `10.130.96.0` and the broadcast is `10.130.127.255`. The usable range is `10.130.96.1–10.130.127.254`, and 13 host bits give `2^13 − 2 = 8,190` usable addresses.
+:::
 
 | Prefix | Mask | Total addresses | Usable on an ordinary subnet |
 |---|---|---|---|
@@ -159,6 +211,14 @@ To choose a mask for 50 total interface addresses, compare capacities. A /27 giv
 
 To check whether two hosts share a subnet, calculate each host's network using its configured mask. With matching masks, matching network addresses mean the addresses belong to the same subnet. If masks differ, also evaluate what each host believes about the destination; one may send directly while the other uses a gateway. Matching the first three decimal numbers is not a valid test: `192.168.44.130/26` and `192.168.44.194/26` share three numbers and sit in different subnets, .128 and .192.
 
+The reverse also catches people. `172.16.5.20/23` and `172.16.4.200/23` differ in the third octet, yet with a magic number of 2 both belong to `172.16.4.0/23` (`.4.0–.5.255`), so they are on the same subnet and reach each other without a router.
+
+**Try it.** Host X is `10.1.33.70/27` and host Y is `10.1.33.97/27`. Can they communicate without a router?
+
+:::solution
+No. The magic number is 32; X is in `10.1.33.64/27` (`.64–.95`) and Y is in `10.1.33.96/27` (`.96–.127`). Each sends traffic for the other to its default gateway.
+:::
+
 ## Configuring addresses on IOS
 
 On the Cisco 2911 used here, configure an IPv4 address on the routed Ethernet interface. The `ip address` command takes an address and dotted mask. Enter `no shutdown` to remove an administrative shutdown, then check that the physical link and line protocol are actually up. The command enables the interface; it cannot repair a disconnected cable.
@@ -188,7 +248,7 @@ A Catalyst 2960's physical switch ports operate at Layer 2. You do not assign th
 
 ## Verify and troubleshoot
 
-Use different commands for different questions. Running configuration shows the active settings; startup configuration shows the saved settings. Operational output reports whether the interface is currently usable. The following output is representative and abbreviated; spacing and detail vary by software image.
+Use different commands for different questions. Running configuration shows the active settings; startup configuration shows the saved settings. Operational output reports whether the interface is currently usable. The following output is abbreviated; spacing and detail vary by software image.
 
 ```output R1# show ip interface brief
 Interface              IP-Address      OK? Method Status                Protocol
@@ -199,29 +259,53 @@ GigabitEthernet0/1      192.168.44.193  YES manual administratively down down  �
 The brief table shows addresses and state, but not masks. Use `show ip interface gigabitethernet0/0` to read the prefix, or `show running-config` to find the interface's `ip address` line. Some simulator images support fewer filtered forms of these commands; the full running configuration remains a useful fallback.
 
 ```output R1# show ip interface gigabitethernet0/0
-GigabitEthernet0/0 is up, line protocol is up
+GigabitEthernet0/0 is up, line protocol is up  ← Layer 1 and Layer 2 state, as in Chapter 03
   Internet address is 192.168.44.129/26  ← verify /26, not merely .129
+  Broadcast address is 255.255.255.255  ← broadcast IOS sends, not the subnet broadcast .191
+  MTU is 1500 bytes
+  Helper address is not set
+  Directed broadcast forwarding is disabled
+...
+  Proxy ARP is enabled  ← the default; see the end of this section
 ...
 ```
 
-After both LAN interfaces are up/up, `show ip route` should contain connected routes for `192.168.44.128/26` and `192.168.44.192/27`. A `C` route identifies the connected subnet. Images displaying `L` local routes also show each router interface's own address as a /32. An `L` /32 does not mean that the attached LAN uses a /32 mask.
+The `Broadcast address` line trips people up: it is the destination IOS uses for its own broadcasts, and it stays 255.255.255.255 whatever the mask. Calculate the subnet broadcast yourself from the `Internet address` line.
+
+After both LAN interfaces are up/up, `show ip route` should contain connected routes for `192.168.44.128/26` and `192.168.44.192/27`. A `C` route identifies the connected subnet. IOS 15 and later images also show an `L` local route: each router interface's own address as a /32. An `L` /32 does not mean that the attached LAN uses a /32 mask.
+
+```output R1# show ip route connected
+      192.168.44.0/24 is variably subnetted, 4 subnets, 3 masks  ← groups routes under the classful /24
+C        192.168.44.128/26 is directly connected, GigabitEthernet0/0  ← LAN-A: network address and prefix
+L        192.168.44.129/32 is directly connected, GigabitEthernet0/0  ← R1's own address on LAN-A
+C        192.168.44.192/27 is directly connected, GigabitEthernet0/1  ← LAN-B
+L        192.168.44.193/32 is directly connected, GigabitEthernet0/1  ← R1's own address on LAN-B
+```
+
+Read the `C` lines as a check on your arithmetic: IOS has done the AND for you, so the prefix it shows is the network address you should have calculated. The heading line counts four routes using three different masks (/26, /27 and /32), and it names the old class C network they fall inside, which is the one place classful terms still appear in everyday output.
 
 Check a PC with `ipconfig` or its network settings. Ping its gateway first, then a remote host. If the gateway responds but remote communication fails, inspect the far host as well: the reply needs a return path. A gateway need not be involved in a same-subnet exchange, so working local traffic does not prove the gateway setting.
 
-| Evidence | What to check next |
-|---|---|
-| Interface says administratively down | Enter `no shutdown` on the intended interface |
-| Interface is enabled but link remains down | Cable, peer port, device power, and physical state |
-| Correct address, uncertain mask | Detailed IP interface output and host configuration |
-| Local traffic works; remote traffic fails | Both hosts' masks and gateway addresses, then router routes |
-| Address command rejected | Network/broadcast selection, mask validity, and overlap |
+| Symptom | Check | Likely cause |
+|---|---|---|
+| Interface says administratively down | `show ip interface brief` Status column | `no shutdown` missing on the intended interface |
+| Interface is enabled but link remains down | Cable, peer port, device power, and physical state | A Layer 1 fault, not an addressing one |
+| Correct address, uncertain mask | `show ip interface`, running configuration, and `ipconfig` | Mask typed wrong or class default accepted |
+| Local traffic works; remote traffic fails | Both hosts' masks and gateway addresses, then router routes | Wrong or missing gateway, or a mask that makes the remote host look local |
+| Address command rejected with `Bad mask` | Recalculate network and broadcast for that prefix | The address is the network or broadcast address of its subnet |
+| Address command rejected with `overlaps with` | The named interface's address and mask | Two interfaces given ranges that share addresses |
+
+Worked through once: PC-B `192.168.44.194` cannot reach PC-A, but reaches R1's `.193`. `ipconfig` on PC-B shows mask `255.255.255.224` and gateway `192.168.44.129`. The mask is right. The gateway is wrong: a default gateway must be a router address inside the host's own subnet, and `.129` is R1's address on LAN-A, outside PC-B's `.192–.223`. The repair is gateway `.193`, not a mask change.
 
 A wrong mask can sometimes remain unnoticed because of **proxy ARP**: a router may answer an ARP request on behalf of a remote destination and then route the packet. A successful ping therefore does not prove that the mask is right; read the configuration. Proxy ARP is on by default on Cisco IOS router interfaces and is often turned off, so never rely on it to cover a bad address plan.
+
+Every skill in this chapter comes down to the same habit: read the address and the mask together, calculate the range, and then confirm it against the device. The exam tests that habit from both ends, as arithmetic and as faults in exhibits.
 
 ## Exam focus
 
 - Convert an octet between decimal and binary, and explain what AND does.
 - Convert between dotted masks and prefix lengths without assuming an address class.
+- Name the historical class of an address from its first octet, and know the class is not its mask.
 - Calculate network, broadcast, usable range, and usable count with the actual prefix.
 - Include gateway and other infrastructure addresses in host requirements.
 - Distinguish /30, the /31 point-to-point exception, and a /32 host route.

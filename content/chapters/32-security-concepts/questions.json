@@ -344,7 +344,7 @@
     "exhibit": {
       "kind": "cli",
       "title": "Supplied security scenario evidence",
-      "text": "Representative labels; values omitted:\nenable password 7 [value]\nusername admin password 7 [value]\nline password 7 [value]"
+      "text": "labels; values omitted:\nenable password 7 [value]\nusername admin password 7 [value]\nline password 7 [value]"
     },
     "prompt": "What is exposed if this configuration is broadly readable?",
     "options": [
@@ -569,6 +569,106 @@
       "1": "A weakness is a vulnerability.",
       "2": "A potential adverse event is a threat.",
       "3": "An action that reduces risk is a mitigation."
+    }
+  },
+  {
+    "id": "security-concepts-q25",
+    "type": "single",
+    "objectives": [
+      "v1:5.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Users type the bank's correct web address but land on a copy of its login page. Their PCs' hosts files have been altered to point that name at another server. Which attack is this?",
+    "options": [
+      "Pharming",
+      "Whaling",
+      "Watering hole",
+      "Smishing"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Pharming corrupts name resolution, here the hosts file, so the correct name leads to the attacker's site.",
+    "whyWrong": {
+      "1": "Whaling is phishing aimed at senior staff; nothing here targets a person by message.",
+      "2": "A watering hole compromises the real site the victims visit; here the real site is untouched.",
+      "3": "Smishing arrives as a text message."
+    }
+  },
+  {
+    "id": "security-concepts-q26",
+    "type": "single",
+    "objectives": [
+      "v1:5.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A crafted packet sent to a router's HTTP server writes past the end of a fixed-size input area and makes the router reload. Which term describes the flaw, and what is the best mitigation?",
+    "options": [
+      "A buffer overflow; patch and disable unneeded services",
+      "A SYN flood; configure login block-for",
+      "A reflection attack; filter DNS server replies",
+      "A Trojan; restore the saved configuration"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Input that overruns a fixed buffer is a buffer overflow. The fix is in the software: patch it, and remove the attack surface by disabling an unneeded service.",
+    "whyWrong": {
+      "1": "A SYN flood exhausts half-open connections with many SYNs; one crafted packet is not a flood, and login block-for limits logins only.",
+      "2": "Reflection uses third-party servers to send replies to a victim.",
+      "3": "A Trojan is software the victim installs; restoring a configuration does not remove a software flaw."
+    }
+  },
+  {
+    "id": "security-concepts-q27",
+    "type": "single",
+    "objectives": [
+      "v1:5.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1's running configuration contains enable password 7 02250B55180903240162081B4846 and enable secret 9 followed by a hash. An engineer types the password that matches the type 7 string at the enable prompt and is refused. Why?",
+    "options": [
+      "The enable secret takes precedence over the enable password",
+      "Type 7 passwords must be typed in their encoded form",
+      "service password-encryption disables enable password",
+      "A type 9 secret applies only to the VTY lines"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "When both commands are present, the enable secret takes precedence and the enable password is ignored.",
+    "whyWrong": {
+      "1": "Users always type the cleartext password; the type 7 string is only how it is stored.",
+      "2": "It only changes how the password is stored, from type 0 to type 7.",
+      "3": "An enable secret protects privileged EXEC mode from every line."
+    }
+  },
+  {
+    "id": "security-concepts-q28",
+    "type": "single",
+    "objectives": [
+      "v1:5.4"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which statement about service password-encryption is correct?",
+    "options": [
+      "It stores line and enable passwords as reversible type 7",
+      "It converts enable secret hashes to type 9",
+      "It encrypts the configuration file with AES",
+      "Removing it returns existing passwords to cleartext"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "service password-encryption turns type 0 passwords into type 7, which is reversible obfuscation. It leaves secret hashes alone.",
+    "whyWrong": {
+      "1": "It never changes secret hashes; the algorithm-type keyword chooses those.",
+      "2": "It obscures individual password strings only, with a weak reversible scheme.",
+      "3": "Existing type 7 strings stay as they are after the command is removed."
     }
   }
 ]

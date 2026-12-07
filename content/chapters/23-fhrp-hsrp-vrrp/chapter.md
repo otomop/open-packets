@@ -5,7 +5,7 @@ title: "HSRP and VRRP"
 subtitle: Read gateway redundancy status and prove that traffic survives the loss of one router.
 part: routing
 domain: routing
-minutes: { lesson: 65, lab: 75 }
+minutes: { lesson: 95, lab: 45 }
 summary: Understand a virtual default gateway, interpret HSRP and VRRP roles, and distinguish a successful election from working end-to-end forwarding. Use a guided HSRP lab to observe failover, preemption, and uplink tracking.
 objectives:
   v1: ["3.5"]
@@ -67,6 +67,18 @@ An FHRP gives the hosts a gateway address that no single router owns. R1 and R2 
 
 The virtual IP is only a next hop. When PC-A pings `203.0.113.10`, the packet's destination IP stays `203.0.113.10`. Only the first Ethernet frame is addressed to the virtual MAC, and the router that receives it routes the packet like any other.
 
+Follow the first packet step by step, using the ARP process from Chapter 7:
+
+1. PC-A compares `203.0.113.10` with its own subnet, `192.168.10.0/24`, and finds it off-subnet, so the packet goes to the default gateway `192.168.10.1`.
+2. PC-A has no MAC for `192.168.10.1`, so it broadcasts an ARP request. Both routers receive it.
+3. Only the forwarding router replies. In an HSRP group 1 that is R1, and its reply says `192.168.10.1 is at 0000.0c07.ac01`, the group's virtual MAC, not R1's own burned-in MAC. R2 stays silent.
+4. PC-A builds the frame: destination MAC `0000.0c07.ac01`, destination IP `203.0.113.10`. SW1 learned the virtual MAC on R1's port from R1's Hellos, so it forwards the frame to R1.
+5. R1 accepts frames for the virtual MAC as if they were for its own, routes the packet and rewrites the Layer 2 header for the next link, as every router does.
+
+Because the hosts cache a MAC that no single router owns, a failover needs no change on any host. The next router to forward simply starts using the same virtual MAC.
+
+Why not solve the problem on the hosts? A host stores one default gateway, whether it was typed in or received from DHCP (Chapter 24), and it runs no routing protocol to learn a second one. Changing hundreds of hosts after every router failure is not an option. An FHRP fixes the problem once, on the two routers, and the hosts never know.
+
 An FHRP protects only the host's first hop. It does not copy routes between routers: R1 and R2 each need their own route to the destination, and the far end needs a route back through whichever router is forwarding. SW1 is still a single point of failure in this small topology.
 
 CCNA v1.1 asks you to describe the purpose, functions and concepts of FHRPs. CCNA v2.0 asks you to interpret the operational status of HSRP and VRRP. The configuration is here because building a group is the quickest way to understand its output; you do not need to memorise every optional command.
@@ -79,6 +91,23 @@ HSRP chooses the Active router by **priority**, a number from 0 to 255 with a de
 
 That election runs only when the group has no Active router. A router that is already Active stays Active until it fails, even if a router with a higher priority joins later. To let the higher-priority router take the role from a healthy Active router you must enable **preemption**, which is off by default. Preemption needs a strictly higher priority: an equal-priority router with a higher IP address does not preempt.
 
+**Worked election 1: both routers start together.** R1 (`192.168.10.2`) has `standby 1 priority 110`, and R2 (`192.168.10.3`) keeps the default 100. Both interfaces come up at the same moment, so the group has no Active router and a true election runs. Compare priorities first: 110 beats 100, so R1 becomes Active and R2 Standby. The IP addresses are never consulted. Now remove R1's priority command so both are at 100. The priorities tie, so the higher interface address decides: `.3` beats `.2`, and R2 becomes Active. Notice that the router with the "first" address does not win; the higher one does.
+
+**Worked election 2: the routers start at different times.** Same priorities, R1 110 and R2 100, both with `standby 1 preempt`. This time R1 is powered off for maintenance when R2 boots.
+
+1. R2 comes up alone. It hears no Hellos, and after the hold time it becomes Active at priority 100. The group has one router, so there is no Standby.
+2. R1 boots. It hears R2's Hellos and learns that the group already has an Active router. Without preemption, R1 would settle as Standby, because no election runs while an Active router exists.
+3. R1 has preempt and 110 is strictly higher than 100, so R1 sends a Coup, R2 answers with a Resign, and R1 becomes Active. R2 moves to Standby.
+4. Later R1's priority drops to 90, the tracking case later in this chapter. R2's 100 is now strictly higher, and R2 also has preempt, so R2 takes the role. Had R2 lacked preempt, R1 would stay Active at 90.
+
+The rule behind every step: an election runs only when there is no Active router, and preemption is the only way a healthy Active router loses the role.
+
+**Try it.** R1 and R2 both run the default priority 100, and both have preempt. R1 is Active because R2 was off. R2 boots. Which router is Active a minute later?
+
+:::solution
+R1 stays Active. R2's higher address only breaks a tie during an election, and no election runs while R1 is Active. Preemption needs a strictly higher priority, and 100 is not higher than 100. This is the case people get wrong most often: they apply the tie-breaker to a running group.
+:::
+
 HSRP has two versions. Version 1 is the default. The two do not interoperate, so every router in a group must run the same one.
 
 | IPv4 HSRP property | Version 1 | Version 2 |
@@ -90,6 +119,8 @@ HSRP has two versions. Version 1 is the default. The two do not interoperate, so
 | Version selection on IOS interface | `standby version 1` | `standby version 2` |
 
 The X digits are the group number in hexadecimal. Group 10 in HSRPv1 uses `0000.0c07.ac0a`, because decimal 10 is hex 0a; group 20 would end in `14`. Group 1 in HSRPv2 uses `0000.0c9f.f001`. A virtual MAC in `show standby` or in a switch's MAC address table therefore tells you the HSRP version and the group. It does not tell you which router is Active.
+
+Practise both directions. HSRPv1 group 100: 100 is hex 64, so the MAC is `0000.0c07.ac64`. HSRPv2 group 300: 300 is hex 12c, three digits after the `f`, so the MAC is `0000.0c9f.f12c`. Reading backwards, `0000.0c07.ac1e` has the v1 prefix and ends in hex 1e, decimal 30: HSRPv1 group 30. Version 1 has only two hex digits for the group, which is why its range stops at 255. HSRP for IPv6 runs only as version 2 and uses its own MAC range, `0005.73a0.0XXX`, and multicast `ff02::66`; you need to recognise it, not configure it.
 
 Routers in a group must agree on the version, the group number and the virtual IP. The virtual IP must be an unused address in the LAN subnet, different from every router's real address. The group number does not have to equal the VLAN number, although matching them makes output easier to read.
 
@@ -107,6 +138,8 @@ Because every VLAN has its own group, two routers can share the work. Give R1 pr
 | **Speak** | It sends Hellos and takes part in the election |
 | **Standby** | It is next in line and monitors the Active router |
 | **Active** | It forwards traffic sent to the virtual MAC |
+
+Watch R2 move through the states when its LAN interface comes up while R1 is already Active. R2 starts in **Initial**. Its virtual IP is configured, so it skips Learn and goes to **Listen**, where it hears R1's Hellos and learns that the Active role is taken and the Standby role is free. It moves to **Speak** and sends its own Hellos to compete for Standby. No other router contends, so R2 becomes **Standby** and stays there. A router configured with only `standby 1 ip`, with no address, would sit in Learn until a Hello from R1 told it the virtual IP. In a group of three or more, the routers that lose both elections settle in Listen.
 
 A healthy two-router group settles with one router Active and the other Standby. A router stuck in Initial usually has an interface down, and two routers that are both Active cannot hear each other.
 
@@ -185,13 +218,26 @@ A Backup declares the Master dead after the **master down interval**: three adve
 
 You only need to recognise VRRP configuration. Classic IOS creates an IPv4 group with the interface command `vrrp 1 ip 192.168.10.1`. IOS XE with VRRPv3 uses `vrrp 1 address-family ipv4` under the interface and sets the virtual address inside that group.
 
-One more FHRP exists. **Gateway Load Balancing Protocol (GLBP)** is Cisco proprietary and lets several routers forward for one group at the same time, by answering different hosts' ARP requests with different virtual MACs. The exam objectives name HSRP and VRRP, so it is enough to recognise GLBP as the Cisco FHRP that load-balances inside a group.
+One more FHRP exists. **Gateway Load Balancing Protocol (GLBP)** is Cisco proprietary and lets several routers forward for one group at the same time. HSRP and VRRP leave the Standby or Backup router idle for that group; you can only share the work by building a second group, as in the VLAN 10 and VLAN 20 example above. GLBP shares the load inside one group. One router is elected **Active Virtual Gateway (AVG)**. It gives each router in the group, up to four, its own virtual MAC, which makes each one an **Active Virtual Forwarder (AVF)**. The hosts all use the same virtual IP, but the AVG answers their ARP requests with different virtual MACs in turn, round-robin by default. PC-A might get R1's virtual MAC and the next host R2's, so both routers forward at once. If an AVF fails, another takes over its virtual MAC, just as an HSRP Standby takes over the Active router's.
+
+Side by side, at the depth the exam expects:
+
+| | HSRP | VRRP | GLBP |
+|---|---|---|---|
+| Origin | Cisco | Open standard | Cisco |
+| Routers forwarding per group | One (Active) | One (Master) | Up to four (AVFs) |
+| Other roles | Standby, then Listen | Backup | AVG assigns the virtual MACs |
+| Load sharing | Across groups only | Across groups only | Inside one group |
+| IPv4 virtual MAC | `0000.0c07.acXX` (v1), `0000.0c9f.fXXX` (v2) | `0000.5e00.01XX` | `0007.b400.XXYY`, one per AVF |
+| Default preemption | Off | On | Off for the AVG role |
+
+For the exam, if a question asks which FHRP is an open standard, the answer is VRRP. If it asks which one load-balances within a single group, the answer is GLBP.
 
 ## Reading the output
 
 Three outputs carry almost everything you are asked to interpret. These excerpts were written for this lesson; spacing and wording vary by IOS release.
 
-```output R2# show standby brief — representative
+```output R2# show standby brief
                      P indicates configured to preempt.
 Interface   Grp  Pri P State   Active          Standby         Virtual IP
 Gi0/0       1    100 P Standby 192.168.10.2    local           192.168.10.1  ← R2 is standby; .1 is the host gateway
@@ -199,7 +245,36 @@ Gi0/0       1    100 P Standby 192.168.10.2    local           192.168.10.1  ←
 
 Read it left to right. `P` means preempt is configured, not that a preemption has happened. State is this router's own role. The Active and Standby columns give each role's real address, or `local` for the router you are on. So R2 is Standby, R1 at `192.168.10.2` is Active, and hosts should use `192.168.10.1`. `unknown` in either column means this router hears no peer in that role, which is a fault in a group of two.
 
-```output R1# show standby — representative after tracked uplink failure
+The same command on R1 shows the mirror image. Both routers should agree on who holds each role.
+
+```output R1# show standby brief
+                     P indicates configured to preempt.
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Gi0/0       1    110 P Active  local           192.168.10.3    192.168.10.1  ← R1 forwards; R2 at .3 is next in line
+```
+
+`show standby` without `brief` gives the full record for each group. Here it is on R1 in the healthy baseline, with tracking configured:
+
+```output R1# show standby — healthy
+GigabitEthernet0/0 - Group 1
+  State is Active                                         ← this router's role
+    2 state changes, last state change 00:12:41           ← a rising count means the roles are flapping
+  Virtual IP address is 192.168.10.1                      ← the hosts' default gateway
+  Active virtual MAC address is 0000.0c07.ac01            ← v1, group 1
+    Local virtual MAC address is 0000.0c07.ac01 (v1 default)
+  Hello time 3 sec, hold time 10 sec                      ← must match on both routers
+    Next hello sent in 1.296 secs
+  Preemption enabled                                      ← "disabled" means it will not take the role back
+  Active router is local
+  Standby router is 192.168.10.3, priority 100 (expires in 9.808 sec)  ← hold timer for R2's Hellos
+  Priority 110 (configured 110)                           ← effective priority, then configured
+    Track object 1 state Up decrement 20
+  Group name is "hsrp-Gi0/0-1" (default)
+```
+
+Read it top to bottom as four blocks. **Identity**: the interface and group, then the state and how often it has changed. A small count after a boot is normal; a count that grows every few minutes means the routers keep swapping roles. **Gateway**: the virtual IP and virtual MAC that the hosts use. The MAC prefix tells you the version, and the last digits the group. **Timers and preemption**: Hello and hold times, when the next Hello leaves, and whether this router will take the role back. **Peers and priority**: who holds each role, by real address or `local`. The `expires in` countdown restarts at 10 seconds whenever a Hello arrives from R2, so it should never fall far. The priority line gives the value in use first and the configured value in brackets; they differ only while a tracked object is down. The group name is a default label and needs no attention.
+
+```output R1# show standby — after tracked uplink failure
 GigabitEthernet0/0 - Group 1
   State is Standby
   Virtual IP address is 192.168.10.1
@@ -213,7 +288,7 @@ GigabitEthernet0/0 - Group 1
 
 `Priority 90 (configured 110)` shows tracking at work: the configuration says 110 and the election is using 90. The line beneath names the cause. The repair is to restore the uplink, not to raise the priority.
 
-```output R2# show vrrp — representative IPv4 excerpt
+```output R2# show vrrp — IPv4 excerpt
 GigabitEthernet0/0 - Group 1
   State is Backup
   Virtual IP address is 192.168.10.1
@@ -237,10 +312,15 @@ Always compare both routers. Each common symptom points to a short list of cause
 | Higher-priority router stays Standby after it recovers | Preempt is not configured on it | The `P` flag or the `Preemption` line |
 | Uplink failed but the roles did not change | No tracking, a decrement that is too small, or no preempt on the peer | The priority and track lines, and the peer's `P` flag |
 | Roles are correct but a host cannot reach a remote network | The host's gateway is not the virtual IP, or a route is missing | The host's gateway, the Active router's route, and the return route |
+| Hosts lose the gateway only when R1 fails | Hosts use R1's real address `.2` as their gateway | `ipconfig` on a host; the DHCP pool's `default-router` |
+| The two routers show different virtual IPs for one group | The two routers were given different virtual IPs | The `Virtual IP address` line on both |
+| State change count keeps rising | Hellos are being lost intermittently, so the hold timer expires and the roles flap | The LAN link and switch ports between the routers |
 
 Raising a priority cannot fix two Active routers, because they are not hearing each other at all. A version mismatch is easy to spot: one router shows a `0000.0c07.acXX` virtual MAC and the other `0000.0c9f.fXXX` for the same virtual IP. If the MACs match, look for whatever stops the Hellos, such as a port in the wrong VLAN.
 
 Finish every check with a ping from the host to a real remote destination. A reply from the virtual IP proves only that some router answers for it on the LAN.
+
+You can now explain why the virtual gateway exists, predict every election and failover in a two-router group, and read the status of HSRP and VRRP. The exam points below are the ones to have ready without notes.
 
 ## Exam focus
 
@@ -252,4 +332,5 @@ For v1.1, be ready to explain why a host needs a virtual gateway and how an FHRP
 - VRRP: open standard, Master and Backup, priority 100 (owner 255), preemption on, advertisements every second as IP protocol 112.
 - A failed router is replaced without preemption. Taking the role from a healthy router requires it.
 - Tracking lowers a priority, by 10 unless you set a decrement. Roles change only if the peer is then higher and can preempt.
+- GLBP: Cisco proprietary, one AVG and up to four AVFs, load sharing inside one group.
 - An Active or Master state describes the first hop only.

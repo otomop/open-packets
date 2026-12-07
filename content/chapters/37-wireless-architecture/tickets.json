@@ -5,7 +5,7 @@
     "objectives": [
       "v1:2.6"
     ],
-    "scenario": "A site replaced controller 10.10.0.5 with 10.10.50.5. Existing APs were manually pointed to the replacement, but newly installed, unprimed APs fail to join. Routing, AP/controller software compatibility and permitted CAPWAP connectivity to 10.10.50.5 have been independently verified. The following records are representative.",
+    "scenario": "A site replaced controller 10.10.0.5 with 10.10.50.5. Existing APs were manually pointed to the replacement, but newly installed, unprimed APs fail to join. Routing, AP/controller software compatibility and permitted CAPWAP connectivity to 10.10.50.5 have been independently verified.",
     "exhibits": [
       {
         "title": "R1 DHCP pool excerpt",
@@ -36,7 +36,7 @@
       "v1:2.7",
       "v2:2.2.b"
     ],
-    "scenario": "A FlexConnect AP sends management untagged in VLAN 10. CORP is centrally switched and works. GUEST is explicitly configured for local switching with tagged VLAN 30. VLAN 30, its gateway, DHCP pool and upstream trunk have been verified using a wired test client. Records below are representative.",
+    "scenario": "A FlexConnect AP sends management untagged in VLAN 10. CORP is centrally switched and works. GUEST is explicitly configured for local switching with tagged VLAN 30. VLAN 30, its gateway, DHCP pool and upstream trunk have been verified using a wired test client.",
     "exhibits": [
       {
         "title": "SW1 AP-facing port",

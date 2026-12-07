@@ -116,9 +116,9 @@ If `nslookup` is unavailable in your release, browse to the new name instead and
 
 ## Step 5: Interpret a new connection snapshot
 
-The lesson introduced `netstat -an`, which lists a Windows host's listening ports and current TCP connections. Interpret this representative snapshot from a different Windows PC. It is a paper exercise, not Packet Tracer output.
+The lesson introduced `netstat -an`, which lists a Windows host's listening ports and current TCP connections. Interpret this snapshot from a different Windows PC. It is a paper exercise, not Packet Tracer output.
 
-```output Representative Windows netstat -an excerpt
+```output Windows netstat -an excerpt
 Proto  Local Address         Foreign Address        State
 TCP    10.6.0.10:22          10.6.0.30:52000        ESTABLISHED
 TCP    10.6.0.10:52100       10.6.0.20:80           ESTABLISHED

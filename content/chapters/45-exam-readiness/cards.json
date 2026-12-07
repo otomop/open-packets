@@ -94,5 +94,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "exam-readiness-c53",
+    "front": "What is this course's readiness test?",
+    "back": "85% or better on two consecutive Exam simulations of unseen questions, no weak objective on the Blueprint map, and the capstone rebuilt without the lab. The 85% is the course's bar; Cisco does not publish its passing score.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "exam-readiness-c54",
+    "front": "What pace does the 60-question, 120-minute Exam simulation need?",
+    "back": "About 2 minutes per question: question 15 by minute 30, 30 by minute 60, 45 by minute 90.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "exam-readiness-c55",
+    "front": "Which words in a question change which true statement is the answer?",
+    "back": "Constraint words such as first, best, most specific, least, not and choose two, plus scope words such as on R2 or inbound.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

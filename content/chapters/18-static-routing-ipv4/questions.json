@@ -9,7 +9,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "IOS output",
       "text": "S* 0.0.0.0/0 [1/0] via 10.0.12.2"
     },
     "prompt": "Which command creates the default route shown?",
@@ -65,7 +65,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "IOS output",
       "text": "ip route 10.9.0.0 255.255.0.0 GigabitEthernet0/1 10.0.13.2"
     },
     "prompt": "A static route to 10.9.0.0/16 names exit interface Gi0/1 and next hop 10.0.13.2. What does it do?",
@@ -173,7 +173,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "IOS output",
       "text": "S 192.168.20.0/24 is directly connected, GigabitEthernet0/0"
     },
     "prompt": "Gi0/0 is Ethernet and the remote-LAN route names only the interface. What results?",
@@ -229,7 +229,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "IOS output",
       "text": "Configured:\nip route 192.168.20.0 255.255.255.0 10.0.12.2\nGi0/0: administratively down/down\nNo covering route to 10.0.12.2 in the installed table."
     },
     "prompt": "The only path to 10.0.12.2 was the connected subnet on Gi0/0, which is now down. Why is the next-hop-only route missing?",
@@ -285,7 +285,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "IOS output",
       "text": "S 10.1.0.0/16 [1/0] via 10.0.12.2\nS 10.1.0.0/24 [50/0] via 10.0.13.2"
     },
     "prompt": "Both routes shown are installed. Which next hop handles 10.1.0.77?",
@@ -315,7 +315,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "IOS output",
       "text": "R1: LAN 192.168.10.1/24, transit 10.0.12.1/30\nR2: LAN 192.168.20.1/24, transit 10.0.12.2/30\nR1 ordinary ping to PC-B succeeds; PC-A ping fails."
     },
     "prompt": "Interfaces and the outbound route are verified, but R2 has no route to 192.168.10.0/24. Which command on R2 fixes the return path?",
@@ -605,7 +605,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative IOS excerpt",
+      "title": "IOS output",
       "text": "Complete relevant R1 routes:\nC 192.168.10.0/24, Gi0/2\nC 10.0.12.0/30, Gi0/0\nS 192.168.20.0/24 [1/0] via 10.0.12.2\nComplete relevant R2 routes (no default):\nC 10.0.12.0/30, Gi0/0\nC 192.168.20.0/24, Gi0/2"
     },
     "prompt": "Interfaces and PC gateways are correct and nothing is filtered. PC-A (192.168.10.11) pings PC-B (192.168.20.12). What happens?",
@@ -819,6 +819,58 @@
       "0": "The lowest AD is the most preferred.",
       "1": "AD 255 is not installed even as a last resort.",
       "3": "A default route is 0.0.0.0/0, whatever its distance."
+    }
+  },
+  {
+    "id": "static-routing-ipv4-q33",
+    "type": "single",
+    "objectives": [
+      "v1:3.3",
+      "v2:3.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 has `ip route 192.168.20.0 255.255.255.0 10.0.12.2`. PC-A (192.168.10.11) cannot ping PC-B (192.168.20.12), but `ping 192.168.20.12` typed on R1 succeeds. R2 is directly connected to both 10.0.12.0/30 and PC-B's LAN. What is the most likely fault?",
+    "options": [
+      "R1's static route has the wrong next hop",
+      "R2 has no route to 192.168.10.0/24",
+      "PC-B has the wrong default gateway",
+      "R1's static route needs an exit interface"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "R1's own ping uses source 10.0.12.1, which R2 reaches through a connected route. PC-A's ping uses source 192.168.10.11, and R2 needs a static route back to that LAN.",
+    "whyWrong": {
+      "0": "With a wrong next hop, R1's own ping to PC-B would fail too.",
+      "2": "A wrong gateway on PC-B would also break replies to R1's ping, which comes from a different subnet.",
+      "3": "A next-hop-only route works; the router finds the interface by recursive lookup."
+    }
+  },
+  {
+    "id": "static-routing-ipv4-q34",
+    "type": "single",
+    "objectives": [
+      "v1:3.3",
+      "v2:3.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 is configured with `ip route 192.168.20.0 255.255.255.0 gigabitethernet0/0 10.0.12.2`. `show running-config` shows the line, but `show ip route static` shows nothing. Which finding explains it?",
+    "options": [
+      "GigabitEthernet0/0 is down/down",
+      "R2 has no route back to R1's LAN",
+      "The route has a metric of 0",
+      "A default route is also configured"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A static route that names an exit interface is installed only while that interface is up. The line stays in the configuration while the interface is down.",
+    "whyWrong": {
+      "1": "R2's return route affects replies, not whether R1 installs its own route.",
+      "2": "Every static route has metric 0; that is normal.",
+      "3": "A default is a different prefix and does not remove a more specific route."
     }
   }
 ]

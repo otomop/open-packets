@@ -182,5 +182,37 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "qos-c36",
+    "front": "A capture shows DSCP 30. Which AF value is it?",
+    "back": "AF33: 30 = 8 × 3 + 2 × 3, so class 3, drop precedence 3.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "qos-c37",
+    "front": "How do Cisco designs mark call signaling and interactive video?",
+    "back": "Call signaling CS3 (24); older designs used AF31 (26). Interactive video AF41 (34). Voice media is EF (46).",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "qos-c38",
+    "front": "How do PQ, WFQ and CBWFQ choose the next packet?",
+    "back": "PQ always empties the highest queue first, so lower queues can starve. WFQ shares the link among automatically detected flows. CBWFQ serves configured classes round robin with a minimum bandwidth each.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "qos-c39",
+    "front": "A router on a 100 Mb/s link shapes to 20 Mb/s with Tc = 10 ms. What does it send each interval?",
+    "back": "Bc = 20,000,000 × 0.01 = 200,000 bits, sent at 100 Mb/s in 2 ms; it then waits 8 ms.",
+    "tags": [
+      "number"
+    ]
   }
 ]

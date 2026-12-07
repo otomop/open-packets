@@ -5,7 +5,7 @@ title: "TCP, UDP & ports"
 subtitle: How transport protocols deliver application data and identify the service at each end.
 part: foundations
 domain: infra
-minutes: { lesson: 60, lab: 50 }
+minutes: { lesson: 85, lab: 50 }
 summary: Compare TCP and UDP, follow connections and DNS exchanges, interpret ports and acknowledgments, and distinguish network reachability from application availability.
 objectives:
   v1: ["1.5"]
@@ -67,6 +67,18 @@ The **five-tuple** consists of transport protocol, source IP address, source por
 
 A **socket** is one endpoint of a conversation, written as an IP address and port such as `192.168.40.20:80`. A TCP connection is identified by its pair of sockets, so thousands of clients can connect to the same server port: each connection has a different client socket.
 
+Worked through on the chapter's two hosts: PC-A at `192.168.40.10` opens two browser tabs to the web server SRV1 at `192.168.40.20`. The operating system gives each tab its own ephemeral port, say `51514` and `51515`. The server sees two connections that share the server socket `192.168.40.20:80` but differ in the client socket, so it never mixes up which reply belongs to which tab. Before either tab connected, SRV1 already had a **listening socket** on port 80, waiting for any client. On a Windows server, `netstat -an` shows all three:
+
+```output SRV1> netstat -an
+  Proto  Local Address          Foreign Address        State
+  TCP    0.0.0.0:80             0.0.0.0:0              LISTENING  ← waits on port 80 on every local address
+  TCP    192.168.40.20:80       192.168.40.10:51514    ESTABLISHED  ← tab 1: same server socket...
+  TCP    192.168.40.20:80       192.168.40.10:51515    ESTABLISHED  ← tab 2: ...different client socket
+  UDP    0.0.0.0:53             *:*  ← DNS service; UDP has no connection state
+```
+
+Read the columns from the device's own point of view: `Local Address` is this host's socket, `Foreign Address` the far end's. On the client, PC-A, the same connections appear the other way round, with `192.168.40.10:51514` as local and `192.168.40.20:80` as foreign.
+
 | IANA range | Numbers | Meaning |
 |---|---|---|
 | System, also called well-known | `0–1023` | Familiar assignments such as SSH `22` and DNS `53` |
@@ -98,6 +110,15 @@ With UDP, the application supplies a datagram and the receiver is given a datagr
 
 UDP's advantage is low overhead and no waiting: there is no handshake before the first datagram, and a lost datagram does not hold up the ones behind it. Neither transport encrypts anything. SSH and TLS add encryption above TCP, and the checksum in both headers only detects accidental corruption.
 
+A whole UDP exchange can be two datagrams. When PC-A looks up `www.lab.test`, it sends one query and receives one answer from its DNS server, SRV1:
+
+```output DNS lookup over UDP
+UDP 192.168.40.10:53211 -> 192.168.40.20:53   DNS query www.lab.test  ← no handshake before it
+UDP 192.168.40.20:53 -> 192.168.40.10:53211   DNS answer 192.168.40.20  ← answer reverses the sockets
+```
+
+Compare that with TCP, where three segments pass before the first byte of the request. If the query is lost, nothing in UDP notices: the DNS client waits, times out and sends the query again. The recovery is real, but it belongs to the application.
+
 ## Opening and closing a connection
 
 Before TCP carries any data, both ends agree where their byte numbering starts. This is the **three-way handshake**. A TCP server first needs a **listening** endpoint. The client sends a segment with **SYN** set to request synchronization of sequence numbers. The server replies with SYN and **ACK**, acknowledging the client's **initial sequence number (ISN)** and supplying its own. The client then acknowledges the server's SYN. Data exchange can follow once the connection is established.
@@ -117,6 +138,41 @@ ACK does not mean “I received one packet.” Acknowledgments are **cumulative*
 
 A normal close uses FIN to say that one endpoint has no more bytes to send. Each direction closes separately, so the close is usually drawn as four segments: FIN and ACK one way, then FIN and ACK the other. **RST** ends a connection at once or rejects an attempt, with no orderly close.
 
+Two rules generate every number in a TCP exchange:
+
+1. A sender's next sequence number = this segment's sequence number + its data length, + 1 if the segment carries SYN or FIN.
+2. A receiver's acknowledgment number = the next sequence number it expects from the other side, which is rule 1 applied to the last in-order segment it received.
+
+**Worked example 1, the opening.** Fig 6.1 is rule 1 applied to two SYNs. The client's SYN is seq 1000 with no data; SYN consumes one number, so the server acknowledges 1001. The server's SYN is seq 5000, so the client acknowledges 5001.
+
+**Worked example 2, one request and a two-segment reply.** After the opening, the client sends a 200-byte request and the server answers with 2,000 bytes. The **maximum segment size (MSS)**, the largest data field each side will accept, is 1,460 bytes here, so the reply needs two segments.
+
+| # | Direction | Flags | Seq | Ack | Data bytes | Why |
+|---|---|---|---|---|---|---|
+| 4 | Client → server | ACK, PSH | 1001 | 5001 | 200 (1001–1200) | First data byte follows the SYN |
+| 5 | Server → client | ACK | 5001 | 1201 | 1,460 (5001–6460) | Acknowledges the request: `1001 + 200` |
+| 6 | Server → client | ACK, PSH | 6461 | 1201 | 540 (6461–7000) | Continues the server's own numbering |
+| 7 | Client → server | ACK | 1201 | 7001 | 0 | One cumulative ACK covers both segments |
+
+Segment 7 shows why acknowledgments are cumulative: the client does not need to acknowledge segments 5 and 6 separately. Its sequence number stays at 1201 because it sent no new data.
+
+**Worked example 3, closing with numbers.** The client has finished and closes first, then the server closes its own direction.
+
+| # | Direction | Flags | Seq | Ack | Why |
+|---|---|---|---|---|---|
+| 8 | Client → server | FIN, ACK | 1201 | 7001 | Client has no more data |
+| 9 | Server → client | ACK | 7001 | 1202 | FIN consumed one number: `1201 + 1` |
+| 10 | Server → client | FIN, ACK | 7001 | 1202 | Server has finished too |
+| 11 | Client → server | ACK | 1202 | 7002 | Acknowledges the server's FIN |
+
+The server often combines segments 9 and 10 into one FIN/ACK when it has nothing left to send, which gives a three-segment close. The end that sent the first FIN, here the client, then waits in the **TIME_WAIT** state for twice the maximum segment lifetime before it forgets the connection, so a delayed duplicate cannot be mistaken for part of a new connection.
+
+**Try it.** A client's ISN is 42000 and the server's is 9000. The client sends a 300-byte request, and the server replies with 1,000 bytes in one segment. Give the acknowledgment number in the server's SYN/ACK, in the server's data segment, and in the client's ACK of that data.
+
+:::solution
+The SYN/ACK carries ack 42001. The client's request occupies 42001–42300, so the server's data segment carries ack 42301; its own sequence number is 9001. The reply occupies 9001–10000, so the client acknowledges 10001. A common mistake is acknowledging the last byte received (10000) instead of the next byte expected.
+:::
+
 The two failure patterns look different in a capture. A SYN answered by RST was actively rejected, usually because nothing is listening on that port, though a firewall can also send a reset. A SYN that gets no answer at all was filtered, lost, or sent to a host that is down; the client retransmits it a few times and then gives up.
 
 ## Windowing, flow control and congestion control
@@ -124,6 +180,20 @@ The two failure patterns look different in a capture. A SYN answered by RST was 
 Waiting for an acknowledgment after every segment would make TCP painfully slow, so the sender keeps a controlled amount of unacknowledged data in flight. **Windowing** is the name for this. The window slides forward as acknowledgments return, which is why it is often called a sliding window.
 
 **Flow control** protects the receiving endpoint. The receiver advertises how much additional data it is prepared to accept, based on available receive capacity. A small receive window can limit the sender even on an otherwise fast network. A zero advertised window tells the sender that the receiver cannot currently accept additional stream data; this differs from a failed cable or an unknown destination.
+
+The window works in bytes, counted from the acknowledgment number. Every ACK carries a **window** value, and the sender may have bytes in flight up to `ack + window − 1`.
+
+**Worked example.** The server is sending to PC-A in 1,000-byte segments, starting at byte 1. PC-A's ACKs advertise a window of 4,000 bytes.
+
+| Event | Sender may send up to byte | What happens |
+|---|---|---|
+| Ack 1, window 4000 | 4,000 | Four segments (1–4000) go out without waiting |
+| Ack 2001, window 4000 | 6,000 | Two segments acknowledged; the window slides by 2,000 and two more go out |
+| Ack 6001, window 8000 | 14,000 | PC-A's application is reading quickly; a larger window lets more data fly |
+| Ack 14001, window 0 | 14,000 | PC-A's buffer is full; the sender stops and periodically probes the window |
+| Ack 14001, window 4000 | 18,000 | Space has freed; sending resumes |
+
+The window field is 16 bits, so on its own it can advertise at most 65,535 bytes; a window-scale option negotiated in the SYNs multiplies it on fast links. For the exam, remember the behavior: the receiver sets the window, the window can grow or shrink with every acknowledgment, and a larger window means fewer pauses waiting for ACKs.
 
 **Congestion control** concerns the network path. The sender limits traffic in response to indications of congestion, such as loss or explicit congestion signaling. The sender obeys whichever limit is smaller, the receiver's window or its own congestion limit. You do not need the congestion algorithms for the CCNA.
 
@@ -164,9 +234,9 @@ DHCP has to use UDP. A client with no address sends from `0.0.0.0:68` to the bro
 
 ## Reading the output
 
-Read a transport exhibit in this order: protocol, addresses, ports, flags or state, then sequence details if needed. Establish which device initiated the connection before deciding whether a displayed port is local or remote. The summary below uses representative values.
+Read a transport exhibit in this order: protocol, addresses, ports, flags or state, then sequence details if needed. Establish which device initiated the connection before deciding whether a displayed port is local or remote. The summary below uses values.
 
-```output Representative TCP exchange · absolute sequence numbers
+```output TCP exchange · absolute sequence numbers
 Client 192.168.40.10:51514 -> Server 192.168.40.20:80  SYN      Seq=1000  Len=0  ← request to the listening port
 Server 192.168.40.20:80 -> Client 192.168.40.10:51514  SYN,ACK  Seq=5000  Ack=1001  ← reverse ports; acknowledges client SYN
 Client 192.168.40.10:51514 -> Server 192.168.40.20:80  ACK      Seq=1001  Ack=5001  ← completes the ordinary opening
@@ -176,9 +246,9 @@ Server 192.168.40.20:80 -> Client 192.168.40.10:51514  ACK      Seq=5001  Ack=12
 
 On Windows, `netstat -an` lists numeric endpoints, including listening sockets and active TCP connections. `LISTENING` means the local host has a listening endpoint; `ESTABLISHED` means a TCP connection is established. `TIME_WAIT` is a TCP closing state, not by itself a failure. UDP entries do not have the equivalent TCP state. Packet Tracer implements only part of a real operating system, so its display and supported switches can differ.
 
-On an IOS router, `show tcp brief` describes connections in which the router itself is an endpoint, such as a management session. It is not a list of all TCP conversations merely routed through the device. This representative row identifies local port `22` and remote port `51522`; it is consistent with an SSH client connected to the router.
+On an IOS router, `show tcp brief` describes connections in which the router itself is an endpoint, such as a management session. It is not a list of all TCP conversations merely routed through the device. This row identifies local port `22` and remote port `51522`; it is consistent with an SSH client connected to the router.
 
-```output Representative R1# show tcp brief
+```output R1# show tcp brief
 TCB       Local Address          Foreign Address        (state)
 6640A3C8  10.10.10.1.22          10.10.10.50.51522       ESTAB  ← ports follow the final dots; the router is the local endpoint
 ```
@@ -187,12 +257,24 @@ On a real Windows PC, PowerShell’s `Test-NetConnection 192.168.40.20 -Port 80`
 
 Return to the failed intranet site from the start of the chapter. Three tests separate the layers: ping the server address, browse to the address, and browse to the name. A successful ping shows only that ICMP echo makes the round trip; it does not test TCP, TLS, DNS or HTTP. If the address loads but the name fails, the fault is name resolution. If ping works but the TCP handshake to port 80 does not complete, the service is stopped or a device on the path is filtering that port. If the handshake completes and the page still fails, the problem is in the application.
 
+| Symptom | Check | Likely cause |
+|---|---|---|
+| SYN answered by RST | Is the service running and listening (`netstat -an` on the server)? | Nothing listening on that port, or a device rejecting it |
+| SYN retransmitted with no answer | Ping the server, then any filters on the path | Host down, or a filter silently dropping the port |
+| Login on TCP 21 works, file transfer hangs | Whether the data connection is permitted | FTP data connection blocked; control and data use separate connections |
+| Some DNS names resolve, large answers fail | Whether TCP 53 is permitted as well as UDP 53 | A filter that allows only UDP 53 |
+| Name fails but the address loads | The PC's DNS server field, then the server's records | Name resolution fault, not a transport fault |
+| Transfer stalls with the connection still ESTABLISHED | Advertised window in a capture | Receiver advertising a zero window |
+
+Every port and transport in that table returns in later chapters: Chapter 34's access lists match these exact port numbers, and the network services chapters run the protocols behind them.
+
 ## Exam focus
 
 - Compare TCP's reliable, ordered byte stream with UDP's datagrams and lack of built-in loss recovery.
 - Separate transport behavior from features an application implements above it.
 - Read both source and destination ports; replies reverse the endpoints.
-- Explain SYN, SYN/ACK, ACK and simple next-byte acknowledgment calculations.
+- Explain SYN, SYN/ACK, ACK and simple next-byte acknowledgment calculations, through data transfer and the FIN close.
+- Work out how much a sender may send from an acknowledgment number and an advertised window.
 - Distinguish receive-window flow control from congestion control; advanced congestion mathematics is unnecessary here.
 - Recognize the conventional service ports, particularly DNS's two transports and FTP/TFTP data-port behavior.
 - Treat successful ping, a listening socket, an established TCP connection, and a successful application request as different evidence.

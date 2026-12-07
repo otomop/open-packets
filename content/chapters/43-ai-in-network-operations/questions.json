@@ -622,5 +622,56 @@
       "2": "A generated confidence statement is not a measured probability.",
       "3": "A command can succeed without fixing the fault."
     }
+  },
+  {
+    "id": "ai-in-network-operations-q26",
+    "type": "single",
+    "objectives": [
+      "v1:6.4",
+      "v2:5.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An engineer asked an assistant only for the IOS commands to make R1 use 192.168.20.20 as its NTP server. The draft is: ntp server 192.168.20.20; logging trap debugging; clock timezone EST -5. What should the engineer do?",
+    "options": [
+      "Apply only the ntp server line; review the other two as separate, unrequested changes",
+      "Apply all three lines, because IOS accepts each of them without an error message",
+      "Reject the whole draft, because an assistant cannot produce valid IOS configuration syntax",
+      "Apply all three lines now, then remove any of them that later cause problems"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Generated configuration needs line-by-line review against the request. Only the NTP line was asked for; the logging level and time zone are unrequested changes the assistant added.",
+    "whyWrong": {
+      "1": "Valid syntax does not make a line requested or correct for this network.",
+      "2": "The ntp server line is correct and matches the request.",
+      "3": "Applying unreviewed lines to a live router and waiting for symptoms skips the review entirely."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q27",
+    "type": "single",
+    "objectives": [
+      "v2:5.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Given the goal \"find why VLAN 30 users lost their gateway\", a tool runs show commands one after another, choosing each from the previous result, then reports a proposed fix without changing anything. How is this tool classified?",
+    "options": [
+      "Agentic AI: it loops through tool calls, each chosen from the last result",
+      "Predictive AI: it estimates the most likely cause from historical data",
+      "Not AI: a tool that changes no configuration is ordinary automation",
+      "Generative AI only: its final output is a written text report"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Agentic behavior is the loop: decide a step, call a tool, read the result, decide the next step. A read-only investigation is still agentic.",
+    "whyWrong": {
+      "1": "Predictive AI outputs a value, class or likelihood learned from historical data; it does not run commands.",
+      "2": "Being read-only limits its permissions; it does not change how it works.",
+      "3": "The report is generated text, but choosing and running each tool call is what makes it agentic."
+    }
   }
 ]

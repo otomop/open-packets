@@ -349,7 +349,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Two ends of one physical cable — representative state",
+      "title": "Two ends of one physical cable — state",
       "text": "SW1 FastEthernet0/24: administratively down, protocol down\nSW2 FastEthernet0/24: down, protocol down\nSW1 interface configuration: shutdown\nSW2 interface configuration: no shutdown"
     },
     "prompt": "The cable directly connects the two listed ports. The intended design enables both. What does the evidence establish?",
@@ -379,7 +379,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative: SW1# show interfaces status",
+      "title": "SW1# show interfaces status",
       "text": "Port      Name          Status       Vlan       Duplex  Speed Type\nFa0/3     Appliance     connected    1          a-half  a-100 10/100BaseTX"
     },
     "prompt": "The appliance is manually set to 100 Mbps full duplex. Its connected switch port is automatic and shows the following state. What has been established?",
@@ -493,7 +493,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative counter comparison — same interface",
+      "title": "Counter comparison — same interface",
       "text": "Start of test: 4 input errors, 4 CRC\nEnd of test:   89 input errors, 89 CRC\nBoth ends: 1000 Mbps, full duplex"
     },
     "prompt": "Both ends of a copper link show 1 Gbps full duplex. During a controlled transfer, received CRC errors increase on the switch. What is the best next action?",
@@ -615,6 +615,84 @@
       "0": "Cat5 is rated for 100BASE-TX.",
       "2": "Cat3 is far below what Gigabit Ethernet needs.",
       "3": "Cat6A works but is not the minimum; it is needed for full-distance 10GBASE-T."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q22",
+    "type": "single",
+    "objectives": [
+      "v1:1.4",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW2 Fa0/24 shows `Full-duplex, 100Mb/s`, 37 runts, 52 CRC, 89 input errors and 0 collisions. SW1 Fa0/24 at the other end of the cable shows `Half-duplex, 100Mb/s` and rising late collisions. What is the most likely cause?",
+    "options": [
+      "A duplex mismatch between the two ends",
+      "A speed mismatch between the two ends",
+      "Congestion on SW2's output queue",
+      "Giant frames sent by SW1"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Late collisions on the half-duplex end and runts plus CRC errors on the full-duplex end, at the same speed, are the signature of a duplex mismatch. Set both ends to matching settings, preferably both automatic.",
+    "whyWrong": {
+      "1": "Both ends run at 100 Mb/s; a real speed mismatch usually keeps the link down.",
+      "2": "Congestion shows as output drops, not as receive errors and collisions.",
+      "3": "Giants are counted separately; the receive errors here are runts and CRC failures."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q23",
+    "type": "single",
+    "objectives": [
+      "v1:1.4",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A gigabit switch port shows full duplex at both ends, 0 CRC errors and 0 collisions. During the nightly backup its output drops rise by several thousand. What does this indicate?",
+    "options": [
+      "More traffic is sent toward the port than it can transmit",
+      "The cable is damaged and must be replaced",
+      "The two ends disagree on duplex",
+      "The far end is sending frames above the maximum size"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Output drops count frames discarded because the output queue was full. With clean receive counters and matching duplex, the cause is congestion, not the physical link.",
+    "whyWrong": {
+      "1": "A damaged cable shows CRC and input errors, which are zero here.",
+      "2": "Both ends report full duplex, and a mismatch would show collisions or runts.",
+      "3": "Oversized received frames would be counted as giants, not output drops."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q24",
+    "type": "single",
+    "objectives": [
+      "v1:1.3",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Two 2960 switches are joined with a straight-through cable and the link works through auto-MDIX. An administrator enters `speed 100` and `duplex full` on one end, and the link goes down. Why?",
+    "options": [
+      "Auto-MDIX works only while both speed and duplex are automatic",
+      "100 Mbps needs all four pairs, which a straight-through cable lacks",
+      "Forcing full duplex disables autonegotiation of the VLAN",
+      "A straight-through cable cannot carry 100 Mbps"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Auto-MDIX needs speed and duplex set to auto. Forcing them stops the port correcting the pinout, so two like ports on a straight-through cable connect transmitter to transmitter. Use a crossover cable or return both settings to auto.",
+    "whyWrong": {
+      "1": "100BASE-TX uses two pairs, and a straight-through cable has all four.",
+      "2": "Duplex settings have nothing to do with VLAN membership.",
+      "3": "Straight-through cables carry 100 Mbps between unlike ports every day."
     }
   }
 ]

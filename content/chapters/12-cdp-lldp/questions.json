@@ -35,7 +35,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1# show lldp neighbors",
+      "title": "SW1# show lldp neighbors",
       "text": "Capability codes: (R) Router, (B) Bridge, (T) Telephone, (S) Station\nDevice ID   Local Intf  Hold-time  Capability  Port ID\nDIST1       Gi0/24     120        B           Te1/0/1"
     },
     "prompt": "What does this LLDP output show?",
@@ -173,7 +173,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative SW1# show cdp neighbors",
+      "title": "SW1# show cdp neighbors",
       "text": "Device ID  Local Intrfce  Holdtme  Capability  Platform    Port ID\nSW2        Gig 0/1       172      S I         WS-C2960-   Gig 0/2\nR1         Gig 0/2       156      R S I       CISCO2911   Gig 0/0"
     },
     "prompt": "These rows come from show cdp neighbors on SW1. Which link record is correct?",
@@ -599,6 +599,110 @@
       "1": "This reverses the local and remote ports.",
       "2": "CDP lists only directly connected neighbors.",
       "3": "Gi0/2 is SW1's port, not R1's."
+    }
+  },
+  {
+    "id": "cdp-lldp-q30",
+    "type": "single",
+    "objectives": [
+      "v1:2.3",
+      "v2:2.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1's console repeatedly logs: %CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0/1 (1), with SW2 GigabitEthernet0/2 (99). What is the fault?",
+    "options": [
+      "SW1 Gi0/1 and SW2 Gi0/2 are trunk ends configured with different native VLANs, 1 and 99.",
+      "SW1 Gi0/1 is in access VLAN 99 and SW2 Gi0/2 is in access VLAN 1.",
+      "VLAN 99 does not exist on SW1, so CDP cannot send on it.",
+      "CDP is disabled on SW2 Gi0/2, so SW1 cannot learn its VLAN."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The message lists the local port and its native VLAN first, then the neighbor, its port and its native VLAN. SW1 Gi0/1 uses 1 and SW2 Gi0/2 uses 99.",
+    "whyWrong": {
+      "1": "This reverses the values: the first number belongs to the local port, SW1 Gi0/1.",
+      "2": "CDP reports the mismatch; it does not depend on VLAN 99 existing on SW1.",
+      "3": "SW1 can only report SW2's native VLAN because SW2's CDP advertisement arrived."
+    }
+  },
+  {
+    "id": "cdp-lldp-q31",
+    "type": "single",
+    "objectives": [
+      "v1:2.3",
+      "v2:2.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 connects to SW1, and SW1 connects to SW2. All three are Cisco devices with default CDP settings. Which devices appear in show cdp neighbors on R1?",
+    "options": [
+      "SW1 and SW2, because CDP frames are flooded through SW1",
+      "SW1 only, because SW1 consumes CDP advertisements and does not forward them",
+      "No devices, because CDP needs IP addresses on the connecting interfaces",
+      "SW2 only, because R1 lists the switch at the end of the path"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "CDP is sent to 0100.0ccc.cccc and processed by each Cisco device that receives it, so a neighbor table lists only directly connected CDP speakers.",
+    "whyWrong": {
+      "0": "SW1 runs CDP, so it reads SW2's advertisements and does not pass them on to R1.",
+      "2": "CDP is a Layer 2 protocol and needs no IP configuration.",
+      "3": "R1 is directly connected to SW1, not SW2."
+    }
+  },
+  {
+    "id": "cdp-lldp-q32",
+    "type": "single",
+    "objectives": [
+      "v1:2.3",
+      "v2:2.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 runs CDP and LLDP. A non-Cisco server on Gi0/5 appears in show lldp neighbors but never in show cdp neighbors. What explains this?",
+    "options": [
+      "CDP is disabled globally on SW1.",
+      "The server's cable is faulty in the CDP direction only.",
+      "The server runs LLDP but does not send CDP advertisements.",
+      "CDP entries for servers age out faster than LLDP entries."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "CDP is Cisco-proprietary. A device appears in a protocol's table only if it sends that protocol's advertisements, and most non-Cisco devices speak only LLDP.",
+    "whyWrong": {
+      "0": "Nothing says CDP is off; Cisco neighbors would still be listed on other ports.",
+      "1": "Both protocols share the same cable; LLDP frames arrive, so the link works.",
+      "3": "Entries age by the holdtime the sender advertises, not by device type."
+    }
+  },
+  {
+    "id": "cdp-lldp-q33",
+    "type": "single",
+    "objectives": [
+      "v1:2.3",
+      "v2:2.3"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Why is CDP commonly disabled on a switch port that faces an ISP?",
+    "options": [
+      "Its advertisements reveal the model, IOS version and management address.",
+      "CDP stops the interface from forwarding IP traffic toward the ISP router.",
+      "CDP conflicts with the routing protocol that runs toward the ISP.",
+      "CDP advertisements use most of the bandwidth on a WAN link."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CDP sends identity and software details in clear text with no authentication. Disable it with no cdp enable on ports facing devices you do not manage.",
+    "whyWrong": {
+      "1": "CDP runs alongside user traffic and does not block forwarding.",
+      "2": "CDP is independent of routing protocols.",
+      "3": "One small frame every 60 seconds uses negligible bandwidth."
     }
   }
 ]

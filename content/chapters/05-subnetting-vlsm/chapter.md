@@ -5,7 +5,7 @@ title: Subnetting & VLSM
 subtitle: Size each subnet, place it correctly, and check the plan before configuring devices.
 part: foundations
 domain: infra
-minutes: { lesson: 75, lab: 75 }
+minutes: { lesson: 105, lab: 45 }
 summary: Calculate subnet capacities and boundaries, build a nonoverlapping VLSM plan, recognize private and special-purpose addresses, and verify the plan against router and host configurations.
 objectives:
   v1: ["1.6", "1.7"]
@@ -51,9 +51,19 @@ Before you allocate, confirm that the parent block is assigned to your site. A r
 
 Every subnet question comes down to one number: the **block size**, the distance between subnet boundaries in the octet where the mask stops. Start by converting the prefix to a mask. Locate the partial octet, subtract its mask value from 256 to get the block size, and find the block boundary at or below the address. Zero all host bits for the network and set all host bits to one for the broadcast. For octet-aligned prefixes such as /16 and /24, retain the complete network octets and set the remaining octets to zero or 255.
 
-Take `172.16.77.210/20`. The mask is `255.255.240.0`, so the third-octet increment is 16. Boundaries around 77 are 64 and 80. The network is `172.16.64.0`, the broadcast is `172.16.79.255`, and the usable range is `172.16.64.1–172.16.79.254`. A /20 has 12 host bits, giving 4,096 total addresses and 4,094 usable addresses.
+Chapter 04 called this the magic number and worked it in the fourth octet. The examples here start in the third octet and then move left.
 
-Compare `172.16.77.210/23`. Now the mask is `255.255.254.0`, with an increment of 2. The network becomes `172.16.76.0`, broadcast `172.16.77.255`, and usable count 510. The address is unchanged; the boundary moves because the mask changes.
+**Worked example 1.** Take `172.16.77.210/20`. The mask is `255.255.240.0`, so the third-octet increment is 16. Boundaries around 77 are 64 and 80. The network is `172.16.64.0`, the broadcast is `172.16.79.255`, and the usable range is `172.16.64.1–172.16.79.254`. A /20 has 12 host bits, giving 4,096 total addresses and 4,094 usable addresses.
+
+**Worked example 2.** Compare `172.16.77.210/23`. Now the mask is `255.255.254.0`, with an increment of 2. The network becomes `172.16.76.0`, broadcast `172.16.77.255`, and usable count 510. The address is unchanged; the boundary moves because the mask changes.
+
+**Worked example 3.** Take `10.77.130.5/12`. The mask is `255.240.0.0`, so the second octet is interesting and the block size is 16. Multiples of 16 around 77 are 64 and 80. The network is `10.64.0.0`; the broadcast is `10.79.255.255`, because every octet to the right of the interesting one becomes 255. The usable range is `10.64.0.1–10.79.255.254`, with 20 host bits and `2^20 − 2 = 1,048,574` usable addresses. The third and fourth octets of the original address (`130.5`) play no part in finding the boundary.
+
+**Try it.** Find the network and broadcast of `192.168.13.77/21`.
+
+:::solution
+The mask is `255.255.248.0`, block size 8 in the third octet; 13 sits in the 8–15 block. The network is `192.168.8.0` and the broadcast `192.168.15.255`. A /21 inside a 192.168 address is legal: the class C label does not limit the prefix.
+:::
 
 ```diagram
 { "type": "binary", "ip": "172.16.77.210", "prefix": 23, "title": "A /23 includes two consecutive third-octet values", "caption": "The third octet retains seven network bits; its final bit and the entire fourth octet form the host portion." }
@@ -71,9 +81,35 @@ Compare `172.16.77.210/23`. Now the mask is `255.255.254.0`, with an increment o
 | /29 | `255.255.255.248` | 8 | 6 |
 | /30 | `255.255.255.252` | 4 | 2 |
 
-Choosing a prefix works in reverse. For 70 workstations and one gateway, you need 71 usable addresses. A /26 provides only 62; a /25 provides 126. Choose /25 if the requirement is the smallest subnet that fits. A longer prefix reduces the subnet's capacity; moving from /26 to /27 cannot solve a shortage of addresses.
+Choosing a prefix works in reverse. The rule is: find the smallest number of host bits h for which `2^h − 2` is at least the required number of addresses, then the prefix is `32 − h`. Memorize the powers of two up to 2^12 (4,096) so this is a lookup, not a calculation.
 
-For equal-size subnet counts, compare the parent and child prefixes. Dividing `172.16.0.0/16` into /23s adds seven network bits: `2^7 = 128` subnets. Each /23 still has nine host bits and 510 usable addresses. Dividing a /24 into at least 12 equal subnets requires four added bits: /28 gives 16 subnets with 14 usable addresses each. Three bits would give only eight subnets.
+**Worked example 1.** A LAN needs 25 addresses. `2^4 − 2 = 14` is too few; `2^5 − 2 = 30` fits. Five host bits give /27.
+
+**Worked example 2.** For 70 workstations and one gateway, you need 71 usable addresses. A /26 provides only 62; a /25 provides 126. Choose /25 if the requirement is the smallest subnet that fits. A longer prefix reduces the subnet's capacity; moving from /26 to /27 cannot solve a shortage of addresses.
+
+**Worked example 3.** A LAN needs 1,000 hosts. `2^9 − 2 = 510` is too few; `2^10 − 2 = 1,022` fits. Ten host bits give /22, mask `255.255.252.0`. The edge cases are where the −2 matters: 30 addresses fit a /27 exactly, but 31 need a /26, and 62 fit a /26 but 63 need a /25.
+
+**Try it.** Choose the smallest prefix for 300 hosts and for 14 hosts.
+
+:::solution
+300 needs nine host bits (`510`), so /23; 14 fits four host bits exactly (`2^4 − 2 = 14`), so /28.
+:::
+
+For equal-size subnet counts, compare the parent and child prefixes. Each bit you **borrow** from the host portion doubles the number of subnets and halves each subnet's size. To get at least N subnets, borrow the fewest bits s for which `2^s ≥ N`; nothing is subtracted.
+
+**Worked example 1.** Divide `192.168.10.0/24` into four equal subnets. `2^2 = 4`, so borrow two bits: /26. The block size is 64, giving `192.168.10.0`, `.64`, `.128` and `.192`, each with 62 usable addresses.
+
+**Worked example 2.** Dividing a /24 into at least 12 equal subnets requires four added bits: /28 gives 16 subnets with 14 usable addresses each. Three bits would give only eight subnets.
+
+**Worked example 3.** Dividing `172.16.0.0/16` into /23s adds seven network bits: `2^7 = 128` subnets. Each /23 still has nine host bits and 510 usable addresses. Run it the other way: if a design needs at least 100 subnets from the /16, `2^6 = 64` is too few and `2^7 = 128` fits, so /23 is the shortest prefix that gives enough subnets, and therefore the one with the most hosts per subnet.
+
+Exam questions often set both limits at once: "at least 6 subnets with at least 25 hosts each from a /24". Six subnets need three borrowed bits (/27, 8 subnets); 25 hosts need five host bits (/27, 30 hosts). Both point to /27, so it is the answer. If the two requirements pointed to different prefixes with the subnet prefix longer than the host prefix, no mask would satisfy both and the block is too small.
+
+**Try it.** Divide `10.0.0.0/8` into at least 1,000 equal subnets with the most hosts possible in each. Give the prefix, the hosts per subnet, and the first three subnets.
+
+:::solution
+`2^10 = 1,024`, so borrow ten bits: /18, mask `255.255.192.0`. Fourteen host bits remain, so each subnet has `2^14 − 2 = 16,382` usable addresses. The block size is 64 in the third octet: `10.0.0.0/18`, `10.0.64.0/18`, `10.0.128.0/18`, and the fifth would carry into `10.1.0.0/18`.
+:::
 
 To list equal-size subnets in order, start at the parent's network address and keep adding the block size, carrying into the next octet at 256. Dividing `172.20.4.0/23` into /26s gives eight subnets with a block size of 64: `172.20.4.0`, `.4.64`, `.4.128` and `.4.192`. Adding 64 again carries into the third octet, so the fifth subnet is `172.20.5.0` and the eighth and last is `172.20.5.192`. The exam asks for "the fifth subnet" or "the last subnet" in exactly this way.
 
@@ -103,6 +139,26 @@ The remaining interval is `.232–.255`, or 24 addresses. It can be recorded exa
 
 For requirements of 100, 60, and 10 usable addresses plus a two-endpoint link inside `172.16.40.0/24`, a valid largest-first plan is `.0/25`, `.128/26`, `.192/28`, and `.208/30`. Write every broadcast too: .127, .191, .207, and .211. This exposes accidental overlap before you type an interface command.
 
+**A harder example, across an octet.** The parent is `10.10.0.0/22` (`10.10.0.0–10.10.3.255`, 1,024 addresses). Requirements: 300, 200, 100 and 50 usable addresses, plus three router links. Size first: 300 needs /23 (510), 200 needs /24 (254), 100 needs /25 (126), 50 needs /26 (62), each link /30. Then place largest first, carrying into the next third-octet value whenever a block fills 256 addresses:
+
+| Requirement | Network/prefix | Usable range | Broadcast |
+|---|---|---|---|
+| 300 | `10.10.0.0/23` | `10.10.0.1–10.10.1.254` | `10.10.1.255` |
+| 200 | `10.10.2.0/24` | `10.10.2.1–10.10.2.254` | `10.10.2.255` |
+| 100 | `10.10.3.0/25` | `10.10.3.1–10.10.3.126` | `10.10.3.127` |
+| 50 | `10.10.3.128/26` | `10.10.3.129–10.10.3.190` | `10.10.3.191` |
+| Link 1 | `10.10.3.192/30` | `.193–.194` | `.195` |
+| Link 2 | `10.10.3.196/30` | `.197–.198` | `.199` |
+| Link 3 | `10.10.3.200/30` | `.201–.202` | `.203` |
+
+The /23 is aligned because a /23 must start on an even third-octet value, and 0 is even. The free space is `10.10.3.204–10.10.3.255`, recorded as `10.10.3.204/30`, `10.10.3.208/28` and `10.10.3.224/27`. Check the total: `512 + 256 + 128 + 64 + 12 = 972` used plus `4 + 16 + 32 = 52` free is 1,024.
+
+**Try it.** Allocate `172.16.10.0/24`, largest first from the bottom, for LANs of 50, 25 and 10 usable addresses and two router links. Write each network and broadcast.
+
+:::solution
+50 needs /26: `172.16.10.0/26`, broadcast .63. 25 needs /27: `.64/27`, broadcast .95. 10 needs /28: `.96/28`, broadcast .111. The links are `.112/30` (broadcast .115) and `.116/30` (broadcast .119). Free space is `.120/29` and `.128/25`. If you placed the /28 at .64 before the /27, the /27 would have to skip to .96 and leave a gap at .80–.95: that is why largest-first matters.
+:::
+
 Some requirements cannot fit. Two LANs needing 100 addresses each require two /25s, consuming all 256 addresses of a /24. A third LAN needing 50 addresses adds a /26: 320 total addresses are required. Reordering or summarizing does not create space. Obtain an appropriate larger block or revise the requirements. An available, aligned /23 has 512 total addresses and can contain those three allocations.
 
 ## Summarisation: keep the shared bits
@@ -123,6 +179,16 @@ The exact summary is `10.44.8.0/22`, covering `10.44.8.0–10.44.11.255`. Four /
 
 Now shift the requirement to `10.44.9.0/24` through `10.44.12.0/24`. These four networks straddle a /22 boundary. The smallest single containing prefix is `10.44.8.0/21`, which also includes the .8, .13, .14, and .15 /24s. An exact cover would instead use `10.44.9.0/24`, `10.44.10.0/23`, and `10.44.12.0/24`.
 
+Subnets of different lengths summarize the same way, because only the lowest and highest addresses matter. Take `192.168.8.0/23`, `192.168.10.0/24`, `192.168.11.0/25` and `192.168.11.128/25`. The lowest address is `192.168.8.0` and the highest is `192.168.11.255`. In the third octet, 8 is `00001000` and 11 is `00001011`: six shared bits, so the summary is `192.168.8.0/22`. Its 1,024 addresses equal `512 + 256 + 128 + 128`, so the summary is exact.
+
+The procedure, in order: write the lowest and highest addresses; find the first octet where they differ; count the leading bits that match in that octet and add 8 for every octet before it; set all later bits to zero for the summary's network address; then check that the summary covers nothing you did not intend.
+
+**Try it.** Summarize `10.20.16.0/24` through `10.20.23.0/24` in one prefix, and say whether it is exact.
+
+:::solution
+16 is `00010000` and 23 is `00010111`, sharing five leading bits, so `16 + 5 = 21` and the summary is `10.20.16.0/21`. It covers `10.20.16.0–10.20.23.255`, eight /24s, exactly the listed networks.
+:::
+
 A summary that covers more than you own is a real risk. The router advertising it attracts traffic for every address in the range, including networks that live elsewhere or do not exist. Write down the exact range a summary covers before you use it.
 
 ## Private, public and special-purpose ranges
@@ -135,7 +201,7 @@ There are not enough IPv4 addresses for every device to have a globally unique o
 | `172.16.0.0/12` | `172.16.0.0` | `172.31.255.255` |
 | `192.168.0.0/16` | `192.168.0.0` | `192.168.255.255` |
 
-Only the second-octet values 16–31 of the 172 range are private. Thus `172.31.200.1` is private, but `172.32.5.10` is outside RFC 1918. Likewise, `192.169.1.1` is not in `192.168.0.0/16`. Being outside RFC 1918 does not make an address usable on the Internet: the special-purpose blocks below are not private either.
+Only the second-octet values 16–31 of the 172 range are private. The /12 explains why: it fixes the first four bits of the second octet at `0001`, and the values with that pattern are `00010000` (16) through `00011111` (31). Thus `172.31.200.1` is private, but `172.32.5.10` is outside RFC 1918. Likewise, `192.169.1.1` is not in `192.168.0.0/16`. Being outside RFC 1918 does not make an address usable on the Internet: the special-purpose blocks below are not private either.
 
 Public addresses are globally unique because they are allocated, by IANA to regional registries, then to providers, then to customers. You cannot pick a public address that merely looks unused.
 
@@ -192,7 +258,7 @@ R1# show ip interface gigabitethernet0/1
 R1# show ip route
 ```
 
-Representative, abbreviated output for the completed lab:
+Abbreviated output for the completed lab:
 
 ```output R1# show ip route
 ...
@@ -210,10 +276,19 @@ For a host fault, compute both the PC's subnet and the gateway's location. `10.4
 
 Test local and remote destinations separately. A PC whose mask is too wide still pings its own LAN, so a successful local ping does not clear the mask. Read the configured values, make one change, then repeat the same tests.
 
+| Symptom | Check | Likely cause |
+|---|---|---|
+| IOS rejects an address with `overlaps with GigabitEthernet0/x` | Ranges of the proposed and the named interface | Prefix too short, or the plan placed two subnets on shared addresses |
+| IOS rejects an address with `Bad mask` | Network and broadcast of the proposed subnet | The address is that subnet's network or broadcast address |
+| A connected route shows a prefix you did not plan | `show running-config` for the interface's dotted mask | Mask typed wrong, for example 255.255.255.0 instead of .192 |
+| One LAN reaches its gateway but no other LAN | The PC's gateway, then whether the gateway is inside the PC's subnet | Gateway left from an old plan after renumbering |
+| A PC shows mask 255.0.0.0 on a 10.x address | The PC's IP configuration | The class A default was accepted instead of the planned mask |
+| Hosts on two sites cannot reach each other across a new link | Both sites' address tables | The same private subnet used at both sites |
+
 ## Exam focus
 
 - Calculate the containing network and broadcast with masks that end in different octets.
-- Use the parent and child prefixes to count equal-size subnets.
+- Use the parent and child prefixes to count equal-size subnets, and pick a mask that meets a subnet count and a host count together.
 - Choose the smallest suitable subnet from the total required usable addresses.
 - Allocate VLSM blocks with valid boundaries, no overlap, and room for stated growth.
 - Recognize when requirements exceed the parent block's capacity.

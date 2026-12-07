@@ -182,5 +182,29 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "inter-vlan-routing-c25",
+    "front": "Which ports does the Ports column of `show vlan brief` list?",
+    "back": "Access ports only. Trunk ports and routed ports never appear there.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "inter-vlan-routing-c26",
+    "front": "A trunk allows VLANs 10 and 99. How do you add VLAN 20 without removing the others?",
+    "back": "`switchport trunk allowed vlan add 20`. Without `add`, the command replaces the whole list.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "inter-vlan-routing-c27",
+    "front": "In router-on-a-stick, what are the tag and source MAC of the frame R1 sends toward PC-B in VLAN 20?",
+    "back": "Tag 20, and R1 Gi0/0's MAC, which every subinterface shares. The destination MAC is PC-B's.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

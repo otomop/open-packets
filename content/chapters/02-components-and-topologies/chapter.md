@@ -5,7 +5,7 @@ title: "Components & topologies"
 subtitle: Understand the equipment in a network and follow traffic through a small office, a campus, and a data center.
 part: foundations
 domain: infra
-minutes: { lesson: 55, lab: 35 }
+minutes: { lesson: 85, lab: 35 }
 summary: Learn what switches, routers, firewalls, access points, controllers, endpoints, and servers do. Compare common network designs and check the power and connectivity a device needs.
 objectives:
   v1: ["1.1", "1.1.a", "1.1.b", "1.1.c", "1.1.d", "1.1.e", "1.1.f", "1.1.g", "1.1.h", "1.2", "1.2.a", "1.2.b", "1.2.c", "1.2.d", "1.2.e", "1.2.f"]
@@ -77,21 +77,43 @@ A **Layer 3 switch**, also called a multilayer switch, can perform both Ethernet
 | Client endpoint | Request or use a service | Browser requesting a web page |
 | Server endpoint | Provide a service | Server returning that page |
 
+Here is the difference on real addresses. PC-A is 192.0.2.10/24 and Server-A is 192.0.2.20/24: same network, so PC-A's frame goes to SW1, SW1 looks up Server-A's MAC and sends the frame out of one port. No router takes part. If Server-A moved to 198.51.100.20/24, PC-A would send the frame to its gateway, 192.0.2.1, and the router would forward the packet onto the 198.51.100.0/24 LAN in a new frame, exactly as R1 did in Chapter 01.
+
+**Which to choose.** The three overlap, so choose by the job and the interfaces you need:
+
+| Need | Choose | Why |
+|---|---|---|
+| Connect desks, phones, printers and APs in one area | Layer 2 access switch | Many Ethernet ports at low cost per port, often with PoE |
+| Route between department networks inside a building or campus | Layer 3 switch | Routes between local networks in hardware at full port speed, with many Ethernet ports |
+| Connect a site to a provider, the Internet or another site | Router | Offers WAN interface types and edge services such as NAT and VPNs (Chapters 26 and 35) that a switch usually lacks |
+
 The lab keeps PC-A and Server-A on one network, where SW1 carries their exchange without a router. Chapter 01's routed example showed what a router adds for a remote destination.
 
 ## Firewalls, IPS, access points and controllers
 
 A **firewall** allows or blocks traffic according to a security policy. A stateful firewall also tracks connection state, helping it distinguish traffic belonging to an allowed exchange from unrelated traffic. Allowing a connection is a policy decision; the presence of a route does not mean that the connection is permitted.
 
+Follow one connection through a stateful firewall at an office's Internet edge. The policy says inside hosts may open web connections to the Internet, and nothing from the Internet may open connections inward.
+
+1. PC-A (192.0.2.10) sends a TCP segment from port 49200 to port 443 on a web server at 203.0.113.80. The policy permits it, so the firewall forwards it and records the connection: both addresses, both ports, TCP.
+2. The server replies from 203.0.113.80 port 443 to 192.0.2.10 port 49200. No rule permits inbound traffic, but the reply matches the recorded connection, so the firewall lets it in.
+3. A host on the Internet tries to open a new connection to 192.0.2.10 port 3389. It matches no recorded connection and no permit rule, so the firewall drops it.
+
+A router filtering with access lists (Chapter 34) checks each packet against its rules with no memory of earlier packets, so it would need an explicit rule to let step 2's replies in. Firewalls group interfaces into **zones**, usually *inside* (trusted users), *outside* (the Internet) and a **DMZ** for servers the public must reach, such as a web server. The policy is written between zones: inside to outside allowed, outside to DMZ only on port 443, outside to inside denied.
+
 A **next-generation firewall (NGFW)** adds capabilities such as application identification and integrated intrusion prevention. A traditional firewall sees only addresses and port numbers, so it cannot tell two applications apart when both use the same port. An NGFW can, and it can also inspect the traffic for threats. It can inspect only what it can read: encrypted traffic must be decrypted first.
 
 An **intrusion prevention system (IPS)** examines traffic for signs of attacks. When deployed inline, it is in the forwarding path and can drop traffic according to its policy. An **intrusion detection system (IDS)** typically examines a copy and raises alerts. The distinction to remember: an IPS sits in the path and can block; an IDS watches a copy and can only alert.
+
+A firewall and an IPS answer different questions. The firewall asks "is this connection allowed?" An IPS asks "does this allowed traffic contain an attack?" A connection to the DMZ web server on port 443 passes the firewall's policy; an IPS can still drop it if the request matches a known exploit **signature**, a pattern that identifies a particular attack. That is why the IPS function sits inline behind the firewall or inside an NGFW.
 
 An **access point (AP)** provides a wireless connection for clients and connects that wireless network to the rest of the network. A standalone AP is administered individually. A controller-based AP is managed as part of a larger wireless system. A wireless LAN controller can coordinate settings such as network names, security policy, and radio behavior across multiple APs.
 
 A **controller** provides a central place to coordinate or manage network devices. It may distribute configuration, collect operational information, and help apply consistent policy. A controller manages devices; user traffic does not necessarily flow through it. Some wireless designs tunnel client traffic to the controller, while others switch it locally at the AP's site. The later wireless chapters examine those options.
 
 The v1.1 topic list includes **controllers**. Two useful examples are **Cisco Catalyst Center**, formerly Cisco DNA Center, and a **wireless LAN controller (WLC)**. Catalyst Center provides network management, automation and operational-health information across supported campus devices. A WLC coordinates its wireless APs and their operation.
+
+**Which to choose.** A shop with one or two APs uses **autonomous** APs, each configured on its own; there is little to coordinate. An office floor with 30 APs uses **lightweight** APs managed by a WLC, because a new network name or password must reach every AP at once, and neighboring APs must pick channels and power levels that do not interfere. A lightweight AP finds its WLC and builds a CAPWAP tunnel to it; Chapter 37 explains the tunnel and the cloud-managed alternative.
 
 :::trap One enclosure can perform several roles
 A home wireless router often combines a router, a small Ethernet switch, an AP, and **DHCP (Dynamic Host Configuration Protocol)**, a service that supplies host address settings automatically. Its AP function gives a laptop wireless access; its routing function reaches another network. Identify the function involved in the problem rather than treating all failures as “the router is down.”
@@ -105,18 +127,22 @@ For example, if wired devices can reach an office server but wireless devices ca
 
 Standards-based PoE detects a compatible powered device before supplying its operating power. You can connect an ordinary non-PoE Ethernet endpoint to a compatible standards-based PoE switch port without requiring it to consume PoE. Passive injectors, which supply power without detection, are the exception.
 
-| IEEE standard | Type | Maximum power supplied at the PSE port |
-|---|---|---|
-| 802.3af | Type 1, commonly PoE | 15.4 W |
-| 802.3at | Type 2, commonly PoE+ | 30 W |
-| 802.3bt | Type 3 | 60 W |
-| 802.3bt | Type 4 | 90 W |
+| IEEE standard | Type | Maximum power supplied at the PSE port | Guaranteed at the PD | Pairs used | Typical device |
+|---|---|---|---|---|---|
+| 802.3af | Type 1, commonly PoE | 15.4 W | 12.95 W | 2 | Basic IP phone, simple camera |
+| 802.3at | Type 2, commonly PoE+ | 30 W | 25.5 W | 2 | Recent AP, pan-tilt camera |
+| 802.3bt | Type 3 | 60 W | 51 W | 4 | High-end AP |
+| 802.3bt | Type 4 | 90 W | 71.3 W | 4 | Display, lighting |
 
-The table gives the power at the switch port. Less arrives at the device because the cable loses some as heat: an 802.3af port supplies 15.4 W but guarantees only 12.95 W at the device, and an 802.3at port supplies 30 W for 25.5 W at the device. For the exam, know the two roles, the four port limits, and the two checks below.
+The PSE column gives the power at the switch port. Less arrives at the device because the cable loses some as heat. Types 1 and 2 send power over two of the cable's four wire pairs; Type 3 and 4 use all four, which is how they carry more. Cisco's own UPOE (60 W) and UPOE+ (90 W) are four-pair equivalents. For the exam, know the two roles, the four port limits, and the two checks below.
+
+During detection the PD also announces a **power class**, which tells the PSE how much to reserve: classes 0 to 3 are 802.3af, class 4 is 802.3at, and classes 5 to 8 are 802.3bt. The switch allocates budget by the power requested, not by what the device draws at the moment, so a class 4 AP takes 30 W of the budget even while it draws 18 W.
 
 First, check the **per-port capability**: does this port support the standard and power allocation the endpoint requires? Second, check the switch's **total PoE budget**: how much power remains available across all powered ports? A port might support 30 W while the entire switch has only 15 W left to allocate.
 
 For a simple budget example, a switch has 120 W available for PoE and three connected devices are each allocated 30 W. That leaves 30 W. A fourth 30 W allocation fits; a fifth does not.
+
+A harder example mixes classes. The same 120 W switch powers six IP phones at 15.4 W each (92.4 W) and then one AP that requests 30 W. Only 27.6 W remains, so the AP is denied power although its port supports PoE+. The phones keep working, the AP stays dark, and the fix is a bigger budget, fewer powered devices on this switch, or moving the AP to another switch. Plugging the AP into a different port on the same switch changes nothing.
 
 On a supported Cisco PoE switch, `show power inline` is a useful first check. It reports the budget and per-port power information. An administratively disabled PoE port is different from a port denied power because the budget is exhausted. `power inline auto` enables normal detection and allocation; `power inline never` disables PoE on the selected port. Chapter 09 configures PoE ports; the 2960 in this chapter's lab does not need these commands.
 
@@ -125,6 +151,8 @@ On a supported Cisco PoE switch, `show power inline` is a useful first check. It
 A **campus network** connects users and services within a site, which might be one building or several nearby buildings. A hierarchical design gives each layer one responsibility so that the network stays understandable as it grows. The **access** layer connects endpoints: PCs, phones, printers and APs plug in here, and this is where PoE is supplied. The **distribution** layer aggregates the access switches and is usually where routing between their networks and traffic policy are applied. The **core** does one thing: it moves traffic quickly between distribution blocks.
 
 In a **two-tier** design, the distribution and core responsibilities are combined in a **collapsed core**. In a **three-tier** design, the core is a separate layer. Count functional layers, not switches: two collapsed-core switches providing redundancy still belong to one layer. A single building usually needs only two tiers. A separate core earns its cost when a site has several distribution blocks, such as one per building, that would otherwise each need links to all the others.
+
+Count the links to see why. Four buildings each have one distribution switch. Without a core, connecting every distribution switch to every other takes n(n − 1) / 2 = 4 × 3 / 2 = **6** links, and a fifth building adds 4 more. With a core of two switches, each distribution switch has one link to each core switch: 4 × 2 = **8** links, and a fifth building adds only 2. At four buildings the mesh is still smaller; at eight it needs 28 links against 16 through a core, and every new building means touching every existing one. With a core, adding a building touches only the core.
 
 ```diagram
 {"type":"topology","title":"Fig 2.1 — A two-tier campus example","caption":"Access switches connect endpoints; the upper pair provides the combined distribution and core role. The drawing shows physical paths, not a particular forwarding configuration.","nodes":[{"id":"c1","kind":"l3switch","label":"Collapsed core 1","x":4,"y":1},{"id":"c2","kind":"l3switch","label":"Collapsed core 2","x":8,"y":1},{"id":"a1","kind":"switch","label":"Access 1","x":2,"y":3.5},{"id":"a2","kind":"switch","label":"Access 2","x":6,"y":3.5},{"id":"a3","kind":"switch","label":"Access 3","x":10,"y":3.5},{"id":"pc","kind":"pc","label":"Desktop","x":2,"y":5.5},{"id":"ap","kind":"ap","label":"AP","x":10,"y":5.5}],"links":[{"from":"a1","to":"c1"},{"from":"a1","to":"c2"},{"from":"a2","to":"c1"},{"from":"a2","to":"c2"},{"from":"a3","to":"c1"},{"from":"a3","to":"c2"},{"from":"c1","to":"c2"},{"from":"pc","to":"a1"},{"from":"ap","to":"a3"}]}
@@ -138,7 +166,15 @@ Each access switch in the figure has two uplinks, so traffic has another path if
 {"type":"topology","title":"Fig 2.2 — Basic spine-leaf design","caption":"Each leaf has a connection to each spine. Server A reaches Server B through a leaf, a spine, and the other leaf.","nodes":[{"id":"s1","kind":"switch","label":"Spine 1","x":4,"y":1},{"id":"s2","kind":"switch","label":"Spine 2","x":8,"y":1},{"id":"l1","kind":"switch","label":"Leaf 1","x":2,"y":3.5},{"id":"l2","kind":"switch","label":"Leaf 2","x":6,"y":3.5},{"id":"l3","kind":"switch","label":"Leaf 3","x":10,"y":3.5},{"id":"a","kind":"server","label":"Server A","x":2,"y":5.5},{"id":"b","kind":"server","label":"Server B","x":10,"y":5.5}],"links":[{"from":"l1","to":"s1"},{"from":"l1","to":"s2"},{"from":"l2","to":"s1"},{"from":"l2","to":"s2"},{"from":"l3","to":"s1"},{"from":"l3","to":"s2"},{"from":"a","to":"l1"},{"from":"b","to":"l3"}],"trace":{"flows":[{"path":["a","l1","s1","l3","b"],"label":"One possible server-to-server path","tags":{"l1":"Leaf → one of the spines","s1":"Spine → the other leaf","l3":"Leaf → its attached server"}}]}}
 ```
 
-The design grows in two directions: add a leaf for more server ports, or add a spine for more capacity and more paths between leaves.
+The design grows in two directions: add a leaf for more server ports, or add a spine for more capacity and more paths between leaves. In Fig 2.2, a fourth leaf needs exactly two new links, one to each spine; a third spine needs one new link to each leaf.
+
+**Which design to choose:**
+
+| Situation | Design | Reason |
+|---|---|---|
+| One building, a few hundred users | Two-tier (collapsed core) | Distribution and core in one redundant pair; a separate core would add cost without solving anything |
+| Several buildings, each with its own distribution pair | Three-tier | A core joins the distribution blocks, so a new building adds links only to the core |
+| Data center where servers talk mostly to each other | Spine-leaf | Servers on different leaves are always leaf → spine → leaf, so latency is equal and capacity grows by adding spines |
 
 ## WAN, SOHO and cloud
 
@@ -146,9 +182,22 @@ A **wide-area network (WAN)** connects networks across a wider geographic area, 
 
 In a **point-to-point** arrangement, a connection joins two sites. In **hub-and-spoke**, branches connect through a central site. A **mesh** provides multiple inter-site connections. Hub-and-spoke needs the fewest links, but the hub is a single point of failure for traffic between branches. A mesh survives more failures and needs many more links. A private WAN service keeps your traffic separate from other customers' traffic; it does not encrypt it.
 
-**Small office/home office (SOHO)** networks serve relatively few users and often combine several functions in one appliance. The LAN ports, Wi-Fi radio, and Internet-facing connection have different jobs. A failed Internet connection does not necessarily stop a desktop from reaching a local printer. Conversely, a working wireless association does not prove that the user can reach the Internet.
+Choose by where the traffic goes. Ten branches that mostly reach servers at headquarters suit hub-and-spoke: ten links, one per branch. If the branches also call each other directly, for example voice between branches, a full mesh avoids the detour through the hub but needs 11 × 10 / 2 = 55 links for the eleven sites. A **partial mesh** adds direct links only between the sites that need them. Two sites with one dedicated connection are simply point-to-point.
+
+The transport is a separate choice. A private WAN from a provider gives predictable performance under a contract. A VPN across the Internet (Chapter 35) costs less and reaches anywhere with Internet access, but performance depends on the Internet path, and the VPN's encryption is what protects the traffic.
+
+**Small office/home office (SOHO)** networks serve relatively few users and often combine several functions in one appliance. The LAN ports, Wi-Fi radio, and Internet-facing connection have different jobs. A failed Internet connection does not stop a desktop from reaching a local printer. Conversely, a working wireless association does not prove that the user can reach the Internet.
+
+A typical SOHO appliance does five jobs in one box. Its built-in switch joins the wired LAN ports; its AP joins wireless clients to the same LAN; its DHCP server hands each client an address such as 192.168.1.23/24 with gateway 192.168.1.1; its router forwards anything off that subnet out of the Internet port; and NAT (Chapter 26) lets the whole office share the one public address the provider assigns. You choose SOHO equipment when a handful of users needs one Internet connection and no one is on site to manage separate devices. The cost is one point of failure and fewer features.
 
 **On-premises** describes equipment operated at the organization's own site. A cloud service makes computing resources available through a service model rather than requiring the customer to install and operate every underlying component. Moving a server to a provider changes who manages parts of the service and how users reach it; it does not remove the need for addressing, connectivity, and security.
+
+| Choose | When | Example |
+|---|---|---|
+| On-premises | Data must stay on site by law or policy, devices on site need very low delay, or the load is steady and the hardware is already paid for | A factory's machine-control servers next to the production line |
+| Cloud | Demand rises and falls, a service must start quickly without buying hardware, or users are spread across many locations | A web shop that needs ten times its usual capacity for a sales week |
+
+Reaching the cloud is itself a network design question. Users can reach a public cloud across the Internet, through a VPN from the office, or through a private WAN connection to the provider. If the Internet link fails, a cloud-hosted application is unreachable even though every local device works.
 
 NIST defines cloud computing by five characteristics: on-demand self-service, broad network access, resource pooling, rapid elasticity and measured service. **Elasticity** means capacity expands and contracts with demand. There are three service models. **IaaS** (infrastructure as a service) supplies virtual machines, storage and networks on which the customer runs its own operating systems and applications. **PaaS** (platform as a service) supplies a managed platform for the customer's own application code. **SaaS** (software as a service) supplies a ready-to-use application. A private cloud serves one organization, a public cloud offers services to customers generally, and a hybrid cloud connects distinct cloud environments.
 
@@ -156,9 +205,9 @@ NIST defines cloud computing by five characteristics: on-demand self-service, br
 
 Start with the question you need to answer. To identify a router's interface addresses and operational states, use `show ip interface brief`. To inspect a switch's physical port status, use `show interfaces status`. Neither command, by itself, proves that a server application works.
 
-This representative excerpt comes from a router that joins two LANs. The lab itself needs no router; it uses only the 192.0.2.0/24 LAN.
+This excerpt comes from a router that joins two LANs. The lab itself needs no router; it uses only the 192.0.2.0/24 LAN.
 
-```output R1# show ip interface brief — representative excerpt
+```output R1# show ip interface brief — excerpt
 Interface              IP-Address      OK? Method Status                Protocol
 GigabitEthernet0/0     192.0.2.1        YES manual up                    up   ← LAN containing PC-A and Server-A
 GigabitEthernet0/1     198.51.100.1     YES manual up                    up   ← LAN containing PC-B
@@ -166,14 +215,30 @@ GigabitEthernet0/1     198.51.100.1     YES manual up                    up   �
 
 The address column identifies the local router interface on each LAN. The two state columns show that the interfaces are operational. These are not PC addresses, and an interface address is not a list of every destination the router knows. `show ip route` is the separate view of its forwarding information.
 
-For a PoE fault, first establish whether the device has power. This representative budget excerpt comes from a PoE switch; the lab's 2960 does not produce it.
+For a PoE fault, first establish whether the device has power. This excerpt comes from a PoE switch; the lab's 2960 does not produce it. The first part is the budget, the second one line per port.
 
-```output SW-POE# show power inline — representative budget excerpt
+```output SW-POE# show power inline — excerpt
 Module   Available     Used     Remaining
           (Watts)     (Watts)    (Watts)
 ------   ---------   --------   ---------
-1           120.0       90.0        30.0   ← 30 W remains for additional allocations
+1           120.0       92.4        27.6   ← Budget left for new devices
+Interface Admin  Oper       Power   Device              Class Max
+                            (Watts)
+--------- ------ ---------- ------- ------------------- ----- ----
+Gi1/0/1   auto   on         15.4    Ieee PD             3     30.0   ← Phone powered; class 3 reserves 15.4 W
+Gi1/0/7   auto   power-deny 0.0     Ieee PD             4     30.0   ← AP detected but the budget cannot cover 30 W
+Gi1/0/8   auto   off        0.0     n/a                 n/a   30.0   ← Nothing detected: no PD, or a non-PoE device
+Gi1/0/9   off    off        0.0     n/a                 n/a   30.0   ← power inline never: PoE disabled by configuration
 ```
+
+Read the port lines column by column. **Admin** is the configuration: `auto` means detect and power, `off` means `power inline never`. **Oper** is what is happening now. **Power** is what the port has allocated, **Class** is what the device announced, and **Max** is the most this port can supply. This is the harder budget example from the PoE section: six phones use 92.4 W, so the AP on Gi1/0/7 is detected but denied.
+
+| Symptom | Check | Likely cause |
+|---|---|---|
+| AP or phone dark, Oper `power-deny` | Remaining budget in the first table | Budget exhausted; free power or move the device |
+| Device dark, Admin `off` | Port configuration | `power inline never` on the port; set `power inline auto` |
+| Device dark, Oper `off`, Admin `auto` | The cable and the device's PoE support | Device is not a PD, or a damaged cable prevents detection |
+| Device powers up but runs with features disabled | Class against the port's Max | Device needs more than the port type supplies, such as an 802.3bt AP on a PoE+ port |
 
 Work from the symptom to the relevant function. A dark AP needs a power check before wireless troubleshooting. A local server that works while remote destinations fail suggests checking the gateway path. A topology with two links still needs inspection of where those links terminate and whether a usable alternative exists. Write down the observation before changing configuration; it becomes your baseline for deciding whether the change helped.
 
@@ -183,9 +248,10 @@ Work from the symptom to the relevant function. A dark AP needs a power check be
 - Distinguish MAC-based Layer 2 switching from IP routing; a Layer 3 switch supports both.
 - Explain a firewall's policy role and the blocking capability of an inline IPS.
 - Distinguish the AP's client connection role from a controller's coordination role.
-- Identify the PSE, PD, per-port PoE limit, and total power budget.
-- Recognize access, distribution, core, and the combined role in a two-tier campus.
+- Identify the PSE, PD, per-port PoE limit, and total power budget; give the four IEEE port limits (15.4, 30, 60 and 90 W).
+- Explain how a stateful firewall lets replies in, and why an IPS still inspects permitted traffic.
+- Recognize access, distribution, core, and the combined role in a two-tier campus, and say when a separate core is worth it.
 - Trace a path through a basic spine-leaf design and identify its endpoint connections.
-- Compare WAN, SOHO, on-premises and cloud arrangements, and name the three cloud service models.
+- Compare WAN, SOHO, on-premises and cloud arrangements, say when you would choose each, and name the three cloud service models.
 
 Before moving on, trace a client-to-server exchange and identify which device supplies each required function. Keep the distinction between an operational link, a successful ping and a working application. Chapter 03 examines that first link check in detail: the cable, the two interfaces and their operational evidence.

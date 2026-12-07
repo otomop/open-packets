@@ -198,5 +198,21 @@
     "tags": [
       "compare"
     ]
+  },
+  {
+    "id": "wireless-principles-c35",
+    "front": "How many nonoverlapping 80 MHz channels exist in the US at 5 GHz and at 6 GHz?",
+    "back": "6 at 5 GHz (channels 36–165) and 14 at 6 GHz. Each doubling of width halves the count.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "wireless-principles-c36",
+    "front": "What signal and SNR do Cisco's voice-grade WLAN designs target at the client?",
+    "back": "At least −67 dBm signal and at least 25 dB SNR.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

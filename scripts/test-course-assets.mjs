@@ -62,3 +62,12 @@ test('foundation prerequisites stay on both study paths without invented objecti
   assert.equal(isRequired(trackSpecific, 'v1'), true);
   assert.equal(isRequired(trackSpecific, 'v2'), false);
 });
+
+test('the key-facts sheet carries every bullet of every lesson facts box', () => {
+  const authored = source.chapters.flatMap(c => c.sections.flatMap(s => [...s.body.matchAll(/^:::facts[^\n]*\n([\s\S]*?)\n:::\s*$/gm)].flatMap(m => m[1].split('\n').filter(line => line.startsWith('- ')))));
+  const stored = banks.facts.flatMap(f => f.items);
+  assert.ok(stored.length >= 200, 'the course has a facts box in nearly every chapter');
+  assert.equal(stored.length, authored.length);
+  for (const item of stored) assert.ok(item && !item.startsWith('- ') && !item.includes('\n'));
+  for (const f of banks.facts) assert.ok(source.chapters.some(c => c.id === f.chapterId && c.number === f.chapterNumber && c.sections.some(s => s.id === f.sectionId)));
+});

@@ -5,7 +5,7 @@ title: IPv6 addressing
 subtitle: Read IPv6 addresses, identify their purpose and verify how a host obtains one.
 part: routing
 domain: infra
-minutes: { lesson: 75, lab: 80 }
+minutes: { lesson: 110, lab: 45 }
 summary: Work through IPv6 notation, prefix sizes, address types, modified EUI-64, Neighbor Discovery and SLAAC. Configure interfaces and diagnose address and gateway mistakes.
 objectives:
   v1: ["1.8", "1.9", "1.9.a", "1.9.b", "1.9.c", "1.9.d"]
@@ -84,6 +84,20 @@ To expand, count the groups you can see. `2001:db8:5::12:3456` shows five, so `:
 
 Only leading zeros can be dropped. `0a00` shortens to `a00`, never to `a`, just as 0500 is 500 and not 5. If two short addresses look alike, expand both before comparing them.
 
+Work through three more, each harder than the last.
+
+**Worked example 1: one run.** `fe80:0000:0000:0000:021a:2bff:fe3c:4d5e`. Rule 1 turns `021a` into `21a` and each `0000` into `0`: `fe80:0:0:0:21a:2bff:fe3c:4d5e`. One run of three zero groups follows `fe80`, so rule 2 gives `fe80::21a:2bff:fe3c:4d5e`. This is the shape of an automatic link-local address.
+
+**Worked example 2: two runs of different length.** `2001:0db8:0000:0000:0000:0001:0000:0000`. After rule 1: `2001:db8:0:0:0:1:0:0`. There is a run of three zero groups (groups 3–5) and a run of two (groups 7–8). Canonical form compresses the longer run: `2001:db8::1:0:0`. `2001:db8:0:0:0:1::` is also a valid spelling, but it is not canonical.
+
+**Worked example 3: expanding a multicast address.** `ff02::1:ff00:1`. The visible groups are `ff02`, `1`, `ff00` and `1`: four, so `::` stands for four zero groups. Pad each group to four digits: `ff02:0000:0000:0000:0000:0001:ff00:0001`. Count the result: eight groups, so the expansion is right.
+
+**Try it.** Compress `2001:0db8:00a0:0000:0000:0bc0:0000:0001` to canonical form, then expand `2001:db8:a::b0:0`.
+
+:::solution
+Rule 1 gives `2001:db8:a0:0:0:bc0:0:1`. The two-group run is longer than the single zero group, so the answer is `2001:db8:a0::bc0:0:1`; note that `00a0` keeps its trailing zero. For the expansion, five groups are visible (`2001`, `db8`, `a`, `b0`, `0`), so `::` stands for three: `2001:0db8:000a:0000:0000:0000:00b0:0000`.
+:::
+
 ## Work out the prefix
 
 An IPv6 prefix does the job of an IPv4 subnet mask: it says how many leading bits name the network. It is always written `/n`; there is no dotted mask. In `2001:db8:acad:1::10/64`, the first 64 bits (four groups) name the subnet `2001:db8:acad:1::/64`, and the last 64 bits are the interface ID.
@@ -97,6 +111,24 @@ Each hexadecimal digit is 4 bits, so a prefix that is a multiple of 4 ends betwe
 To find the network an address belongs to, keep the prefix bits and zero the rest, as in IPv4. A /60 keeps three digits of the fourth group, so `2001:db8:5:c7f2::1/60` is in `2001:db8:5:c7f0::/60`. Writing `2001:db8:5:c700::/60` is wrong: it zeroes four bits that the prefix keeps.
 
 When a prefix ends inside a digit, write that digit in binary. For `2001:db8:7:ab3b::25/62`, the first 60 bits keep `2001:db8:7:ab3`. The next digit, `b`, is `1011`. A /62 keeps its first two bits, `10`, and clears the other two: `1000`, hexadecimal `8`. The network is `2001:db8:7:ab38::/62`, covering the four /64s `ab38` through `ab3b`.
+
+The method is the same every time. Divide the prefix length by 4: the quotient is the number of hexadecimal digits kept whole, and the remainder is the number of bits kept from the next digit. The table shows where common prefix lengths end.
+
+| Prefix | Whole digits kept | Bits kept from the next digit | /64s inside it |
+|---|---:|---:|---:|
+| /48 | 12 (three groups) | 0 | 65,536 |
+| /52 | 13 | 0 | 4,096 |
+| /56 | 14 | 0 | 256 |
+| /58 | 14 | 2 | 64 |
+| /60 | 15 | 0 | 16 |
+| /62 | 15 | 2 | 4 |
+| /64 | 16 (four groups) | 0 | 1 |
+
+**Try it.** Find the network for `2001:db8:acad:4a7c::9/58`, and the first and last /64 inside it.
+
+:::solution
+A /58 keeps 14 whole digits, `2001:db8:acad:4a`, and 2 bits of the next digit. That digit is `7`, binary `0111`; keep `01` and clear the rest to get `0100`, which is `4`. The network is `2001:db8:acad:4a40::/58`. It holds 2^(64 − 58) = 64 /64s, from `2001:db8:acad:4a40::/64` to `2001:db8:acad:4a7f::/64`.
+:::
 
 IPv6 has no broadcast address, so you never subtract 2 when you count. The all-zeros interface ID is reserved as the subnet-router anycast address, which is why addressing plans start at `::1`.
 
@@ -124,11 +156,26 @@ A **solicited-node multicast address** does the work of the ARP broadcast. For e
 
 An **anycast address** is one unicast address assigned to several devices. Routing delivers each packet to one of them, normally the nearest in routing terms. Anycast uses the unicast ranges, so no prefix identifies it. Multicast delivers to every group member; anycast delivers to one.
 
+On Ethernet, an IPv6 multicast packet travels in a frame whose destination MAC address is `33:33` followed by the last 32 bits of the group address. A frame for `ff02::1` goes to `33:33:00:00:00:01`; a frame for the solicited-node group `ff02::1:ff00:1` goes to `33:33:ff:00:00:01`. The network card discards frames for groups the host has not joined, so a solicited-node NS interrupts almost no one, where an ARP broadcast interrupts every host on the VLAN.
+
+Classify addresses by reading the first group, from the most specific rule to the least:
+
+| Address | First digits | Type |
+|---|---|---|
+| `2001:db8:acad:1::10` | `2001:db8` | Global unicast, documentation range |
+| `fd12:3456:789a:1::1` | `fd` | Unique local |
+| `fe80::21a:2bff:fe3c:4d5e` | `fe80` | Link-local |
+| `ff02::1:ff3c:4d5e` | `ff02::1:ff` | Multicast, link scope, solicited-node group |
+| `ff05::2` | `ff05` | Multicast, site scope |
+| `::1` | all zeros, then 1 | Loopback |
+
+The order matters for one trap: `ff02::1:ff3c:4d5e` contains `ff`, `02` and a MAC-like tail, but the first byte `ff` already makes it multicast, never unicast.
+
 ## Modified EUI-64
 
 An interface ID is 64 bits, and a device building one automatically already holds a number unique on its LAN: its 48-bit MAC address. **Modified EUI-64** stretches the MAC to 64 bits. IOS uses it for automatic link-local addresses and with the `eui-64` keyword, and the calculation is a named CCNA topic.
 
-Work from MAC `00:1a:2b:3c:4d:5e`:
+**Worked example 1.** Work from MAC `00:1a:2b:3c:4d:5e`:
 
 1. Split after the first three bytes: `00:1a:2b | 3c:4d:5e`.
 2. Insert `ff:fe`: `00:1a:2b:ff:fe:3c:4d:5e`.
@@ -136,7 +183,24 @@ Work from MAC `00:1a:2b:3c:4d:5e`:
 4. Regroup the eight bytes into four groups: `021a:2bff:fe3c:4d5e`.
 5. Append to `2001:db8:10:1::/64`: `2001:db8:10:1:21a:2bff:fe3c:4d5e`.
 
-Only the second hexadecimal digit of the MAC changes, in fixed pairs: 0↔2, 1↔3, 4↔6, 5↔7, 8↔a, 9↔b, c↔e, d↔f. IOS shows a MAC as `a44c.112f.90b7`: split it in the middle (`a44c.11 | 2f.90b7`), insert `fffe`, change the `4` to `6`, and the interface ID is `a64c:11ff:fe2f:90b7`.
+Only the second hexadecimal digit of the MAC changes, in fixed pairs: 0↔2, 1↔3, 4↔6, 5↔7, 8↔a, 9↔b, c↔e, d↔f.
+
+**Worked example 2: a MAC in IOS format.** IOS prints a MAC as three dotted groups of four digits, such as `a44c.112f.90b7` in `show interfaces`. Work it the same way:
+
+1. Rewrite it as six bytes: `a4:4c:11:2f:90:b7`.
+2. Split in the middle: `a4:4c:11 | 2f:90:b7`.
+3. Insert `ff:fe`: `a4:4c:11:ff:fe:2f:90:b7`.
+4. Flip the seventh bit of the first byte. `a4` is `1010 0100`; the seventh bit from the left is 0, so it becomes 1: `1010 0110`, which is `a6`. The pair rule gives the same answer: 4↔6.
+5. Regroup into four groups: `a64c:11ff:fe2f:90b7`.
+6. With the lab's second LAN prefix the address is `2001:db8:acad:2:a64c:11ff:fe2f:90b7`.
+
+Check the result against the pattern: `ff:fe` sits in the middle, and only the second digit differs from the MAC.
+
+**Try it.** An interface with MAC `0200.4c4f.4f50` is configured with `ipv6 address 2001:db8:acad:2::/64 eui-64`. Write the address in canonical form.
+
+:::solution
+Split and insert: `02:00:4c:ff:fe:4f:4f:50`. The first byte `02` is `0000 0010`; its seventh bit is already 1, so the flip clears it and `02` becomes `00`. The interface ID is `0000:4cff:fe4f:4f50`. Appended to the prefix and compressed, the address is `2001:db8:acad:2:0:4cff:fe4f:4f50`. The fifth group is a single zero group, so canonical form writes `0` there instead of `::`.
+:::
 
 :::trap
 Flip the bit; do not always add 2. A first byte of `02` becomes `00`, while `00` becomes `02`. The inserted bytes always sit in the middle of the identifier: `xxxx:xxff:fexx:xxxx`.
@@ -170,6 +234,21 @@ Follow PC-B joining LAN 2 in the lab:
 5. Before using a new address, PC-B runs **Duplicate Address Detection (DAD)**: it sends an NS for its own address, with source `::`, to that address's solicited-node group. Silence means the address is unique on the link. An NA in reply means it is taken.
 
 When PC-B later needs R1's MAC address, it sends an NS to R1's solicited-node group, and R1 answers with an NA. PC-B stores the result in its neighbor table, the IPv6 counterpart of the ARP table. Later checks that the neighbor is still reachable use a unicast NS.
+
+Now trace the same events message by message, with the addresses on each packet. Assume PC-B builds its interface ID with modified EUI-64 from MAC `00:1a:2b:3c:4d:5e`, so its interface ID is `21a:2bff:fe3c:4d5e`, and that R1 Gi0/1 has `fe80::1` and `2001:db8:acad:2::1`.
+
+| # | Message | Source | Destination | What it carries and why |
+|---|---|---|---|---|
+| 1 | NS (DAD, link-local) | `::` | `ff02::1:ff3c:4d5e` | Target `fe80::21a:2bff:fe3c:4d5e`. PC-B cannot use the address yet, so the source is unspecified |
+| 2 | RS | `fe80::21a:2bff:fe3c:4d5e` | `ff02::2` | "Routers, announce yourselves"; only routers listen to `ff02::2` |
+| 3 | RA | `fe80::1` | `ff02::1` | Prefix `2001:db8:acad:2::/64` with the A and L flags, router lifetime 1800 seconds, M and O flags clear |
+| 4 | NS (DAD, global) | `::` | `ff02::1:ff3c:4d5e` | Target `2001:db8:acad:2:21a:2bff:fe3c:4d5e`; no answer, so the address becomes usable |
+| 5 | NS (address resolution) | `2001:db8:acad:2:21a:2bff:fe3c:4d5e` | `ff02::1:ff00:1` | First packet off the LAN: PC-B needs the MAC behind its gateway `fe80::1`, whose solicited-node group is `ff02::1:ff00:1` |
+| 6 | NA | `fe80::1` | PC-B's address, unicast | R1's MAC address for `fe80::1` |
+
+Four details in this table carry exam questions. Messages 1 and 4 have the same solicited-node destination because the link-local and global addresses share the last 24 bits. The RA in message 3 is how PC-B learns both its prefix and its gateway, so a LAN with no router sending RAs leaves hosts with only an `fe80` address. Message 5 asks for `fe80::1`, not `2001:db8:acad:2::1`, because the default gateway learned from an RA is always the router's link-local address. And none of the six messages is a broadcast.
+
+R1 also sends unsolicited RAs to `ff02::1` on a timer, every 200 seconds by default on IOS, so a host that misses one answer still learns the prefix.
 
 Two flags in the RA tell hosts whether to use DHCPv6 as well. **M** (managed) means get the address from a DHCPv6 server. **O** (other) means get other settings, such as DNS, from DHCPv6 while the address still comes from SLAAC. Either way, the default gateway comes from the RA: DHCPv6 has no default-gateway option.
 
@@ -216,24 +295,34 @@ GigabitEthernet0/0 [up/up]          ← physical and protocol state
 
 `show ipv6 interface` adds the subnet, the multicast groups the interface has joined and its RA settings.
 
-```output R1# show ipv6 interface gigabitethernet0/0 — representative excerpt
-GigabitEthernet0/0 is up, line protocol is up
-  IPv6 is enabled, link-local address is FE80::1
+```output R1# show ipv6 interface gigabitethernet0/0 — excerpt
+GigabitEthernet0/0 is up, line protocol is up         ← interface state, as in show interfaces
+  IPv6 is enabled, link-local address is FE80::1      ← every IPv6 interface has exactly one
   Global unicast address(es):
-    2001:DB8:ACAD:1::1, subnet is 2001:DB8:ACAD:1::/64
+    2001:DB8:ACAD:1::1, subnet is 2001:DB8:ACAD:1::/64  ← address and the /64 it belongs to
   Joined group address(es):
     FF02::1                       ← all nodes
     FF02::2                       ← all routers
     FF02::1:FF00:1                ← solicited-node group for both addresses
-  ND router advertisements are sent every 200 seconds
-  ND router advertisements live for 1800 seconds
+  MTU is 1500 bytes
+  ICMP error messages limited to one every 100 milliseconds
+  ICMP redirects are enabled
+  ICMP unreachables are sent
+  ND DAD is enabled, number of DAD attempts: 1        ← R1 checks its own addresses for duplicates
+  ND reachable time is 30000 milliseconds (using 30000)  ← how long a confirmed neighbor stays REACH
+  ND router advertisements are sent every 200 seconds  ← unsolicited RA interval
+  ND router advertisements live for 1800 seconds       ← router lifetime hosts receive
+  ND advertised default router preference is Medium
+  Hosts use stateless autoconfig for addresses.        ← M flag clear: hosts use SLAAC
 ```
 
-`FF02::2` and the RA lines appear only when `ipv6 unicast-routing` is configured. Both of R1's addresses end in `::1`, so they share one solicited-node group. `show interfaces` gives the MAC for an EUI-64 calculation.
+Read it top to bottom as answers to questions. Is the interface usable? The first line. Is IPv6 running, and what is the gateway address hosts will use? The link-local line. Which subnet does this interface serve? The `subnet is` field, which IOS works out from the address and prefix length. Is R1 acting as a router? `FF02::2` in the joined groups and the two RA lines appear only when `ipv6 unicast-routing` is configured; without it they are missing and hosts on this LAN get no prefix. What will hosts do? The last line: `stateless autoconfig` means the RA's M flag is clear, so hosts build their own addresses.
+
+Both of R1's addresses end in `::1`, so they share one solicited-node group. An interface configured with `eui-64` joins a second group built from its MAC-derived identifier. `show interfaces` gives the MAC for an EUI-64 calculation.
 
 Each configured address produces the pair of routes you read in Chapter 17: a connected route for the /64 LAN and a local /128 route for R1's own address.
 
-```output R1# show ipv6 route — representative excerpt
+```output R1# show ipv6 route — excerpt
 C   2001:DB8:ACAD:1::/64 [0/0]
      via GigabitEthernet0/0, directly connected
 L   2001:DB8:ACAD:1::1/128 [0/0]
@@ -250,7 +339,16 @@ Three faults account for most problems at this level:
 - **A host reaches its gateway but nothing beyond.** `ipv6 unicast-routing` is missing, or the far host has the wrong gateway.
 - **A manual gateway does not answer.** Compare it with `show ipv6 interface brief`. `acad:2::1` and `acad:20::1` differ, and an `eui-64` interface does not own `::1`.
 
-Test with numeric addresses first so that DNS cannot hide an addressing problem.
+| Symptom | Check | Cause |
+|---|---|---|
+| Host has only an `fe80` address | `show ipv6 interface` on the router: is `FF02::2` joined, are RA lines present? | `ipv6 unicast-routing` missing, or no global address on the router interface |
+| Host has a global address in the wrong /64 | The router interface's `subnet is` field | Wrong subnet ID typed on the router, such as `acad:20` for `acad:2` |
+| Host reaches its own gateway but not the other LAN | `ipv6 unicast-routing` in the running configuration; the far host's gateway | Router not forwarding, or the far host's reply has no gateway |
+| Router interface shows `[up/up]` but no global address is listed | The `ipv6 address` lines on that interface | Only `ipv6 enable` configured, or the address added to another interface |
+| Address tagged `[DUP]` in `show ipv6 interface` | Other devices on the link with the same address | DAD found the address in use; IOS will not use it |
+| `show ipv6 neighbors` shows `INCMP` for a target | The target address and the link it is on | No device owns that address on this link |
+
+Test with numeric addresses first so that DNS cannot hide an addressing problem. With these checks you can explain every address an IPv6 interface shows and where it came from, which is what the exam focus below asks of you.
 
 ## Exam focus
 

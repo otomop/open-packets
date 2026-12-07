@@ -174,5 +174,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "virtualization-c32",
+    "front": "Two containers on one host: what is shared and what is isolated?",
+    "back": "Shared: the host's kernel and hardware. Isolated: each container's process list, file-system view and network interfaces.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "virtualization-c33",
+    "front": "A VLAN is in a trunk's allowed list but missing from \"allowed and active in management domain\". Why?",
+    "back": "The VLAN does not exist on the switch. Create it with vlan N.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "virtualization-c34",
+    "front": "What does moving a server to public-cloud IaaS change for the network engineer?",
+    "back": "The provider runs the physical network. You define subnets and security rules through its portal or API and provide the VPN or private link to it.",
+    "tags": [
+      "compare"
+    ]
   }
 ]

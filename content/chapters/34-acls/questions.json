@@ -89,7 +89,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative interface and ACL excerpts",
+      "title": "Interface and ACL excerpts",
       "text": "R1# show ip interface gigabitethernet0/0\n  Outgoing access list is not set\n  Inbound access list is not set\nR1# show access-lists CLIENTS-IN\n  10 permit tcp 10.100.10.0 0.0.0.255 host 10.100.20.20 eq 80\n  20 deny ip 10.100.10.0 0.0.0.255 host 10.100.20.20\n  30 permit ip any any"
     },
     "prompt": "The ACL was meant to filter traffic from clients arriving on G0/0. What fault does this output show?",
@@ -201,7 +201,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative ACL",
+      "title": "ACL",
       "text": "10 permit tcp 10.100.10.0 0.0.0.255 host 10.100.20.20 eq 80\n15 permit icmp host 10.100.10.10 host 10.100.20.20 echo\n20 deny ip 10.100.10.0 0.0.0.255 host 10.100.20.20\n30 permit ip any any"
     },
     "prompt": "CLIENTS-IN is applied inbound on R1 G0/0, facing 10.100.10.0/24. Which entry first matches an ICMP echo request from 10.100.10.11 to 10.100.20.20?",
@@ -287,7 +287,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative effective ACL order",
+      "title": "Effective ACL order",
       "text": "access-list 101 permit ip any any\naccess-list 101 deny tcp any host 10.100.20.30 eq 22"
     },
     "prompt": "ACL 101 is applied inbound where clients' requests arrive. The goal is to block SSH to 10.100.20.30 and permit other IPv4 traffic. Why is SSH still permitted?",
@@ -377,7 +377,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative named ACL",
+      "title": "Named ACL",
       "text": "10 permit tcp any host 10.100.20.20 eq 80\n20 deny ip any host 10.100.20.20\n30 permit ip any any"
     },
     "prompt": "On IOS supporting sequence editing, which action removes only sequence 20 from named extended ACL CLIENTS-IN?",
@@ -407,7 +407,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative WEB-ONLY ACL",
+      "title": "WEB-ONLY ACL",
       "text": "10 permit tcp 10.100.10.0 0.0.0.255 eq www host 10.100.20.20\n20 deny ip any any"
     },
     "prompt": "The ACL is inbound on the client-facing interface. A client sends from TCP port 51000 to WEB port 80. Why is the request denied?",
@@ -899,6 +899,84 @@
       "1": "Router-generated packets are not filtered by an outbound ACL.",
       "2": "No protocol is an exception.",
       "3": "Numbered and named ACLs behave the same."
+    }
+  },
+  {
+    "id": "acls-q34",
+    "type": "single",
+    "objectives": [
+      "v1:5.6",
+      "v2:4.6"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "LAB-IN is inbound on R1 G0/0: 10 deny icmp host 10.100.10.11 host 10.100.20.20 echo; 20 permit tcp 10.100.10.0 0.0.0.255 host 10.100.20.20 eq 80; 30 permit tcp host 10.100.10.10 host 10.100.20.30 eq 22; 40 deny ip 10.100.10.0 0.0.0.255 10.100.20.0 0.0.0.255; 50 permit ip any any. PC-A (10.100.10.10) pings WEB (10.100.20.20). What happens?",
+    "options": [
+      "Entry 40 denies it",
+      "Entry 50 permits it",
+      "Entry 10 denies it",
+      "Entry 20 permits it"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Entry 10 matches only PC-B's source, 20 and 30 match only TCP, so the ICMP echo from PC-A first matches the broad deny 40. Entry 50 is never reached.",
+    "whyWrong": {
+      "1": "Entry 50 is evaluated only if nothing above matched, and deny 40 matches first.",
+      "2": "Entry 10 requires source 10.100.10.11; PC-A is 10.100.10.10.",
+      "3": "Entry 20 matches TCP to port 80, not ICMP."
+    }
+  },
+  {
+    "id": "acls-q35",
+    "type": "single",
+    "objectives": [
+      "v1:5.6",
+      "v2:4.6"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An entry must match source addresses 192.168.4.0 through 192.168.7.255 and nothing else. Which address and wildcard do that?",
+    "options": [
+      "192.168.4.0 0.0.3.255",
+      "192.168.4.0 0.0.4.255",
+      "192.168.4.0 255.255.252.0",
+      "192.168.4.0 0.0.7.255"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Four /24s starting on a multiple of 4 form 192.168.4.0/22. The /22 mask 255.255.252.0 gives wildcard 0.0.3.255, which ignores the last two bits of the third octet.",
+    "whyWrong": {
+      "1": "0.0.4.255 ignores a different bit of the third octet and does not describe the range 4–7.",
+      "2": "That is the subnet mask, not the wildcard; it ignores the first two octets.",
+      "3": "0.0.7.255 covers eight /24s, 192.168.0.0 through 192.168.7.255."
+    }
+  },
+  {
+    "id": "acls-q36",
+    "type": "single",
+    "objectives": [
+      "v1:5.6",
+      "v2:4.6"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An inbound extended ACL with entries permitting only TCP 80 and TCP 443 is applied to R1's WAN interface. About 40 seconds later, R1's OSPF neighbor on that interface goes down. What is the cause?",
+    "options": [
+      "The ACL's implicit deny drops the incoming OSPF hellos",
+      "Inbound ACLs block OSPF only when the list is numbered",
+      "The ACL stops R1 from sending its own hellos out of the interface",
+      "OSPF hellos use TCP and need a permit for port 89"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "An inbound ACL checks packets addressed to the router, including OSPF hellos (IP protocol 89). With no permit for them, the implicit deny drops them and the neighbor's dead timer expires. Add `permit ospf any any`.",
+    "whyWrong": {
+      "1": "Numbered and named ACLs filter the same way.",
+      "2": "An inbound ACL does not check packets R1 sends; the problem is the hellos R1 receives.",
+      "3": "OSPF runs directly over IP as protocol 89; it does not use TCP or ports."
     }
   }
 ]

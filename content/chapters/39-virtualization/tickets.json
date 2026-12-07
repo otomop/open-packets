@@ -8,7 +8,7 @@
     "scenario": "R1's BLUE interfaces are Gi0/1 10.10.10.1/24 and Gi0/3 198.51.100.2/30. The isolated global table has no connected networks. BLUE can ping its next hop 198.51.100.1. An approved default route was recently added. Client 10.10.10.10/24 uses gateway 10.10.10.1 but cannot open the approved HTTP test service at 203.0.113.20. The far end has a verified return route to BLUE's client subnet.",
     "exhibits": [
       {
-        "title": "Representative route/context evidence",
+        "title": "Route/context evidence",
         "text": "BLUE: C 10.10.10.0/24 via Gi0/1\nBLUE: C 198.51.100.0/30 via Gi0/3\nBLUE: Gateway of last resort is not set\nRunning config: ip route 0.0.0.0 0.0.0.0 198.51.100.1"
       }
     ],
@@ -35,7 +35,7 @@
     "scenario": "A host sends VLANs 10 and 20 tagged through its sole uplink to SW1 Gi0/1. Both VLANs exist on SW1 and their remote gateways respond from other access ports. No port-security policy is configured. VLAN 10 guests work; VLAN 20 guests do not.",
     "exhibits": [
       {
-        "title": "Representative SW1 trunk configuration",
+        "title": "SW1 trunk configuration",
         "text": "interface GigabitEthernet0/1\n switchport mode trunk\n switchport trunk native vlan 999\n switchport trunk allowed vlan 10,999\nOperational status: trunking"
       }
     ],

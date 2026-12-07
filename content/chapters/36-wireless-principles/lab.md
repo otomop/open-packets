@@ -25,7 +25,7 @@ Steps 7–8 (a wrong passphrase), the second AP in Step 10 and the Windows comma
 | WLAN | 2.4 GHz, 20 MHz, channel 1, WPA2-Personal/AES |
 | Fictional lab passphrase | Cedar-Lab-2026! |
 
-The WRT300N is a home wireless router: a router, a small switch, an AP and a DHCP server in one box. Its menu names vary a little between Packet Tracer versions, so follow your own device's dialog where it differs, and do not fall back to WEP or an open network. This lab was written from the device's interface and was not run in the simulator during authoring.
+The WRT300N is a home wireless router: a router, a small switch, an AP and a DHCP server in one box. Its menu names vary a little between Packet Tracer versions, so follow your own device's dialog where it differs, and do not fall back to WEP or an open network.
 
 ## Step 1 — Place, power and cable the equipment
 

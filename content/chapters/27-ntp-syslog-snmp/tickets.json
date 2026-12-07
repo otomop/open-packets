@@ -6,7 +6,7 @@
       "v2:5.6",
       "v1:4.5"
     ],
-    "scenario": "R1’s memory buffer includes the representative link, OSPF and configuration records below. The collector received the two level-3 LINK events but not the displayed level-5 events. Its configuration was unchanged during the interval. The team requires remote records at levels 0–6. Interpret the router’s threshold rather than assuming ping or a logging-host status guarantees delivery.",
+    "scenario": "R1’s memory buffer includes the link, OSPF and configuration records below. The collector received the two level-3 LINK events but not the displayed level-5 events. Its configuration was unchanged during the interval. The team requires remote records at levels 0–6. Interpret the router’s threshold rather than assuming ping or a logging-host status guarantees delivery.",
     "exhibits": [
       {
         "title": "R1# show logging",
@@ -36,7 +36,7 @@
     "objectives": [
       "v1:4.2"
     ],
-    "scenario": "R2 is configured to use R1 at 10.0.12.1. Both routers now report unsynchronized status. The team has an approved alternate time source at 203.0.113.20: R1’s correctly placed capture confirms successful NTP exchanges with that alternate, and it advertises synchronized stratum 2. R1 currently has only the old source 203.0.113.10 configured. These representative excerpts establish source state; they do not establish the cause of the old source’s failure.",
+    "scenario": "R2 is configured to use R1 at 10.0.12.1. Both routers now report unsynchronized status. The team has an approved alternate time source at 203.0.113.20: R1’s correctly placed capture confirms successful NTP exchanges with that alternate, and it advertises synchronized stratum 2. R1 currently has only the old source 203.0.113.10 configured. These excerpts establish source state; they do not establish the cause of the old source’s failure.",
     "exhibits": [
       {
         "title": "R2# show ntp status",

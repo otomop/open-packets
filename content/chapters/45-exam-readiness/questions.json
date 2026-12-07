@@ -36,7 +36,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative Cisco syslog content",
+      "title": "Cisco syslog content",
       "text": "%LINK-3-UPDOWN: Interface Gi0/1, changed state to down\n%LINEPROTO-5-UPDOWN: Line protocol on Gi0/1, changed state to down"
     },
     "prompt": "What do the 3 and 5 identify in these Cisco message headers?",
@@ -92,7 +92,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative HTTP response body",
+      "title": "HTTP response body",
       "text": "{\"hostname\":\"SW1\",\"uptime\":86400,\"managed\":true,\"interfaces\":[{\"name\":\"Gi0/1\",\"status\":\"up\"},{\"name\":\"Gi0/2\",\"status\":\"down\"}]}"
     },
     "prompt": "Which description correctly identifies the interfaces value in the displayed JSON?",
@@ -174,7 +174,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative host IPv4 configuration",
+      "title": "Host IPv4 configuration",
       "text": "Address: 172.16.47.250\nMask: 255.255.252.0\nDefault gateway: 172.16.48.1"
     },
     "prompt": "An ordinary Ethernet host's gateway should be on its local subnet. Which displayed setting is inconsistent?",
@@ -289,7 +289,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative installed route excerpt",
+      "title": "Installed route excerpt",
       "text": "S* 0.0.0.0/0 [1/0] via 203.0.113.1\nO  10.1.0.0/16 [110/20] via 10.9.9.1\nS  10.1.3.0/24 [1/0] via 10.9.9.2\nO  10.1.3.64/26 [110/30] via 10.9.9.3\nC  10.9.9.0/24 is directly connected, Gi0/0/0"
     },
     "prompt": "Under ordinary destination-based forwarding, which next hop is selected for 10.1.3.77 from these installed routes?",
@@ -318,7 +318,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative R1 NAT configuration",
+      "title": "R1 NAT configuration",
       "text": "interface GigabitEthernet0/0/0\n ip address 10.10.10.1 255.255.255.0\n ip nat inside\ninterface GigabitEthernet0/0/1\n ip address 203.0.113.2 255.255.255.252\nip nat inside source list 1 interface GigabitEthernet0/0/1 overload\naccess-list 1 permit 10.10.10.0 0.0.0.255"
     },
     "prompt": "Client packets enter Gi0/0/0 and leave Gi0/0/1 in an inside-source PAT design. Routes and filtering are correct. Which missing setting stops the translation?",
@@ -400,7 +400,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative R2 HSRP brief",
+      "title": "R2 HSRP brief",
       "text": "P indicates configured to preempt\nInterface Grp Pri P State    Active     Standby Virtual IP\nGi0/0     1   150   Standby 10.1.1.1   local   10.1.1.254"
     },
     "prompt": "R1 became active at priority 100 before R2 joined. R2 shows priority 150 and no P flag. Why is R2 standby?",
@@ -480,7 +480,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative authoritative answer and change record",
+      "title": "Authoritative answer and change record",
       "text": "portal.example.test. 300 IN A 192.0.2.15\nApproved new web address: 192.0.2.25\nHTTP to 192.0.2.25: expected page"
     },
     "prompt": "The authoritative answer for portal.example.test is shown, and the web server moved to 192.0.2.25. Which record needs correcting?",

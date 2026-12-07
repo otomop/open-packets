@@ -163,7 +163,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative exercise exhibit",
+      "title": "Exhibit",
       "text": "cisco.ios.ios_config:\n  lines:\n    - ntp server 10.42.0.10\n\nr1 : ok=1 changed=1 unreachable=0 failed=0\nr2 : ok=1 changed=0 unreachable=0 failed=0"
     },
     "prompt": "The task uses ordinary ios_config line matching. What does this result show?",
@@ -193,7 +193,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative exercise exhibit",
+      "title": "Exhibit",
       "text": "ansible_connection: ansible.netcommon.network_cli\nansible_network_os: cisco.ios.ios\nansible_become: true\nansible_become_method: enable"
     },
     "prompt": "What do these settings request?",
@@ -223,7 +223,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative exercise exhibit",
+      "title": "Exhibit",
       "text": "cisco.ios.ios_command:\n  commands:\n    - show version\n    - show ip interface brief\n    - show ip route\nregister: result\n\nansible.builtin.debug:\n  var: result.stdout_lines[1]"
     },
     "prompt": "What does the debug task display?",
@@ -252,7 +252,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative exercise exhibit",
+      "title": "Exhibit",
       "text": "+ resource \"terraform_data\" \"lab_intent\" {\n    input = { hostname = \"R1\", site = \"BR-01\" }\n  }\nPlan: 1 to add, 0 to change, 0 to destroy."
     },
     "prompt": "The plan contains only the displayed terraform_data resource. What does `terraform apply` do?",
@@ -281,7 +281,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative exercise exhibit",
+      "title": "Exhibit",
       "text": "-/+ resource \"example_network\" \"branch\" {\n      name = \"new-branch\" # forces replacement\n    }\nPlan: 1 to add, 0 to change, 1 to destroy."
     },
     "prompt": "What does `-/+` mean for this resource?",
@@ -311,7 +311,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative exercise exhibit",
+      "title": "Exhibit",
       "text": "fatal: [r2]: FAILED! => {\"changed\": false, \"msg\": \"Authentication failed\"}\nr2 : ok=0 changed=0 unreachable=0 failed=1"
     },
     "prompt": "What is the next action?",
@@ -367,7 +367,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative exercise exhibit",
+      "title": "Exhibit",
       "text": "branch_routers: r1, r2\ncore_routers: r3\nPlay: hosts: branch_routers\nRun: ansible-playbook -i inventory.yml collect.yml --limit r1"
     },
     "prompt": "Which hosts can this run target?",
@@ -659,6 +659,84 @@
       "0": "`--syntax-check` checks the playbook but does not list hosts.",
       "1": "`--ask-pass` prompts for a password.",
       "3": "`--diff` shows file differences."
+    }
+  },
+  {
+    "id": "ansible-terraform-q28",
+    "type": "single",
+    "objectives": [
+      "v1:6.6",
+      "v2:5.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A team wants to manage 200 branch routers without installing any software on them, starting each change from one server when an engineer approves it. Which model fits?",
+    "options": [
+      "Agentless push, as Ansible uses: the control node connects to each router over SSH",
+      "Agent-based pull: each router runs an agent that fetches its configuration on a timer",
+      "Agent-based push: an agent on each router waits for the server to send changes",
+      "Agentless pull: each router polls the server over SSH for new playbooks"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Ansible installs nothing on the managed device and starts work from the control node when you run a playbook: agentless and push.",
+    "whyWrong": {
+      "1": "An agent is installed software, and pull means the device decides when to run, not the engineer.",
+      "2": "Any agent model installs software on the router, which the team wants to avoid.",
+      "3": "Routers do not poll for playbooks; without an agent, nothing on the device starts a run."
+    }
+  },
+  {
+    "id": "ansible-terraform-q29",
+    "type": "single",
+    "objectives": [
+      "v1:6.6",
+      "v2:5.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A playbook's task uses cisco.ios.ios_command, and the line register: out was indented to line up with the module's commands: argument. What happens when the play runs?",
+    "options": [
+      "The task fails, because register is now read as an unsupported argument of ios_command",
+      "The task runs normally, because YAML ignores indentation",
+      "The router receives register out as an IOS command and rejects it",
+      "The output is saved in out exactly as before"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "In YAML, indentation sets the parent. Lined up with commands:, register belongs to the module's arguments, and ios_command has no register parameter, so Ansible fails the task before sending anything.",
+    "whyWrong": {
+      "1": "YAML uses indentation to define structure; that is its defining feature.",
+      "2": "Only the items in the commands list are sent to the router.",
+      "3": "register only works as a task-level setting, so nothing is saved."
+    }
+  },
+  {
+    "id": "ansible-terraform-q30",
+    "type": "single",
+    "objectives": [
+      "v1:6.6",
+      "v2:5.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An engineer writes only \"SW1 VLANs: 10, 20\" and the tool creates VLAN 20 and removes VLAN 30 on a switch that had 10 and 30. Which approach is this, and which tool is built on it?",
+    "options": [
+      "Declarative; Terraform",
+      "Procedural; Terraform",
+      "Declarative; a Bash script of CLI commands",
+      "Procedural; an Ansible ad hoc command"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The engineer stated the end state and the tool worked out the steps. That is declarative, the model Terraform configuration uses.",
+    "whyWrong": {
+      "1": "Procedural means writing the steps yourself; here the tool chose them.",
+      "2": "A script of CLI commands is a procedure the author must write step by step.",
+      "3": "The engineer described a result, not steps, so this is not procedural; an ad hoc command runs one module once."
     }
   }
 ]

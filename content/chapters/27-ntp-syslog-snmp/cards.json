@@ -219,5 +219,37 @@
     "tags": [
       "number"
     ]
+  },
+  {
+    "id": "ntp-syslog-snmp-c36",
+    "front": "How does `ntp peer` differ from `ntp server`?",
+    "back": "ntp server makes this device a client that only takes time. ntp peer makes two devices exchange time, so either can synchronize the other.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "ntp-syslog-snmp-c37",
+    "front": "Which commands make R2 accept time from 10.60.0.1 only if it uses key 1?",
+    "back": "ntp authentication-key 1 md5 SECRET, ntp trusted-key 1, ntp authenticate, and ntp server 10.60.0.1 key 1. The server needs the same key number and secret.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "ntp-syslog-snmp-c38",
+    "front": "What are the default severity thresholds for console, monitor, buffer and syslog server logging?",
+    "back": "Console, monitor and buffer: debugging (7). Syslog server (logging trap): informational (6).",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "ntp-syslog-snmp-c39",
+    "front": "What does NTP reach 376 mean?",
+    "back": "Binary 11111110: the seven older polls were answered and the newest one was missed.",
+    "tags": [
+      "number"
+    ]
   }
 ]

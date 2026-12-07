@@ -169,7 +169,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "netsh wlan show interfaces — representative",
+      "title": "netsh wlan show interfaces",
       "text": "State: connected\nSSID: STAFF\nAuthentication: WPA2-Personal\nCipher: CCMP\nChannel: 44\nReceive rate (Mbps): 866.7"
     },
     "prompt": "What does this report show about the client's security?",
@@ -279,7 +279,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Windows-style scan — representative",
+      "title": "Windows-style scan",
       "text": "SSID: STAFF\nBSSID: 02:11:22:33:44:50   Band: 2.4 GHz   Channel: 6\nBSSID: 02:11:22:33:44:51   Band: 5 GHz     Channel: 44"
     },
     "prompt": "What can you conclude from this scan without an AP inventory?",
@@ -889,6 +889,84 @@
       "1": "Adjacent-channel interference comes from overlapping, not identical, channels.",
       "2": "Non-Wi-Fi interference comes from devices such as microwave ovens and Bluetooth.",
       "3": "Multipath fading comes from reflected signals, not shared channels."
+    }
+  },
+  {
+    "id": "wireless-principles-q34",
+    "type": "single",
+    "objectives": [
+      "v1:1.11.c",
+      "v2:1.5.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Client A reports signal −60 dBm and noise −72 dBm. Client B, on the same channel, reports signal −68 dBm and noise −95 dBm. Which statement is correct?",
+    "options": [
+      "A has the better link, because its signal is 8 dB stronger",
+      "B has the better link: its SNR is 27 dB against A's 12 dB",
+      "Both links are equal, because both signals are above −70 dBm",
+      "B's SNR is −163 dB, so B cannot decode frames"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "SNR is signal minus noise at the same receiver: A is −60 − (−72) = 12 dB and B is −68 − (−95) = 27 dB. B's signal stands much further above its noise, so it supports faster, more reliable data rates.",
+    "whyWrong": {
+      "0": "A stronger signal is not a better link when the noise around it is also high; compare SNR.",
+      "2": "Clearing a signal threshold says nothing about noise; the SNRs differ by 15 dB.",
+      "3": "This adds the two values instead of subtracting the noise from the signal."
+    }
+  },
+  {
+    "id": "wireless-principles-q35",
+    "type": "single",
+    "objectives": [
+      "v1:1.11.a",
+      "v2:1.5.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A building has 30 APs on 5 GHz using the US channels 36–165. After every AP is set to 80 MHz width, throughput falls in busy areas. What is the most likely reason?",
+    "options": [
+      "Only six 80 MHz channels exist, so neighbors share airtime",
+      "80 MHz channels are not permitted anywhere in the 5 GHz band",
+      "Wider channels lower the PHY rate of every client in the cell",
+      "Setting 80 MHz width moves the APs' radios into the 2.4 GHz band"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The 25 nonoverlapping 20 MHz channels become 12 at 40 MHz and 6 at 80 MHz. With 30 APs, many neighbors land on the same or overlapping channels, and co-channel contention costs more than the wider channel gains.",
+    "whyWrong": {
+      "1": "80 MHz channels are a normal 5 GHz option, introduced with 802.11ac.",
+      "2": "A wider channel raises the PHY rate; the loss here comes from shared airtime.",
+      "3": "Channel width does not change the band; the APs stay on 5 GHz."
+    }
+  },
+  {
+    "id": "wireless-principles-q36",
+    "type": "single",
+    "objectives": [
+      "v1:1.11.a",
+      "v2:1.5.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A 2.4 GHz AP uses channel 1 (centered on 2412 MHz) with a 20 MHz width. Why is channel 6, not channel 5, the next nonoverlapping choice?",
+    "options": [
+      "Channel 5 is shared with radar in most countries, so it requires DFS",
+      "Channel 5 starts at 2422 MHz, where channel 1 ends; channel 6 leaves a gap",
+      "Channel numbers above 5 belong to the 5 GHz band, not the 2.4 GHz band",
+      "Channel 5 can be used only by legacy 802.11b devices, not 802.11g or n"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Centers are 2407 + 5 × n MHz. Channel 1 spans 2402–2422 MHz. Channel 5 spans 2422–2442 MHz and touches it, and real signals spill past their nominal edges. Channel 6 spans 2427–2447 MHz, leaving a 5 MHz gap.",
+    "whyWrong": {
+      "0": "DFS applies to some 5 GHz channels, not to 2.4 GHz channel 5.",
+      "2": "Channels 1–13 are all in the 2.4 GHz band; 5 GHz channels are numbered from 36 upward.",
+      "3": "Channel 5 is available to every 2.4 GHz standard; the issue is spectrum overlap."
     }
   }
 ]

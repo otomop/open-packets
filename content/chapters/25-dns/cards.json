@@ -224,5 +224,37 @@
     "tags": [
       "command"
     ]
+  },
+  {
+    "id": "dns-c33",
+    "front": "What does a zone's SOA record hold, and which field sets the negative-cache time?",
+    "back": "The primary name server, the administrator's mailbox, the serial number and the refresh, retry, expire and minimum timers. The minimum field sets how long a 'name does not exist' answer is cached.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "dns-c34",
+    "front": "A PC has two DNS servers configured. When does it ask the second one?",
+    "back": "Only when the first gives no reply. An NXDOMAIN from the first server is a final answer, so the second is not asked.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "dns-c35",
+    "front": "A record has a TTL of 300 seconds. What is the longest a resolver can keep giving out the old address after you change it?",
+    "back": "300 seconds, one full TTL. To move a record quickly, lower its TTL at least one old TTL period before the change.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "dns-c36",
+    "front": "In show hosts, what does 'Name/address lookup uses static mappings' tell you?",
+    "back": "DNS lookup is disabled (no ip domain-lookup), so the router can resolve only its perm ip host entries.",
+    "tags": [
+      "command"
+    ]
   }
 ]

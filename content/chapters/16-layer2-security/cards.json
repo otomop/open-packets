@@ -222,5 +222,13 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "layer2-security-c30",
+    "front": "PC-B sends 12 frames into a port already full with PC-A's secure MAC. What is the violation count in protect, restrict and shutdown mode?",
+    "back": "Protect: 0, port Secure-up. Restrict: 12, one per dropped frame, port Secure-up. Shutdown: 1, then the port is Secure-shutdown (err-disabled).",
+    "tags": [
+      "compare"
+    ]
   }
 ]

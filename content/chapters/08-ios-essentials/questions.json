@@ -299,7 +299,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Terminal sessions — representative excerpt",
+      "title": "Terminal sessions — excerpt",
       "text": "    Line       User       Host(s)   Idle       Location\n*  0 con 0                idle      00:00:00\n   2 vty 0     admin      idle      00:00:05   10.8.0.10"
     },
     "prompt": "Which command most directly provides the terminal-session table shown, including the Location column?",
@@ -330,7 +330,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative current mode",
+      "title": "Current mode",
       "text": "R1(config)#"
     },
     "prompt": "The intended idle timeout is five minutes on VTY 0–4. You are at the prompt shown. Which next command selects the correct configuration context?",
@@ -386,7 +386,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative access checks",
+      "title": "Access checks",
       "text": "New SSH login: refused before authentication\nPing to management address: replies\nSSH server: enabled, version 2.0\nLocal user: confirmed present\nOnly VTY range:\nline vty 0 4\n login local\n transport input telnet"
     },
     "prompt": "Which narrow change meets the requirement to admit SSH and reject Telnet?",
@@ -445,7 +445,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative console review and client evidence",
+      "title": "Console review and client evidence",
       "text": "ADMIN can reach R1 at its configured 10.8.0.1 address.\nHostname: R1\nLocal domain: not configured\nRSA host-key inventory: no generated key pair\nLocal user admin: present, privilege 15\nAll VTY lines: login local; transport input ssh\nSSH server: disabled"
     },
     "prompt": "R1 uses the conventional hostname/domain/RSA-key workflow. Which ordered correction addresses the missing SSH prerequisites without changing the working IP path or local login policy?",
@@ -475,7 +475,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative console review and new-session test",
+      "title": "Console review and new-session test",
       "text": "Fresh SSH test: server reached; username/password authentication fails.\nAll VTY lines:\n login local\n transport input ssh\nComplete username check: no username entries\nAAA method lists: none configured\nAn enable secret exists; the console session remains open."
     },
     "prompt": "Which correction addresses the failed login while preserving named-user authentication?",
@@ -506,7 +506,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative complete relevant VTY excerpts",
+      "title": "Complete relevant VTY excerpts",
       "text": "RUNNING-CONFIG\nline vty 0 4\n login local\n transport input ssh\n\nSTARTUP-CONFIG\nline vty 0 4\n login local\n transport input telnet\n\nNormal boot is configured to load startup-config."
     },
     "prompt": "The policy requires SSH-only access after a normal reboot. Current new SSH succeeds and new Telnet is refused. What must be corrected before declaring the saved policy complete?",
@@ -537,7 +537,7 @@
     "difficulty": 3,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative policy review",
+      "title": "Policy review",
       "text": "REQUIREMENT\nadmin: initial privilege 15\nauditor: initial privilege 1\nRemote terminals: SSH only; local-user authentication\nOnly VTY lines 0–4 exist. No custom AAA authorization.\n\nRUNNING-CONFIG\nusername admin privilege 15 secret <stored verifier>\nusername auditor privilege 15 secret <stored verifier>\nline vty 0 4\n login local\n transport input telnet ssh"
     },
     "prompt": "Review the requirement and active configuration. Which pair of corrections meets the access policy while retaining the working admin account?",
@@ -656,6 +656,84 @@
       "1": "5 minutes is the value the lab sets, not the default.",
       "2": "30 minutes is not the IOS default.",
       "3": "A default idle timeout exists, so it is not disabled."
+    }
+  },
+  {
+    "id": "ios-essentials-q26",
+    "type": "single",
+    "objectives": [
+      "v1:5.3",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1's running configuration shows `line con 0` with `password 7 080243401A1609123E0A0E342B383770` and `login local`. Local user `admin` exists. What does a technician at the console port need to log in?",
+    "options": [
+      "The username admin and admin's password",
+      "Only the console line password",
+      "Only the enable secret",
+      "Nothing, because a type 7 password disables the login prompt"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "`login local` makes the line check the local username database. The leftover line password is not used while `login local` is set; it is only stored, scrambled as type 7.",
+    "whyWrong": {
+      "1": "The line password applies with `login`, not with `login local`.",
+      "2": "The enable secret moves a session to privileged EXEC; it is not the console login credential.",
+      "3": "Type 7 is only how the password is stored; it does not change whether the line asks for a login."
+    }
+  },
+  {
+    "id": "ios-essentials-q27",
+    "type": "single",
+    "objectives": [
+      "v1:4.8",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On a router named R1, `crypto key generate rsa general-keys modulus 2048` is rejected with a message asking you to define a domain name first. What is the next command to enter?",
+    "options": [
+      "`ip domain-name lab.test`",
+      "`ip ssh version 2`",
+      "`transport input ssh`",
+      "`hostname R1`"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "IOS names the RSA key pair from the hostname and the domain name, such as R1.lab.test. The hostname is already R1, so the missing piece is the domain name.",
+    "whyWrong": {
+      "1": "The SSH version is set after the key exists; it does not supply the key's name.",
+      "2": "The VTY transport controls which protocols the lines accept, not key generation.",
+      "3": "The hostname is already set to R1, which is not the default Router."
+    }
+  },
+  {
+    "id": "ios-essentials-q28",
+    "type": "single",
+    "objectives": [
+      "v1:5.3",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "To return a lab router to a blank configuration, you enter `erase startup-config` and then `reload`. IOS asks `System configuration has been modified. Save? [yes/no]:`. What should you answer, and why?",
+    "options": [
+      "No, because yes would copy the running configuration back into NVRAM",
+      "Yes, because the reload needs a saved configuration to boot",
+      "Yes, because erase startup-config already cleared the running configuration",
+      "No, because answering yes would erase the IOS image from flash"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "`erase startup-config` empties NVRAM but leaves the running configuration in RAM. Saving at the reload prompt writes it straight back, undoing the erase. Answer no and the router boots with no startup configuration.",
+    "whyWrong": {
+      "1": "A router boots without a startup configuration and offers the initial configuration dialog.",
+      "2": "The erase affects only NVRAM; the running configuration stays in RAM until the reload.",
+      "3": "Saving writes to NVRAM; it does not touch the IOS image in flash."
     }
   }
 ]

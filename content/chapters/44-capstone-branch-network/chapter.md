@@ -5,7 +5,7 @@ title: "Capstone: the branch network"
 subtitle: Combine switching, routing, addressing, translation and access policy, then verify the complete path.
 part: capstone
 domain: none
-minutes: { lesson: 70, lab: 300 }
+minutes: { lesson: 115, lab: 300 }
 summary: Build a small branch and HQ network, record expected behavior, and diagnose separate trunk, OSPF and ACL faults from evidence.
 objectives:
   v1: ["1.6", "2.1", "2.1.c", "2.2", "2.4", "2.5", "3.3", "3.4", "4.2", "4.3", "4.5", "4.6", "4.8", "5.3", "5.6"]
@@ -33,7 +33,7 @@ sources:
 ---
 A new branch office opens on Monday. Staff need addresses, the Internet and the HQ servers. Guests need the Internet and nothing else. You need to manage all of it from your desk. No single feature delivers that: the VLAN has to reach its gateway, the gateway needs a route, the return path has to exist, and NAT and the ACLs have to agree about the same packets.
 
-You have built each of those pieces in its own chapter. This capstone joins them: VLANs, trunks, EtherChannel and spanning tree at Layer 2; router-on-a-stick, DHCP and OSPF at Layer 3; PAT at the edge; and an ACL, SSH, NTP and syslog on top. The lab contains every command. This lesson explains why each choice was made and how to prove the result, so that by the end you can build the branch from its specification and locate a fault by reading evidence.
+You have built each of those pieces in its own chapter. This capstone joins them: VLANs, trunks, EtherChannel and spanning tree at Layer 2; router-on-a-stick, DHCP and OSPF at Layer 3; PAT at the edge; and an ACL, SSH, NTP and syslog on top. The lab contains every command. This lesson teaches what no earlier chapter did: how to turn a list of requirements into a build order and an addressing plan, how to prove each stage works before you build on it, and how to find a fault in a network where five technologies meet. By the end you can build the branch from its specification and locate a fault by reading evidence.
 
 ## Define the required behavior
 
@@ -48,16 +48,34 @@ You have built each of those pieces in its own chapter. This capstone joins them
 
 Write an **acceptance test** as a source, destination, service and expected result. “The network works” is too broad. “The guest PC obtains the correct lease and opens the external HTTP page, while a new guest ping to the staff PC fails” can be reproduced and compared after a change.
 
-This chapter combines skills already practised separately. Before starting the build, explain one packet from a client to a remote server and its reply: identify the VLAN, gateway, route lookup, any translation and each applicable ACL direction. If one stage is unclear, use the corresponding earlier lesson before continuing. The guided build joins those stages into one verified design.
+Before starting the build, explain one packet from a client to a remote server and its reply: the VLAN, gateway, route lookup, any translation and each ACL direction it meets. If one stage is unclear, revise its chapter from the table below first.
 
-| Bring into this lab | Earlier teaching to revisit if needed |
-|---|---|
-| Calculate client and transit prefixes; identify the return route | [Subnetting, chapter 05](#/chapter/subnetting-vlsm) and [static routing, chapter 18](#/chapter/static-routing-ipv4) |
-| Carry VLANs over a bundle and reach their gateways | [Trunks, chapter 10](#/chapter/trunks-dtp), [inter-VLAN routing, chapter 11](#/chapter/inter-vlan-routing) and [EtherChannel, chapter 13](#/chapter/etherchannel) |
-| Choose the STP root and distinguish edge from switch-to-switch ports | [Spanning tree, chapter 14](#/chapter/spanning-tree) and [STP protection, chapter 15](#/chapter/stp-protection) |
-| Advertise LANs passively and originate a default from the edge | [OSPFv2, chapter 21](#/chapter/ospfv2) |
-| Provide DHCP/DNS, select translated sources and verify real client traffic | [DHCP, chapter 24](#/chapter/dhcp), [DNS, chapter 25](#/chapter/dns) and [NAT/PAT, chapter 26](#/chapter/nat-pat) |
-| Apply first-match policy, restrict SSH sources and collect timed evidence | [ACLs, chapter 34](#/chapter/acls), [secure access, chapter 08](#/chapter/ios-essentials), [logging/time, chapter 27](#/chapter/ntp-syslog-snmp) and [troubleshooting, chapter 31](#/chapter/troubleshooting-toolkit) |
+### From requirements to a build order
+
+A requirements list says what the network must do, not the order to build it. The order comes from dependencies: a feature can be tested only when everything beneath it works, so build bottom-up and verify each stage before the next.
+
+- **Layer 1 and 2 before Layer 3.** R1's G0/0.20 answers only frames tagged 20. Configure R1 first and a failed guest ping could be a router or a switch fault; build in order and it can only be the new layer.
+- **Addressing before routing.** OSPF `network` statements, the DHCP pools, NAT-LANS and GUEST-IN all copy prefixes from the plan. A number changed later must be changed in every one of them.
+- **Routing before services.** PAT translates only packets that reach R2, and R2 must route each reply back inside. A service tested before routing works fails for a reason unrelated to the service.
+- **Services before security.** An ACL turns a working path into a deliberate failure. Applied too early, every failed test has two explanations: the policy, or a fault not yet found.
+- **Verify at every stage.** A fault caught at its own stage costs one `show` command; caught three stages later, it costs a search.
+
+For this branch the dependencies give seven build stages and a fault stage. The last column is where to revise when a stage will not pass its check.
+
+| Stage | Lab steps | What you build | What must already work | Revise in |
+|---|---|---|---|---|
+| 1 Physical and external | 1 | Cabling, SRV-HQ, SRV-REMOTE, ISP | Nothing | [Chapter 03](#/chapter/cabling-and-interfaces) |
+| 2 Layer 2 | 2–3 | VLANs, access ports, trunks, Po1, SW1 as root, management SVIs | Cabling | Chapters [09](#/chapter/vlans-and-access-ports), [10](#/chapter/trunks-dtp), [13](#/chapter/etherchannel), [14](#/chapter/spanning-tree), [15](#/chapter/stp-protection) |
+| 3 Gateways and addressing | 4 | R1 subinterfaces, DHCP pools | Tagged VLANs 10, 20 and 99 reach R1 | Chapters [05](#/chapter/subnetting-vlsm), [11](#/chapter/inter-vlan-routing), [24](#/chapter/dhcp) |
+| 4 Routing | 5 | Transit /30, OSPF, R2's static default | Gateways up; prefixes fixed | Chapters [17](#/chapter/routing-table), [18](#/chapter/static-routing-ipv4), [21](#/chapter/ospfv2) |
+| 5 Edge services | 6 | PAT, browsing by name | Routes in both directions | Chapters [25](#/chapter/dns), [26](#/chapter/nat-pat) |
+| 6 Security | 7–8 | GUEST-IN, SSH, MGMT-SOURCES | Every allowed flow passes | Chapters [08](#/chapter/ios-essentials), [34](#/chapter/acls) |
+| 7 Management and baseline | 9–10 | NTP, syslog, saved baseline | Routes to SRV-HQ | [Chapter 27](#/chapter/ntp-syslog-snmp) |
+| Faults and handover | 11–19 | Three controlled faults | A saved baseline | [Chapter 31](#/chapter/troubleshooting-toolkit) |
+
+NTP and syslog can follow security because GUEST-IN filters only traffic entering G0/0.20; packets the devices send themselves never meet it.
+
+Each requirement maps to an implementation and to the evidence that proves it:
 
 | Requirement | Implementation | Evidence to collect |
 |---|---|---|
@@ -87,6 +105,34 @@ The VLAN numbers and subnet numbers resemble each other for readability. They ar
 
 The external ranges are documentation space, not public Internet services. Each DHCP pool has **205 addresses** to lease, `.50` to `.254`, after the exclusion of `.1–.49`. The server can hand out any free address in that range, so record the lease each client actually receives.
 
+### Deriving the plan from host counts
+
+Chapter 05's rule: a prefix with *h* host bits has 2^*h* − 2 usable addresses, since the all-zeros address names the network and the all-ones address is the broadcast. Give each segment the smallest *h* that fits, allocate largest first, and start each block on a multiple of its size so blocks cannot overlap.
+
+**Worked example 1: a client VLAN.** Each client subnet reserves `.1–.49` (49 addresses) and leases 205, so it needs 254 usable addresses. Seven host bits give 2^7 − 2 = 126, too few; eight give 2^8 − 2 = 254, an exact fit. That is a /24, mask `255.255.255.0`, block size 256, so any `.0` address is a valid start; the plan picks third octets equal to the VLAN IDs.
+
+**Worked example 2: the transit link.** R1–R2 needs two addresses. One host bit gives 0 usable; two give 2^2 − 2 = 2. That is a /30, mask `255.255.255.252`, block size 4. The first block of `10.255.12.0/24` has network `.0`, R1 `.1`, R2 `.2` and broadcast `.3`; the next /30 would start at `.4`. The OSPF wildcard is `255.255.255.255` minus the mask, `0.0.0.3`.
+
+Allocated largest first, the plan reads:
+
+| Order | Segment | Addresses needed | Host bits | Prefix | Block in this plan |
+|---|---|---|---|---|---|
+| 1 | Staff, VLAN 10 | 254 | 8 | /24 | `10.10.10.0`–`10.10.10.255` |
+| 2 | Guest, VLAN 20 | 254 | 8 | /24 | `10.10.20.0`–`10.10.20.255` |
+| 3 | HQ services | Set by HQ | 8 | /24 | `10.255.20.0`–`10.255.20.255` |
+| 4 | Management, VLAN 99 | 3 today | 3 minimum | /24 by choice | `10.10.99.0`–`10.10.99.255` |
+| 5 | R1–R2 transit | 2 | 2 | /30 | `10.255.12.0`–`10.255.12.3` |
+
+No two /24s share their first three octets, and the /30 sits in `10.255.12.0/24`, which nothing else uses, so nothing overlaps. Management gets more than its minimum because private space is plentiful and a third octet equal to the VLAN ID is readable at a glance.
+
+The grouping is a design decision too: clients in `10.10.0.0/16`, infrastructure in `10.255.0.0/16`. GUEST-IN line 60, `deny ip 10.10.20.0 0.0.0.255 10.255.0.0 0.0.255.255`, therefore blocks the transit link and the HQ server with one entry.
+
+**Try it.** The management VLAN holds three devices today. Size it for those three plus three more switches. Give the prefix, the mask and the range if the block starts at `10.10.99.0`, and say whether the current addresses still fit.
+
+:::solution
+Six addresses need three host bits: 2^3 − 2 = 6. That is a /29, mask `255.255.255.248`, block size 8: network `10.10.99.0`, usable `.1–.6`, broadcast `.7`. R1's `.1` fits, but SW1's `.11` and SW2's `.12` fall in the next block, `10.10.99.8/29`, so both switch SVIs would need new addresses. The plan keeps the /24 to avoid that.
+:::
+
 ```diagram
 {"type":"topology","title":"Fig 44.1 — The integrated branch","caption":"Staff traffic crosses R1 for routing and R2 for external translation; the guest also depends on the inter-switch trunk.","nodes":[{"id":"S","kind":"pc","label":"PC-STAFF","sub":"VLAN 10","x":0.5,"y":1},{"id":"G","kind":"pc","label":"PC-GUEST","sub":"VLAN 20","x":0.5,"y":5},{"id":"SW1","kind":"switch","label":"SW1","sub":"Root · .99.11","x":2.7,"y":1},{"id":"SW2","kind":"switch","label":"SW2","sub":".99.12","x":2.7,"y":5},{"id":"R1","kind":"router","label":"R1","sub":"Gateways / DHCP","x":5,"y":3},{"id":"R2","kind":"router","label":"R2","sub":"HQ / PAT","x":7.3,"y":3},{"id":"HQ","kind":"server","label":"SRV-HQ","sub":"10.255.20.10","x":7.3,"y":5.5},{"id":"ISP","kind":"router","label":"ISP","x":9.5,"y":3},{"id":"WEB","kind":"server","label":"SRV-REMOTE","sub":"198.51.100.10","x":11.7,"y":3}],"links":[{"from":"S","to":"SW1"},{"from":"G","to":"SW2"},{"from":"SW1","to":"SW2","label":"Po1 · two members","accent":true},{"from":"SW1","to":"R1","label":"802.1Q"},{"from":"R1","to":"R2","label":"OSPF · /30"},{"from":"R2","to":"HQ"},{"from":"R2","to":"ISP","label":"PAT outside"},{"from":"ISP","to":"WEB"}],"trace":{"flows":[{"path":["G","SW2","SW1","R1","R2","ISP","WEB"],"back":true,"label":"Guest HTTP request","tags":{"SW2":"VLAN 20 · over the Po1 trunk","R1":"Gateway 10.10.20.1 · routes to R2","R2":"PAT · 10.10.20.x → 203.0.113.1"},"backTags":{"ISP":"dst 203.0.113.1 · connected","R2":"203.0.113.1 → 10.10.20.x · via R1"}}]}}
 ```
@@ -99,7 +145,7 @@ Router IDs `1.1.1.1` and `2.2.2.2` only name the OSPF routers. No interface has 
 
 Create each VLAN on both switches, assign host ports, then configure matching trunk properties. Bundle the two inter-switch ports with LACP after checking speed, duplex and Layer 2 settings. At least one end must initiate with `active`; this lab uses active at both ends. On a healthy Layer 2 channel, the summary identifies an in-use port-channel and bundled members.
 
-```output Representative EtherChannel summary
+```output SW1# show etherchannel summary
 Group  Port-channel  Protocol  Ports
 1      Po1(SU)       LACP      Fa0/23(P) Fa0/24(P)  ← S: Layer 2; U: in use; P: bundled
 ```
@@ -163,7 +209,19 @@ NTP and syslog give you timestamps you can trust and a record of events. Use the
 
 ## Verify the design and isolate faults
 
-Use the following checks after the build and after every recovery:
+Verify twice: at the end of each build stage, and end to end when the build is complete. The stage checks catch a fault where it was made:
+
+| Stage | Command (device) | A pass looks like |
+|---|---|---|
+| 1 Physical and external | `show ip interface brief` (ISP); `ping 198.51.100.1` (SRV-REMOTE) | Gi0/1 up/up; the ping replies |
+| 2 Layer 2 | `show vlan brief`, `show etherchannel summary`, `show interfaces trunk` (both switches); `show spanning-tree vlan 20` (SW2) | VLANs 10, 20, 99, 999 on both; `Po1(SU)` with both members `(P)`; Po1 allows 10,20,99,999 with native 999; root priority 24596; SW2 pings `10.10.99.11` |
+| 3 Gateways and addressing | `show ip interface brief`, `show ip dhcp binding` (R1); `ipconfig /all` (PCs) | Subinterfaces up/up; one binding per PC; each lease in `.50–.254` with gateway `.1` and DNS `198.51.100.10` |
+| 4 Routing | `show ip ospf neighbor`, `show ip route` (R1 and R2) | `FULL/  -` on both; R1 has `O 10.255.20.0/24` and `O*E2 0.0.0.0/0`; R2 has the three branch /24s; staff pings `10.255.20.10` |
+| 5 Edge services | `show ip nat translations` (R2); browser on both PCs | Page loads by address and by name; entries with inside global `203.0.113.1` and each lease as inside local |
+| 6 Security | `show ip interface gigabitethernet0/0.20`, `show access-lists GUEST-IN` (R1); SSH from both PCs | `Inbound access list is GUEST-IN`; denied tests fail as their line's counter rises; allowed tests still pass; only staff SSH logs in |
+| 7 Management | `show ntp associations`, `show ntp status` (R1, R2); SRV-HQ SYSLOG list | `*` beside `10.255.20.10`; `Clock is synchronized`; the test event appears on the server |
+
+Use the following end-to-end checks after the build and after every recovery:
 
 | Test | Expected result | What it does not establish alone |
 |---|---|---|
@@ -181,11 +239,34 @@ Save a working checkpoint, introduce one fault, observe it, and restore the inte
 
 Each symptom has more than one possible cause, so confirm before you repair. A FULL neighbor with missing routes can mean a LAN was never put into OSPF, or that the two ends disagree on network type; compare `show ip ospf interface` on both routers. A client with no lease can have a VLAN, trunk, pool or ACL fault; trace the path one hop at a time.
 
+### A method for faults that cross technologies
+
+Here a failed page load can come from any of the seven stages, so work in a fixed order:
+
+1. **State the symptom as a failed test** (source, destination, service) and find the closest test from the same source that still works. The fault lies where the two paths differ.
+2. **Split the path in half.** Staff to SRV-REMOTE crosses SW1, R1, R2 and the ISP. A ping to SRV-HQ, `10.255.20.10`, tests everything up to R2's inside: if it works, look beyond R2; if not, between the PC and R2.
+3. **Check the failing half one layer at a time from the bottom**: link and VLAN, addressing and gateway, routes in both directions, translation, policy. The stage checks above give the command for each.
+4. **Change one thing**, then repeat the failed test and one that was working.
+
+**Worked fault 1: a guest without an address.** *Symptom:* after a renewal PC-GUEST has a `169.254.x.x` address; staff browsing works. *Evidence:* staff works, so R1, OSPF and PAT are fine; the guest's path differs at SW2, Po1 and VLAN 20, so start at SW2. `show interfaces status` reports Fa0/2 `connected`, but `show vlan brief` has no VLAN 20 row and Fa0/2 is in no row. `show interfaces fastethernet0/2 switchport` shows `Access Mode VLAN: 20 (Inactive)`. *Cause:* someone deleted VLAN 20 on SW2 with `no vlan 20`; the port keeps its access VLAN command but has no VLAN to forward in. *Fix:* on SW2, `vlan 20` and `name GUEST`. Renew, confirm a lease in `10.10.20.50–254`, and repeat the guest policy tests. This is chapter 09's missing-VLAN fault, found by splitting the path instead of guessing.
+
+**Worked fault 2: no external access from either client.** *Symptom:* neither PC loads `http://198.51.100.10` or the page by name. *Evidence:* staff pings `10.255.20.10`, so Layer 2, the gateways and OSPF work; look beyond R2's inside. Routing first: R1 has `O*E2 0.0.0.0/0` via `10.255.12.2`, R2 has `S* 0.0.0.0/0` via `203.0.113.2`, and R2's own ping to `198.51.100.10` replies, because its source `203.0.113.1` is on a subnet the ISP knows. Routing is sound, so move up to translation. While a client retries, R2's `show ip nat translations` stays empty, and `show ip nat statistics` lists GigabitEthernet0/1 under outside interfaces and nothing under inside. *Cause:* `ip nat inside` is missing from R2's G0/0. Requests leave with private sources, and the ISP drops the replies because it has no route to `10.10.0.0`. DNS fails for the same reason: its server is also `198.51.100.10`. *Fix:* `ip nat inside` on R2's G0/0. Browse again: translations to `203.0.113.1` appear, and staff-to-HQ still passes.
+
+The second fault is harder because every routing check passes. The method still finds it: the half-split cleared the branch, and translation was the first layer to fail its check.
+
+**Try it.** Both PCs reach SRV-HQ but nothing external, by address or by name. On R1, `show ip ospf neighbor` shows R2 `FULL/  -`, `show ip route` still lists `O 10.255.20.0/24`, and the routing table begins `Gateway of last resort is not set`. Which device holds the fault, what do you check there, and what is the repair?
+
+:::solution
+R1 learns its default only from R2's `default-information originate`, which without `always` advertises a default only while R2 has one itself. So the fault is on R2. Check `show ip route` for `S* 0.0.0.0/0`, then `show running-config | include ip route` and `show ip interface brief`: either `ip route 0.0.0.0 0.0.0.0 203.0.113.2` was removed, or G0/1 is down, which withdraws the static route because its next hop is unreachable. Restore it and R1 shows `O*E2 0.0.0.0/0` again. A static default on R1 would not help: R2, with no default of its own, would drop the packets.
+:::
+
 Finish with a concise handover: topology, addressing, tested requirements, observed limitations, fault causes and exact repairs. Rebuild from the specification later to check that the reasoning transfers. Use the individual chapter labs for the objectives this integrated network does not contain.
 
 ## Exam focus
 
 - Relate each requirement to a feature, its device/interface placement, and observable proof.
+- Size a subnet from its host count with 2^*h* − 2, largest first, and derive the matching mask and wildcard.
+- Localize a fault by splitting the path, then checking one layer at a time from the bottom.
 - Distinguish VLAN existence, trunk allowance, forwarding state and router subinterface state.
 - Check OSPF neighbors, required routes and return paths separately.
 - Evaluate the actual NAT source and the role of each interface; translation selection is not filtering.

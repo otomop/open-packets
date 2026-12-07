@@ -2,8 +2,10 @@
 title: Configure, trigger, and recover STP protection
 environment: mixed
 devices: ["3 × Catalyst 2960-24TT (SW1, SW2, SW3)", "2 × PC-PT (PC-A, PC-B)", "Optional licensed CML or hardware switches for the loop-guard fault"]
-minutes: 65
+minutes: 45
 ---
+The core lab, Steps 1–6, takes about 45 minutes in Packet Tracer: you build the protected baseline, configure PortFast and BPDU guard, err-disable a host port with a switch and recover it by hand, then block a superior root with root guard and watch it clear on its own. The optional extension, Steps 7–11, adds about 25 minutes: loop guard and the BPDU-filter fault (CML/hardware or the paper path), timed errdisable recovery, and the final save of the fully protected baseline.
+
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will trigger each protection from the lesson and then recover from it: BPDU guard on a host port, root guard against a downstream switch that claims root, and loop guard on an uplink that stops hearing BPDUs. Build a new project from the configuration below; no saved file from another chapter is needed. The three switches form a line with no redundant link, so nothing you do here can create a real loop.
@@ -198,7 +200,7 @@ SW1# show logging
 :::expected
 SW3 sends BPDUs, and BPDU guard puts SW1 Fa0/5 into err-disabled. SW3 did not need a better priority: any received BPDU is enough. The log names the cause:
 
-```output Representative SW1 evidence
+```output SW1 evidence
 %SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port FastEthernet0/5 with BPDU Guard enabled. Disabling port.
 %PM-4-ERR_DISABLE: bpduguard error detected on Fa0/5, putting Fa0/5 in err-disable state
 ```
@@ -290,13 +292,15 @@ SW1# show spanning-tree vlan 10
 
 :::expected
 The root-inconsistent condition clears without a manual port bounce. SW3 again learns SW2's root ID and uses Gi0/1 at cost 23; PC-A can again ping 10.0.10.3. If the inconsistency persists, check that the priority command named VLAN 10.
+
+This completes the core lab. Save each switch with `copy running-config startup-config`, pressing Enter at the filename prompt, and save the project as `stp-protected-core.pkt`. Step 11 of the extension saves the fully protected version as `stp-protected.pkt`.
 :::
 
 ```state
 {"status":"Gi0/1 recovers automatically","tone":"ok","focus":["SW3","SW1"],"flows":[{"event":["SW3","SW1"],"wait":1.2,"tags":{"SW3":"Priority 28672 · learns SW2 root","SW1":"ROOT_Inc clears · no bounce"}},{"path":["PCA","SW1","SW3"],"back":true,"label":"ping 10.0.10.3"}],"chips":[{"node":"SW2","text":"Root · 24576","tone":"accent"},{"node":"SW1","text":"Gi0/1 root guard"},{"node":"SW3","text":"May claim root · isolated","tone":"warn","until":0},{"node":"SW3","text":"28672 · cost 23","tone":"ok","from":0}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Root FWD"},{"node":"SW1","peer":"PCA","text":"Edge FWD","tone":"ok"},{"node":"SW1","peer":"SW3","text":"*ROOT_Inc","until":0,"tone":"warn"},{"node":"SW1","peer":"SW3","text":"Desg FWD","from":0},{"node":"SW3","peer":"SW1","text":"Root FWD","from":0}],"rows":[["SW1 Gi0/1","Clears · no manual bounce","ok"],["SW3","Gi0/1 root · cost 23","ok"],["PC-A → 10.0.10.3","Replies again","ok"],["Root guard","Left on SW1 Gi0/1"]]}
 ```
 
-## Step 7: Prepare loop guard and record received BPDUs
+## Step 7: Extension: Prepare loop guard and record received BPDUs
 
 Loop guard belongs on a port that expects BPDUs, and SW3 Gi0/1 is a root port. First remove root guard from SW1 Gi0/1 so that only one feature is under test (`no spanning-tree guard` clears either guard). Then configure loop guard on SW3 Gi0/1. If Packet Tracer rejects `spanning-tree guard loop`, take the paper path in Step 8 and do not enter the filter command.
 
@@ -324,7 +328,7 @@ SW3 Gi0/1 is still root/forwarding for VLAN 10 and receives BPDUs before the fau
 {"status":"Loop guard on SW3 uplink","tone":"ok","focus":["SW3"],"flows":[{"path":["SW1","SW3"],"wait":1.2,"label":"BPDU","tags":{"SW3":"Loop guard · BPDU received"}}],"chips":[{"node":"SW2","text":"Root · 24576","tone":"accent"},{"node":"SW3","text":"Gi0/1 loop guard"}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Root FWD"},{"node":"SW1","peer":"SW3","text":"Desg FWD"},{"node":"SW3","peer":"SW1","text":"Root FWD"},{"node":"SW1","peer":"PCA","text":"Edge FWD","tone":"ok"}],"rows":[["SW3 Gi0/1","Root FWD · loop guard on","ok"],["BPDUs received","Rising across readings","ok"],["Inconsistent ports","None","ok"],["SW1 Gi0/1","Root guard removed"]]}
 ```
 
-## Step 8: Observe a controlled BPDU-loss fault or interpret the exhibit
+## Step 8: Extension: Observe a controlled BPDU-loss fault or interpret the exhibit
 
 **CML/hardware only, isolated line topology:** confirm that SW3 has only its Gi0/1 cable and the temporary Fa0/1 test port is shut. On SW1 Gi0/1, temporarily enable the interface BPDU filter. SW1 stops sending BPDUs while the link stays up, which is what SW3 would see on a one-way fibre fault.
 
@@ -341,12 +345,12 @@ SW3# show spanning-tree inconsistentports
 SW3# show spanning-tree interface gigabitethernet0/1 detail
 ```
 
-**Packet Tracer/paper path:** do not enter the filter command. From the healthy baseline, predict the result if SW3 stopped receiving BPDUs but the link stayed up. Interpret the representative evidence below and compare it with root guard's trigger.
+**Packet Tracer/paper path:** do not enter the filter command. From the healthy baseline, predict the result if SW3 stopped receiving BPDUs but the link stayed up. Interpret the evidence below and compare it with root guard's trigger.
 
 :::expected
 SW3's stored BPDU expires after three missed hellos (about 6 seconds in Rapid PVST+), and Gi0/1 becomes loop-inconsistent. The link still shows connected, but VLAN 10 does not forward:
 
-```output Representative loop-guard evidence
+```output Loop-guard evidence
 Name                 Interface                Inconsistency
 -------------------- ------------------------ ------------------
 VLAN0010             GigabitEthernet0/1        Loop Inconsistent
@@ -359,7 +363,7 @@ The trigger is missing BPDUs, not a superior BPDU, so root guard would not have 
 {"status":"Gi0/1 loop-inconsistent","tone":"bad","focus":["SW1","SW3"],"flows":[{"path":["SW1","SW3"],"wait":1.2,"label":"BPDU","stop":"SW1","stopText":"BPDU filter · sending suppressed"},{"event":["SW3"],"tone":"bad","wait":0.4,"tags":{"SW3":"Expected BPDUs expire"}}],"chips":[{"node":"SW2","text":"Root · 24576","tone":"accent"},{"node":"SW1","text":"Gi0/1 BPDU filter (test)","tone":"warn"},{"node":"SW3","text":"Gi0/1 loop guard"}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Root FWD"},{"node":"SW1","peer":"PCA","text":"Edge FWD","tone":"ok"},{"node":"SW3","peer":"SW1","text":"Root FWD","until":1},{"node":"SW3","peer":"SW1","text":"*LOOP_Inc","from":1,"tone":"warn"}],"rows":[["SW3 Gi0/1","VLAN 10 loop-inconsistent","bad"],["Link","Still connected"],["Cause","Missing BPDUs, not a superior BID"],["Packet Tracer","Predict on paper · no filter","warn"]]}
 ```
 
-## Step 9: Remove filtering and restore the boundary
+## Step 9: Extension: Remove filtering and restore the boundary
 
 On the CML/hardware path, remove the exact filter introduced in Step 8. On the Packet Tracer/paper path no filter was installed, so simply verify the running configuration and restore root guard. Root guard on SW1 Gi0/1 and loop guard on SW3 Gi0/1 do not conflict: they are on different ports, a designated port and a root port.
 
@@ -385,7 +389,7 @@ If a fault was executed, BPDUs resume and loop inconsistency clears automaticall
 {"status":"Boundary restored","tone":"ok","focus":["SW1","SW3"],"flows":[{"path":["SW1","SW3"],"wait":1.2,"label":"BPDUs resume","tags":{"SW3":"BPDUs resume · LOOP_Inc clears"}},{"path":["PCA","SW1","SW3"],"back":true,"label":"ping 10.0.10.3"},{"path":["PCA","SW1","SW2","PCB"],"back":true,"label":"ping 10.0.10.12"}],"chips":[{"node":"SW2","text":"Root · 24576","tone":"accent"},{"node":"SW1","text":"Gi0/1 BPDU filter (test)","tone":"warn","until":0},{"node":"SW1","text":"Gi0/1 root guard","from":0},{"node":"SW3","text":"Gi0/1 loop guard"}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Root FWD"},{"node":"SW1","peer":"PCA","text":"Edge FWD","tone":"ok"},{"node":"SW1","peer":"SW3","text":"Desg FWD","from":0},{"node":"SW3","peer":"SW1","text":"*LOOP_Inc","until":1,"tone":"warn"},{"node":"SW3","peer":"SW1","text":"Root FWD","from":1}],"rows":[["SW3 Gi0/1","Root FWD · cost 23","ok"],["BPDU filter","None in running-config","ok"],["PC-A → SW3, PC-B","Replies","ok"],["Guards","Root on SW1 · loop on SW3"]]}
 ```
 
-## Step 10: Inspect optional timed recovery without repeating the fault
+## Step 10: Extension: Inspect optional timed recovery without repeating the fault
 
 On an IOS image supporting these commands, enable automatic recovery for BPDU guard and set the interval to 60 seconds. This is a configuration-reading exercise: do not reconnect the prohibited switch. Packet Tracer users whose image rejects the commands should identify the two separate requirements from the lesson and retain manual recovery.
 
@@ -405,7 +409,7 @@ The output identifies BPDU-guard recovery as enabled and the interval as 60 seco
 {"status":"Timed recovery configured","focus":["SW1"],"chips":[{"node":"SW2","text":"Root · 24576","tone":"accent"},{"node":"SW1","text":"Gi0/1 root guard"},{"node":"SW1","text":"Recovery: bpduguard · 60 s","tone":"warn"},{"node":"SW3","text":"Gi0/1 loop guard"}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Root FWD"},{"node":"SW1","peer":"SW3","text":"Desg FWD"},{"node":"SW3","peer":"SW1","text":"Root FWD"},{"node":"SW1","peer":"PCA","text":"Edge FWD","tone":"ok"}],"rows":[["BPDU-guard recovery","Enabled · interval 60 s"],["Ports waiting","None · cause already fixed","ok"],["Timer alone","Would not enable the cause"]]}
 ```
 
-## Step 11: Remove the optional timer policy and save the protected baseline
+## Step 11: Extension: Remove the optional timer policy and save the protected baseline
 
 If Step 10 was supported, remove its cause and interval settings to return to manual BPDU-guard recovery. Keep PortFast/BPDU guard on the host ports, root guard on SW1's downstream boundary, and supported loop guard on SW3's uplink. Save each switch and then save the workspace as `stp-protected.pkt` or the equivalent CML lab.
 

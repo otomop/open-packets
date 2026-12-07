@@ -2,12 +2,12 @@
 title: "Trace a host uplink and compare routing contexts"
 environment: mixed
 devices: ["2 × Packet Tracer 2960 switches", "4 × Packet Tracer PCs", "Optional: one Cisco CML IOSv router"]
-minutes: 70
+minutes: 40
 ---
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Packet Tracer has no hypervisor, so in steps 1 to 5 a second 2960 stands in for a host's virtual switch. Its access ports are the virtual ports, the two PCs behind it are the VMs, and its Gi0/1 is the host's physical uplink. The tagging and MAC learning you see on SW1 are what a real virtualized host produces. Steps 6 to 9 are optional: they build two VRFs on one router and need a full IOS image, such as IOSv in Cisco Modeling Labs (CML). Without one, read those steps as a paper exercise and work from the outputs shown.
+Packet Tracer has no hypervisor, so in steps 1 to 5 a second 2960 stands in for a host's virtual switch. Its access ports are the virtual ports, the two PCs behind it are the VMs, and its Gi0/1 is the host's physical uplink. The tagging and MAC learning you see on SW1 are what a real virtualized host produces. The core lab, Steps 1–5, takes about 40 minutes in Packet Tracer: you build the host uplink, break one VLAN and restore it, and save a verified baseline. The optional extension, Steps 6–9, adds about 30 minutes: it builds two VRFs on one router and needs a full IOS image, such as IOSv in Cisco Modeling Labs (CML). Without one, read those steps as a paper exercise and work from the outputs shown.
 
 ## Topology
 
@@ -176,9 +176,9 @@ Both VLANs pass again, and both switches keep their configuration after a reload
 {"status":"Restored and saved","tone":"ok","focus":["S","V"],"flows":[{"event":["S"],"wait":1.6,"tags":{"S":"allowed 10,999 → 10,20,999"}},{"path":["A","V","S","C"],"back":true,"label":"VM-A pings 10.39.10.20"},{"path":["B","V","S","D"],"back":true,"with":true,"tone":"alt","label":"VM-B pings 10.39.20.20","tags":{"S":"VLAN 20 allowed on Gi0/1"}}],"chips":[{"node":"V","text":"allowed 10,20,999"},{"node":"S","text":"allowed 10,999","tone":"bad","until":0},{"node":"S","text":"allowed 10,20,999","tone":"ok","from":0}],"rows":[["Both VLANs","Pass again","ok"],["SW1, VSW","Saved to startup-config","ok"],["Project","host-uplink-baseline.pkt","ok"],["Evidence","Baseline, failure and recovery"]]}
 ```
 
-## Step 6: Optional VRF setup on a supported image
+## Step 6: Extension: Set up two VRFs on a supported image
 
-Steps 6 to 9 are optional. The exam asks you to explain VRFs, and these steps let you see the behaviour for yourself. Start a new CML lab with one IOSv router and open its console. It needs no cables, PCs or external connector. If you have no CML, or your image rejects `vrf definition`, read on and work from the outputs shown. A Packet Tracer router is not a substitute.
+Steps 6 to 9 are the optional extension. The exam asks you to explain VRFs, and these steps let you see the behaviour for yourself. Start a new CML lab with one IOSv router and open its console. It needs no cables, PCs or external connector. If you have no CML, or your image rejects `vrf definition`, read on and work from the outputs shown. A Packet Tracer router is not a substitute.
 
 The configuration creates VRFs BLUE and RED, then gives a loopback in each of them the same address. Loopback0 stays in the global table for comparison. Each `vrf forwarding` line comes before its `ip address` line, because assigning a VRF removes an address that is already there.
 
@@ -211,7 +211,7 @@ R1(config-if)# end
 IOS accepts 10.39.0.1/32 on both Loopback10 and Loopback20, because they are in different VRFs. Loopback0 is in the global table.
 :::
 
-## Step 7: Compare three contexts
+## Step 7: Extension: Compare three contexts
 
 Predict which table holds each /32, and whether a plain `ping 10.39.0.1` will succeed. Write your predictions down, then check them:
 
@@ -238,7 +238,7 @@ C 10.39.0.1/32 is directly connected, Loopback20   ← RED's interface
 The plain `ping 10.39.0.1` fails. It uses the global table, which has no route to that address. The exact layout of the route entries varies by release.
 :::
 
-## Step 8: Observe address removal on reassignment
+## Step 8: Extension: Observe address removal on reassignment
 
 Move Loopback10 into RED, and do not re-enter its address yet:
 
@@ -255,7 +255,7 @@ R1# show ip route vrf BLUE
 IOS warns that the interface's IPv4 address was removed. The running configuration shows `vrf forwarding RED` and no IP address on Loopback10, and BLUE's table has lost its connected /32. Loopback20 in RED keeps its own address.
 :::
 
-## Step 9: Restore membership and address
+## Step 9: Extension: Restore membership and address
 
 ```ios R1
 R1# configure terminal

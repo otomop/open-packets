@@ -949,5 +949,31 @@
       "2": "Discover is a client message, so it is not dropped.",
       "3": "Request is a client message, so it is not dropped."
     }
+  },
+  {
+    "id": "layer2-security-q35",
+    "type": "single",
+    "objectives": [
+      "v1:5.7",
+      "v2:4.7.e"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On SW1 Fa0/1, show port-security interface reports Port Status Secure-up, Violation Mode Restrict, Last Source Address:Vlan 00aa.0000.0002:10 and Security Violation Count 12. PC-A (00aa.0000.0001) is the only secure address. What is happening?",
+    "options": [
+      "00aa.0000.0002 has sent 12 frames that were dropped and logged, while PC-A still has service",
+      "The port has been err-disabled 12 times and PC-A has no service",
+      "00aa.0000.0002 has been learned as a second secure address",
+      "PC-A's frames are being dropped because its address appears on another port"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Restrict drops each violating frame, raises the counter by one per frame and sends syslog and SNMP alerts, while the secure address keeps forwarding. Last Source Address names the most recent source, here the intruder.",
+    "whyWrong": {
+      "1": "Restrict never err-disables the port; Secure-up confirms it is still up.",
+      "2": "The maximum is 1 and PC-A fills it, so the new address is a violation, not a secure entry.",
+      "3": "The violating address is 00aa.0000.0002, not PC-A's."
+    }
   }
 ]

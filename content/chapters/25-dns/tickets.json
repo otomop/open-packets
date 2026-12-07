@@ -6,7 +6,7 @@
       "v1:4.3",
       "v2:4.4"
     ],
-    "scenario": "You administer an isolated lab zone. Its web server at 10.1.1.80 works. The intended mail service at 10.1.1.25 also passes a direct service test, but senders using the domain’s MX record cannot resolve its exchanger. The following representative records are sufficient for a paper diagnosis; Packet Tracer need not implement MX administration.",
+    "scenario": "You administer an isolated lab zone. Its web server at 10.1.1.80 works. The intended mail service at 10.1.1.25 also passes a direct service test, but senders using the domain’s MX record cannot resolve its exchanger. The following records are sufficient for a paper diagnosis; Packet Tracer need not implement MX administration.",
     "exhibits": [
       {
         "title": "Current zone and queried data",
@@ -37,7 +37,7 @@
       "v1:4.3",
       "v2:4.4"
     ],
-    "scenario": "R1 is an IOS router at 10.1.1.1/24. DNS1 is reachable at 10.1.1.53 and returns app.lab.example A 10.1.1.80 to another lab client. R1 successfully pings 10.1.1.80 but cannot resolve app.lab.example. Its host table contains no cached or static mapping for that exact name. All shown records are representative.",
+    "scenario": "R1 is an IOS router at 10.1.1.1/24. DNS1 is reachable at 10.1.1.53 and returns app.lab.example A 10.1.1.80 to another lab client. R1 successfully pings 10.1.1.80 but cannot resolve app.lab.example. Its host table contains no cached or static mapping for that exact name.",
     "exhibits": [
       {
         "title": "Relevant R1 global configuration",

@@ -80,6 +80,14 @@ A remote-access policy also decides how much of the client's traffic uses the VP
 
 Remote access is not always IPsec. Cisco Secure Client (formerly AnyConnect) can build its tunnel with IKEv2/IPsec or with **TLS**, the protocol that secures HTTPS, and many deployments choose TLS because TCP 443 is open almost everywhere. A clientless TLS VPN goes further and gives access to selected applications through a web browser alone. The exam objective names IPsec, so know IPsec for both VPN types and TLS as the common remote-access alternative.
 
+**SSL** is the older name for TLS; every SSL version is now deprecated, but products and exam questions still say "SSL VPN". A TLS VPN works differently from IPsec at the packet level. IPsec protects IP packets below the transport layer, so any application can use the tunnel without knowing it exists. TLS runs on top of TCP, so the VPN is a TLS session to the gateway on TCP 443, and the client's packets travel inside that session. Cisco Secure Client can also use DTLS, the datagram version of TLS, over UDP 443 for better performance with real-time traffic. Because the gateway authenticates with a certificate, the same trust model as an HTTPS website applies: the client checks that the gateway's certificate was signed by a trusted certificate authority.
+
+| | IPsec remote access | TLS remote access | Clientless TLS |
+|---|---|---|---|
+| Client software | VPN client or built-in OS client | VPN client such as Cisco Secure Client | Web browser only |
+| Transport to the gateway | UDP 500/4500, ESP | TCP 443 (DTLS on UDP 443 optional) | TCP 443 |
+| What the user reaches | Any permitted IP application | Any permitted IP application | Only applications the gateway publishes in its web portal |
+
 ```diagram
 { "type": "topology", "title": "Identify the VPN endpoints", "caption": "The branch path is gateway to gateway. The remote user's device is itself an endpoint. Plaintext can exist beyond the IPsec termination unless another layer protects it.", "nodes": [ { "id": "P", "kind": "pc", "label": "Branch PC", "x": 1, "y": 1 }, { "id": "B", "kind": "router", "label": "R-BR", "sub": "198.51.100.1", "x": 3, "y": 1 }, { "id": "I", "kind": "cloud", "label": "Internet", "x": 6, "y": 3 }, { "id": "H", "kind": "router", "label": "R-HQ", "sub": "203.0.113.1", "x": 9, "y": 1 }, { "id": "S", "kind": "server", "label": "HQ server", "x": 11, "y": 1 }, { "id": "L", "kind": "laptop", "label": "Remote user", "sub": "VPN client", "x": 3, "y": 5 } ], "links": [ { "from": "P", "to": "B" }, { "from": "B", "to": "I", "label": "site-to-site IPsec", "accent": true }, { "from": "I", "to": "H", "accent": true }, { "from": "H", "to": "S" }, { "from": "L", "to": "I", "label": "remote-access IPsec", "style": "dashed" } ],"trace":{"flows":[{"path":["P","B","I","H","S"],"label":"Branch PC to HQ server","tags":{"P":"Sends via its default gateway","B":"Encrypts · outer to 203.0.113.1","I":"Routes on the outer destination","H":"Decrypts · inner packet to server","S":"Readable on LAN unless app encrypts"}}],"chips":[{"node":"B","text":"Site-to-site endpoint"},{"node":"H","text":"Site-to-site endpoint"},{"node":"L","text":"Remote-access endpoint"}]} }
 ```
@@ -105,6 +113,18 @@ Two protocols can carry the protected packets. **ESP (Encapsulating Security Pay
 | Anti-replay | Yes | Yes |
 | IP protocol number | 50 | 51 |
 | Works through NAT | Yes, with NAT traversal | No |
+
+Each service comes from a particular kind of algorithm, and the exam often asks which algorithm supplies which part of CIA (confidentiality, integrity, authentication):
+
+| Algorithm | Kind | What it provides | Notes |
+|---|---|---|---|
+| AES (128, 192, 256-bit keys) | Symmetric encryption | Confidentiality | The current choice. DES and 3DES are legacy and weak |
+| SHA-256, SHA-384 (as HMAC) | Keyed hash | Integrity and data-origin authentication | MD5 and SHA-1 are legacy |
+| AES-GCM | Combined mode | Confidentiality and integrity in one algorithm | No separate integrity algorithm is configured with it |
+| Diffie-Hellman groups (for example 19, 20, 21 elliptic-curve; 14 at 2048 bits) | Key exchange | A shared secret key, never sent across the network | Provides no authentication on its own |
+| Pre-shared key, RSA signatures with certificates | Peer authentication | Proof of which gateway is at the other end | Used by IKE, not on each data packet |
+
+Read the table as a division of labour: encryption hides the content, the HMAC proves it was not changed and came from the peer, Diffie-Hellman creates the keys both of those use, and the PSK or certificate proves the peer is who it claims to be before any key is trusted.
 
 ESP and AH protect packets, but neither creates the keys they need. Other mechanisms complete the framework:
 
@@ -160,7 +180,14 @@ Negotiation succeeds only if the peers have a set of algorithms in common. Each 
 
 SAs do not last for ever. Each has a lifetime, and IKE negotiates fresh keys before it expires (**rekeying**) without interrupting traffic. Unlike the one-way IPsec SAs, the IKE SA is a single two-way SA, and one IKE SA can manage several pairs of IPsec SAs.
 
-The older **IKEv1** has the same two stages under different names, and you will still meet them in study material and in Packet Tracer. **Phase 1** builds the ISAKMP SA that protects negotiation, using main mode or the shorter aggressive mode. **Phase 2**, called quick mode, builds the IPsec SAs. `show crypto isakmp sa` displays the phase 1 SA, and its healthy state is `QM_IDLE`. IKEv1 and IKEv2 do not interoperate, and RFC 9395 deprecates IKEv1, so new VPNs use IKEv2.
+The older **IKEv1** has the same two stages under different names, and you will still meet them in study material and in Packet Tracer. **Phase 1** builds the ISAKMP SA that protects negotiation, using main mode (six messages) or the shorter aggressive mode (three messages, which exposes more of the peer identity). In phase 1 the peers agree five things: the encryption algorithm, the hash algorithm, the authentication method (PSK or RSA signatures), the Diffie-Hellman group and the SA lifetime. Then they run Diffie-Hellman and authenticate each other. **Phase 2**, called quick mode (three messages), runs inside the phase 1 SA and builds the IPsec SAs. It agrees the **transform set**: ESP or AH, the encryption and integrity algorithms, and tunnel or transport mode. It can also run a fresh Diffie-Hellman exchange, called perfect forward secrecy (PFS), so the data keys do not depend on the phase 1 keys. `show crypto isakmp sa` displays the phase 1 SA, and its healthy state is `QM_IDLE`.
+
+| Stage | IKEv1 name | IKEv2 exchange | What it produces |
+|---|---|---|---|
+| Protect the negotiation | Phase 1 (main or aggressive mode) | `IKE_SA_INIT` (2 messages) | One bidirectional IKE SA |
+| Authenticate and build data SAs | Phase 1 authentication, then phase 2 (quick mode) | `IKE_AUTH` (2 messages) | A pair of one-way IPsec SAs (IKEv2: the first CHILD_SA) |
+
+IKEv1 and IKEv2 do not interoperate, and RFC 9395 deprecates IKEv1, so new VPNs use IKEv2.
 
 ## Traffic selection and tunnel interfaces
 
@@ -173,6 +200,32 @@ On R-BR the crypto ACL permits source `10.1.1.0/24` to destination `10.2.2.0/24`
 A **route-based VPN** uses the routing table instead. The gateway has a logical **tunnel interface** (on IOS, a virtual tunnel interface or VTI), and every packet routed out of that interface is encrypted. A static route or a routing protocol decides what enters the tunnel, with no crypto ACL to maintain. IKE and the IPsec SAs work exactly as before.
 
 **GRE**, IP protocol 47, is a tunnel without security. It wraps any packet in a new IP header, including the multicast packets that routing protocols such as OSPF send, but it encrypts nothing. IPsec with crypto maps carries only unicast IP, so older designs run GRE between the routers for the routing protocol and then protect the GRE packets with IPsec. That design is **GRE over IPsec**. A GRE tunnel interface that shows up/up says nothing about encryption.
+
+Follow one packet through GRE over IPsec to see every header appear and disappear. A user on PC-BR `10.1.1.10` opens `https://10.2.2.20`. R-BR has a GRE tunnel interface to R-HQ, protected by IPsec in transport mode, and a route sending `10.2.2.0/24` into that tunnel.
+
+```output One packet through GRE over IPsec, branch to headquarters
+1. Branch LAN (PC-BR to R-BR):
+   [IP 10.1.1.10 → 10.2.2.20, protocol 6] [TCP 51000 → 443] [data]
+
+2. R-BR routes 10.2.2.0/24 into the GRE tunnel and adds GRE:
+   [IP 198.51.100.1 → 203.0.113.1, protocol 47] [GRE] [IP 10.1.1.10 → 10.2.2.20] [TCP] [data]
+
+3. IPsec protects the GRE packet in transport mode:
+   [IP 198.51.100.1 → 203.0.113.1, protocol 50] [ESP: SPI, sequence]
+   [encrypted: GRE | IP 10.1.1.10 → 10.2.2.20 | TCP | data | ESP trailer, next header 47] [ICV]
+
+4. Internet routers forward on the outer destination 203.0.113.1 and see protocol 50 only.
+
+5. R-HQ uses the SPI to find the inbound SA, checks the ICV and the sequence number,
+   decrypts, removes ESP, then removes GRE:
+   [IP 10.1.1.10 → 10.2.2.20, protocol 6] [TCP 51000 → 443] [data]
+
+6. Headquarters LAN (R-HQ to server): the original packet, exactly as PC-BR sent it.
+```
+
+Three details in that walk are worth knowing exactly. At step 2 the outer IP header's protocol field is 47, meaning "GRE follows". At step 3 IPsec inserts the ESP header after that outer header and changes the protocol field to 50; the value 47 moves into the encrypted ESP trailer's next-header field, so the receiver knows GRE is inside. In plain tunnel mode without GRE, that next-header value is 4, meaning "an IPv4 packet follows". Finally, each layer adds bytes: GRE adds a 20-byte IP header and a 4-byte GRE header, and ESP adds its header, trailer and ICV. A 1500-byte packet from the PC no longer fits a 1500-byte Internet link, which is why tunnel interfaces are commonly given a smaller IP MTU, such as 1400 bytes.
+
+GRE over IPsec builds one tunnel per pair of sites, which becomes unmanageable with dozens of branches that also need to reach each other. **DMVPN (Dynamic Multipoint VPN)** is Cisco's answer. The hub has a single multipoint GRE (mGRE) tunnel interface that serves every spoke, and each spoke is configured only with the hub's address. The spokes register their public addresses with the hub using **NHRP (Next Hop Resolution Protocol)**. When one spoke needs to reach another, it asks the hub through NHRP for the other spoke's public address and builds a direct spoke-to-spoke tunnel on demand, protected by IPsec. Adding a branch means configuring only that branch. At CCNA level, know DMVPN as a hub-and-spoke design with dynamic spoke-to-spoke tunnels built from mGRE, NHRP and IPsec.
 
 ## Verify the path, negotiation and data
 
@@ -192,7 +245,7 @@ R-BR# show crypto ipsec sa
 
 The counters in `show crypto ipsec sa` are the best evidence. `#pkts encaps` counts packets this router encrypted and sent. `#pkts decaps` counts packets it received and decrypted. Both are running totals, so read them before and after a test and compare. The excerpt below is simplified.
 
-```output Representative IPsec counters for the same SA before and after a test
+```output IPsec counters for the same SA before and after a test
                          Before        After
 #pkts encaps                100          104
 #pkts decaps                100          100
@@ -204,6 +257,8 @@ If both counters rise on both routers, the tunnel is carrying traffic in both di
 
 When IKE itself fails, the usual causes are proposals with no algorithms in common, a mismatched pre-shared key, a wrong peer address, or a filter blocking UDP 500. Packet Tracer does not support the IKEv2 commands, so the lab supplies that output for you to read.
 
+On the exam you will not troubleshoot a live tunnel, but this order of checks is also the best way to remember what each part of the framework does, and that is what the exam asks you to describe.
+
 ## Exam focus
 
 Both exam versions ask you to **describe** IPsec VPNs, not to configure them. V1.1 asks you to describe IPsec remote access and site-to-site VPNs; v2.0 additionally names protocols and transport modes. Be ready to:
@@ -213,5 +268,7 @@ Both exam versions ask you to **describe** IPsec VPNs, not to configure them. V1
 - compare ESP (protocol 50, encrypts) with AH (protocol 51, never encrypts, breaks through NAT);
 - recall the numbers: IKE on UDP 500, NAT-T on UDP 4500, GRE as IP protocol 47;
 - tell tunnel mode (whole packet encrypted, new outer header) from transport mode (original header kept);
-- explain what IKE and an SA are, and recognize IKEv1's phase 1 and phase 2;
+- match algorithms to services: AES for confidentiality, SHA HMAC for integrity, Diffie-Hellman for key exchange, PSK or certificates for peer authentication;
+- explain what IKE and an SA are, and recognize IKEv1's phase 1 (protects negotiation, one bidirectional SA) and phase 2 (quick mode, one-way IPsec SAs);
+- describe GRE (no encryption, carries multicast), GRE over IPsec, DMVPN (mGRE, NHRP, dynamic spoke-to-spoke tunnels) and TLS VPNs (TCP 443, client or browser);
 - read the `show crypto ipsec sa` counters to decide whether traffic is protected in both directions.

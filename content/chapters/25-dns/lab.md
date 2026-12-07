@@ -2,11 +2,11 @@
 title: Build DNS records, compare lookup failures, and diagnose all six record types
 environment: mixed
 devices: ["1 × Cisco 2911 router (R1)", "1 × Catalyst 2960-24TT switch (SW1)", "2 × Server-PT (DNS1, WEB1)", "1 × PC-PT (PC-A)", "Optional: another Server-PT for the challenge"]
-minutes: 80
+minutes: 45
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-You will build a small LAN with a DNS server and a web server, make a router and a PC resolve names through it, and then break resolution in three different ways so that you can tell a timeout, a missing name and a wrong answer apart. Packet Tracer's DNS service handles A and CNAME records; the AAAA, MX, NS and PTR cases in Step 10 are worked on paper.
+You will build a small LAN with a DNS server and a web server, make a router and a PC resolve names through it, and then break resolution in three different ways so that you can tell a timeout, a missing name and a wrong answer apart. The core lab, Steps 1–7, takes about 45 minutes: you build the LAN and the records, configure R1 as a DNS client, compare a static name with a disabled lookup, and tell a timeout from a missing name. The optional extension, Steps 8–10, adds about 35 minutes: a wrong A record and its repair, then the AAAA, MX, NS and PTR cases worked on paper, because Packet Tracer's DNS service handles only A and CNAME records.
 
 Start with new devices and answer `no` to the initial configuration dialog. This lab has not been run end to end in Packet Tracer for this revision, so menu labels and cache behaviour may differ slightly. Where a feature is missing, use the paper alternative given in the step.
 
@@ -181,11 +181,13 @@ Set PC-A's DNS address back to 10.1.1.53. Query `app.lab.example` to reestablish
 `app.lab.example` returns 10.1.1.80. `nosuch.lab.example` returns a not-found result quickly, because DNS1 was reached and replied that the name does not exist (NXDOMAIN). Compare that with Step 6, where no reply arrived at all. Packet Tracer may not show the response code by name.
 :::
 
+This completes the core. To prove the build end to end, load `http://app.lab.example` from PC-A and run `ping app.lab.example` on R1; both reach 10.1.1.80. If you stop here, run `copy running-config startup-config` on R1 and SW1 and save the project as `25-dns-core.pkt`.
+
 ```state
 {"status":"Resolver restored","tone":"ok","focus":["PC","DNS"],"flows":[{"event":["PC"],"wait":1.2,"tags":{"PC":"DNS server → 10.1.1.53 again"}},{"path":["PC","SW","DNS"],"back":true,"label":"nslookup app.lab.example","backTags":{"PC":"app.lab.example → 10.1.1.80"}},{"path":["PC","SW","DNS"],"back":true,"label":"nslookup nosuch.lab.example","tags":{"DNS":"nosuch.lab.example · absent"},"backTags":{"PC":"Negative reply, not a timeout"}}],"chips":[{"node":"PC","text":"DNS 10.1.1.54","tone":"bad","until":0},{"node":"PC","text":"DNS 10.1.1.53","tone":"ok","from":0},{"node":"R","text":"ip domain-lookup","tone":"ok"},{"node":"DNS","text":"DNS On","tone":"ok"},{"node":"WEB","text":"HTTP On","tone":"ok"}],"rows":[["app.lab.example","10.1.1.80","ok"],["nosuch.lab.example","Negative / not-found result"],["vs 10.1.1.54","A reply, not a timeout"],["RCODE","Record only if shown","dim"]]}
 ```
 
-## Step 8: Install a wrong A record and inspect the answer
+## Step 8: Extension: Install a wrong A record and inspect the answer
 
 This step makes DNS return a well-formed answer that is wrong. Predict what a new query returns and whether the page loads by name.
 
@@ -208,7 +210,7 @@ A new query returns 10.1.1.81, where nothing is listening, so the name-based pin
 {"status":"Wrong A record · .81","tone":"bad","focus":["DNS"],"flows":[{"event":["DNS"],"wait":1.2,"tags":{"DNS":"app.lab.example A → 10.1.1.81"}},{"path":["PC","SW","DNS"],"back":true,"label":"nslookup app.lab.example","tags":{"DNS":"A record · 10.1.1.81"},"backTags":{"PC":"Answer .81 · WEB1 is .80"}},{"path":["PC","SW","WEB"],"back":true,"label":"http://10.1.1.80","tags":{"PC":"By address · 10.1.1.80"},"backTags":{"PC":"Page still loads"}}],"chips":[{"node":"DNS","text":"DNS On","tone":"ok"},{"node":"DNS","text":"app A 10.1.1.81","tone":"bad","from":0},{"node":"R","text":"ip domain-lookup","tone":"ok"},{"node":"WEB","text":"HTTP On","tone":"ok"}],"rows":[["DNS1 app.lab.example","A 10.1.1.81","bad"],["Fresh answer",".81 · WEB1 is .80","bad"],["http://10.1.1.80","Still works","ok"],["R1 earlier cache","May hold .80 · record it","dim"]]}
 ```
 
-## Step 9: Restore the record before clearing caches and saving
+## Step 9: Extension: Restore the record before clearing caches and saving
 
 Correct DNS1's `app.lab.example` A record back to 10.1.1.80 and confirm that PC-A's DNS server is 10.1.1.53. Fix the record first and clear the cache second: clearing first would only let R1 cache the wrong answer again.
 
@@ -229,7 +231,7 @@ New answers return .80 and the page loads by name. `nosuch.lab.example` is still
 {"status":"Record fixed · saved","tone":"ok","focus":["DNS","R"],"flows":[{"event":["DNS"],"wait":1.2,"tags":{"DNS":"app.lab.example A → 10.1.1.80"}},{"path":["R","SW","DNS"],"back":true,"label":"Lookup after clear host","tags":{"R":"Cache cleared · new query"},"backTags":{"R":"app.lab.example → 10.1.1.80"}},{"path":["PC","SW","WEB"],"back":true,"label":"http://app.lab.example","tags":{"PC":"app.lab.example → 10.1.1.80"},"backTags":{"PC":"Page loads by name"}}],"chips":[{"node":"DNS","text":"DNS On","tone":"ok"},{"node":"DNS","text":"app A 10.1.1.81","tone":"bad","until":0},{"node":"DNS","text":"app A 10.1.1.80","tone":"ok","from":0},{"node":"R","text":"ip domain-lookup","tone":"ok"},{"node":"WEB","text":"HTTP On","tone":"ok"}],"rows":[["DNS1 app.lab.example","A 10.1.1.80","ok"],["PC-A DNS server","10.1.1.53","ok"],["nosuch.lab.example","Still absent, by design"],["Saved","Startup-config · 25-dns-complete.pkt","ok"]]}
 ```
 
-## Step 10: Diagnose record types on paper
+## Step 10: Extension: Diagnose record types on paper
 
 These four cases cover the record types Packet Tracer cannot serve. For each one, write the exact record to add or change (owner name, type and data), what must stay as it is, and the query you would run to confirm the repair. Then open the answers.
 

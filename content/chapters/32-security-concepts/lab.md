@@ -63,9 +63,9 @@ A length command does not implement screening, account lifecycle, secure recover
 
 Design three different actions for the branch: a brief reporting reminder for all staff, practice for help-desk staff who recover accounts, and protection of unattended console access. For each, specify one observable sign that it was implemented. A reminder being sent is evidence of delivery, not proof that every recipient can perform the recovery procedure.
 
-Next, read the representative device evidence below. Predict whether a new SSH attempt with the correct password should succeed during the displayed state, whether the already tested console remains available, and what to verify after the remaining interval expires. The output is supplied for reasoning; it is not a recorded simulator run.
+Next, read the device evidence below. Predict whether a new SSH attempt with the correct password should succeed during the displayed state, whether the already tested console remains available, and what to verify after the remaining interval expires. The output is supplied for reasoning; it is not a recorded simulator run.
 
-```output Representative IOS login state
+```output IOS login state
 Configured remote-login block: 120 seconds
 Failure threshold: 3 attempts within 60 seconds
 Current state: Quiet-Mode
@@ -176,7 +176,7 @@ Enter `Lab-Admin-Only-2026!`. Verify the privilege with `show privilege`. Keep t
 
 On the console inspect `show running-config`, without posting the full secrets elsewhere. Interpret this separate paper excerpt:
 
-```output Representative storage labels, values deliberately omitted
+```output Storage labels, values deliberately omitted
 username olduser password 7 [omitted]  ← reversible credential exposure
 username neweruser secret 9 [omitted]  ← scrypt verifier; still sensitive
 ```
@@ -278,7 +278,7 @@ The configuration matches the intended local lab design and no induced lockout r
 - Do not infer credential theft or attacker identity from an unexplained login source. Preserve the observation and investigate attribution separately.
 - In the optional lab, an SSH failure before a password prompt requires reachability, SSH status, keys, and VTY transport checks before an authentication diagnosis.
 - A previously open console session does not prove future console authentication. Retest it while another verified access path remains open.
-- If `login block-for` or `show login` is unsupported, stop the induced attempts and use Step 3's representative evidence. Do not invent an observed quiet interval.
+- If `login block-for` or `show login` is unsupported, stop the induced attempts and use Step 3's evidence. Do not invent an observed quiet interval.
 
 ## Challenge
 

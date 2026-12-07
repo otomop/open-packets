@@ -2,12 +2,12 @@
 title: "Separate management access from forwarding"
 environment: mixed
 devices: ["2 × Packet Tracer 2911 routers", "2 × Packet Tracer PCs", "Paper architecture worksheet"]
-minutes: 75
+minutes: 45
 ---
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-This lab makes the three planes visible on two routers. You build OSPF (control plane), ping across it (data plane), then block one SSH source with a VTY ACL (management plane) and see that forwarding and OSPF carry on untouched. You finish with a paper exercise on controller APIs and VXLAN overhead. The OSPF and SSH configuration is revision from chapters 21 and 08. Packet Tracer cannot emulate a controller or VXLAN, so those parts stay on paper. Sample outputs are representative.
+This lab makes the three planes visible on two routers. You build OSPF (control plane), ping across it (data plane), then block one SSH source with a VTY ACL (management plane) and see that forwarding and OSPF carry on untouched. The core lab, Steps 1–6, takes about 45 minutes and ends with management access restored and verified. The optional extension, Steps 7–10, adds about 30 minutes: you find and fix configuration drift, work a paper exercise on controller APIs and VXLAN overhead, and save the result. The OSPF and SSH configuration is revision from chapters 21 and 08. Packet Tracer cannot emulate a controller or VXLAN, so those parts stay on paper. Sample
 
 ## Topology
 
@@ -201,11 +201,13 @@ Open a fresh SSH session and repeat the transit ping. Close the SSH session afte
 PC-A now matches the permit at sequence 15. Management access and transit forwarding both work. Counter changes can support the test, but cumulative counters alone do not identify the source of every packet.
 :::
 
+This completes the core. If you stop here, run `copy running-config startup-config` on R1 and R2 and save the Packet Tracer file; Step 10 does the same at the end of the extension.
+
 ```state
 {"status":"Management restored","tone":"ok","focus":["R2"],"flows":[{"event":["R2"],"wait":1.2,"tags":{"R2":"15 permit host 10.1.1.10"}},{"path":["A","R1","R2"],"back":true,"label":"Fresh ssh -l observer 10.2.2.1","tags":{"R2":"Matches permit 15 · VTY session"}},{"path":["A","R1","R2","B"],"back":true,"label":"PC-A pings PC-B"}],"roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"VTY ACL permits PC-B only","tone":"warn","until":0},{"node":"R2","text":"VTY ACL permits PC-B, PC-A","tone":"ok","from":0}],"rows":[["LAB-MGMT","10 PC-B · 15 PC-A · 20 deny any"],["New PC-A SSH","Matches permit 15","ok"],["Transit ping","Works","ok"]]}
 ```
 
-## Step 7: Identify drift before changing anything
+## Step 7: Extension: Identify drift before changing anything
 
 On paper, the approved description for R2 Gi0/1 is exactly `Branch-B LAN`. Read:
 
@@ -223,7 +225,7 @@ The fresh interface has no description, so it differs from approved intent. Exis
 {"status":"Drift: no description","focus":["R2"],"roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"VTY ACL permits PC-B, PC-A"},{"node":"R2","text":"Gi0/1 · no description","tone":"warn"}],"rows":[["Approved Gi0/1 description","Branch-B LAN"],["Running config","No description","warn"],["Addresses · OSPF · state","Already match","ok"],["Smallest change","Add the description only"]]}
 ```
 
-## Step 8: Apply and verify the intended metadata
+## Step 8: Extension: Apply and verify the intended metadata
 
 ```ios R2
 R2# configure terminal
@@ -243,7 +245,7 @@ The description matches, so a second comparison reports no difference. Entering 
 {"status":"Description matches intent","tone":"ok","focus":["R2"],"flows":[{"event":["R2"],"wait":1.2,"tags":{"R2":"Gi0/1 description Branch-B LAN"}}],"roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"VTY ACL permits PC-B, PC-A"},{"node":"R2","text":"Gi0/1 · no description","tone":"warn","until":0},{"node":"R2","text":"Gi0/1 · Branch-B LAN","tone":"ok","from":0}],"rows":[["Gi0/1 description","Branch-B LAN","ok"],["Second comparison","No further change needed"],["Reapplying it","Same result · idempotent"]]}
 ```
 
-## Step 9: Map the architecture on paper
+## Step 9: Extension: Map the architecture on paper
 
 Draw an inventory application, controller and two managed switches. Label each interface by its participants without copying protocol names as the answer. Then draw an inner 1500-byte IPv4 packet carried in an untagged inner Ethernet frame through VXLAN over outer IPv4.
 
@@ -257,7 +259,7 @@ Application/controller is northbound; controller/infrastructure is southbound. O
 {"status":"Paper architecture worksheet","roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"VTY ACL permits PC-B, PC-A"},{"node":"R2","text":"Gi0/1 · Branch-B LAN"}],"rows":[["Worksheet","App · controller · two switches"],["Inner packet","1500-byte IPv4 · untagged frame"],["Header bytes","Inner Eth 14 · VXLAN 8 · UDP 8 · IPv4 20"]]}
 ```
 
-## Step 10: Save the verified configuration
+## Step 10: Extension: Save the verified configuration
 
 ```ios R1
 R1# copy running-config startup-config

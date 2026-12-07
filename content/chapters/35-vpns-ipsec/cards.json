@@ -177,5 +177,29 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "vpns-ipsec-c32",
+    "front": "What three components make up DMVPN, and what does it add over hub-and-spoke GRE over IPsec?",
+    "back": "Multipoint GRE, NHRP and IPsec. Spokes are configured only with the hub, yet build direct spoke-to-spoke tunnels on demand.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "vpns-ipsec-c33",
+    "front": "How does a TLS (SSL) remote-access VPN reach its gateway, and what is a clientless TLS VPN?",
+    "back": "Over TCP 443 (optionally DTLS on UDP 443). Clientless TLS gives browser-only access to applications the gateway publishes.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "vpns-ipsec-c34",
+    "front": "Match AES, SHA HMAC, Diffie-Hellman and PSK/certificates to what each provides.",
+    "back": "AES: confidentiality. SHA HMAC: integrity and origin authentication. Diffie-Hellman: key exchange. PSK or certificates: peer authentication.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

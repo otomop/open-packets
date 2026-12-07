@@ -2,9 +2,9 @@
 title: Back up configurations, stage an image and recover a password
 environment: packet-tracer
 devices: ["1 × ISR 2911 (R1)", "1 × Catalyst 2960 (SW1)", "1 × Server-PT (SRV1)"]
-minutes: 60
+minutes: 45
 ---
-Practice revised November 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **Steps 1–9 are the core and take about 60 minutes in Packet Tracer:** inspect file systems, back up and restore a configuration with TFTP and FTP, copy an image, set `boot system`, and use the configuration register to recover a password. **Step 10 is an optional 15-minute extension** on SCP and SFTP. Packet Tracer does not run either protocol, so you read real output and answer questions about it.
+Practice revised November 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **The core lab, Steps 1–7, takes about 45 minutes in Packet Tracer:** inspect file systems, back up and restore a configuration with TFTP and FTP, and stage a new image in flash without activating it. **The optional extension, Steps 8–10, adds about 30 minutes:** boot the staged image with `boot system`, use the configuration register to recover a password, and read an SCP and an SFTP transfer. Packet Tracer does not run SCP or SFTP, so Step 10 gives you real output to interpret.
 
 Before each copy, write its source, destination, client, server and expected effect on running-config and startup-config. After it, verify the destination rather than trusting the success message.
 
@@ -36,7 +36,7 @@ R1# copy running-config startup-config
 Accept the destination filename with Enter. Save the project as `files-baseline.pkt` and continue in `files-working.pkt`.
 
 :::expected
-Gi0/0 is up/up and the ping succeeds after the first reply is lost to ARP. The saved startup-config now contains the hostname, the interface address and an enable secret hash. Step 9 uses that secret.
+Gi0/0 is up/up and the ping succeeds after the first reply is lost to ARP. The saved startup-config now contains the hostname, the interface address and an enable secret hash. The optional Step 9 uses that secret.
 :::
 
 ```state
@@ -174,11 +174,13 @@ R1# show version
 `dir flash:` lists both images, and free space has dropped by the size of the new one. `show version` still reports the original image: copying a file to flash does not activate it. On real equipment you would also run `verify /sha512 flash:FILENAME` and compare the result with the hash Cisco publishes for that download.
 :::
 
+This completes the core. If you stop here, run `copy running-config startup-config` on R1 and save the project as `files-core.pkt`.
+
 ```state
 {"status":"Image staged, not running","addressed":["R1","SRV1"],"tone":"ok","focus":["R1","SRV1"],"flows":[{"path":["R1","SW1","SRV1"],"back":true,"label":"copy tftp: flash:","tags":{"R1":"Requests the 15.5 image"},"backTags":{"SRV1":"Sends the image","R1":"Writes flash:"}}],"chips":[{"node":"R1","text":"R1#"},{"node":"SRV1","text":"TFTP On","tone":"ok"}],"rows":[["flash:","Two images","ok"],["Running image","Still the original","dim"]]}
 ```
 
-## Step 8: Boot the new image with boot system
+## Step 8: Extension: Boot the new image with boot system
 
 Without a `boot system` command, R1 loads the first image it finds in flash. Name the new image explicitly, save, and reload:
 
@@ -201,7 +203,7 @@ Use the exact filename you copied in Step 7. Confirm the reload. After R1 starts
 {"status":"New image running","addressed":["R1","SRV1"],"tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tags":{"R1":"Reload · boot system flash:…155-3"}}],"chips":[{"node":"R1","text":"R1#"}],"rows":[["boot system","New image file","ok"],["show version","New release","ok"],["Configuration","Saved before reload","ok"]]}
 ```
 
-## Step 9: Recover a lost enable password with the configuration register
+## Step 9: Extension: Recover a lost enable password with the configuration register
 
 Pretend nobody knows the enable secret. On a real router you reach ROMMON by sending a break during startup, set `confreg 0x2142` and type `reset`. Because you are already logged in, set the same value from IOS; everything after the break is identical:
 
@@ -294,7 +296,7 @@ verify /sha512 (flash:probe-sftp.txt) = 9b1c…e04a
 
 ## Challenge
 
-Start from `files-complete.pkt`. Plan each answer first, then check it in Packet Tracer.
+Start from `files-complete.pkt`, or from `files-core.pkt` if you stopped after the core. Plan each answer first, then check it in Packet Tracer.
 
 1. Save a second FTP backup of R1's current configuration as `R1-after.cfg` without overwriting `R1-ftp.cfg`. Which command and which prompt answers?
 2. A colleague wants `R1-before.cfg` from SRV1 to become R1's saved configuration, without changing what R1 is running now. Which command does that, and when would the file take effect?

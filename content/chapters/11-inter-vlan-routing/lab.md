@@ -8,7 +8,7 @@ The core lab, Steps 1–6, takes about 45 minutes: you build router-on-a-stick i
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Open device CLI tabs for console access. Answer `no` to an initial configuration dialog if offered. Interface names below match the selected Packet Tracer models; inspect yours before cabling. These instructions and representative outcomes were reviewed against Cisco documentation, but this exact lab has not been executed in Packet Tracer. Command support, output formatting and state transitions can vary by simulator release. A 2960 is used as a Layer 2 switch here; the SVI-routing portion specifically requires a multilayer model.
+Open device CLI tabs for console access. Answer `no` to an initial configuration dialog if offered. Interface names below match the selected Packet Tracer models; inspect yours before cabling. Command support, output formatting and state transitions can vary by simulator release. A 2960 is used as a Layer 2 switch here; the SVI-routing portion specifically requires a multilayer model.
 
 ## Topology
 

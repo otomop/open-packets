@@ -5,7 +5,7 @@ title: Troubleshooting toolkit
 subtitle: Use tests, tables, logs, and captures to distinguish evidence from a diagnosis.
 part: services
 domain: switching
-minutes: { lesson: 70, lab: 85 }
+minutes: { lesson: 70, lab: 45 }
 summary: Investigate a two-way network path, compare ordinary and sourced tests, interpret interface and capture evidence, and verify a repair from the affected client.
 objectives:
   v1: ["1.4", "4.5"]
@@ -32,7 +32,7 @@ sources:
   - { title: "RFC 2308: DNS negative caching", url: "https://www.rfc-editor.org/rfc/rfc2308.html" }
 ---
 
-A user in one building cannot open an application on a server in another. You checked the client's own settings in chapter 30 and they are correct, so the fault is somewhere along the path: a switch port in the wrong VLAN, an interface that is down or taking errors, a router with no route back, or a service giving the wrong answer. You cannot watch a packet being dropped. You can only run tests and read tables, and each tool shows one small part of the path.
+A user in one building cannot open an application on a server in another. You checked the client's own settings in Chapter 30 and they are correct, so the fault is somewhere along the path: a switch port in the wrong VLAN, an interface that is down or taking errors, a router with no route back, or a service giving the wrong answer. You cannot watch a packet being dropped. You can only run tests and read tables, and each tool shows one small part of the path.
 
 This chapter is about choosing the tool that answers the question in front of you and reading its output correctly. You will use ping and traceroute, interface status and error counters, the MAC and ARP tables, syslog messages and packet captures, building on the switching, routing and logging chapters. By the end you will be able to take a vague report, narrow it to one device and one cause, fix it, and prove the fix from the client that complained.
 
@@ -71,6 +71,8 @@ A useful test answers a specific question. If an IP ping works but a browser fai
 ```diagram
 {"type":"sequence","title":"Request and reply need separate paths","caption":"These are logical endpoints; each direction must have usable forwarding and permitted traffic.","actors":["PC-A 10.0.10.50","R1","R2","SRV 10.0.20.10"],"steps":[{"from":0,"to":1,"label":"Request to remote server","accent":true},{"from":1,"to":2,"label":"Route toward 10.0.20.0/24"},{"from":2,"to":3,"label":"Deliver on server LAN"},{"from":3,"to":2,"label":"Reply to 10.0.10.50","accent":true},{"from":2,"to":1,"label":"Need route toward 10.0.10.0/24"},{"from":1,"to":0,"label":"Deliver reply to client"}]}
 ```
+
+The examples in the rest of the chapter use this path: PC-A `10.0.10.50` behind R1, server SRV `10.0.20.10` behind R2, and the R1–R2 transit link `10.0.99.0/30`. The tools follow in the order you usually reach for them: ping, traceroute, interface and table displays, logs, then captures.
 
 ## Ping and extended ping
 
@@ -179,6 +181,8 @@ R2# show ip route 10.0.10.50
 ```
 
 Repeat the sourced ping, then test from PC-A by address, by name and with the application itself. If the name now resolves to the wrong address, that is a second fault to fix separately. Record the missing route, the evidence, the command and the client test, then save the configuration.
+
+The exam tests these tools one at a time rather than as a full diagnosis: reading ping and traceroute symbols, interface states and counters, and syslog severities. The list below collects what you must know exactly.
 
 ## Exam focus
 

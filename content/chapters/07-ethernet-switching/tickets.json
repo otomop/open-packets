@@ -10,7 +10,7 @@
     "scenario": "In VLAN 1, PC-A is directly attached to S1 Fa0/1. PC-B, MAC 00bb.bbbb.bbbb, is attached to S2; S1 reaches S2 through Fa0/24. Both links are forwarding. A can ping another host behind S2 but cannot ping B. The table was inspected after clearing dynamic entries and before new source traffic.",
     "exhibits": [
       {
-        "title": "Representative S1# show mac address-table",
+        "title": "S1# show mac address-table",
         "text": "Vlan    Mac Address       Type        Ports\n   1    00bb.bbbb.bbbb    STATIC      Fa0/1"
       },
       {
@@ -46,11 +46,11 @@
         "text": "192.168.90.20 -> 00bb.bbbb.bbbb (PC-B)"
       },
       {
-        "title": "Representative first ICMP Ethernet header",
+        "title": "First ICMP Ethernet header",
         "text": "Source MAC: 00aa.aaaa.aaaa (PC-A)\nDestination MAC: 00bb.bbbb.bbbb (PC-B)\nIngress: Fa0/1\nCopies: Fa0/2 and Fa0/3"
       },
       {
-        "title": "Representative learned host rows after B replies",
+        "title": "Learned host rows after B replies",
         "text": "Vlan    Mac Address       Type        Ports\n   1    00aa.aaaa.aaaa    DYNAMIC     Fa0/1\n   1    00bb.bbbb.bbbb    DYNAMIC     Fa0/2"
       }
     ],

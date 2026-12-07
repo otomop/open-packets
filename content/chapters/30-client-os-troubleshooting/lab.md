@@ -269,7 +269,7 @@ Both clients have intended addresses and can use the lab services. WRT1's DHCP s
 
 ## Step 15: Extension: Inspect the operating systems without creating real faults
 
-Choose one actual OS environment you have. For the other two, interpret this chapter's representative Windows/macOS/Linux outputs and record the commands you would use to obtain the missing route or resolver evidence. Do not install three operating systems to complete this exercise. These are **read-only inspections**: do not release a working lease, alter DNS, disconnect Wi-Fi or disable security on a personal/work machine. Its addresses will not match the simulator unless it is intentionally part of that isolated network. For an unavailable OS, interpret the chapter's representative output and mark direct practice pending.
+Choose one actual OS environment you have. For the other two, interpret this chapter's Windows/macOS/Linux outputs and record the commands you would use to obtain the missing route or resolver evidence. Do not install three operating systems to complete this exercise. These are **read-only inspections**: do not release a working lease, alter DNS, disconnect Wi-Fi or disable security on a personal/work machine. Its addresses will not match the simulator unless it is intentionally part of that isolated network. For an unavailable OS, interpret the chapter's output and mark direct practice pending.
 
 **Windows:** open Command Prompt and run:
 

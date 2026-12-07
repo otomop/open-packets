@@ -839,5 +839,109 @@
       "2": "Accounting records sessions; it does not approve commands.",
       "3": "A local privilege level is set on the device, not by a central server."
     }
+  },
+  {
+    "id": "aaa-tacacs-radius-q31",
+    "type": "single",
+    "objectives": [
+      "v1:5.8",
+      "v2:4.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A laptop connects to a switch port that uses 802.1X, and Cisco ISE checks the user's credential. Which role does the switch play?",
+    "options": [
+      "Authenticator",
+      "Supplicant",
+      "Authentication server",
+      "AAA accounting server"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The switch is the authenticator: it relays EAP between the laptop and the RADIUS server and opens the port only after Access-Accept.",
+    "whyWrong": {
+      "1": "The supplicant is the 802.1X client on the laptop.",
+      "2": "The authentication server is ISE, which checks the credential.",
+      "3": "802.1X defines no accounting role; the switch relays authentication."
+    }
+  },
+  {
+    "id": "aaa-tacacs-radius-q32",
+    "type": "single",
+    "objectives": [
+      "v1:5.8",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A PC on an 802.1X port has completed no authentication yet. It sends a DHCP Discover. What happens to the Discover?",
+    "options": [
+      "The switch drops it, because an unauthorized port passes only EAPoL",
+      "The switch forwards it, because DHCP is needed before 802.1X can start",
+      "The switch relays it to the RADIUS server inside an Access-Request",
+      "The switch forwards it but tags it into a guest VLAN by default"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Until the server sends Access-Accept, the port is unauthorized and passes only EAPoL frames (and the switch's CDP and STP), so the PC gets an address only after authentication.",
+    "whyWrong": {
+      "1": "802.1X runs at Layer 2 over EAPoL and needs no IP address.",
+      "2": "Only EAP messages are carried in RADIUS; a DHCP Discover is not.",
+      "3": "A guest VLAN exists only if configured; it is not the default."
+    }
+  },
+  {
+    "id": "aaa-tacacs-radius-q33",
+    "type": "single",
+    "objectives": [
+      "v1:5.8",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 has aaa authentication login default group tacacs+ local and no other login lists. The TACACS+ server is up but does not know the local user recovery. What happens when recovery logs in at the console with the correct local password?",
+    "options": [
+      "The login is refused, because the console also uses the default list and the server answers FAIL",
+      "The login succeeds, because the console always uses the local database",
+      "The login succeeds, because local is tried after any unsuccessful server result",
+      "The console asks for no password, because AAA does not apply to the console"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "With no named list bound to it, the console uses the default list. The server answers and rejects the unknown user, and a FAIL ends the list before local.",
+    "whyWrong": {
+      "1": "The console uses local only if a list bound to it says so.",
+      "2": "local is tried only on ERROR, when no server answers.",
+      "3": "A default login list applies to every line without its own list, including the console."
+    }
+  },
+  {
+    "id": "aaa-tacacs-radius-q34",
+    "type": "single",
+    "objectives": [
+      "v1:5.8",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Group MGMT-TAC lists TAC1 then TAC2, and the VTY list is group MGMT-TAC local. TAC1 is down. TAC2 is up and rejects the password netadmin typed. What is the result?",
+    "options": [
+      "The login is refused; local is not tried",
+      "R1 retries TAC1 until it answers",
+      "R1 tries local, because TAC1 did not answer",
+      "The login succeeds with privilege 1"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "R1 moves to TAC2 when TAC1 does not answer. TAC2's rejection is a FAIL, which ends the list, so local is never consulted.",
+    "whyWrong": {
+      "1": "R1 moves on to the next server in the group rather than waiting for TAC1.",
+      "2": "local is reached only if every server in the group fails to answer.",
+      "3": "A rejected login gets no session at any privilege level."
+    }
   }
 ]

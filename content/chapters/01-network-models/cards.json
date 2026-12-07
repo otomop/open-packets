@@ -142,5 +142,29 @@
     "tags": [
       "switching"
     ]
+  },
+  {
+    "id": "network-models-c32",
+    "front": "How does a receiver know what is inside an Ethernet frame, and what is inside an IPv4 packet?",
+    "back": "The Ethernet EtherType field (0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6) names the frame's contents. The IPv4 protocol number (1 ICMP, 6 TCP, 17 UDP) names the packet's contents.",
+    "tags": [
+      "encapsulation"
+    ]
+  },
+  {
+    "id": "network-models-c33",
+    "front": "A web request crosses a switch and then a router. Which headers does each device change?",
+    "back": "The switch changes nothing. The router replaces the Ethernet header and FCS, reduces the IPv4 TTL by one and recalculates the IPv4 checksum. Neither touches the IP addresses, the TCP ports or the HTTP data.",
+    "tags": [
+      "encapsulation"
+    ]
+  },
+  {
+    "id": "network-models-c34",
+    "front": "Give the transport and port for HTTP, HTTPS, SSH, Telnet, DNS and DHCP.",
+    "back": "HTTP TCP 80; HTTPS TCP 443; SSH TCP 22; Telnet TCP 23; DNS UDP 53 (TCP 53 for large replies); DHCP UDP 67 server, UDP 68 client.",
+    "tags": [
+      "models"
+    ]
   }
 ]

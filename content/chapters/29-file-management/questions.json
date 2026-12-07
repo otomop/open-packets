@@ -9,7 +9,7 @@
     "difficulty": 1,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative show file systems excerpt",
+      "title": "show file systems excerpt",
       "text": "      Size(b)      Free(b)     Type  Flags  Prefixes\n*   256000000     180000000     disk     rw  flash0: flash:\n       262144        240000    nvram     rw  nvram:\n            -             -  network    rw  tftp:"
     },
     "prompt": "Which statement does this file-system inventory support?",
@@ -169,7 +169,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative console extract",
+      "title": "Console extract",
       "text": "R1-TEMP# copy flash:R1-before.cfg running-config\nDestination filename [running-config]?\n[OK]\nR1# show ip interface brief\nLoopback29       unassigned      YES unset  up  up"
     },
     "prompt": "R1-before.cfg contains `hostname R1` but no mention of Loopback29. After the shown copy, the hostname is restored but the interface remains. Why?",

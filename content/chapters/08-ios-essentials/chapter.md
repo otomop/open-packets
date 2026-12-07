@@ -5,7 +5,7 @@ title: Secure device access
 subtitle: Local accounts, console and VTY lines, SSH, and a reliable way to verify access.
 part: foundations
 domain: services
-minutes: { lesson: 55, lab: 45 }
+minutes: { lesson: 90, lab: 45 }
 summary: Build and verify local device access with named users and SSH. Distinguish session transport, authentication, privilege and saved configuration, then diagnose a failed login without losing console access.
 objectives:
   v1: ["2.8", "4.8", "5.3"]
@@ -60,6 +60,44 @@ Start here introduced prompts and configuration storage. Here, use that knowledg
 | `R1(config-if)#` | Interface configuration | Configure the management-facing IP interface |
 | `R1(config-line)#` | Line configuration | Set authentication, transport and idle timeout |
 
+You move between the modes with a handful of commands. `enable` goes from `>` to `#`, and `disable` goes back. `configure terminal` enters global configuration. Entering a sub-mode command such as `interface gigabitethernet0/0` or `line vty 0 4` moves you down a level; `exit` goes up one level, and `end` or **Ctrl-Z** returns straight to privileged EXEC. From any configuration mode, `do` runs an EXEC command without leaving, as in `R1(config-line)# do show ip interface brief`. Putting `no` in front of a configuration command removes it: `no shutdown`, `no ip address`.
+
+### Getting help from the CLI
+
+You do not have to remember every command. IOS gives three kinds of help, and the position of the `?` decides which one you get:
+
+| You type | You get |
+|---|---|
+| `?` | Every command available in the current mode |
+| `sh?` (no space) | The commands that begin with `sh`, such as `show` |
+| `show ?` (with a space) | The next words that `show` accepts |
+| `show ip int` then **Tab** | IOS completes the word to `interface` |
+
+Any unambiguous abbreviation works: `sh ip int br` is `show ip interface brief`, and `conf t` is `configure terminal`. The error messages tell you what went wrong:
+
+| Message | Meaning | Example |
+|---|---|---|
+| `% Invalid input detected at '^' marker.` | The word under the `^` is wrong or not valid in this mode | `show running-config` typed in global configuration without `do` |
+| `% Incomplete command.` | The command needs more words | `ip address` with no address |
+| `% Ambiguous command` | The abbreviation matches more than one command | `s` could be `show`, `ssh` and others |
+
+A useful set of keys: **Up arrow** or **Ctrl-P** recalls earlier commands (the history keeps the last 10 by default; `show history` lists them), **Ctrl-A** and **Ctrl-E** jump to the start and end of the line, and **Ctrl-Shift-6** interrupts a running ping or traceroute.
+
+One classic trap: a mistyped word at an EXEC prompt, such as `shwo`, is taken as a host name to Telnet to. The router tries to look the name up with DNS and appears to freeze with `Translating "shwo"...domain server (255.255.255.255)` until the lookup times out. `no ip domain-lookup` in global configuration stops these lookups on a lab device.
+
+### Where the configuration lives
+
+A Cisco device keeps different things in different kinds of memory, and knowing which is which explains what survives a reload:
+
+| Memory | Holds | Survives a reload? |
+|---|---|---|
+| RAM | The **running configuration**, routing and ARP tables, packet buffers | No |
+| NVRAM | The **startup configuration** | Yes |
+| Flash | The IOS image file; on switches also `vlan.dat`, the VLAN database | Yes |
+| ROM | The bootstrap program and ROMMON, a minimal recovery environment | Yes, read-only |
+
+At power-on the device tests its hardware, the bootstrap loads IOS from flash into RAM, and IOS copies the startup configuration from NVRAM into RAM, where it becomes the running configuration. `show version` reports which image loaded, how long the device has been up and why it last restarted. `show flash:` lists the files in flash.
+
 Configuration commands change the **running configuration** the moment you enter them. It is held in RAM and is lost at a reload. Saving copies it to the **startup configuration**, which is kept in NVRAM and is what the device loads when it boots. An access policy that works but was never saved disappears at the next power cut.
 
 ```ios R1
@@ -72,9 +110,20 @@ R1# copy running-config startup-config
 
 When the copy command asks `Destination filename [startup-config]?`, press Enter to accept the destination. That response is interactive input, not another IOS command. Saving a Packet Tracer project also preserves the simulator workspace; it is a separate action from saving the device configuration.
 
+The older `write memory` (often typed `wr`) does the same save without the prompt. The reverse direction is not symmetrical: `copy startup-config running-config` **merges** the saved commands into the running configuration rather than replacing it, so a command you added since the last save stays in place.
+
+To return a router to a blank configuration, erase the startup configuration and reload:
+
+```ios R1
+R1# erase startup-config
+R1# reload
+```
+
+`erase startup-config` (or `write erase`) asks you to confirm, then empties NVRAM; the running configuration is untouched until the reload. When `reload` then asks `System configuration has been modified. Save? [yes/no]:`, answer **no**: yes would write the running configuration straight back. The device boots with no startup configuration and offers the initial configuration dialog; answer no to reach the CLI.
+
 Output filters help you inspect the relevant configuration. `show running-config | section line vty` displays VTY sections on supporting images; `| include username` displays matching user lines. Packet Tracer supports these filters only partly; if a filter returns nothing, read the full output before you conclude that a setting is missing.
 
-Start this chapter's lab on a new device instead of erasing an old one. `erase startup-config` is not a full factory reset: a switch's VLAN database, for example, is stored in a separate file.
+Start this chapter's lab on a new device instead of erasing an old one. `erase startup-config` is not a full factory reset: a switch's VLAN database is stored in `vlan.dat` in flash, and to clear it as well you also enter `delete flash:vlan.dat` before the reload.
 
 ## Local accounts and privileged access
 
@@ -99,6 +148,26 @@ The `secret` keyword stores a password verifier rather than a cleartext password
 | Type `9` | scrypt verifier | Availability and syntax depend on the image |
 
 `service password-encryption` converts the cleartext (type 0) passwords in the configuration to type 7. Type 7 is easily reversed, so it only stops someone reading a password over your shoulder. It does not change an enable secret, and it does nothing for a password crossing the network: a Telnet session still carries it in cleartext. Turning the command off again does not convert existing type 7 passwords back.
+
+See the difference on R1. The console password from the next section, before and after the service is turned on:
+
+```output R1# show running-config | section line con
+line con 0
+ password ConsoleLabPass8                          ← Type 0: anyone reading the configuration sees it
+ login
+```
+
+After `service password-encryption`:
+
+```output R1# show running-config | section line con
+line con 0
+ password 7 080243401A1609123E0A0E342B383770       ← Type 7: the same password, scrambled
+ login
+```
+
+Type 7 is a fixed, published scrambling scheme with no secret key. The first two digits (`08`) say where to start in a public table, and each following pair of hex digits is one character of the password. Free tools turn the string back into `ConsoleLabPass8` instantly, so treat a configuration file with type 7 passwords as if it contained the passwords themselves.
+
+The same reasoning explains why you use `enable secret` and not the older `enable password`. If both are configured, IOS ignores `enable password` and uses the secret, so the older command adds nothing but a weaker copy in the file.
 
 :::trap Privileged access and login are separate
 Setting `enable secret` does not create a local username or configure line authentication. Creating a local username does not make a line use it. Read the user, privilege and line settings together before deciding how a login will behave.
@@ -149,6 +218,18 @@ The example covers VTY 0–4. Inspect `show line`, the VTY sections in `show run
 
 A banner displays a notice to anyone who connects; it does not authenticate anyone. `banner motd #Authorized lab users only#` sets one, where `#` is a delimiter you choose to mark the start and end of the text. On the console and Telnet it appears before the login prompt.
 
+The delimiter can be any character that does not appear in the text. If you type `banner motd #` and press Enter, IOS waits for the text over several lines until it sees the next `#`. IOS has three banners, shown at different moments:
+
+| Banner | When it appears | Typical use |
+|---|---|---|
+| `banner motd` | First, on connection | Short notice such as planned maintenance |
+| `banner login` | After the MOTD, before the username prompt | Legal warning that access is restricted |
+| `banner exec` | After a successful login | Information for administrators only |
+
+The running configuration displays every banner with `^C` as the delimiter, whatever character you typed.
+
+**Why `exec-timeout` and `logging synchronous`.** An administrator who walks away from a logged-in console leaves privileged access open to whoever sits down next; `exec-timeout 5 0` logs that session out after five idle minutes. `logging synchronous` solves a different annoyance: IOS prints status messages to the console as events happen, for example `%LINK-3-UPDOWN: Interface GigabitEthernet0/0, changed state to up`, and without it the message lands in the middle of the command you are typing. With it, IOS reprints your partial command on a fresh line after the message.
+
 ## Choose a management method
 
 The exam expects you to recognize each way of managing a device and what it depends on. **In-band management** travels over the same network that carries user traffic, so it fails when that network fails. **Out-of-band management** uses a separate path, such as the console port or a dedicated management network. SSH can run over either. The console is the out-of-band path in this chapter's lab.
@@ -191,6 +272,31 @@ R1# show ip ssh
 
 The local accounts and VTY settings from the previous sections complete this configuration. If your image rejects the full key command, enter `crypto key generate rsa` and type the modulus when it asks. SSHv2 needs a key of at least 768 bits; use 2048.
 
+Each command has a reason, and the order matters:
+
+| Step | Command | Why it is needed |
+|---|---|---|
+| 1 | `ip address` and `no shutdown` on Gi0/0 | SSH runs over TCP/IP; with no reachable address there is nothing to connect to |
+| 2 | `hostname R1` | The key pair is named from the hostname; IOS refuses to generate keys while the name is still `Router` |
+| 3 | `ip domain-name lab.test` | The key name is hostname plus domain, `R1.lab.test`; without a domain IOS refuses to generate the key |
+| 4 | `crypto key generate rsa general-keys modulus 2048` | Creates the server's key pair, its identity for host-key checking; generating it also turns the SSH server on |
+| 5 | `ip ssh version 2` | Refuses the older, flawed SSHv1 |
+| 6 | `username admin privilege 15 secret …` | `login local` needs an account to check credentials against |
+| 7 | `line vty 0 4`, `login local` | Makes the remote lines ask for a username and password from the local database |
+| 8 | `transport input ssh` | Makes the remote lines refuse Telnet, so passwords never cross the network in cleartext |
+
+When the key is generated, IOS confirms it and starts the server:
+
+```output R1(config)# crypto key generate rsa general-keys modulus 2048
+The name for the keys will be: R1.lab.test               ← Hostname plus domain name
+% The key modulus size is 2048 bits
+% Generating 2048 bit RSA keys, keys will be non-exportable...
+[OK] (elapsed time was 2 seconds)
+*Mar  1 00:12:31.457: %SSH-5-ENABLED: SSH 1.99 has been enabled   ← Server is on; 1.99 means v1 and v2 until ip ssh version 2
+```
+
+Steps 6 to 8 are the account and line settings you configured earlier. If step 8 is missing, SSH still works but Telnet is accepted too; if step 7 is missing, the line falls back to whatever login setting it had.
+
 From a Packet Tracer PC, use the following command and enter the configured password when asked. A desktop SSH client may instead use `ssh admin@10.8.0.1`.
 
 ```text
@@ -199,7 +305,7 @@ ssh -l admin 10.8.0.1
 
 ## Verify and troubleshoot
 
-Check the four gates from the start of the chapter one at a time, beginning with the SSH server itself. Abbreviated, representative output:
+Check the four gates from the start of the chapter one at a time, beginning with the SSH server itself. Abbreviated output:
 
 ```output R1# show ip ssh
 SSH Enabled - version 2.0  ← server is enabled for SSHv2
@@ -210,6 +316,52 @@ This proves the reported server state. It does not prove that the PC can reach R
 
 On some older images, `SSH Enabled - version 1.99` denotes compatibility with both SSHv1 and SSHv2. It is not a third protocol version. `ip ssh version 2` restricts the server to SSHv2, and the output then reads 2.0.
 
+### Reading the running configuration
+
+The running configuration is the final check that every gate is configured as you intended. Here are the parts of R1's that this chapter built, with `service password-encryption` turned on. Lines you did not touch are left out.
+
+```output R1# show running-config
+Building configuration...
+Current configuration : 1418 bytes                    ← Size of the running configuration
+!
+service password-encryption                           ← Line passwords are stored as type 7
+!
+hostname R1                                           ← Needed for the RSA key name
+!
+enable secret 5 $1$mERr$9cTjUIEqNGurQiFU.ZeCi1        ← Type 5 hash; never shown in cleartext
+!
+ip domain-name lab.test                               ← Second half of the key name
+!
+username admin privilege 15 secret 5 $1$Tx0p$zJ3n5mX8LvdzAqgVQkB8R.  ← Starts at privilege 15
+username trainee secret 5 $1$9bWw$Eq1yLx2Q7rT0nKk1HfPq//             ← No privilege shown: default 1
+!
+ip ssh version 2                                      ← SSHv1 refused
+!
+interface GigabitEthernet0/0
+ ip address 10.8.0.1 255.255.255.0                    ← The address SSH clients connect to
+ duplex auto
+ speed auto
+!
+banner motd ^CAuthorized lab users only^C             ← Shown with ^C whatever delimiter you typed
+!
+line con 0
+ exec-timeout 5 0                                     ← Idle logout after 5 minutes
+ password 7 080243401A1609123E0A0E342B383770          ← Left over, unused while login local is set
+ logging synchronous
+ login local                                          ← Console asks for a username
+line aux 0
+line vty 0 4
+ exec-timeout 5 0
+ login local                                          ← Remote lines use the local accounts
+ transport input ssh                                  ← Telnet refused on lines 0 to 4
+!
+end
+```
+
+Read it in the order a login meets it. The interface has an address, so the PC can reach R1. The hostname, domain and `ip ssh version 2` show that the SSH server was set up. The VTY section shows which transport is accepted and how users are checked. The `username` lines show who can log in and at what level. Three details catch people out. The console still shows a `password` line: `login local` replaced the shared password but did not delete it, so remove it with `no password` if you want a tidy file. A line with only the defaults prints with no settings under it, as `line aux 0` does here. And settings that are at their defaults, such as a 10-minute `exec-timeout`, are not printed at all, so a missing line does not mean a missing setting.
+
+On a switch the same sections appear, but the VTY lines are split as `line vty 0 4` and `line vty 5 15`. Check both: the most common SSH-only mistake is a switch that still accepts Telnet on lines 5 to 15.
+
 | Observation | Next check | Why |
 |---|---|---|
 | Interface is administratively down | Interface configuration and `no shutdown` | Remote access needs a usable IP path |
@@ -218,16 +370,21 @@ On some older images, `SSH Enabled - version 1.99` denotes compatibility with bo
 | Credentials are rejected | Exact username, secret and authentication method | `login local` needs a matching local account |
 | Login succeeds at `>` instead of `#` | `show privilege` and user privilege | Authentication succeeded; authorization level is the separate issue |
 | Access breaks after reload | Saved configuration and actual boot state | The verified running configuration may not have been saved |
+| Telnet still connects to a switch configured for SSH only | `line vty 5 15` in the running configuration | Lines 5–15 keep their own transport setting |
+| Key generation fails with a hostname or domain-name message | `hostname` and `ip domain-name` | The key is named from both, so both must exist first |
 
 As Chapter 06 showed, a successful ping proves the IP path and nothing about TCP port 22, and a failed ping does not prove that SSH is unreachable. Test the service you intend to use, and change one thing at a time so you know which change had the effect.
 
 ## Exam focus
 
+- Move between the IOS modes, use `?`, Tab and abbreviations, and read the three CLI error messages.
+- Say what RAM, NVRAM, flash and ROM hold, how to save, and how to erase a device back to a blank configuration.
 - Distinguish console access, remote-session transport, authentication and privilege.
 - Configure a local username and enable secret, then explain `login` versus `login local`.
 - Configure the hostname/domain/key/SSHv2 workflow and restrict every intended VTY line to SSH.
 - Verify the actual line range instead of assuming a fixed count by device family.
-- Recognize the difference between a stored secret, type 7 obfuscation and session encryption.
+- Recognize the difference between a stored secret, type 7 obfuscation and session encryption, and explain why type 7 is easily reversed.
+- Give the reason for each SSH configuration command, and read the VTY, console and username sections of `show running-config`.
 - Use `show ip ssh`, `show ssh`, `show users` and `show privilege` for their different purposes.
 - Test a new login before closing the working session; save the verified configuration.
 - Recall the defaults: console 9600 baud 8-N-1, `exec-timeout` 10 minutes, local-user privilege 1, and no console password.

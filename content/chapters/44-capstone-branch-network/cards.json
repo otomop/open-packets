@@ -118,5 +118,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "capstone-branch-network-c33",
+    "front": "Why build services such as PAT before applying a deny ACL?",
+    "back": "Once an ACL is in place, a failed test could be the policy or an unfound fault. Prove every allowed flow first, then add the denies.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c34",
+    "front": "Clients reach HQ but not the Internet. Both routers have defaults, show ip nat translations stays empty, and show ip nat statistics lists no inside interface. What is missing?",
+    "back": "ip nat inside on R2's inside interface. Packets leave untranslated with private sources, so the ISP cannot return the replies.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "capstone-branch-network-c35",
+    "front": "How do you localize a fault on a path that crosses several devices?",
+    "back": "Test the midpoint of the path. If it works, the fault is beyond it; if not, before it. Then check that half one layer at a time from the bottom.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

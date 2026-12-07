@@ -247,7 +247,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative AireOS WLAN 2 security",
+      "title": "AireOS WLAN 2 security",
       "text": "WPA policy: disabled\nWPA2 policy: enabled\nAES: enabled; TKIP: disabled\nAKM 802.1X: enabled\nAKM PSK: disabled"
     },
     "prompt": "Clients use WPA2-Personal with a shared passphrase, and there is no RADIUS or local EAP service. Which change fixes the WLAN?",
@@ -277,7 +277,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative controlled WPA2-PSK diagnostic",
+      "title": "Controlled WPA2-PSK diagnostic",
       "text": "802.11 association: completed\nMessage 1: sent\nMessage 2: received; integrity check invalid\nNo successful four-way handshake recorded\nClient profile key differs from the configured WLAN key"
     },
     "prompt": "This diagnostic comes from a WPA2-PSK client that used the wrong passphrase. What explains the failure?",
@@ -333,7 +333,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative AireOS client evidence",
+      "title": "AireOS client evidence",
       "text": "WLAN: CCNA-Lab; interface users; VLAN 20\nCurrent diagnostic: WPA2 key establishment completed\nPolicy Manager State: DHCP_REQD\nCurrent IP address: Unknown\nClient: repeated fresh DHCP requests; no lease"
     },
     "prompt": "What should you investigate next from these client diagnostics?",
@@ -363,7 +363,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative Catalyst 9800 configuration review",
+      "title": "Catalyst 9800 configuration review",
       "text": "WLAN profile GUEST: enabled, SSID Guest, ID 20\nPolicy profile PP-GUEST: enabled, VLAN 30\nAP1: joined; compatible radio enabled\nAP1 effective policy tag: PT-BRANCH\nPT-BRANCH entries: CORP → PP-CORP only"
     },
     "prompt": "Which change fixes the missing SSID on AP1?",
@@ -393,7 +393,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Representative 9800 review",
+      "title": "9800 review",
       "text": "ID  Profile  SSID      Status  Security\n1   CORP     Corp      UP      [WPA2][802.1X][AES]\n2   IOT      IoT-Sens  DOWN    [WPA2][PSK][AES]\nAP policy tag includes IOT; compatible radio is operational.\nSensors use WPA2-Personal/AES."
     },
     "prompt": "Which correction does the evidence support first for IoT-Sens?",
@@ -475,7 +475,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Controlled test description — representative",
+      "title": "Controlled test description",
       "text": "WPA3 client has completed SAE/key establishment and negotiated PMF.\nForged unprotected deauthentication does not terminate its protected session.\nStrong RF interference later prevents successful data reception."
     },
     "prompt": "What does this PMF evidence show?",
@@ -607,7 +607,7 @@
     "difficulty": 2,
     "exhibit": {
       "kind": "cli",
-      "title": "Approved design and current evidence — representative",
+      "title": "Approved design and current evidence",
       "text": "STAFF intended: staff interface/VLAN 20; 10.20.0.0/24\nGUEST intended: guests interface/VLAN 30; 10.30.0.0/24\nAAA override: disabled\nBoth VLANs: wired fresh DHCP and test-page checks pass\nCurrent STAFF mapping: staff; fresh client 10.20.0.101/24; page works\nCurrent GUEST mapping: staff; fresh client 10.20.0.102/24\nGuest policy permits the intended guest service only from 10.30.0.0/24"
     },
     "prompt": "A new staff client reaches the test page but a new guest client does not. Both pass security. Which correction fixes guest without breaking staff?",
@@ -754,6 +754,57 @@
       "0": "Platinum is voice and is not the default.",
       "1": "Gold is video and is not the default.",
       "3": "Bronze is background and is not the default."
+    }
+  },
+  {
+    "id": "wireless-security-config-q29",
+    "type": "single",
+    "objectives": [
+      "v1:2.9"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A new AireOS WLAN uses WPA2 with AKM 802.1X. A RADIUS server has been added under Security → AAA → RADIUS → Authentication, and the server lists the WLC as a client with the matching secret. Every client stays in 8021X_REQD and the server logs no requests. What is missing?",
+    "options": [
+      "Selecting the server on the WLAN's AAA Servers tab",
+      "Changing the WLAN's AKM from 802.1X to PSK",
+      "Setting the WLAN's QoS profile to Platinum",
+      "Enabling Layer 3 web authentication on it"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Defining a RADIUS server on the controller does not attach it to a WLAN. The WLAN's AAA Servers tab selects which server its 802.1X logins use.",
+    "whyWrong": {
+      "1": "PSK would replace individual logins with a shared key, which is not the requirement.",
+      "2": "QoS sets traffic priority and has no part in authentication.",
+      "3": "WebAuth is a Layer 3 portal; it does not send the 802.1X requests."
+    }
+  },
+  {
+    "id": "wireless-security-config-q30",
+    "type": "single",
+    "objectives": [
+      "v1:5.9",
+      "v2:1.5.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A client joins an 802.1X WLAN. The RADIUS server returns Access-Accept. Which step must still complete before the client can send its DHCP Discover?",
+    "options": [
+      "The four-way handshake that derives the PTK from the PMK",
+      "An SAE exchange between the client and the AP",
+      "A second Access-Request for authorization",
+      "A captive-portal login"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Access-Accept gives both ends the PMK, but frames are encrypted with keys from the four-way handshake, which runs next exactly as in Personal mode.",
+    "whyWrong": {
+      "1": "SAE is WPA3-Personal key establishment; Enterprise uses 802.1X.",
+      "2": "RADIUS combines authentication and authorization in one Access-Accept.",
+      "3": "A portal applies only if Layer 3 WebAuth is configured, and it comes after addressing."
     }
   }
 ]
