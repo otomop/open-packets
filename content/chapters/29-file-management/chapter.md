@@ -223,4 +223,4 @@ After every copy, check the destination: the right filename, a plausible size, r
 - Check a transferred image with `verify /sha512` or `verify /md5` against the hash Cisco publishes before it is used.
 - `show file systems` and `dir` show where files are. `show version` shows the running image and the configuration register.
 
-For v1.1, describe what TFTP and FTP do and how they differ. For v2.0, carry out a secure backup and a secure file transfer with SCP or SFTP; the second half of the lab needs an IOS XE device or image, which Packet Tracer does not provide.
+For v1.1, describe what TFTP and FTP do and how they differ. For v2.0, carry out a secure backup and a secure file transfer with SCP or SFTP. Packet Tracer does not run either, so the lab's last step gives you real SCP and SFTP output to interpret.
