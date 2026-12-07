@@ -5,7 +5,7 @@ title: IPv6 addressing
 subtitle: Read IPv6 addresses, identify their purpose and verify how a host obtains one.
 part: routing
 domain: infra
-minutes: { lesson: 110, lab: 60 }
+minutes: { lesson: 120, lab: 60 }
 summary: Work through IPv6 notation, prefix sizes, address types, modified EUI-64, Neighbor Discovery and SLAAC. Configure interfaces and diagnose address and gateway mistakes.
 objectives:
   v1: ["1.8", "1.9", "1.9.a", "1.9.b", "1.9.c", "1.9.d"]
@@ -171,6 +171,22 @@ Classify addresses by reading the first group, from the most specific rule to th
 
 The order matters for one trap: `ff02::1:ff3c:4d5e` contains `ff`, `02` and a MAC-like tail, but the first byte `ff` already makes it multicast, never unicast.
 
+**Try it.** (a) Classify each address: `2001:db8:5::9`, `fd3a:91c2:7::1`, `fe80::a1`, `ff02::2`, `::1` and `::`. (b) Give the solicited-node group for `2001:db8:acad:3::ab:cdef` and for `fe80::1`. (c) To which MAC address is a frame for `ff02::2` sent? (d) R1 uses `fe80::1` on Gi0/0 and on Gi0/1. Is that a conflict? What if R2 uses `fe80::1` on the link it shares with R1? (e) How does anycast differ from multicast, and which prefix marks an anycast address? (f) What follows `fd` in a unique local address?
+
+:::solution
+(a) Global unicast in the documentation range. Unique local. Link-local. Multicast with link scope, all routers. Loopback. Unspecified.
+
+(b) `ff02::1:ffab:cdef` and `ff02::1:ff00:1`. Append the last 24 bits of the address, six hexadecimal digits, to `ff02::1:ff`.
+
+(c) `33:33:00:00:00:02`. The frame goes to `33:33` followed by the last 32 bits of the group.
+
+(d) No conflict on R1, because the two interfaces are on different links. On a shared link it is a conflict: two devices on one link cannot use the same address.
+
+(e) Anycast delivers each packet to one of the devices that share the address, normally the nearest. Multicast delivers to every member. No prefix marks anycast, because it uses the unicast ranges.
+
+(f) A random 40-bit Global ID, then the 16-bit subnet ID and the interface ID.
+:::
+
 ## Modified EUI-64
 
 An interface ID is 64 bits, and a device building one automatically already holds a number unique on its LAN: its 48-bit MAC address. **Modified EUI-64** stretches the MAC to 64 bits. IOS uses it for automatic link-local addresses and with the `eui-64` keyword, and the calculation is a named CCNA topic.
@@ -254,6 +270,22 @@ Two flags in the RA tell hosts whether to use DHCPv6 as well. **M** (managed) me
 
 Each advertised prefix has its own flags, on by default: **A** (autonomous) allows SLAAC with that prefix, and **L** (on-link) says its addresses can be reached directly on this link. A router lifetime of zero in the RA means "use my prefix, but not me as a default router". Because all of this is ICMPv6, blocking ICMPv6 breaks IPv6 on a LAN even when every address is correct.
 
+**Try it.** PC-C has the interface ID `2e0:4cff:fe68:1a2b`. It joins a LAN where R1 Gi0/1 has `fe80::1` and advertises `2001:db8:acad:2::/64`. (a) Which message does PC-C send to find routers, and to which address? (b) What does R1 answer with, from which source and to which destination? (c) Which global address does PC-C build, and what does it install as its default gateway? (d) PC-C runs DAD on that address. Give the message, its source and its destination. (e) The RA has the O flag set and the M flag clear. Where do the address, the DNS server and the default gateway each come from? (f) A firewall on the LAN blocks all ICMPv6. What breaks?
+
+:::solution
+(a) A Router Solicitation to `ff02::2`, the all-routers group.
+
+(b) A Router Advertisement from `fe80::1` to `ff02::1`, carrying the prefix.
+
+(c) `2001:db8:acad:2:2e0:4cff:fe68:1a2b`. The gateway is `fe80::1`, the source of the RA.
+
+(d) A Neighbor Solicitation from `::` to `ff02::1:ff68:1a2b`, the solicited-node group of its own address. Silence means the address is unique.
+
+(e) The address from SLAAC. The DNS server from DHCPv6. The gateway from the RA, because DHCPv6 has no default-gateway option.
+
+(f) Neighbor Discovery, and IPv6 on the LAN with it. Hosts receive no RAs, cannot resolve a neighbor's MAC address and cannot run DAD.
+:::
+
 ## Configure IPv6 on IOS
 
 Bringing up IPv6 on a router takes one global command and an address on each interface.
@@ -282,6 +314,22 @@ Any `ipv6 address` command also enables IPv6 on the interface and creates a link
 | `ipv6 address autoconfig` | The interface acts as a SLAAC client and builds its address from another router's RA |
 
 A second `ipv6 address` command adds an address; it does not replace the first. Remove one with `no ipv6 address` and the same address and prefix length.
+
+**Try it.** (a) R1 has IPv6 addresses on both LAN interfaces and no `ipv6 unicast-routing`. What do SLAAC hosts on those LANs end up with? (b) Gi0/1 has MAC `0019.e86a.6f01` and the command `ipv6 address 2001:db8:acad:2::/64 eui-64`. Does the interface answer at `2001:db8:acad:2::1`? (c) An interface has only `ipv6 enable`. Which addresses does it have? (d) You type a second `ipv6 address` command to correct a wrong address. How many global addresses does the interface have now, and how do you remove the wrong one? (e) Why set `fe80::1` by hand? (f) Which command makes a router interface a SLAAC client?
+
+:::solution
+(a) Only an `fe80` address. R1 sends no RAs, so they learn no prefix and no gateway. R1 also forwards nothing between the LANs.
+
+(b) No. The interface ID comes from the MAC address, which gives `2001:db8:acad:2:219:e8ff:fe6a:6f01`.
+
+(c) An automatic link-local address and no global address.
+
+(d) Two. A second command adds an address. Remove the wrong one with `no ipv6 address` and the same address and prefix length.
+
+(e) It gives hosts a gateway address that is easy to recognise. The automatic one is the long EUI-64 form.
+
+(f) `ipv6 address autoconfig`.
+:::
 
 ## Verify and troubleshoot
 

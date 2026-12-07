@@ -5,7 +5,7 @@ title: NAT and PAT
 subtitle: Translate addresses, share an outside address, and verify both directions of a connection.
 part: services
 domain: services
-minutes: { lesson: 85, lab: 50 }
+minutes: { lesson: 95, lab: 50 }
 summary: Configure static, dynamic pool and overload translations, read address and port mappings, and separate translation evidence from routing and application failures.
 objectives:
   v1: ["4.1"]
@@ -86,6 +86,22 @@ The `198.51.100.0/24` and `203.0.113.0/24` ranges used here are reserved for doc
 If `192.168.4.20` is represented to a partner as `172.16.9.20`, the latter is the inside global address even though both are private. Identify the host and configured translation rather than guessing from the first octet.
 :::
 
+**Try it.** PC-B is `10.20.30.11`, and EDGE translates it to `198.51.100.21`. It talks to a server at `203.0.113.50`. (a) Name the four addresses. (b) Write the source and destination of the request on the inside, and then on the outside. (c) Write the source and destination of the reply on the outside, and then on the inside. (d) In the reply on the outside, which term names the destination address? (e) A branch host `192.168.4.20` is presented to a partner as `172.16.9.20`. Which term names `172.16.9.20`? (f) Do two sites of one company need NAT to route `10.0.0.0/8` between them?
+
+:::solution
+(a) Inside local `10.20.30.11`. Inside global `198.51.100.21`. Outside local and outside global are both `203.0.113.50`.
+
+(b) Inside: `10.20.30.11 → 203.0.113.50`. Outside: `198.51.100.21 → 203.0.113.50`.
+
+(c) Outside: `203.0.113.50 → 198.51.100.21`. Inside: `203.0.113.50 → 10.20.30.11`.
+
+(d) Inside global. The term follows the host, not the field it sits in.
+
+(e) Inside global, although both addresses are private.
+
+(f) No. Private prefixes route like any others where both sides hold the routes. NAT is needed where the far side has no route back, as on the Internet.
+:::
+
 ## Configure static NAT
 
 **Static NAT** is a permanent one-to-one mapping that you type in. Use it for a host that outside clients must be able to reach first, such as a server. The entry is in the table before any traffic flows and never ages out, so the host is always known outside by the same address.
@@ -145,6 +161,22 @@ EDGE(config)# end
 
 This is what home routers call port forwarding. Only TCP port 80 on `.18` is delivered to the server at `10.20.30.50`. The mapping does nothing for other ports and leaves other NAT rules as they are.
 
+**Try it.** (a) Write the static NAT rule that presents `10.20.30.25` as `198.51.100.19`. Which address comes first? (b) Name the three things every NAT configuration in this chapter needs. (c) The rule is in place and no traffic has passed. What does `show ip nat translations` show? (d) An outside client opens a connection to `198.51.100.19`. Does it reach the server? Would it with PAT alone? (e) The ISP router's only route toward EDGE is the connected `198.51.100.0/30`. What happens to packets for `198.51.100.19`? (f) Write the rule that forwards only TCP port 443 on `198.51.100.18` to `10.20.30.50`.
+
+:::solution
+(a) `ip nat inside source static 10.20.30.25 198.51.100.19`. The inside local address comes first, then the inside global.
+
+(b) Interfaces marked `ip nat inside` and `ip nat outside`, an `ip nat inside source` rule, and routing that works in both directions.
+
+(c) One row, the static mapping, with dashes in the outside columns. It is there before any traffic and never ages out.
+
+(d) Yes. The static entry already exists, so EDGE translates the destination on the way in. With PAT alone it would not, because an entry is created only when an inside host sends first.
+
+(e) They never reach EDGE. The /30 does not contain `.19`, so the ISP router needs a route for the translation block, such as `198.51.100.16/28` via EDGE.
+
+(f) `ip nat inside source static tcp 10.20.30.50 443 198.51.100.18 443`.
+:::
+
 ## Select sources and allocate a pool
 
 Static NAT needs one outside address per host, typed in by hand. **Dynamic NAT** lets a group of hosts borrow addresses from a pool as they need them. It has three parts. An **access control list (ACL)** is a numbered list of `permit` and `deny` lines that match packets; here it picks out the source addresses to translate. A pool lists the outside addresses available. An inside-source rule connects the two. This is not an ACL's usual job, and it filters nothing here. A source that matches a `permit` is translated. A source that matches no line falls to the **implicit deny** at the end of every ACL, which here means only that this rule leaves it alone. Remove the static example before you configure this one.
@@ -193,6 +225,22 @@ Dynamic mappings:
 Read it from the top. `Total active translations` counts every row; `extended` are the rows with ports or identifiers, so 4 rows with 2 extended means two address rows and two flow rows. The two interface lists are your check that `ip nat inside` and `ip nat outside` are on the interfaces you intended. `Hits` counts packets that found an existing entry and `Misses` counts packets that found none and needed a new one. The `Dynamic mappings` block names the ACL and pool each rule uses. Its last line is the capacity: `allocated 2 (100%)` says the pool is full, and the pool's own `misses 1` is PC-C's failed allocation. The fixes are a bigger pool, waiting for entries to age out, `clear ip nat translation *`, or adding `overload`.
 
 The `netmask` in the pool command only describes the subnet the pool addresses belong to. It does not create a route, so the upstream router still needs its own route to the pool.
+
+**Try it.** EDGE has `access-list 1 permit 10.20.30.0 0.0.0.255`, a pool holding `198.51.100.20` and `.21`, and `ip nat inside source list 1 pool PUBPOOL` with no overload. (a) PC-A, PC-B and then PC-C start pings to WEB. What happens to each? (b) A host at `10.20.40.9` behind EDGE sends a packet to WEB. Does EDGE drop it? (c) State the difference between the failures in (a) and (b) in one sentence each. (d) `show ip nat statistics` reads `Total active translations: 4 (0 static, 4 dynamic; 2 extended)`. What are the four rows? (e) Which line of that output shows that the pool is used up? (f) Does the `netmask` in the pool command give the upstream router a route to the pool?
+
+:::solution
+(a) PC-A gets `.20` and PC-B gets `.21`. PC-C matches the ACL and finds no free address, so EDGE drops its packets until an entry times out or is cleared.
+
+(b) No. The ACL does not select it, so EDGE forwards it with its private source address unchanged. Normally no reply comes back.
+
+(c) A source the ACL does not match leaves untranslated. A source the ACL matches, with no address free, is dropped at the router.
+
+(d) Two address rows, one for each host, and two flow rows. The flow rows are the extended ones, because they carry identifiers.
+
+(e) `total addresses 2, allocated 2 (100%)`. The `misses` count beside it records requests that found no address.
+
+(f) No. It only describes the subnet the pool addresses belong to. The upstream router still needs a route to them.
+:::
 
 ## Share an interface or pool with PAT
 

@@ -5,7 +5,7 @@ title: Cabling & interfaces
 subtitle: Choose the right connection and diagnose what the interface tells you.
 part: foundations
 domain: infra
-minutes: { lesson: 95, lab: 60 }
+minutes: { lesson: 105, lab: 60 }
 summary: Compare copper and fiber links, understand speed and duplex, and use interface state and counters to investigate a fault without jumping to a conclusion.
 objectives:
   v1: ["1.3", "1.3.a", "1.3.b", "1.4"]
@@ -106,6 +106,22 @@ Chapter 02 introduced Power over Ethernet: the switch port (the PSE) powers a ph
 
 The cable matters for PoE as well as for data. More current through thin conductors means more heat, so higher-power PoE in large bundles needs good-quality Cat5e or better, and the 100 m limit still applies.
 
+**Try it.** (a) What do the three parts of the name `1000BASE-T` say? (b) Which category do you pull for a 10 Gbps copper run of 80 m? Would Cat6 do? (c) A Cat5e run has to cover 130 m. Give the two ways to make that link work. (d) How many pairs does 100BASE-TX use, and how many does 1000BASE-T? (e) A camera draws 12 W and an AP draws 25 W. Which PoE standard is the minimum for each? (f) A simple continuity tester passes a cable that still performs badly at 1 Gbps. Which fault can do that?
+
+:::solution
+(a) `1000` is the speed in Mbps. `BASE` means baseband. `T` means twisted pair.
+
+(b) Cat6A. Cat6 carries 10GBASE-T only to about 55 m.
+
+(c) Put a switch in between to regenerate the signal, or use fiber. Copper stops at 100 m.
+
+(d) Two pairs and all four pairs.
+
+(e) 802.3af, with 15.4 W at the switch port, for the camera. 802.3at, PoE+, with 30 W for the AP.
+
+(f) A split pair. Every pin reaches the right pin, but the two wires of a pair come from different twisted pairs. A wire map or a qualification test finds it.
+:::
+
 ## Fiber: single-mode, multimode and optics
 
 **Fiber-optic cable** carries light rather than an electrical signal. That makes it immune to electrical interference and lets it reach far beyond copper's 100 m; in exchange it costs more and cannot carry PoE. A **transceiver** converts between the device's electrical interface and the optical signal. The cable, transceivers and ports must form a compatible system: connector fit alone is insufficient. Check the module part number, supported Ethernet standard, fiber type, distance and switch support.
@@ -165,6 +181,22 @@ A **shared-media** Ethernet segment places multiple devices on the same transmis
 
 Keep collision domains separate from **broadcast domains**. A switch splits collision domains but forwards a broadcast to every port in the VLAN, so all of those ports remain one broadcast domain. Only a router, or a separate VLAN, ends a broadcast domain. The count to remember: one collision domain per switch port, one broadcast domain per VLAN or router interface.
 
+**Try it.** A 24-port switch has PCs on ports 1 to 23 and a hub with four PCs on port 24. Every port is in VLAN 1. (a) How many collision domains are there? (b) How many broadcast domains? (c) Ports 1 to 12 move to VLAN 10 and ports 13 to 24 to VLAN 20. How many broadcast domains now? (d) Which devices can still suffer collisions, and which duplex do they use? (e) What does CSMA/CD do for them? (f) A full-duplex link between a PC and the switch counts collisions. Is that normal?
+
+:::solution
+(a) 24, one for each switch port. The hub and its four PCs share the collision domain of port 24.
+
+(b) One. A switch forwards a broadcast to every port in the VLAN.
+
+(c) Two, one for each VLAN.
+
+(d) The four PCs on the hub, together with switch port 24. They take turns, so they run half duplex.
+
+(e) It detects a collision and makes the senders try again.
+
+(f) No. A correctly working full-duplex link has no collisions. Compare the duplex at both ends.
+:::
+
 ## Autonegotiation and the mismatch
 
 **Autonegotiation** lets supported Ethernet interfaces exchange capabilities and choose compatible operating settings. For ordinary 10/100/1000 copper links, leaving both ends automatic is the usual starting point. Both sides must support the selected speed, and the cable must support it. An interface negotiating 100 Mbps does not by itself prove that the cable is defective: the far endpoint may only support 100 Mbps.
@@ -199,6 +231,22 @@ SW1# show interfaces fastethernet0/24
 ```
 
 If both 10/100 ends are manually set to the same supported speed and duplex, they can also work correctly. A manual speed mismatch, such as one end forced to 10 Mbps and the other to 100 Mbps, can prevent link establishment entirely. The right repair is a deliberate matching configuration at both ends, followed by a traffic test.
+
+**Try it.** Predict each 10/100 link from the two rules. (a) Both ends are on auto. (b) SW1 is on auto, and SW2 is forced to 100 Mbps full duplex. (c) SW1 is on auto, and SW2 is forced to 100 Mbps half duplex. (d) SW1 is forced to 10 Mbps and SW2 to 100 Mbps. (e) A PC's port negotiates 100 Mbps on a gigabit switch. Does that prove the cable is bad? (f) Two switches are joined by a straight-through cable and the link works. You enter `speed 100` on one end, and the link goes down. Why?
+
+:::solution
+(a) 100 Mbps full duplex at both ends. Both negotiate and pick the best mode they share.
+
+(b) SW1 settles at 100 half and SW2 stays at 100 full. The link comes up with a duplex mismatch, slow and with errors.
+
+(c) Both run 100 half. SW1 senses the speed and guesses half, which happens to match. The link works at half duplex.
+
+(d) No link. Both ports stay down.
+
+(e) No. The far end may support only 100 Mbps. Check what both ends can do before you blame the cable.
+
+(f) Auto-MDIX corrects the pinout only while speed and duplex are both `auto`. With the speed forced, two switch ports need a crossover cable.
+:::
 
 ## Reading the output
 

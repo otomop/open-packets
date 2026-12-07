@@ -5,7 +5,7 @@ title: Wireless architectures
 subtitle: Follow AP management, client data and VLANs through each deployment model.
 part: wireless
 domain: switching
-minutes: { lesson: 75, lab: 60 }
+minutes: { lesson: 85, lab: 60 }
 summary: Compare autonomous, controller-based and cloud-managed WLANs, follow CAPWAP discovery and forwarding, and choose AP and controller switchport settings from the traffic they actually carry.
 objectives:
   v1: ["2.6", "2.7"]
@@ -126,6 +126,22 @@ Mobility Express is the AireOS-era name for a controller inside an AP. Its Catal
 
 Placement has a forwarding cost. With a central controller and central switching, a branch laptop printing to a printer in the same room sends every packet across the WAN to the controller and back. FlexConnect, later in this chapter, removes that detour.
 
+**Try it.** (a) Put the four deployment models in order of scale, with the round AP count for each. (b) Where does the controller run in each? (c) One company runs Catalyst 9800-CL in its data center. Another manages its APs from the Meraki dashboard. Which of them has a WLC, and where can client data go in each? (d) With a central controller and central switching, a branch laptop prints to a printer in the same room. Which path do the packets take? (e) Which feature removes that detour? (f) A branch has 40 APs and no room for an appliance. Which two models fit?
+
+:::solution
+(a) Unified, about 6,000. Cloud-based, about 3,000. Embedded, about 200. Mobility Express, about 100. The closer the controller sits to the edge, the fewer APs it serves.
+
+(b) In a dedicated appliance at a central site. In a virtual machine in a data center or cloud. Inside an access-layer switch. Inside one of the APs.
+
+(c) The first. The 9800-CL is a cloud-based controller: its APs join it with CAPWAP and can tunnel client data to it. Cloud-managed APs have no WLC, and the dashboard never carries their client data.
+
+(d) Across the WAN to the controller and back again.
+
+(e) FlexConnect with local switching.
+
+(f) Embedded, in an access-layer switch, or Mobility Express, in one of the APs.
+:::
+
 ## Follow CAPWAP discovery and forwarding
 
 A new lightweight AP knows nothing about your WLANs. Before it serves a client it must get an IP address, find a controller, prove its identity and download its configuration. All of that, and later the clients' data, travels in **CAPWAP**, Control and Provisioning of Wireless Access Points.
@@ -233,6 +249,22 @@ Take **FlexConnect** at a branch whose controller sits at headquarters across a 
 
 If the WAN fails, the AP loses its controller and enters standalone mode. Locally switched WLANs keep forwarding for connected clients. Whether a new client can join depends on authentication, a separate setting from switching. The AP can check a pre-shared key itself, so a PSK WLAN keeps accepting clients. An 802.1X WLAN needs a RADIUS server; if the only one is at headquarters, new clients fail until the WAN returns. New clients also need DHCP that is reachable at the branch.
 
+**Try it.** (a) Which mode is the default, and what does an AP in it do? (b) Name the mode for each job: a dedicated sensor for rogue devices; capturing 802.11 frames for Wireshark; finding interference that is not Wi-Fi. (c) Which of those three modes serve ordinary clients? (d) A branch FlexConnect AP has WLAN `STAFF` with local switching and a pre-shared key. The WAN fails. Do connected clients keep working? Can a new client join? (e) The same AP has WLAN `CORP` with 802.1X, and the only RADIUS server is at headquarters. What happens to new clients during the outage? (f) What else must be reachable at the branch before a new client can work?
+
+:::solution
+(a) Local. The AP serves clients, tunnels their data to the WLC and scans other channels between transmissions.
+
+(b) Monitor. Sniffer. SE-Connect.
+
+(c) None of them.
+
+(d) Yes. The AP enters standalone mode, and a locally switched WLAN keeps forwarding. A new client can join too, because the AP checks the pre-shared key itself.
+
+(e) They fail until the WAN returns. 802.1X needs a RADIUS server.
+
+(f) DHCP.
+:::
+
 ## Recognize controller interfaces and profiles
 
 On an AireOS controller, a **port** is a physical connector and an **interface** is a logical item with an IP address and, where relevant, a VLAN.
@@ -310,6 +342,22 @@ SW1(config-if-range)# channel-group 1 mode on
 Three AireOS LAG rules complete the picture. A controller supports one LAG, and enabling it places every distribution port in it. Enabling or disabling LAG takes effect only after the controller reboots. And because all the ports act as one, the management and dynamic interfaces no longer name a physical port: they use the LAG, and if one cable fails, its traffic moves automatically to the remaining links.
 
 Catalyst 9800 appliances also support LACP and PAgP. A few two-port APs bundle too: the Meraki MR52 and MR53 run LACP in passive mode, so the switch uses mode `active`. Check the AP's guide first; a second AP port often has another purpose.
+
+**Try it.** (a) Choose access or trunk for each: a lightweight AP with central switching; a FlexConnect AP with two locally switched WLANs; an autonomous AP with three SSIDs; a WLC distribution port. (b) WLAN `STAFF` maps to a dynamic interface in VLAN 20. Where does a `STAFF` client's traffic enter the wired network, and with which tag? (c) Which AireOS interface do APs discover and join on current releases? Which kind of address does the virtual interface get? (d) Two links run from SW1 to an AireOS controller LAG. Which channel-group mode does SW1 use, and why? (e) An AP sends its management untagged in VLAN 10 and its users tagged in VLAN 20. Give the native VLAN, the allowed list and the PortFast command for its port. (f) An AP joins the controller, and its radios run with reduced capability. What do you check on the switch?
+
+:::solution
+(a) Access. Trunk. Trunk. Trunk.
+
+(b) At the controller's distribution port, tagged with VLAN 20. That is why the controller's switch port is a trunk.
+
+(c) The management interface. The virtual interface gets an unused, non-routed address such as `192.0.2.1`.
+
+(d) `channel-group 1 mode on`. An AireOS LAG runs neither LACP nor PAgP.
+
+(e) Native VLAN 10, allowed list `10,20`, and `spanning-tree portfast trunk`.
+
+(f) Its power. `show power inline` reports what the port was given. The port must support the PoE standard the AP needs, and the switch must have budget left.
+:::
 
 ## Verify the design one layer at a time
 

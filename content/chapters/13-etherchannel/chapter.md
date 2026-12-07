@@ -5,7 +5,7 @@ title: EtherChannel
 subtitle: Build and verify LACP bundles without confusing aggregate capacity with one flow.
 part: switching
 domain: switching
-minutes: { lesson: 90, lab: 55 }
+minutes: { lesson: 100, lab: 55 }
 summary: Explain LACP negotiation, compatible member settings, Layer 2 and Layer 3 port channels, endpoint teaming requirements, and traffic distribution; configure, verify, fault, and restore both bundle types.
 objectives:
   v1: ["2.4"]
@@ -130,6 +130,22 @@ Access or trunk is a separate choice, made from the VLANs the server needs, exac
 
 One LACP bundle must end on one partner system. A server cabled to two independent switches cannot form one LACP bundle across them; it needs the two switches to act as one, such as a switch stack or a multichassis design. Firewalls and other appliances follow the same rules.
 
+**Try it.** (a) Fa0/23 and Fa0/24 are in channel group 1, and VLAN 10 has been removed from the allowed list of Fa0/24 only. What happens to Fa0/24, and what does `show etherchannel summary` show? (b) Po1 on SW1 allows `10,99`, and Po1 on SW2 allows `99`. Does the bundle form? What fails? (c) Does LACP copy trunk settings from one member to another? (d) A server's team is switch-independent. How do you configure its two switch ports? (e) Another server uses static link aggregation. Which channel-group mode matches it? (f) A server has one cable to SW1 and one to SW2, two independent switches. Can the two links form one LACP bundle?
+
+:::solution
+(a) The switch suspends it and logs `%EC-5-CANNOT_BUNDLE2`. The summary shows `Fa0/23(P) Fa0/24(s)`, so Po1 is up on one member.
+
+(b) The bundle forms and stays up. VLAN 10 fails across it. That is why you test traffic after the bundle forms.
+
+(c) No. You make the members match. The simplest way is to set the trunk options on `interface port-channel 1`, which IOS copies to every member.
+
+(d) As two separate ordinary ports with no `channel-group`.
+
+(e) `channel-group N mode on`.
+
+(f) No. One LACP bundle must end on one partner system. The two switches would have to act as one, as a stack does.
+:::
+
 ## Build Layer 2 and Layer 3 port channels
 
 For a Layer 2 trunk bundle, define the VLANs, make both members consistent, and apply `channel-group ... mode active`. Keep the members shut while you configure both ends, then enable them. Half-configured parallel links are exactly the loop STP would otherwise have to catch.
@@ -188,6 +204,22 @@ L  10.13.12.1/32 is directly connected, Port-channel1
 ```
 
 The connected /30 covers peer 10.13.12.2; the local /32 is D1's own address. Both name Port-channel1, never a member. A ping to 10.13.12.2 proves the routed bundle works; networks beyond D2 need routes, covered in chapters 17–18.
+
+**Try it.** (a) Why are the members kept shut down while both ends are configured? (b) Po1 is up as a trunk. Where do you add VLAN 20 to the allowed list, and what happens if you add it on Fa0/24 only? (c) You enter `shutdown` on `interface port-channel 1`. What happens to the members? (d) A member has to leave its bundle and join another. In which order do you enter the commands? (e) On a Layer 3 EtherChannel, where does the IP address go, and which settings does the port channel not carry? (f) D1's routed bundle is up. Which interface do its connected and local routes name?
+
+:::solution
+(a) Half-configured parallel links are a loop, and STP would have to catch it.
+
+(b) On `interface port-channel 1`. IOS applies the change to the members. Added on Fa0/24 only, it makes that member inconsistent, and the switch suspends it.
+
+(c) Every member is shut down. `no shutdown` on the port channel enables them all again.
+
+(d) `shutdown`, then `no channel-group`, then the new `channel-group` command.
+
+(e) On the port-channel interface, which is routed with `no switchport`. It carries no access VLAN and no trunk allowed list.
+
+(f) `Port-channel1`, never a member.
+:::
 
 ## Understand traffic distribution and capacity
 
@@ -318,6 +350,22 @@ Port-channel1 is up, line protocol is up (connected)
 ```
 
 With one member down, BW drops to `100000 Kbit/sec` and only one member is listed, another way to spot a bundle running below its intended capacity.
+
+**Try it.** (a) Read `Po1(SU)`, `Po1(RU)` and `Po1(SD)`. (b) A summary line reads `Po2(SU)  LACP  Gi0/1(P) Gi0/2(s) Gi0/3(D)`. How many links carry traffic, and what is wrong with the other two? (c) Twelve links are in one LACP group with default settings. How many are active, and which flag do the rest show? (d) SW1 has LACP system priority 32768 and SW2 has 4096. Whose port priorities decide which members are active? (e) In `show lacp neighbor`, Fa0/23 and Fa0/24 show different partner system IDs. What does that tell you? (f) Po1 has two 100-Mbps members, and `show interfaces port-channel 1` reports `BW 100000 Kbit/sec`. What has happened?
+
+:::solution
+(a) A working Layer 2 bundle. A working routed bundle. A Layer 2 bundle with no working member.
+
+(b) One. Gi0/2 is suspended, because it is not compatible with the bundle. Gi0/3 has no physical link. Po2 still reads `U`, so count the `(P)` members.
+
+(c) Eight are active. The other four show `H`, hot standby.
+
+(d) SW2's. The lower system priority gives it the lower system ID, which puts it in charge of the choice.
+
+(e) The two cables go to different switches.
+
+(f) One member is no longer bundled. The bandwidth is the sum of the bundled members.
+:::
 
 ## Verify traffic and correct faults
 

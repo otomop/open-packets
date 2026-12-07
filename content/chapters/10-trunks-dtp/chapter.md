@@ -5,7 +5,7 @@ title: "802.1Q trunks"
 subtitle: "Carry several VLANs over one link, agree on tagging, and prove which VLANs can cross."
 part: switching
 domain: switching
-minutes: { lesson: 95, lab: 60 }
+minutes: { lesson: 105, lab: 60 }
 summary: "Configure static 802.1Q trunks, interpret native and allowed VLAN settings, and diagnose a VLAN that cannot cross a link. Apply the same tagging rules to access points and virtual hosts."
 objectives:
   v1: ["2.2", "2.2.a", "2.2.b", "2.2.c"]
@@ -113,6 +113,22 @@ Management traffic can be tagged. Calling VLAN 99 “management” does not make
 Each end sets its own native VLAN and nothing forces them to match. A trunk with mismatched native VLANs still comes up and still carries its tagged VLANs, so the mistake is easy to miss. Set the same native VLAN on both ends. Common practice is to use a VLAN with no hosts, such as 99, so that no user traffic crosses the trunk untagged.
 :::
 
+**Try it.** SW1 Gi0/1 has native VLAN 99, and SW2 Gi0/1 is left at native VLAN 1. Both ends allow VLANs 1, 10, 20 and 99. (a) Does the trunk come up? (b) PC-A and PC-C are in VLAN 10 on the two switches. Does their ping work? (c) SW1 sends a VLAN 99 frame. How does it look on the wire, and where does SW2 put it? (d) SW2 sends a VLAN 1 frame. Where does SW1 put it? (e) Which log message appears, and which check is the proof? (f) Does making VLAN 99 native make it the management VLAN?
+
+:::solution
+(a) Yes. The native VLAN is not negotiated, and nothing forces the two ends to match.
+
+(b) Yes. VLAN 10 is tagged at both ends, so the mismatch does not touch it.
+
+(c) Untagged. SW2 puts it in VLAN 1, its own native VLAN.
+
+(d) In VLAN 99.
+
+(e) `%CDP-4-NATIVE_VLAN_MISMATCH`. The proof is the `Native vlan` column of `show interfaces trunk` on both ends, because the message disappears when CDP is off.
+
+(f) No. The native VLAN only decides how untagged frames are classified. The management VLAN is where the switch's management address sits, and its frames can be tagged.
+:::
+
 ## The allowed VLAN list
 
 The **allowed list** is set separately on each trunk port and limits which VLANs may cross it. By default a trunk allows all VLANs, 1–4094. Listing only the VLANs you need keeps unwanted broadcasts off the link and makes the design easy to review. A VLAN crosses the trunk only if both ends allow it and the VLAN exists on both switches.
@@ -188,6 +204,22 @@ Native VLAN 100 matches the AP sending management untagged. If the AP tags its m
 A **virtual host** runs virtual machines through a hypervisor. Its virtual switch places each VM's virtual adapter in a VLAN and tags those VLANs onto the host's physical uplink, exactly as a switch tags onto a trunk. Suppose the host tags management VLAN 100 and VM VLANs 110 and 120. Configure a static trunk allowing `100,110,120` with an unused native VLAN such as 999. If you made VLAN 100 native, the switch would send management frames to the host untagged, and the host, expecting tag 100, would drop them. A host with only one untagged network uses an access port.
 
 Firewalls and other appliances follow the same rule. An interface configured with tagged subinterfaces needs a trunk; an interface with one untagged address needs an access port. Bundling several cables to one device is EtherChannel, covered in chapter 13.
+
+**Try it.** Choose the port mode for each, with the native VLAN and allowed list where it is a trunk. (a) An AP in a centrally switched design, with management in VLAN 100 and three SSIDs. (b) A locally switching AP: management untagged in VLAN 100, staff tagged 110, guests tagged 120. (c) The same AP, now tagging its management traffic too. (d) A hypervisor host that tags VLANs 100, 110 and 120. (e) A firewall interface with one untagged address in VLAN 50. (f) The host in (d) is given native VLAN 100 by mistake. What fails?
+
+:::solution
+(a) An access port in VLAN 100. The AP tunnels client traffic to the controller, so the number of SSIDs does not matter.
+
+(b) A trunk with native VLAN 100, allowing `100,110,120`.
+
+(c) A trunk allowing `100,110,120` with a different native VLAN on both sides, such as an unused 999. VLAN 100 now crosses tagged.
+
+(d) A trunk allowing `100,110,120` with an unused native VLAN such as 999.
+
+(e) An access port in VLAN 50.
+
+(f) Host management. The switch sends VLAN 100 frames untagged, and the host, expecting tag 100, drops them. The VM VLANs keep working.
+:::
 
 ## Recognize DTP negotiation
 
@@ -265,6 +297,22 @@ Then do the same on the other switch. A VLAN works across the link only if it re
 Finish with endpoint tests. If two hosts in the same VLAN talk on one switch but not across the trunk, compare that VLAN's lists at both ends. If same-VLAN traffic crosses the trunk but traffic to another VLAN fails, that is expected: nothing routes yet. A trunk carries VLANs; it is not a gateway.
 
 **Pruning** stops a VLAN's flooded traffic on a trunk that leads to no ports in that VLAN; it is the other reason a VLAN can be allowed but not forwarded. You do not configure it here. A VLAN works across the link only if it appears in the last list on both ends. If SW1 forwards `10,20,99` and SW2 forwards `20,30,99`, only `20,99` cross.
+
+**Try it.** `show interfaces trunk` on SW1 lists Gi0/1 with allowed `10,20,30,99`, active `10,20,99` and forwarding `10,99`. (a) Why is VLAN 30 missing from the third list, and what is the fix? (b) Why is VLAN 20 missing from the fourth list? Is the cable at fault? (c) SW1 forwards `10,30,99` and SW2 forwards `10,30,40,99`. Which VLANs cross? (d) A port is meant to trunk and is absent from `show interfaces trunk`. Give two causes, and name the command that shows the configured mode beside the operational one. (e) Hosts in VLAN 10 on the two switches ping each other, and a host in VLAN 10 cannot ping one in VLAN 20. Is the trunk at fault? (f) Every tagged VLAN fails between the switches. What do you suspect?
+
+:::solution
+(a) VLAN 30 does not exist, or is shut down, on SW1. Create it with `vlan 30`. The trunk needs no change.
+
+(b) Spanning tree is blocking VLAN 20 on this port, or pruning removed it. The cable is fine. On a redundant design this is expected.
+
+(c) `10,30,99`. A VLAN crosses only if it is in the last list on both ends.
+
+(d) The link is down, or DTP produced an access port. `show interfaces gigabitethernet0/1 switchport` shows `Administrative Mode` beside `Operational Mode`.
+
+(e) No. The trunk carries VLANs. It is not a gateway, and nothing routes between the two VLANs yet.
+
+(f) One end is trunking while the other is an access port. Make both ends static trunks.
+:::
 
 ## Exam focus
 
