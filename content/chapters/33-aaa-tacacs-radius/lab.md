@@ -4,7 +4,7 @@ environment: mixed
 devices: ["1 × 2911 router (R1)", "1 × 2960 switch (SW1)", "1 × PC-PT (Admin-PC)", "1 × Server-PT (AAA)", "Modern IOS/IOS XE syntax worksheet"]
 minutes: 55
 ---
-You will give R1 a local account and a console login that never depends on a server, then make its SSH logins use a central AAA server: first with TACACS+, then, in a second copy of the project, with RADIUS. **Steps 1–8 are the core and take about 55 minutes:** local SSH, explicit AAA lists, a TACACS+ client tested against the Server-PT AAA service and a restored, saved working copy (Steps 1–7), then a paper step that reads authorization and accounting records and places 802.1X (Step 8). **Steps 9–14 are an optional 50-minute extension:** a shared-key fault (Step 9), the same tests with RADIUS (Steps 10–13) and a translation to current IOS named-server syntax (Step 14). For each protocol you test the three outcomes the lesson describes: the server accepts the login, the server rejects it (no fallback), and the server does not answer (fallback to local). Packet Tracer uses the older `tacacs-server host` and `radius-server host` commands, so the last step translates the configuration to the named-server syntax of current IOS. The expected results were written from the IOS documentation, not captured from a run; where your version behaves differently, record what you see.
+You will give R1 a local account and a console login that never depends on a server, then make its SSH logins use a central AAA server: first with TACACS+, then, in a second copy of the project, with RADIUS. **Steps 1–8 are the core and take about 55 minutes:** local SSH, explicit AAA lists, a TACACS+ client tested against the Server-PT AAA service and a restored, saved working copy (Steps 1–7), then a paper step that reads authorization and accounting records and places 802.1X (Step 8). **Steps 9–14 are an optional 50-minute extension:** a shared-key fault (Step 9), the same tests with RADIUS (Steps 10–13) and a translation to current IOS named-server syntax (Step 14). For each protocol you test the three outcomes the lesson describes: the server accepts the login, the server rejects it (no fallback), and the server does not answer (fallback to local). Packet Tracer uses the older `tacacs-server host` and `radius-server host` commands, so the last step translates the configuration to the named-server syntax of current IOS. Steps 1–7 and 9–13 were built and run in Packet Tracer 9.0.1, and the results quoted in them are what its devices printed. Packet Tracer differs from real IOS in one result, the shared-key fault in Step 9, and that step gives both. Steps 8 and 14 are paper steps.
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -35,7 +35,7 @@ No DNS or Internet connection is needed. All used switch ports are access ports 
 
 ## Step 1: Cable and address the fresh devices
 
-Create the listed models, use the exact table, and set PC/server IP values in Desktop → IP Configuration. Open the router through Admin-PC Terminal and keep that console available throughout. Decline the setup dialog if offered.
+Create the listed models, use the exact table, and set PC/server IP values in Desktop → IP Configuration. Packet Tracer may fill in the classful mask 255.0.0.0 when you type a 10.x address; check the mask on both hosts and set 255.255.255.0. Open the router through Admin-PC Terminal and keep that console available throughout. Decline the setup dialog if offered.
 
 ```ios R1
 Router> enable
@@ -63,10 +63,10 @@ SW1(config-if)# no shutdown
 SW1(config-if)# end
 ```
 
-After forwarding begins, ping .1 and .100 from Admin-PC and ping .100 from R1.
+The switch ports stay amber for about 30 seconds after cabling. Once they are green, ping .1 and .100 from Admin-PC and ping .100 from R1.
 
 :::expected
-All intended local addresses are reachable and R1 Gi0/0 is up/up. These tests establish IP/ICMP reachability; the AAA service and accounts have not yet been tested.
+All intended local addresses are reachable and R1 Gi0/0 is up/up. Admin-PC prints lines like `Reply from 10.0.0.1: bytes=32 time<1ms TTL=255`; the server's replies carry `TTL=128`. R1's first ping to .100 prints `.!!!!` (80 percent): the first echo is lost while ARP resolves the address. These tests establish IP/ICMP reachability; the AAA service and accounts have not yet been tested.
 :::
 
 ```state
@@ -95,7 +95,7 @@ R1# show running-config
 R1# show ip ssh
 ```
 
-Inspect the complete VTY configuration. A 2911 in Packet Tracer has only `line vty 0 4`. If the image also has `line vty 5 15`, apply `login local`, `transport input ssh`, and `exec-timeout 5 0` to that existing range in line configuration mode too.
+Inspect the complete VTY configuration by reading `show running-config`; typing `line vty 5 15` to check would create those lines. A 2911 in Packet Tracer has only `line vty 0 4`. If the image also has `line vty 5 15`, apply `login local`, `transport input ssh`, and `exec-timeout 5 0` to that existing range in line configuration mode too.
 
 From Admin-PC Command Prompt run:
 
@@ -106,7 +106,7 @@ ssh -l recovery 10.0.0.1
 Enter the recovery password and run `show privilege`. Keep that tested SSH session open while exiting and reopening the console and verifying its local login. Return to privileged EXEC on the console, then close the SSH session with `exit`.
 
 :::expected
-Both fresh access paths authenticate recovery. `show privilege` reports 15. A legacy secret-storage type is a simulator limitation, not a modern password-storage recommendation. Record any unsupported SSH setup instead of proceeding to remote AAA with no tested recovery.
+The key command ends with `%SSH-5-ENABLED: SSH 1.99 has been enabled`. Both fresh access paths authenticate recovery. The SSH session opens directly at `R1#`, and `show privilege` reports `Current privilege level is 15`, taken from the local account. While both sessions are open, `show users` lists `con 0` and `vty 0`. A legacy secret-storage type is a simulator limitation, not a modern password-storage recommendation. Record any unsupported SSH setup instead of proceeding to remote AAA with no tested recovery.
 :::
 
 ```state
@@ -132,7 +132,7 @@ R1(config-line)# transport input ssh
 R1(config-line)# end
 ```
 
-Once `aaa new-model` is on, a line refuses `login local` ("AAA is enabled. Command not supported. Use an aaa authentication methodlist"), so every line binding from here on uses `login authentication` and a list name.
+Once `aaa new-model` is on, a line refuses `login local`. Packet Tracer answers `% You can only use the command "[no] login authentication ..." when aaa is enabled.`, so every line binding from here on uses `login authentication` and a list name.
 
 If an additional VTY range was found, bind it to the same named list now:
 
@@ -144,16 +144,16 @@ R1(config-line)# transport input ssh
 R1(config-line)# end
 ```
 
-Use the second block only for an existing range. Repeat a fresh recovery SSH login, keep it open while verifying a new console login again, and return to the console. Inspect the lists and line bindings in `show running-config`. Do not add EXEC or command authorization in this baseline.
+Use the second block only for an existing range. Repeat a fresh recovery SSH login, keep it open while verifying a new console login again, and return to the console. Both logins now stop at `R1>`, and `show privilege` reports 1. With `aaa new-model` on and no EXEC authorization list, IOS no longer applies the `privilege 15` stored with the local account. Type `enable` and the enable secret to reach `R1#`; this is why Step 2 set one. Inspect the lists and line bindings in `show running-config`. Do not add EXEC or command authorization in this baseline.
 
 Save R1 and SW1 with `copy running-config startup-config` and save the project as `aaa-local-baseline.pkt`. Use Save As `aaa-tacacs-work.pkt` before the next step.
 
 :::expected
-Both local-only lists work through their actual line bindings. Recovery remains available independently of the future central server. The separately saved baseline contains no remote-server dependency.
+Both local-only lists work through their actual line bindings, and each login needs `enable` to reach privileged EXEC. In the running configuration `line con 0` shows `login authentication CONSOLE`, and `line vty 0 4` shows `exec-timeout 5 0`, `login authentication VTY-AUTH` and `transport input ssh`. The console's `exec-timeout 10 0` is the default and is not printed. Recovery remains available independently of the future central server. The separately saved baseline contains no remote-server dependency.
 :::
 
 ```state
-{"status":"Local AAA lists saved","tone":"ok","focus":["R"],"chips":[{"node":"R","text":"aaa new-model · lists local","tone":"ok"}],"flows":[{"path":["P","S","R"],"back":true,"label":"Fresh recovery SSH","backTags":{"R":"VTY-AUTH → local · recovery"}},{"path":["P","R"],"back":true,"label":"Fresh console login","backTags":{"R":"CONSOLE → local · recovery"}}],"rows":[["line vty 0 4","login authentication VTY-AUTH"],["line console 0","login authentication CONSOLE"],["default, CONSOLE, VTY-AUTH","local only","ok"],["Saved","aaa-local-baseline.pkt","ok"]]}
+{"status":"Local AAA lists saved","tone":"ok","focus":["R"],"chips":[{"node":"R","text":"aaa new-model · lists local","tone":"ok"}],"flows":[{"path":["P","S","R"],"back":true,"label":"Fresh recovery SSH","backTags":{"R":"VTY-AUTH → local · recovery"}},{"path":["P","R"],"back":true,"label":"Fresh console login","backTags":{"R":"CONSOLE → local · recovery"}}],"rows":[["line vty 0 4","login authentication VTY-AUTH"],["line console 0","login authentication CONSOLE"],["default, CONSOLE, VTY-AUTH","local only","ok"],["recovery after aaa new-model","Stops at R1> · enable needed"],["Saved","aaa-local-baseline.pkt","ok"]]}
 ```
 
 ## Step 4: Configure the TACACS+ server and client
@@ -168,7 +168,7 @@ First fill in the prediction column below for a VTY list that tries the central 
 | Morgan is absent locally; central method ERROR | Write before testing | Record after the controlled outage |
 | Recovery on the separately bound console | Write before testing | Verify a fresh console session |
 
-On AAA → Services → AAA, set Service On. Add a network client named R1 with Client IP `10.0.0.1`, Secret `Lab-Tacacs-Key-2026!`, and TACACS/TACACS+ server type as named by the GUI. Add central user `morgan` with password `Lab-Morgan-2026!`. Do not add `recovery` to the central service. Inspect the resulting client/user rows before configuring R1.
+On AAA → Services → AAA, set Service On. Add a network client named R1 with Client IP `10.0.0.1`, Secret `Lab-Tacacs-Key-2026!`, and `Tacacs` chosen in the ServerType list, which starts on `Radius`. Click the Add button beside the client table. Under User Setup, type central user `morgan` with password `Lab-Morgan-2026!` and click that table's Add button. Do not add `recovery` to the central service. Inspect the resulting client/user rows before configuring R1: if the R1 row is missing, fill in the fields and click Add again.
 
 The following uses classic IOS server syntax, which is the form Packet Tracer accepts:
 
@@ -183,7 +183,7 @@ R1# show running-config
 Current IOS and IOS XE define the server as a named `tacacs server` object inside an `aaa group server tacacs+` group. Packet Tracer has neither command; Step 14 shows that form on paper.
 
 :::expected
-The VTY list now selects the one defined TACACS+ server before local. The default and CONSOLE lists remain local-only. R1 is the server's client at .1; .50 is the SSH user endpoint and would be the wrong client IP for the AAA server entry.
+The running configuration shows `aaa authentication login VTY-AUTH group tacacs+ local` and `tacacs-server host 10.0.0.100 key Lab-Tacacs-Key-2026!`, with the key in clear text. The VTY list now selects the one defined TACACS+ server before local. The default and CONSOLE lists remain local-only. R1 is the server's client at .1; .50 is the SSH user endpoint and would be the wrong client IP for the AAA server entry.
 :::
 
 ```state
@@ -192,12 +192,14 @@ The VTY list now selects the one defined TACACS+ server before local. The defaul
 
 ## Step 5: Verify central success and an explicit rejection
 
-Open a new SSH session as `morgan` and enter the central password. Inspect the resulting prompt and `show privilege` where allowed, then close the session. This lab configures login authentication only; do not require privilege 15 from the server. On a simple server that returns no privilege attributes, user EXEC is the expected starting point; the enable secret permits the deliberately configured lab elevation.
+On the console, run `debug aaa authentication` so that R1 reports which list each login selects. Then open a new SSH session as `morgan` and enter the central password. Inspect the resulting prompt and `show privilege` where allowed, then close the session. This lab configures login authentication only; do not require privilege 15 from the server. On a simple server that returns no privilege attributes, user EXEC is the expected starting point; the enable secret permits the deliberately configured lab elevation.
 
 With the server On, attempt one Morgan login with a wrong password and one recovery login with its correct local password. Predict each result from the FAIL and ERROR rule before you try.
 
 :::expected
-Morgan's login with the central password succeeds and lands at `R1>`. Morgan's wrong password is refused: the server answers FAIL, and IOS does not try `local`. The recovery login over SSH is also refused, even though its password is correct locally: the server does not know `recovery`, answers FAIL, and FAIL ends the list. This is the case the lesson's trap describes. The console still uses CONSOLE local and still accepts `recovery`.
+Morgan's login with the central password succeeds and lands at `R1>`; `show privilege` reports `Current privilege level is 1`. Morgan's wrong password is refused with `% Login invalid`: the server answers FAIL, and IOS does not try `local`. The connection asks three times and then prints `[Connection to 10.0.0.1 closed by foreign host]`. The recovery login over SSH is also refused with `% Login invalid`, even though its password is correct locally: the server does not know `recovery`, answers FAIL, and FAIL ends the list. This is the case the lesson's trap describes. The console still uses CONSOLE local and still accepts `recovery`.
+
+For each SSH login the console prints two debug lines, `AAA/BIND(25): Bind i/f` and `AAA/AUTHEN/LOGIN(25): Pick method list 'VTY-AUTH'`; the number in brackets changes with each login. They show which list the line selected, not what the server answered.
 :::
 
 ```state
@@ -206,19 +208,21 @@ Morgan's login with the central password succeeds and lands at `R1>`. Morgan's w
 
 ## Step 6: Observe TACACS+ service unavailability
 
-Close remote test sessions. On AAA → Services → AAA, set Service Off. Start a fresh recovery SSH login. Then try Morgan, who does not exist locally. On real IOS, `show aaa servers` and `show tacacs` report the server state and counters; Packet Tracer has neither command, so use Simulation mode to watch the request leave R1 and get no answer. A disabled TCP service might refuse a connection promptly or produce a timeout; do not require a fixed delay.
+Close remote test sessions. On AAA → Services → AAA, set Service Off. Start a fresh recovery SSH login. Then try Morgan, who does not exist locally. On real IOS, `show aaa servers` and `show tacacs` report the server state and counters; Packet Tracer has neither command, so your evidence is the controlled service state and the two results. Stay in Realtime mode for these logins. In Simulation mode the password prompt expires with `% Password:  timeout expired!` unless you step with Capture/Forward, and in the test run R1 refused every later SSH login after such attempts until the project was saved and reopened.
 
 :::expected
-When the TACACS+ group cannot complete authentication and returns ERROR, the local method can accept recovery. Morgan fails because the local database contains no Morgan account. A delay alone is not proof of this branch; correlate the controlled service state, selected list, and available evidence. Keep the service Off only for this step.
+Recovery is accepted within a few seconds and stops at `R1>`. Morgan gets `% Login invalid`, because the local database contains no Morgan account. The TACACS+ group could not complete authentication and returned ERROR, so IOS moved on to `local`.
+
+There is no long wait, because TACACS+ runs over TCP. With the service off, the server answers R1's connection to port 49 with a TCP reset, so R1 learns at once that the method cannot answer. A stepped Simulation trace of this login in the test run showed that reset leaving the server. A server that is powered off or unreachable sends no reset, and R1 then waits for its timeout before it uses `local`. Speed alone is therefore not proof of either branch; correlate the controlled service state, the selected list and the result. Keep the service Off only for this step.
 :::
 
 ```state
-{"status":"TACACS+ Off: ERROR → local","tone":"warn","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: tacacs+ → local"},{"node":"A","text":"Service On · TACACS+ client .1","tone":"ok","until":0},{"node":"A","text":"Service Off","tone":"bad","from":0}],"flows":[{"event":["A"],"wait":1.6,"tags":{"A":"Service On → Off"}},{"path":["P","S","R"],"label":"Fresh recovery SSH","tags":{"R":"VTY-AUTH → group tacacs+"}},{"path":["R","S","A"],"label":"TACACS+ request","stop":"A","stopText":"Service Off · refused or timeout"},{"path":["R","S","P"],"tone":"reply","label":"recovery accepted","tags":{"R":"ERROR → local accepts recovery"}},{"path":["P","S","R"],"label":"ssh -l morgan 10.0.0.1","stop":"R","stopText":"Group ERROR · no local morgan"}],"rows":[["AAA service","Off for this step only","warn"],["recovery","ERROR → local · accepted","ok"],["morgan","No local account · fails"],["Delay alone","Not proof of this branch","dim"]]}
+{"status":"TACACS+ Off: ERROR → local","tone":"warn","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: tacacs+ → local"},{"node":"A","text":"Service On · TACACS+ client .1","tone":"ok","until":0},{"node":"A","text":"Service Off","tone":"bad","from":0}],"flows":[{"event":["A"],"wait":1.6,"tags":{"A":"Service On → Off"}},{"path":["P","S","R"],"label":"Fresh recovery SSH","tags":{"R":"VTY-AUTH → group tacacs+"}},{"path":["R","S","A"],"label":"TACACS+ request","stop":"A","stopText":"Service Off · TCP reset from port 49"},{"path":["R","S","P"],"tone":"reply","label":"recovery accepted","tags":{"R":"ERROR → local accepts recovery"}},{"path":["P","S","R"],"label":"ssh -l morgan 10.0.0.1","stop":"R","stopText":"Group ERROR · no local morgan"}],"rows":[["AAA service","Off for this step only","warn"],["recovery","ERROR → local · accepted","ok"],["morgan","No local account · fails"],["Speed alone","Not proof of this branch","dim"]]}
 ```
 
 ## Step 7: Restore TACACS+ service and save its working copy
 
-Turn the AAA service On. Verify a new successful Morgan login and a new console recovery login while preserving a tested active session during the console check. Confirm `VTY-AUTH group tacacs+ local` and CONSOLE local. If a debug was used on supported software, stop it:
+Turn the AAA service On, and check on Services → AAA that the radio button reads On: the server window reopens on the page you last used, which may not be the AAA page. Verify a new successful Morgan login and a new console recovery login while preserving a tested active session during the console check. Confirm `VTY-AUTH group tacacs+ local` and CONSOLE local. If a debug was used on supported software, stop it:
 
 ```ios R1
 R1# undebug all
@@ -229,7 +233,7 @@ R1# copy running-config startup-config
 Save as `aaa-tacacs-complete.pkt`. If remote policy must be rolled back, use the tested console and change only the VTY list to `aaa authentication login VTY-AUTH local`, test recovery SSH, and preserve the faulty evidence separately. Do not use `no aaa new-model` as a blind reset recipe. Step 8 is the last core step; Steps 9–14 are optional.
 
 :::expected
-The service is restored and central authentication works. The working TACACS+ copy and independent local baseline remain saved. No debug is intentionally left running.
+The service is restored and Morgan's new login is accepted within a few seconds. With that session open and a fresh console login made, `show users` on the console lists `con 0` for recovery and `vty 0` for morgan. `undebug all` answers `All possible debugging has been turned off`. The working TACACS+ copy and independent local baseline remain saved.
 :::
 
 ```state
@@ -238,7 +242,7 @@ The service is restored and central authentication works. The working TACACS+ co
 
 ## Step 8: Read authorization and accounting records
 
-Your lab configured authentication only. This paper step shows what the other two A's add. Another branch router, R2 at 10.0.0.2, uses the same kind of TACACS+ server with these lines added to its working authentication setup:
+Your lab configured authentication only. This paper step shows what the other two A's add. It stays on paper because Packet Tracer cannot run it: its `aaa authorization` command offers only `exec` and `network`, and its `aaa accounting` only `exec`, so there is no per-command authorization or accounting to test. Another branch router, R2 at 10.0.0.2, uses the same kind of TACACS+ server with these lines added to its working authentication setup:
 
 ```output R2# show running-config | section aaa
 aaa new-model
@@ -293,64 +297,58 @@ Time      Type    User    Request                            Result
 
 ## Step 9: Extension: Break the shared key and read the result
 
-Open `aaa-tacacs-complete.pkt` and Save As `aaa-tacacs-fault.pkt`. On AAA → Services → AAA, edit the R1 client entry and change its Secret to `Lab-Tacacs-Key-2027!`. Leave R1 unchanged.
+Open `aaa-tacacs-complete.pkt` and Save As `aaa-tacacs-fault.pkt`. On AAA → Services → AAA, click the R1 client row, change the Secret field above the table to `Lab-Tacacs-Key-2027!` and click Save. The row's Key column must show the new value. Leave R1 unchanged.
 
 Predict before testing: will a new Morgan SSH login succeed? Will a new recovery SSH login succeed? Is this FAIL or ERROR?
 
 Start a fresh Morgan SSH session, close it, then start a fresh recovery SSH session.
 
 :::expected
-Morgan is refused. Recovery is accepted after a delay. With a different key, the server cannot decrypt R1's request and R1 cannot use the reply, so R1 gets no valid answer. IOS treats that as ERROR, not FAIL, and moves on to `local`, where only `recovery` exists. A key mismatch therefore looks like a dead server from the router's side, even though the server is On and reachable.
+In Packet Tracer 9.0.1 both logins are refused with `% Login invalid`: Morgan, and also recovery with its correct local password. Packet Tracer treats the mismatched key as a rejection, so R1 never tries `local`. Only the console, whose list is local only, still accepts recovery.
 
-Put the Secret back to `Lab-Tacacs-Key-2026!`, start a fresh Morgan login, and confirm that it succeeds again. Close the file without saving the fault.
+Real IOS gives a different result for recovery, and that result is the one to learn. With a different key, the server cannot decrypt R1's request and R1 cannot use the reply; `debug tacacs` reports `TPLUS: Invalid AUTHEN packet (check keys)`. R1 has no valid answer, so IOS treats the method as ERROR, not FAIL, and moves on to `local`: Morgan is refused because no local account exists, and recovery is accepted. A key mismatch therefore looks like a dead server from the router's side, even though the server is On and reachable. This real-IOS result comes from Cisco's troubleshooting documentation, not from the Packet Tracer run.
+
+Put the Secret back to `Lab-Tacacs-Key-2026!` the same way, start a fresh Morgan login, and confirm that it succeeds again. Close the file without saving the fault.
 :::
 
 ```state
-{"status":"Key mismatch: ERROR → local","tone":"warn","focus":["R","A"],"chips":[{"node":"R","text":"Key Lab-Tacacs-Key-2026!"},{"node":"A","text":"Key Lab-Tacacs-Key-2027!","tone":"bad"}],"flows":[{"path":["P","S","R"],"label":"ssh -l morgan 10.0.0.1","tags":{"R":"VTY-AUTH → group tacacs+"}},{"path":["R","S","A"],"label":"TACACS+ request","stop":"A","stopText":"Wrong key · no valid answer"},{"path":["P","S","R"],"label":"ssh -l recovery 10.0.0.1","tags":{"R":"ERROR → local accepts recovery"}}],"rows":[["morgan","Refused · no local account","bad"],["recovery","Accepted via local","warn"],["Cause","Key mismatch = ERROR"],["Repair","Matching key on the server","ok"]]}
+{"status":"Key mismatch: refused in Packet Tracer","tone":"warn","focus":["R","A"],"chips":[{"node":"R","text":"Key Lab-Tacacs-Key-2026!"},{"node":"A","text":"Key Lab-Tacacs-Key-2027!","tone":"bad"}],"flows":[{"path":["P","S","R"],"label":"ssh -l morgan 10.0.0.1","tags":{"R":"VTY-AUTH → group tacacs+"}},{"path":["R","S","A"],"label":"TACACS+ request","stop":"A","stopText":"Wrong key · no valid answer"},{"path":["P","S","R"],"label":"ssh -l recovery 10.0.0.1","tags":{"R":"PT: refused · real IOS: ERROR → local"}}],"rows":[["morgan","Refused","bad"],["recovery in Packet Tracer","Refused · mismatch acts as FAIL","bad"],["recovery on real IOS","ERROR → local · accepted","warn"],["Repair","Matching key on the server","ok"]]}
 ```
 
 ## Step 10: Extension: Open a clean copy for RADIUS and match its ports
 
 Predict whether changing from TACACS+ to RADIUS changes the FAIL-versus-ERROR rule. Before configuring a port, record the server's actual authentication listener and the corresponding router setting; do not use a successful ping as evidence that these match.
 
-Open `aaa-local-baseline.pkt`, then Save As `aaa-radius-work.pkt`. This avoids mixing two protocol exercises. Configure AAA → Services → AAA with Service On, client R1 at .1, RADIUS type, key `Lab-Radius-Key-2026!`, and central user Morgan with the table's password.
+Open `aaa-local-baseline.pkt`, then Save As `aaa-radius-work.pkt`. This avoids mixing two protocol exercises. On AAA → Services → AAA set Service On (the baseline copy has it Off) and add client R1 at `10.0.0.1` with ServerType `Radius`, key `Lab-Radius-Key-2026!`, and central user `morgan` with the table's password.
 
-Inspect the server's displayed or documented RADIUS port. If configurable, select standard authentication port 1812. If the simulator fixes the authentication port at 1645, use the legacy alternative below and record it. Do not assume every Packet Tracer release has the same GUI or port defaults. If no reliable port setting/evidence is available, use the standard port as a paper configuration and do not claim a successful central test.
-
-For a service at 1812:
+The AAA page has a `Radius Port` field. In Packet Tracer 9.0.1 it starts at 1645, the legacy authentication port. Change it to 1812, the standard port, and press Tab. Then configure R1 for the same port:
 
 ```ios R1
 R1# configure terminal
 R1(config)# radius-server host 10.0.0.100 auth-port 1812 key Lab-Radius-Key-2026!
 R1(config)# aaa authentication login VTY-AUTH group radius local
 R1(config)# end
+R1# show running-config
 ```
 
-For the documented/observed legacy 1645 service, use this block instead:
-
-```ios R1
-R1# configure terminal
-R1(config)# radius-server host 10.0.0.100 auth-port 1645 key Lab-Radius-Key-2026!
-R1(config)# aaa authentication login VTY-AUTH group radius local
-R1(config)# end
-```
-
-Choose exactly one. On real IOS the same command also takes the accounting port, as in `radius-server host 10.0.0.100 auth-port 1812 acct-port 1813 key …`; Packet Tracer accepts only `auth-port` and `key` after the address. Accounting is not enabled merely by defining its destination port.
+If you leave the server at 1645, type `auth-port 1645` on R1 instead: what matters is that both ends name the same port. On real IOS the same command also takes the accounting port, as in `radius-server host 10.0.0.100 auth-port 1812 acct-port 1813 key …`; Packet Tracer rejects `acct-port` and accepts only `auth-port` and `key` after the address. Accounting is not enabled merely by defining its destination port.
 
 :::expected
-R1's server address, client source, shared key, and selected authentication port match the service. VTY-AUTH uses RADIUS before local; CONSOLE remains local-only. The standard and legacy examples differ in explicit port values, not in fallback policy.
+Packet Tracer stores the command as a named object. The running configuration shows `radius server 10.0.0.100` with `address ipv4 10.0.0.100 auth-port 1812` and `key Lab-Radius-Key-2026!` under it, beside `aaa authentication login VTY-AUTH group radius local`. R1's server address, client source, shared key and authentication port now match the service. VTY-AUTH uses RADIUS before local; CONSOLE remains local-only.
+
+If the ports differ, for example the server left at 1645 while R1 uses 1812, nothing answers R1's requests. In the test run each login then waited about 40 seconds and fell to `local`, exactly like the stopped service in Step 12, while pings to the server kept succeeding. That is why a ping is no evidence of a matching port.
 :::
 
 ```state
-{"status":"RADIUS copy configured","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: radius → local"},{"node":"A","text":"Service On · RADIUS client .1","tone":"ok"}],"rows":[["Copy","aaa-radius-work.pkt, from baseline"],["Auth port","1812, or verified 1645"],["VTY-AUTH","group radius, then local"],["CONSOLE","Still local only"]]}
+{"status":"RADIUS copy configured","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: radius → local"},{"node":"A","text":"Service On · RADIUS client .1","tone":"ok"}],"rows":[["Copy","aaa-radius-work.pkt, from baseline"],["Auth port","1812 on the server and on R1"],["VTY-AUTH","group radius, then local"],["CONSOLE","Still local only"]]}
 ```
 
 ## Step 11: Extension: Verify RADIUS success and rejection
 
-Repeat fresh Morgan authentication, then a wrong Morgan password. Test local-only recovery while central service is On and predict the result first from the rule you applied in Step 5. On real IOS, `show radius statistics` and `show aaa servers` count the requests and replies. Packet Tracer has neither command, so your evidence is the controlled accounts, the service configuration and what Simulation mode shows. A direct `test aaa` command, if available, does not replace the SSH binding test.
+Repeat fresh Morgan authentication, then a wrong Morgan password. Test local-only recovery while central service is On and predict the result first from the rule you applied in Step 5. On real IOS, `show radius statistics` and `show aaa servers` count the requests and replies. Packet Tracer has neither command, so your evidence is the controlled accounts, the service configuration and the results. Stay in Realtime mode. A direct `test aaa` command, if available, does not replace the SSH binding test.
 
 :::expected
-A valid central account can authenticate. The server answers Access-Reject for the wrong password and for the unknown user `recovery`, so both SSH logins are refused, exactly as in Step 5. An Access-Reject is a completed denial and does not allow local fallback. An Access-Challenge continues authentication rather than meaning either success or server failure. No per-command authorization or accounting outcome is asserted by these login-only tests.
+Morgan is accepted within a few seconds and stops at `R1>`; `show privilege` reports 1. The server answers Access-Reject for the wrong password and for the unknown user `recovery`, so both SSH logins print `% Login invalid`, exactly as in Step 5. An Access-Reject is a completed denial and does not allow local fallback. An Access-Challenge continues authentication rather than meaning either success or server failure. No per-command authorization or accounting outcome is asserted by these login-only tests.
 :::
 
 ```state
@@ -359,14 +357,16 @@ A valid central account can authenticate. The server answers Access-Reject for t
 
 ## Step 12: Extension: Observe RADIUS unavailability
 
-Set the AAA service Off, close prior test sessions, and attempt a new recovery login. Try the central-only Morgan account separately. Observe the supported request/timeout evidence from the console or Simulation.
+Set the AAA service Off, close prior test sessions, and attempt a new recovery login. Try the central-only Morgan account separately. Stay in Realtime mode and time each login from the moment you press Enter after the password.
 
 :::expected
-An unavailable RADIUS method can return ERROR and advance to local, where recovery succeeds and Morgan fails. Retries, dead-server state, and timers affect timing; do not require a five-second pause or infer the selected method from delay alone.
+After the recovery password nothing happens for about 40 seconds; then the session opens at `R1>`. Morgan waits about as long and then gets `% Login invalid`. RADIUS runs over UDP, so a stopped service sends nothing back. R1 repeats the request, times out, declares ERROR and only then uses `local`. Compare Step 6, where a TCP reset made the TACACS+ fallback immediate.
+
+The 40 seconds is what Packet Tracer 9.0.1 took. On real equipment the wait depends on the configured timeout, the retransmit count and any dead-server state, so do not expect one fixed figure or infer the selected method from delay alone.
 :::
 
 ```state
-{"status":"RADIUS Off: ERROR → local","tone":"warn","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: radius → local"},{"node":"A","text":"Service On · RADIUS client .1","tone":"ok","until":0},{"node":"A","text":"Service Off","tone":"bad","from":0}],"flows":[{"event":["A"],"wait":1.6,"tags":{"A":"Service On → Off"}},{"path":["P","S","R"],"label":"Fresh recovery SSH","tags":{"R":"VTY-AUTH → group radius"}},{"path":["R","S","A"],"label":"Access-Request","stop":"A","stopText":"Service Off · method unavailable"},{"path":["R","S","P"],"tone":"reply","label":"recovery accepted","tags":{"R":"ERROR → local accepts recovery"}},{"path":["P","S","R"],"label":"ssh -l morgan 10.0.0.1","stop":"R","stopText":"Group ERROR · no local morgan"}],"rows":[["AAA service","Off for this step only","warn"],["recovery","ERROR → local · succeeds","ok"],["morgan","No local account · fails"],["Timing","Retries and timers vary","dim"]]}
+{"status":"RADIUS Off: ERROR → local","tone":"warn","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: radius → local"},{"node":"A","text":"Service On · RADIUS client .1","tone":"ok","until":0},{"node":"A","text":"Service Off","tone":"bad","from":0}],"flows":[{"event":["A"],"wait":1.6,"tags":{"A":"Service On → Off"}},{"path":["P","S","R"],"label":"Fresh recovery SSH","tags":{"R":"VTY-AUTH → group radius"}},{"path":["R","S","A"],"label":"Access-Request","stop":"A","stopText":"Service Off · no reply · R1 times out"},{"path":["R","S","P"],"tone":"reply","label":"recovery accepted","tags":{"R":"ERROR → local accepts recovery"}},{"path":["P","S","R"],"label":"ssh -l morgan 10.0.0.1","stop":"R","stopText":"Group ERROR · no local morgan"}],"rows":[["AAA service","Off for this step only","warn"],["recovery","ERROR → local · succeeds","ok"],["morgan","No local account · fails"],["Wait in Packet Tracer","About 40 s, then local","dim"]]}
 ```
 
 ## Step 13: Extension: Restore RADIUS and save its working copy
@@ -374,7 +374,7 @@ An unavailable RADIUS method can return ERROR and advance to local, where recove
 Turn the service On, verify a new Morgan session, and confirm the console recovery path. Stop any optional debug, inspect the selected list and complete VTY bindings, and save R1 with `copy running-config startup-config`. Save the project as `aaa-radius-complete.pkt`.
 
 :::expected
-RADIUS service is restored, its configured authentication port is documented, and the final copy has no induced outage. The TACACS+ complete copy and local baseline remain separate. An unsuccessful simulator branch is recorded as incomplete execution, not passed from paper expectations alone.
+RADIUS service is restored and a new Morgan login is accepted within a few seconds again. The authentication port, 1812 on both ends, is documented, and the final copy has no induced outage. The TACACS+ complete copy and local baseline remain separate. An unsuccessful simulator branch is recorded as incomplete execution, not passed from paper expectations alone.
 :::
 
 ```state
@@ -383,7 +383,7 @@ RADIUS service is restored, its configured authentication port is documented, an
 
 ## Step 14: Extension: Translate both clients to named server objects
 
-Packet Tracer cannot run this step: it has no `tacacs server` or `aaa group server` command, and its `radius server` object takes only `address` and `key`. Write the configuration on paper from the requirements below, then read the solution as a worked example for current IOS and IOS XE. On real equipment you may apply one translation to a fresh copy of the local baseline and repeat the fresh-session checks; do not paste it over existing classic server definitions.
+Packet Tracer cannot run this step: it rejects `tacacs server` and has no `aaa group server` command. Its only named object is the `radius server 10.0.0.100` entry that it wrote into the running configuration by itself in Step 10. Write the configuration on paper from the requirements below, then read the solution as a worked example for current IOS and IOS XE. On real equipment you may apply one translation to a fresh copy of the local baseline and repeat the fresh-session checks; do not paste it over existing classic server definitions.
 
 | Configuration component | TACACS+ copy | RADIUS copy |
 |---|---|---|
@@ -393,7 +393,7 @@ Packet Tracer cannot run this step: it has no `tacacs server` or `aaa group serv
 | Named group containing the object | MGMT-TAC | MGMT-RAD |
 | Login list | VTY-AUTH: selected group, then local | VTY-AUTH: selected group, then local |
 | Existing VTY binding | login authentication VTY-AUTH | login authentication VTY-AUTH |
-| RADIUS ports | Not applicable | 1812/1813, or 1645/1646 if Step 10 found the legacy port |
+| RADIUS ports | Not applicable | 1812/1813, or 1645/1646 if you kept the legacy port in Step 10 |
 
 Write the object, group membership, method list, and line-binding relationship. Explain why an object can exist without a login ever using it, and why defining an accounting destination does not prove that accounting records are being sent.
 
@@ -450,6 +450,9 @@ CONSOLE remains local-only. These blocks configure login authentication, not EXE
 - Group ERROR → inspect address, source/client entry, key, transport port, path, and service; a ping proves none of the AAA-specific settings.
 - No central requests during a fresh login → inspect the selected list and binding; do not infer method selection only from login speed.
 - Authentication succeeds but shell fails on an extended setup → inspect EXEC authorization independently and apply only the approved fallback policy.
+- A local `privilege 15` user stops at `R1>` after `aaa new-model` → expected without an EXEC authorization list; type `enable`.
+- Every SSH login is refused in Packet Tracer although the service is On and the key matches → if logins were tried in Simulation mode, save the project, reopen it and test again in Realtime mode; that cleared the fault in the test run.
+- A RADIUS login hangs for about 40 seconds and then only local accounts work → the service is off, or the port on R1 differs from the server's `Radius Port` field.
 - If remote access is lost, use tested CONSOLE local and restore VTY-AUTH local. If that recovery was not verified, return to the separately saved baseline rather than guessing through a live management change.
 
 ## Challenge
