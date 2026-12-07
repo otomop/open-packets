@@ -11,7 +11,7 @@ You will build the lesson's two-gateway LAN, watch HSRP elect R1, and then break
 
 The core lab, Steps 1–6, takes about 45 minutes: you build the group, read the virtual identity, fail R1's LAN interface and watch R1 preempt back. The optional extension, Steps 7–12, adds about 30 minutes: uplink tracking and HSRP version 2, then VRRP status read on paper, because Packet Tracer does not include VRRP, and a final save. The challenge is also done on paper.
 
-Use blank devices and a new file. The 2911 has the three GigabitEthernet ports named below. Use straight-through copper between the switch and the routers and PC; use crossover or auto-connect for the router-to-router and server-to-router links. In CML or on hardware, map your image's interface names before typing. The expected outputs were written for this lab, not captured from a device, so spacing may differ.
+Use blank devices and a new file. The 2911 has the three GigabitEthernet ports named below. Use straight-through copper between the switch and the routers and PC; use crossover or auto-connect for the router-to-router and server-to-router links. In CML or on hardware, map your image's interface names before typing. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently.
 
 ## Topology
 
@@ -140,9 +140,10 @@ R2(config-if)# end
 R2# show standby brief
 ```
 
+Neither router has an interface up when you type `router ospf 10`, so each prints `OSPF process 10 cannot start. There must be at least one "up" IP interface`. Carry on. The `router-id` line gives the process its ID, and it starts when the first interface comes up. R3 prints the same message in Step 3.
 
 :::expected
-Within about half a minute R1 is Active at priority 110 and R2 is Standby at 100. Both show the P flag and virtual IP 192.168.10.1. R1 reports Standby `unknown` until R2 has been configured.
+Within about half a minute R1 is Active at priority 110 and R2 is Standby at 100. R1 first shows `Speak`, then logs `%HSRP-6-STATECHANGE: GigabitEthernet0/0 Grp 1 state Speak -> Standby` and `Standby -> Active`. Both show the P flag and virtual IP 192.168.10.1. R1 reports Standby `unknown` until R2 has been configured. R2 logs `Speak -> Standby`, and its line then reads `Gig0/0 1 100 P Standby 192.168.10.2 local 192.168.10.1`.
 :::
 
 ```state
@@ -209,7 +210,7 @@ ping 203.0.113.10
 ```
 
 :::expected
-R3 is Full with R1 and R2 over the two point-to-point links. R3 learns 192.168.10.0/24 via 10.0.13.1 at cost 10 + 1 = 11. R1 and R2 each learn 203.0.113.0/24 at cost 10 + 1 = 11. PC-A reaches the server; the first ping or two may time out while ARP completes.
+R3 is Full with R1 and R2 over the two point-to-point links. Each neighbor is listed as `FULL/  -` with priority 0, because a point-to-point link holds no DR election. R3 learns 192.168.10.0/24 via 10.0.13.1 at cost 10 + 1 = 11: `O 192.168.10.0 [110/11] via 10.0.13.1, GigabitEthernet0/0`. R1 and R2 each learn 203.0.113.0/24 at cost 10 + 1 = 11. PC-A reaches the server; the first ping or two may time out while ARP completes.
 :::
 
 ```state
@@ -236,11 +237,11 @@ SW1# show mac address-table
 ```text
 arp -a
 ```
-If the Packet Tracer switch accepts filtering, `show mac address-table address 0000.0c07.ac01` narrows the result. The unfiltered command is sufficient.
+Read the whole table. Packet Tracer's 2960 rejects the filtered form, `show mac address-table address 0000.0c07.ac01`, with `% Invalid input detected`.
 
 
 :::expected
-PC-A's ARP cache maps 192.168.10.1 to 0000.0c07.ac01, the HSRPv1 virtual MAC for group 1. SW1 has learned that MAC on Fa0/1, toward R1. Note the ARP entry, the switch port and R1's route to the server separately. Step 5 changes the switch port but not the ARP entry.
+On R1, `show standby` prints `State is Active`, `Active virtual MAC address is 0000.0C07.AC01`, `Local virtual MAC address is 0000.0C07.AC01 (v1 default)`, `Hello time 3 sec, hold time 10 sec`, `Preemption enabled`, `Standby router is 192.168.10.3` and `Priority 110 (configured 110)`. `show ip route 203.0.113.0` reads `Known via "ospf 10", distance 110, metric 11`. PC-A's ARP cache maps 192.168.10.1 to 0000.0c07.ac01, the HSRPv1 virtual MAC for group 1. SW1 has learned that MAC on Fa0/1, toward R1: `10 0000.0c07.ac01 DYNAMIC Fa0/1`. Note the ARP entry, the switch port and R1's route to the server separately. Step 5 changes the switch port but not the ARP entry.
 :::
 
 ```state
@@ -249,7 +250,7 @@ PC-A's ARP cache maps 192.168.10.1 to 0000.0c07.ac01, the HSRPv1 virtual MAC for
 
 ## Step 5: Fail the active LAN interface and observe
 
-Before you shut the interface, predict what stays the same and what changes among the gateway IP, the virtual MAC, the roles and the switch port. Then shut only Gi0/0 on R1. On real IOS a shutdown makes R1 send a Resign, so R2 takes over sooner than the 10-second hold time that a power failure would need; Packet Tracer may wait for the timer.
+Before you shut the interface, predict what stays the same and what changes among the gateway IP, the virtual MAC, the roles and the switch port. Then shut only Gi0/0 on R1. On real IOS a shutdown makes R1 send a Resign, so R2 takes over sooner than the 10-second hold time that a power failure would need. Packet Tracer 9.0.1 waits for the timer: R2 stays Standby for about 10 seconds and then logs `Standby -> Active`.
 
 Repeat the server ping and inspect R2, R3 and SW1 while Gi0/0 is still down. The next step restores it.
 
@@ -274,7 +275,7 @@ SW1# show mac address-table
 
 
 :::expected
-R2 becomes Active. R3 drops the path through R1 and reaches 192.168.10.0/24 through R2 at cost 20 + 1 = 21. SW1 now lists the virtual MAC on Fa0/2. PC-A reaches the server again through the same gateway IP and the same virtual MAC. Note how many pings were lost.
+R1 logs `Active -> Init`. About 10 seconds later R2 becomes Active, and its line reads `Gig0/0 1 100 P Active local unknown 192.168.10.1`. R3 drops the path through R1 and reaches 192.168.10.0/24 through R2 at cost 20 + 1 = 21: `Known via "ospf 10", distance 110, metric 21`, via 10.0.23.1. SW1 now lists the virtual MAC on Fa0/2. PC-A reaches the server again through the same gateway IP and the same virtual MAC, and `tracert 203.0.113.10` lists 192.168.10.3, 10.0.23.2 and 203.0.113.10. Note how many pings were lost; one or two is usual in Packet Tracer.
 :::
 
 ```state
@@ -299,7 +300,7 @@ R3# show ip route 192.168.10.0
 
 
 :::expected
-R1 becomes Active again because it has the higher priority and preempt. R3 returns to the cost-11 path through R1. Without preempt on R1, R2 would have stayed Active.
+R1 becomes Active again because it has the higher priority and preempt. It logs `Standby -> Active` within a few seconds of the interface coming up, and its Standby column reads `unknown` until R2's next Hellos arrive. R3 returns to the cost-11 path through R1. Without preempt on R1, R2 would have stayed Active.
 :::
 
 This completes the core lab. Confirm that PC-A reaches the server once more; the running configuration now matches the baseline you saved in Step 3.
@@ -328,10 +329,10 @@ R2(config-if)# end
 R2# show standby brief
 ```
 
-Current IOS and IOS XE use a tracked object with a chosen decrement: `track 1 interface gigabitethernet0/1 line-protocol`, then `standby 1 track 1 decrement 20` on the LAN interface. Packet Tracer has neither `track` nor a decrement value after `standby 1 track`.
+Current IOS and IOS XE use a tracked object with a chosen decrement: `track 1 interface gigabitethernet0/1 line-protocol`, then `standby 1 track 1 decrement 20` on the LAN interface. Packet Tracer rejects the global `track` command as `% Unrecognized command`, and `standby 1 track` accepts an interface name with nothing after it.
 
 :::expected
-While the uplink is up, `show standby` on R1 still reports priority 110 and lists the tracked interface as Up. R2 shows priority 105 and stays Standby, because R1's 110 is higher. R2 already has preempt, which it needs in Step 8 to take the role from a router that is still alive on the LAN.
+While the uplink is up, `show standby` on R1 still reports priority 110 and lists the tracked interface as Up: `Priority 110 (configured 110)`, then `Track interface GigabitEthernet0/1 state Up decrement 10`. R2 shows priority 105 and stays Standby, because R1's 110 is higher: `Gig0/0 1 105 P Standby 192.168.10.2 local 192.168.10.1`. R2 already has preempt, which it needs in Step 8 to take the role from a router that is still alive on the LAN.
 :::
 
 ```state
@@ -358,9 +359,10 @@ R2# show standby brief
 R3# show ip route 192.168.10.0
 ```
 
+Allow half a minute for the roles to settle. If they never settle, or the server ping still fails after a minute, read the Packet Tracer entry under Troubleshooting.
 
 :::expected
-The track state goes Down and R1's priority becomes 110 − 10 = 100, below R2's 105. R2 preempts and becomes Active. R3 reaches the client LAN through R2 at cost 21 and the server ping works again. Without tracking, R1 would have stayed Active with no route to the server. Without preempt on R2, the lower priority alone would have changed nothing.
+The track state goes Down and R1's priority becomes 110 − 10 = 100, below R2's 105: R1 prints `Priority 100 (configured 110)` and `Track interface GigabitEthernet0/1 state Down decrement 10`. R2 preempts and becomes Active within a second or two, with no 10-second wait this time, because it takes the role from a router that is still sending Hellos. Its line reads `Gig0/0 1 105 P Active local 192.168.10.2 192.168.10.1`. R1 passes through Speak, logs `Speak -> Standby` about 20 seconds later, and lists `Active router is 192.168.10.3, priority 105`. R3 reaches the client LAN through R2 at cost 21 and the server ping works again; one ping may be lost, and `tracert` shows 192.168.10.3 as the first hop. Without tracking, R1 would have stayed Active with no route to the server. Without preempt on R2, the lower priority alone would have changed nothing.
 :::
 
 ```state
@@ -386,7 +388,7 @@ R3# show ip route 192.168.10.0
 
 
 :::expected
-The track state returns to Up, R1's priority returns to 110, and R1 preempts and becomes Active. Wait until OSPF is Full with R3 and the server ping works. The tracking configuration itself is unchanged and will act again at the next uplink failure.
+The track state returns to Up, R1's priority returns to 110, and R1 preempts and becomes Active: `Priority 110 (configured 110)` and `Track interface GigabitEthernet0/1 state Up decrement 10`. R1 logs `Standby -> Active` as soon as Gi0/1 is up, a few seconds before `%OSPF-5-ADJCHG` reports `LOADING to FULL`, so a ping sent in that gap times out. Wait until OSPF is Full with R3 and the server ping works; R3's route is back to `metric 11` via 10.0.13.1. The tracking configuration itself is unchanged and will act again at the next uplink failure.
 :::
 
 ```state
@@ -418,7 +420,7 @@ R1# show standby brief
 
 
 :::expected
-The virtual IP stays 192.168.10.1, but the group 1 virtual MAC becomes 0000.0c9f.f001. R1 is Active and R2 is Standby again once both run version 2. Unlike a failover, a version change gives the gateway a new MAC, so PC-A's ARP entry must refresh. If the server ping fails, run `arp -d` in PC-A's Command Prompt and try again.
+While only R1 has been changed, both routers show Active with Standby `unknown`, and both log `%IP-4-DUPADDR: Duplicate address 192.168.10.1 on GigabitEthernet0/0` again and again, each naming the other's virtual MAC. The messages stop when R2 runs version 2 as well. The virtual IP stays 192.168.10.1, but the group 1 virtual MAC becomes 0000.0c9f.f001: `show standby` now starts `GigabitEthernet0/0 - Group 1 (version 2)` and reads `Local virtual MAC address is 0000.0C9F.F001 (v2 default)`. R1 is Active and R2 is Standby again once both run version 2. Unlike a failover, a version change gives the gateway a new MAC, so PC-A's ARP entry must refresh. In Packet Tracer 9.0.1 it refreshes by itself, because the Active router announces the new MAC, and `arp -a` shows 0000.0c9f.f001 before you ping. If the server ping fails, run `arp -d` in PC-A's Command Prompt and try again. SW1 lists the new MAC on Fa0/1; the old 0000.0c07.ac01 may stay in its table until it ages out.
 :::
 
 ```state
@@ -481,9 +483,11 @@ The saved lab has no interface left shut down. Note whether you finished on HSRP
 
 ## Troubleshooting
 
+- `OSPF process 10 cannot start`: the router had no interface up when you entered `router ospf`. Set the router ID as shown; the process starts when an addressed interface comes up.
 - Both routers are Active with Standby `unknown`: check that Fa0/1 and Fa0/2 are in VLAN 10 and that both routers use the same HSRP version, group 1 and virtual IP.
 - The server ping fails while the virtual IP answers: check the Active router's route to 203.0.113.0/24 and R3's route back to 192.168.10.0/24.
 - R1's uplink fails but the roles do not change: check R1's current priority and track state, the decrement, and preempt on R2.
+- After the uplink failure the roles never settle, or an OSPF neighbor drops every 40 seconds (Packet Tracer): Packet Tracer 9.0.1 sometimes stalls a hello timer at Step 8. In one test run R2's `show standby` read `Next hello sent in 2.54298e+09 secs`, R1 logged `Speak -> Standby` and `Standby -> Active` over and over, and the server ping failed. In another, `show ip ospf interface gigabitethernet0/1` on R3 read `Hello due in 04:40:41` and R2 logged `Dead timer expired` for 3.3.3.3 every 40 seconds. Enter `shutdown` and then `no shutdown` on the interface whose timer is wrong, which was R2 Gi0/0 in the first run and R3 Gi0/1 in the second. The timer restarts and the lab carries on. Real IOS does not behave this way.
 - R1 recovers but stays Standby: check that R1 has preempt and that its current priority is back to 110.
 - PC-A loses service only when R1 fails: its gateway is probably R1's real address .2 instead of the virtual .1.
 - A command is rejected: check that you are in the mode the prompt shows, then compare the line with the block. `standby 1 track` takes only an interface name in Packet Tracer, with no decrement value.
