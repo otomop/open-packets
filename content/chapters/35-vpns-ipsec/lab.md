@@ -12,6 +12,8 @@ You build a branch and a headquarters network joined by a transit router that kn
 
 Packet Tracer's 2911 runs IOS 15.1, which uses IKEv1: ISAKMP phase 1, then quick mode for the IPsec SAs. The lesson calls IKEv1 legacy, and new VPNs use IKEv2; the steps are the same ideas under older names. Every password and key in this lab is a fictional lab value.
 
+Steps 1–2, 4–7, 9 and 10 were run in Packet Tracer 9.0.1, and the output quoted in them is what its 2911 routers and PCs print; your SPIs, connection IDs and counters will differ. Steps 3, 8 and 11 are paper steps. Packet Tracer differs from real IOS in three places, and the steps say so where it matters: the transform-set command opens no submode, the one-line `ping … source` form is rejected, and there is no `clear crypto` command.
+
 ## Topology
 
 Use new devices with default configurations. All host-to-switch and switch-to-router links use copper straight-through. The two router-to-ISP links use copper crossover or Packet Tracer's automatic cable choice. SW-BR and SW-HQ use default VLAN 1 access ports; no switch management address is needed.
@@ -117,7 +119,7 @@ R-HQ# show ip route 198.51.100.1
 Now predict: can ISP forward a packet addressed to `10.2.2.20` using the routes it has? Then ping `10.2.2.20` from PC-BR and record the result. Do not add a private route to ISP.
 
 :::expected
-The gateway pings and the edge-to-edge public pings succeed (the first may time out while ARP resolves). The PC-BR to PC-HQ ping fails. R-BR's default route gets the packet to ISP, but ISP has no route to `10.2.2.0/24` and drops it. ISP has no route back to `10.1.1.0/24` either, so its unreachable message cannot reach PC-BR, which shows “Request timed out”. This is the problem a tunnel-mode VPN solves: ISP only ever has to route the public addresses. Save the file as `vpn-underlay.pkt`.
+The gateway pings and the edge-to-edge public pings succeed (the first ping can lose its first one or two echoes while ARP resolves, for example `..!!!`). `show ip route 203.0.113.1` answers `% Network not in table`, and so does R-HQ's lookup of `198.51.100.1`: that command prints only a specific route that contains the address, and neither edge has one. The pings still succeed because the routers fall back to the default route, which `show ip route` names at the top as `Gateway of last resort is 198.51.100.2 to network 0.0.0.0` on R-BR and `203.0.113.2` on R-HQ. The PC-BR to PC-HQ ping fails. R-BR's default route gets the packet to ISP, but ISP has no route to `10.2.2.0/24` and drops it. ISP has no route back to `10.1.1.0/24` either, so its unreachable message cannot reach PC-BR, which shows “Request timed out”. This is the problem a tunnel-mode VPN solves: ISP only ever has to route the public addresses. Save the file as `vpn-underlay.pkt`.
 :::
 
 ```state
@@ -150,10 +152,10 @@ R-BR> enable
 R-BR# show version
 ```
 
-Answer `yes` when IOS asks you to accept the licence agreement, press Enter at the destination-filename prompt, and confirm the reload. Repeat the same block on R-HQ with its own prompt. Do not do this on ISP; a transit router needs no crypto.
+The licence command prints the licence agreement and stops at `ACCEPT? [yes/no]:`; type `yes`. IOS then reminds you that the package takes effect on the next boot. Press Enter at the destination-filename prompt of the copy, and press Enter again at `Proceed with reload? [confirm]`. Repeat the same block on R-HQ with its own prompt. Do not do this on ISP; a transit router needs no crypto.
 
 :::expected
-After the reload, the licence section of `show version` lists `securityk9` with an active evaluation or permanent licence, and both routers keep their addresses and default routes because you saved them. Until this step, `crypto isakmp` and `crypto map` are rejected as invalid input.
+After the reload, the technology-package table near the end of `show version` has the row `security   securityk9   Evaluation   securityk9`, and both routers keep their addresses and default routes because you saved them. Until this step, `crypto isakmp policy 10` is rejected with `% Invalid input detected at '^' marker.`
 :::
 
 ```state
@@ -175,7 +177,6 @@ R-BR(config-isakmp)# lifetime 86400
 R-BR(config-isakmp)# exit
 R-BR(config)# crypto isakmp key Lab-VPN-Key-35 address 203.0.113.1
 R-BR(config)# crypto ipsec transform-set BR-HQ-SET esp-aes 256 esp-sha-hmac
-R-BR(cfg-crypto-trans)# exit
 R-BR(config)# ip access-list extended VPN-SELECT
 R-BR(config-ext-nacl)# permit ip 10.1.1.0 0.0.0.255 10.2.2.0 0.0.0.255
 R-BR(config-ext-nacl)# exit
@@ -201,7 +202,6 @@ R-HQ(config-isakmp)# lifetime 86400
 R-HQ(config-isakmp)# exit
 R-HQ(config)# crypto isakmp key Lab-VPN-Key-35 address 198.51.100.1
 R-HQ(config)# crypto ipsec transform-set BR-HQ-SET esp-aes 256 esp-sha-hmac
-R-HQ(cfg-crypto-trans)# exit
 R-HQ(config)# ip access-list extended VPN-SELECT
 R-HQ(config-ext-nacl)# permit ip 10.2.2.0 0.0.0.255 10.1.1.0 0.0.0.255
 R-HQ(config-ext-nacl)# exit
@@ -216,10 +216,12 @@ R-HQ(config-if)# end
 R-HQ# show crypto map
 ```
 
-`hash sha` is SHA-1 and DH group 5 is 1536-bit. Both are legacy choices that this IOS 15.1 policy uses for compatibility; current designs use IKEv2 with SHA-256 and DH group 14 or an elliptic-curve group, as Step 11 shows. A transform set has no mode line here, so IOS uses its default, tunnel mode.
+`hash sha` is SHA-1 and DH group 5 is 1536-bit. Both are legacy choices that this IOS 15.1 policy uses for compatibility; current designs use IKEv2 with SHA-256 and DH group 14 or an elliptic-curve group, as Step 11 shows. On real IOS the `crypto ipsec transform-set` line opens a submode, `(cfg-crypto-trans)#`, where `mode tunnel` or `mode transport` can be set and which you leave with `exit`. Packet Tracer stays at `(config)#`, so the blocks above have no `exit` there. No mode is set, so the transform set uses the default, tunnel mode.
+
+Two messages are normal. `crypto map BR-HQ-MAP 10 ipsec-isakmp` prints `% NOTE: This new crypto map will remain disabled until a peer and a valid access list have been configured.`, which the next three lines satisfy. Applying the map to G0/0 logs `%CRYPTO-6-ISAKMP_ON_OFF: ISAKMP is ON`.
 
 :::expected
-`show crypto map` on each router names the peer, the transform set `BR-HQ-SET`, the access list `VPN-SELECT` and interface GigabitEthernet0/0. The two crypto ACLs are mirror images: R-BR protects `10.1.1.0/24` to `10.2.2.0/24`, R-HQ the reverse. Nothing has been negotiated yet, because no traffic has matched the ACL.
+`show crypto map` on each router names the peer, the transform set `BR-HQ-SET`, the access list `VPN-SELECT` and interface GigabitEthernet0/0. On R-BR the lines to find are `Peer = 203.0.113.1`, `access-list VPN-SELECT permit ip 10.1.1.0 0.0.0.255 10.2.2.0 0.0.0.255`, `Transform sets={ BR-HQ-SET, }` and `Interfaces using crypto map BR-HQ-MAP: GigabitEthernet0/0`. The two crypto ACLs are mirror images: R-BR protects `10.1.1.0/24` to `10.2.2.0/24`, R-HQ the reverse. Nothing has been negotiated yet, because no traffic has matched the ACL: `show crypto isakmp sa` prints its headings and no SA.
 :::
 
 ```state
@@ -228,7 +230,7 @@ R-HQ# show crypto map
 
 ## Step 6: Bring the tunnel up and read each kind of evidence
 
-Ping `10.2.2.20` from PC-BR. Repeat the ping if the first replies time out while IKE negotiates. Then on R-BR read the phase 1 and phase 2 state:
+Ping `10.2.2.20` from PC-BR. The first one or two pings can time out completely while IKE negotiates; repeat until replies arrive. Then on R-BR read the phase 1 and phase 2 state. `show crypto ipsec sa` is long: press Space at `--More--` to page and `q` to stop.
 
 ```ios R-BR
 R-BR# show crypto isakmp sa
@@ -246,9 +248,11 @@ R-BR# ping 10.2.2.20
 The second is an extended ping that uses R-BR's LAN address as its source. Real IOS accepts the one-line form `ping 10.2.2.20 source 10.1.1.1`, but Packet Tracer's router rejects the `source` keyword there, so use the dialog: type `ping` with no address, give target `10.2.2.20`, press Enter to accept each default until `Extended commands [n]:`, answer `y`, give `10.1.1.1` at `Source address or interface:`, and accept the remaining defaults.
 
 :::expected
-`show crypto isakmp sa` lists one SA with destination `203.0.113.1`, source `198.51.100.1` and state `QM_IDLE`: phase 1 is complete and quick mode has built IPsec SAs. `show crypto ipsec sa` shows local identity `10.1.1.0/255.255.255.0`, remote identity `10.2.2.0/255.255.255.0`, the peer `203.0.113.1`, and inbound and outbound ESP SAs, each with its own SPI. The second PC ping raises `#pkts encaps` and `#pkts decaps` by 4 each on R-BR; on R-HQ the same four requests are decapsulated and four replies encapsulated.
+`show crypto isakmp sa` on R-BR lists one SA with destination `203.0.113.1`, source `198.51.100.1`, state `QM_IDLE` and status `ACTIVE`: phase 1 is complete and quick mode has built IPsec SAs. On R-HQ the same SA is listed with destination `198.51.100.1` and source `203.0.113.1`. `show crypto ipsec sa` shows `local ident (addr/mask/prot/port): (10.1.1.0/255.255.255.0/0/0)`, the remote identity `10.2.2.0`, `current_peer 203.0.113.1 port 500`, and an inbound and an outbound ESP SA, each with its own SPI, the transform `esp-aes 256 esp-sha-hmac`, `in use settings ={Tunnel, }` and `Status: ACTIVE`. R-HQ shows the mirror image: the identities swapped and R-BR's outbound SPI as its inbound SPI.
 
-The plain `ping 10.2.2.20` from R-BR fails. Its source is the exit interface address `198.51.100.1`, which `VPN-SELECT` does not match, so the packet leaves unencrypted and ISP has no route for it. The ping sourced from `10.1.1.1` matches the ACL, is encrypted, and succeeds; the counters rise by 5, the number of echoes in a router ping.
+Your first counter reading need not be a multiple of 4, and the two counters need not be equal: packets sent while IKE was negotiating are counted unevenly, and the test run started at 6 encaps and 5 decaps with `#send errors 1`. The change is what you measure. The second PC ping raises `#pkts encaps` and `#pkts decaps` by 4 each on R-BR; on R-HQ the same four requests are decapsulated and four replies encapsulated.
+
+The plain `ping 10.2.2.20` from R-BR fails with `U.U.U` and a 0 percent success rate. Its source is the exit interface address `198.51.100.1`, which `VPN-SELECT` does not match, so the packet leaves unencrypted, ISP has no route for it, and ISP's destination-unreachable replies can reach R-BR's public address (`U`). The ping sourced from `10.1.1.1` matches the ACL, is encrypted, and succeeds: the router prints `Packet sent with a source address of 10.1.1.1` and `!!!!!`, and the counters rise by 5, the number of echoes in a router ping.
 
 Each piece of evidence proves one layer: `QM_IDLE` proves negotiation and authentication, the counter deltas prove protected data in both directions, and the PC's echo replies prove the application test.
 :::
@@ -261,21 +265,37 @@ Save the project as `vpn-ipsec-complete.pkt`.
 
 ## Step 7: Break the pre-shared key and diagnose it
 
-Change the key on R-HQ only, then clear the existing SAs on both routers so the peers must negotiate again:
+Change the key on R-HQ only, then read `show crypto isakmp sa`:
 
 ```ios R-HQ
 R-HQ# configure terminal
 R-HQ(config)# no crypto isakmp key Lab-VPN-Key-35 address 198.51.100.1
 R-HQ(config)# crypto isakmp key Lab-VPN-Key-53 address 198.51.100.1
 R-HQ(config)# end
-R-HQ# clear crypto sa
-R-HQ# clear crypto isakmp
+R-HQ# show crypto isakmp sa
+```
+
+The SA is still `QM_IDLE`. A key is checked only when phase 1 is negotiated, so an SA that is already up keeps working until it expires or is removed. To see the fault you must remove the existing SAs on both routers. Real IOS does that with `clear crypto sa` and `clear crypto isakmp`. Packet Tracer has no `clear crypto` command and rejects both as invalid input. In Packet Tracer, take the crypto map off the WAN interface and put it back, which deletes that router's SAs:
+
+```ios R-HQ
+R-HQ# configure terminal
+R-HQ(config)# interface gigabitethernet0/0
+R-HQ(config-if)# no crypto map BR-HQ-MAP
+R-HQ(config-if)# crypto map BR-HQ-MAP
+R-HQ(config-if)# end
+R-HQ# show crypto isakmp sa
 ```
 
 ```ios R-BR
-R-BR# clear crypto sa
-R-BR# clear crypto isakmp
+R-BR# configure terminal
+R-BR(config)# interface gigabitethernet0/0
+R-BR(config-if)# no crypto map BR-HQ-MAP
+R-BR(config-if)# crypto map BR-HQ-MAP
+R-BR(config-if)# end
+R-BR# show crypto isakmp sa
 ```
+
+Each router logs `%CRYPTO-6-ISAKMP_ON_OFF: ISAKMP is OFF` and then `ISAKMP is ON`, and `show crypto isakmp sa` now prints only its headings.
 
 Predict which of these still work: R-BR's ping to `203.0.113.1`, PC-BR's ping to `10.2.2.20`. Then test both and check the layers in order on R-BR:
 
@@ -286,21 +306,20 @@ R-BR# show crypto ipsec sa
 ```
 
 :::expected
-The public-address ping still succeeds, so the path is fine. PC-BR's ping to `10.2.2.20` fails. `show crypto isakmp sa` never reaches `QM_IDLE`: phase 1 stalls in a main-mode state such as `MM_KEY_EXCH` or the entry disappears, because each side's authentication check uses a different key. With no phase 1 there is no quick mode, so `show crypto ipsec sa` shows no active ESP SA and the encaps and decaps counters stay at zero. Matching proposals and a working path with no `QM_IDLE` point to peer authentication: compare the keys.
+The public-address ping still succeeds (`!!!!!`), so the path is fine. PC-BR's ping to `10.2.2.20` fails every time, however often you repeat it. `show crypto isakmp sa` never reaches `QM_IDLE`: phase 1 stalls in a main-mode state, because each side's authentication check uses a different key. In the test run R-BR showed `MM_KEY_EXCH` and R-HQ showed `MM_SA_SETUP`, both with status `ACTIVE (deleted)`; before the first ping triggers an attempt the list is empty. With no phase 1 there is no quick mode, so `show crypto ipsec sa` shows `current outbound spi: 0x0(0)`, empty SA lists, and encaps and decaps counters at zero. Matching proposals and a working path with no `QM_IDLE` point to peer authentication: compare the keys.
 :::
 
-Repair the key on R-HQ, clear its failed ISAKMP state, and repeat PC-BR's ping:
+Repair the key on R-HQ and repeat PC-BR's ping. Nothing needs removing this time, because no SA was built with the wrong key:
 
 ```ios R-HQ
 R-HQ# configure terminal
 R-HQ(config)# no crypto isakmp key Lab-VPN-Key-53 address 198.51.100.1
 R-HQ(config)# crypto isakmp key Lab-VPN-Key-35 address 198.51.100.1
 R-HQ(config)# end
-R-HQ# clear crypto isakmp
 ```
 
 :::expected
-After the first ping or two, the PC pings succeed, `show crypto isakmp sa` shows `QM_IDLE` again and the counters rise. Save the project again as `vpn-ipsec-complete.pkt`.
+The first echo or two can time out while IKE negotiates again; then the PC pings succeed, `show crypto isakmp sa` on R-BR shows `QM_IDLE` again and the counters rise from zero. In the test run R-HQ's line read `QM_IDLE` with the status `ACTIVE (deleted)` left over from the failed attempts while traffic passed normally, so judge R-HQ by the state and by its counters. Save the project again as `vpn-ipsec-complete.pkt`.
 :::
 
 ```state
@@ -355,7 +374,7 @@ ISP(config-if)# end
 Note both routers' encaps and decaps counters. Ping `10.2.2.20` from PC-BR, ping `203.0.113.1` from R-BR, then read `show crypto isakmp sa` and `show crypto ipsec sa` on both edges and `show access-lists VPN-FAULT` on ISP.
 
 :::expected
-The public ping succeeds and the ISAKMP SA stays `QM_IDLE`: ICMP and IKE match `permit ip any any`. PC-BR's ping fails. On R-BR, `#pkts encaps` rises and `#pkts decaps` does not; on R-HQ, `#pkts decaps` does not rise; the `deny esp` line on ISP counts the dropped packets. R-BR's counters alone say only that nothing came back; R-HQ's flat decaps and ISP's deny counter locate the fault on the path.
+The public ping succeeds and the ISAKMP SA stays `QM_IDLE`: ICMP and IKE match `permit ip any any`. PC-BR's ping fails. On R-BR, `#pkts encaps` rises by 4 for one PC ping and `#pkts decaps` does not; on R-HQ, neither counter rises; the `deny esp host 198.51.100.1 host 203.0.113.1` line on ISP counts the dropped packets, `(4 match(es))` after one ping. R-BR's counters alone say only that nothing came back; R-HQ's flat decaps and ISP's deny counter locate the fault on the path.
 
 Remove the filter with `no ip access-group VPN-FAULT out` on ISP G0/1, ping again, and confirm both counters rise on both routers. The existing SAs carry traffic as soon as the filter is gone.
 :::
@@ -366,10 +385,13 @@ Remove the filter with `no ip access-group VPN-FAULT out` on ISP G0/1, ping agai
 
 ## Step 10: Extension: Compare a plain GRE tunnel
 
-Open `vpn-underlay.pkt` from Step 2 and Save As `vpn-gre.pkt`. This copy has no crypto. Build a GRE tunnel between the edge routers and route each LAN into it:
+Open `vpn-ipsec-complete.pkt` and Save As `vpn-gre.pkt`. In this copy, take the crypto map off both WAN interfaces so that nothing is encrypted, then build a GRE tunnel between the edge routers and route each LAN into it:
 
 ```ios R-BR
 R-BR# configure terminal
+R-BR(config)# interface gigabitethernet0/0
+R-BR(config-if)# no crypto map BR-HQ-MAP
+R-BR(config-if)# exit
 R-BR(config)# interface tunnel 0
 R-BR(config-if)# ip address 172.16.0.1 255.255.255.252
 R-BR(config-if)# tunnel source gigabitethernet0/0
@@ -381,6 +403,9 @@ R-BR(config)# end
 
 ```ios R-HQ
 R-HQ# configure terminal
+R-HQ(config)# interface gigabitethernet0/0
+R-HQ(config-if)# no crypto map BR-HQ-MAP
+R-HQ(config-if)# exit
 R-HQ(config)# interface tunnel 0
 R-HQ(config-if)# ip address 172.16.0.2 255.255.255.252
 R-HQ(config-if)# tunnel source gigabitethernet0/0
@@ -390,10 +415,10 @@ R-HQ(config)# ip route 10.1.1.0 255.255.255.0 172.16.0.1
 R-HQ(config)# end
 ```
 
-Check `show ip interface brief` for Tunnel0, then ping `10.2.2.20` from PC-BR. Switch to Simulation mode, send one more ping, and open the packet on the R-BR to ISP link.
+Check `show ip interface brief` for Tunnel0, then ping `10.2.2.20` from PC-BR. Switch to Simulation mode. In the Simulation Panel click **Show All/None** so that no protocol is listed, then **Edit Filters** and tick **ICMP**. Send one more ping from PC-BR and click the capture-forward button until the envelope has passed ISP. In the event list, click the event whose Last Device is the R-BR router (the packet as ISP receives it) and open the **Inbound PDU Details** tab.
 
 :::expected
-Tunnel0 is up/up on both routers and the PC-to-PC ping succeeds, although ISP still has no route to either LAN: like IPsec tunnel mode, GRE adds an outer header between the public addresses. In Simulation mode the packet on the ISP link carries an outer IP header with protocol 47 (GRE), and the inner header `10.1.1.10 -> 10.2.2.20` and the ICMP message are readable. GRE is a tunnel without security; GRE over IPsec adds the encryption you built in Steps 5–6.
+Tunnel0 comes up as soon as it has a source and a destination (`Line protocol on Interface Tunnel0, changed state to up`) and `show ip interface brief` lists it as up/up on both routers. The PC-to-PC ping succeeds after the first echo or two, although ISP still has no route to either LAN: like IPsec tunnel mode, GRE adds an outer header between the public addresses. In Simulation mode the packet ISP receives has an outer IP header with `SRC IP:198.51.100.1`, `DST IP:203.0.113.1` and `PRO:0x2f` (hexadecimal for 47, GRE), then a GRE header, then the inner header with `SRC IP:10.1.1.10` and `DST IP:10.2.2.20` and the ICMP message, all readable. GRE is a tunnel without security; GRE over IPsec adds the encryption you built in Steps 5–6.
 :::
 
 ```state
@@ -449,6 +474,7 @@ The algorithms (proposal and transform set) and the pre-shared key must match on
 - **`crypto isakmp` is rejected as invalid input:** the `securityk9` package is not active. Repeat Step 4, including the save and the reload.
 - **Public ping works but `show crypto isakmp sa` is empty:** no traffic has matched the crypto ACL yet, or the crypto map is not on G0/0. Ping from PC-BR, not from the router without a source.
 - **Phase 1 never reaches `QM_IDLE`:** compare the ISAKMP policy (encryption, hash, authentication, group) and the pre-shared key and its peer address on both routers.
+- **`clear crypto sa` or `clear crypto isakmp` is rejected:** Packet Tracer has no `clear crypto` command. Remove the crypto map from G0/0 and apply it again, as in Step 7.
 - **`QM_IDLE` but no IPsec SA:** compare the transform sets and check that the crypto ACLs are exact mirror images.
 - **Encaps rises, decaps stays flat:** nothing protected is coming back. Check R-HQ's decaps counter, filters on the path, and R-HQ's route back toward `10.1.1.0/24`.
 - **Both counters rise but an application fails:** the tunnel is working; test the service, host settings and packet size.
