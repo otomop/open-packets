@@ -10,7 +10,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 Build two routers and two PCs, then predict which route each packet uses before you send it. The static-route commands are supplied for you to type; Chapter 18 teaches how to design them. Steps 4, 8 and 9 are paper exercises, so you do not need OSPF yet.
 
-Packet Tracer runs every device step. It does not accept an address after `show ip cef`, so this lab checks each forwarding decision with `show ip route ADDRESS` instead.
+Packet Tracer runs every device step. It does not accept an address after `show ip cef`, so this lab checks each forwarding decision with `show ip route ADDRESS` instead. Steps 1–3, 5–7 and 10 were run in Packet Tracer 9.0.1, and the output quoted for them is what its 2911 routers and PCs print.
 
 ## Topology
 
@@ -67,7 +67,11 @@ R2# show ip interface brief
 Set each PC's static address, mask and gateway using Desktop → IP Configuration. Ping each PC's own gateway, and ping `10.0.12.2` from R1. The first ping can lose a packet while ARP resolves; repeat it.
 
 :::expected
-The four Ethernet interfaces are up/up. Each PC reaches its own gateway and R1 reaches `10.0.12.2`. PC-A cannot reach PC-B yet, because neither router has a route to the other LAN.
+The four Ethernet interfaces are up/up: `show ip interface brief` lists each with Status `up` and Protocol `up`, and R2's Loopback0 the same. R1's Gi0/0 reads `up` and `down` until R2's end of the link is enabled, so check R1 again after you configure R2.
+
+Each PC reaches its own gateway, which replies with `TTL=255`, and R1 reaches `10.0.12.2`. R1's first ping prints `.!!!!` and `Success rate is 80 percent (4/5)`; the dot is the one echo lost while ARP resolved.
+
+PC-A cannot reach PC-B yet, because neither router has a route to the other LAN. The PC prints `Reply from 192.0.2.1: Destination host unreachable.` four times. That line comes from R1, PC-A's own gateway, saying it has no route for the destination.
 :::
 
 ```state
@@ -79,7 +83,9 @@ The four Ethernet interfaces are up/up. Each PC reaches its own gateway and R1 r
 Run `show ip route` on both routers. On R1, find the connected `192.0.2.0/24` and local `192.0.2.1/32` entries and note their codes and interfaces. Then run `show ip route 192.0.2.1` and `show ip route 192.0.2.10` and compare which entry each address matches.
 
 :::expected
-R1's own address `192.0.2.1` matches the `L` /32, and PC-A's address matches the `C` /24. Each router has only `C` and `L` entries so far. The `is variably subnetted` lines are headings, not routes. R2's /32 loopback normally shows one `C` line instead of a `C` and `L` pair.
+R1's own address `192.0.2.1` matches the `L` /32, and PC-A's address matches the `C` /24. In Packet Tracer, `show ip route 192.0.2.1` answers with one line, `Routing entry for 192.0.2.1/32`. `show ip route 192.0.2.10` answers `Routing entry for 192.0.2.0/24`, then `Known via "connected", distance 0, metric 0 (connected, via interface)` and `* directly connected, via GigabitEthernet0/1`.
+
+Each router has only `C` and `L` entries so far, and below the code legend the table reads `Gateway of last resort is not set`. The `is variably subnetted` lines are headings, not routes. R2's /32 loopback shows one `C` line instead of a `C` and `L` pair: `203.0.113.9/32 is directly connected, Loopback0`, under the heading `203.0.113.0/32 is subnetted, 1 subnets`.
 :::
 
 ```state
@@ -107,7 +113,9 @@ R2# show ip route
 From PC-A, ping `198.51.100.200`. From PC-B, ping `192.0.2.10`. On each router, note the prefix, the bracketed numbers, the next hop and the outgoing interface used to reach the opposite host.
 
 :::expected
-Each router shows an `S` route to the opposite LAN with `[1/0]`: administrative distance 1, metric 0. Both pings succeed; the first may lose a packet to ARP.
+Each router shows an `S` route to the opposite LAN with `[1/0]`: administrative distance 1, metric 0. R1's line reads `S 198.51.100.0/24 [1/0] via 10.0.12.2` and R2's reads `S 192.0.2.0/24 [1/0] via 10.0.12.1`. The line names a next hop and no interface. The router finds the interface with a second lookup: `10.0.12.2` matches the connected `10.0.12.0/30` on GigabitEthernet0/0.
+
+Both pings succeed; the first may lose a packet to ARP. The replies carry `TTL=126`, which is 128 less one for each router the reply crossed.
 :::
 
 ```state
@@ -151,6 +159,10 @@ From PC-A, ping `198.51.100.200` and `198.51.100.1`, and explain the different r
 
 :::expected
 The /25 covers `198.51.100.128–198.51.100.255`. PC-B's `.200` is inside it, so `show ip route 198.51.100.200` reports the /25 through `Null0` and the ping fails. R2's `.1` is outside the /25, still matches the /24 and still answers. Both static routes are in the table together.
+
+Packet Tracer answers the `ip route` command with `%Default route without gateway, if not a point-to-point interface, may impact performance`. Ignore it: this is not a default route, and the command worked. The table then lists `S 198.51.100.0/24 [1/0] via 10.0.12.2` and `S 198.51.100.128/25 is directly connected, Null0`, under a heading that now reads `variably subnetted, 2 subnets, 2 masks`. `show ip route 198.51.100.200` answers `Routing entry for 198.51.100.128/25` and `* directly connected, via Null0`.
+
+PC-A's ping to `.200` prints `Reply from 192.0.2.1: Destination host unreachable.` four times: R1 discards each packet and tells the sender. The ping to `.1` gets four replies with `TTL=254`. If you try `show ip cef 198.51.100.200`, Packet Tracer refuses it with `% Invalid input detected at '^' marker.`
 :::
 
 ```state
@@ -169,7 +181,7 @@ R1# show ip route 198.51.100.200
 Repeat both PC-A pings and the reverse PC-B-to-PC-A ping.
 
 :::expected
-PC-B's address matches the /24 through `10.0.12.2` again, and all three pings work. You removed only the /25 and left the /24 alone.
+PC-B's address matches the /24 through `10.0.12.2` again: `show ip route 198.51.100.200` answers `Routing entry for 198.51.100.0/24`, `Known via "static", distance 1, metric 0` and `* 10.0.12.2`. All three pings work. You removed only the /25 and left the /24 alone.
 :::
 
 ```state
@@ -188,10 +200,12 @@ R1# show ip route
 R1# show ip route 0.0.0.0
 ```
 
-Repeat the PC-A ping. Then run `show ip route 203.0.113.9` and compare it with the full table. On real IOS, `show ip cef 203.0.113.9` would show the default entry in use; Packet Tracer does not accept an address after `show ip cef`.
+Repeat the PC-A ping. Then run `show ip route 203.0.113.9` and compare it with the full table. On real IOS, `show ip cef 203.0.113.9` would show the default entry in use; Packet Tracer does not accept an address after `show ip cef`. It does accept `show ip cef` with nothing after it, so run that and find the `0.0.0.0/0` line.
 
 :::expected
-Before the default, the ping fails and R1 answers PC-A with destination host unreachable. Afterwards the table shows `Gateway of last resort is 10.0.12.2 to network 0.0.0.0` and an `S*` entry, and the ping succeeds; R2 already has the return route to PC-A's subnet. `show ip route 203.0.113.9` typically still answers `% Network not in table`, because that command does not report the default route. Traffic to PC-B keeps using the more-specific /24.
+Before the default, the ping fails and R1 answers PC-A with destination host unreachable. Afterwards the table shows `Gateway of last resort is 10.0.12.2 to network 0.0.0.0` and an `S*` entry, `S* 0.0.0.0/0 [1/0] via 10.0.12.2`, and the ping succeeds with `TTL=254`; R2 already has the return route to PC-A's subnet. `show ip route 0.0.0.0` answers `Routing entry for 0.0.0.0/0, supernet` and `Known via "static", distance 1, metric 0, candidate default path`.
+
+In Packet Tracer's `show ip cef`, the first line is `0.0.0.0/0` with next hop `10.0.12.2` on GigabitEthernet0/0. That is the entry forwarding PC-A's packet. The same table lists `198.51.100.0/24` with the same next hop and interface, which is the second lookup from Step 3 already worked out. From PC-A, `tracert 203.0.113.9` shows two hops: `192.0.2.1`, then `203.0.113.9`. `show ip route 203.0.113.9` typically still answers `% Network not in table`, because that command does not report the default route. Traffic to PC-B keeps using the more-specific /24.
 :::
 
 This completes the core lab. Repeat the PC-A to PC-B ping in both directions, then run `copy running-config startup-config` on each router and save the Packet Tracer project. Steps 8–10 are optional.
@@ -236,7 +250,7 @@ R1 can use `10.0.12.2` through Gi0/0 and `10.0.13.2` through Gi0/2: two equal-co
 Check the final state: R1's Null0 route is gone, each router has its route to the opposite LAN, and R1 has the default route through R2. Repeat the PC-to-PC pings and the PC-A ping to `203.0.113.9`. On each router run `copy running-config startup-config` and press Enter to accept the filename. Save the Packet Tracer project.
 
 :::expected
-All pings work and both configurations are saved. For your notes, list the five states you observed: connected routes only, static routes both ways, the /25 discard, the repaired /24, and the default route. For each, write the destination you tested, the route it matched, your prediction and the actual result. Keep the three paper exercises separate from what you observed on the devices.
+All pings work and both configurations are saved; each save answers `Building configuration...` and `[OK]`. For your notes, list the five states you observed: connected routes only, static routes both ways, the /25 discard, the repaired /24, and the default route. For each, write the destination you tested, the route it matched, your prediction and the actual result. Keep the three paper exercises separate from what you observed on the devices.
 :::
 
 ```state
