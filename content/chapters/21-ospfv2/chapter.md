@@ -52,6 +52,26 @@ An **area** is a group of routers that share one LSDB. Large networks are split 
 
 The examples use three routers. R1, R2 and R3 share the Ethernet segment `10.0.123.0/24`. R1 and R3 also have a direct link, `10.0.13.0/30`, and each has a client LAN: `192.168.10.0/24` behind R1 and `192.168.30.0/24` behind R3. The PCs keep using their default gateways and never become OSPF neighbors.
 
+**Try it.** (a) Does an OSPF router advertise finished routes or descriptions of its own links? What are the advertisements called? (b) Every router in the area holds the same LSDB. Why can R1 and R3 still choose different next hops for one network? (c) Name the three places to look when you troubleshoot OSPF, with the command for each. (d) All of R1's neighbors are healthy, but `show ip route ospf` on R1 lists no route to `192.168.30.0/24`. Give two possible causes. (e) Which IP protocol number does OSPF use, and which multicast address do Hellos go to? (f) Give the default Hello and dead intervals on the interfaces in this chapter, and OSPF's default administrative distance. (g) What is area 0, and what is an ABR? (h) Does a PC on R1's client LAN become an OSPF neighbor of R1?
+
+:::solution
+(a) Descriptions of its own links: the networks it is attached to, the routers it has met on them and the cost of each link. They are link-state advertisements, LSAs.
+
+(b) Each router runs SPF over the shared map with itself as the starting point.
+
+(c) The neighbor table with `show ip ospf neighbor`, the LSDB with `show ip ospf database`, and the installed routes with `show ip route ospf`.
+
+(d) The LAN was never enabled in OSPF on R3, or a static route with a lower administrative distance already holds that prefix on R1.
+
+(e) Protocol number 89. Hellos go to `224.0.0.5`.
+
+(f) Hello 10 seconds, dead 40 seconds, and administrative distance 110.
+
+(g) Area 0 is the backbone, which every other area must attach to. An ABR is a router with interfaces in area 0 and in another area; it passes routes between the two.
+
+(h) No. A PC uses its default gateway and runs no OSPF.
+:::
+
 ## Router ID and process ID
 
 Every router needs a name in the shared map. That name is the **router ID (RID)**, a 32-bit number written in dotted decimal, such as `1.1.1.1`. It looks like an IPv4 address but it is only a label: a configured RID does not have to exist on any interface. It does have to be unique, and two routers with the same RID will not become neighbors.

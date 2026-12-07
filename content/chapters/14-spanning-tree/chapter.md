@@ -42,7 +42,27 @@ Every new broadcast from any host joins the circulating copies until the links a
 
 **Spanning Tree Protocol (STP)** permits physical redundancy while selecting a loop-free forwarding topology. A redundant port can remain operational at the physical layer yet discard user frames for a particular VLAN. It still participates in the control protocol, allowing a standby path to become useful after a failure. Do not interpret an intentionally blocked port as a faulty cable or administratively shut interface.
 
-The historical **802.1D STP** used timer-based transitions. **RSTP**, introduced as 802.1w, adds port roles and handshakes that allow faster transitions. Cisco's **Rapid PVST+** runs a rapid spanning-tree instance per VLAN; **PVST+** uses the classic behavior. The CCNA tests Rapid PVST+: determine the root, calculate paths, and interpret roles and states. Classic STP appears here as the comparison that explains why the rapid version exists.
+The historical **802.1D STP** used timer-based transitions. **RSTP**, introduced as 802.1w, adds new port roles and handshakes that allow faster transitions. Cisco's **Rapid PVST+** runs a rapid spanning-tree instance per VLAN; **PVST+** uses the classic behavior. The CCNA tests Rapid PVST+: determine the root, calculate paths, and interpret roles and states. Classic STP appears here as the comparison that explains why the rapid version exists.
+
+**Try it.** (a) Why does the TTL in an IPv4 packet not stop a Layer 2 loop? (b) In the triangle with no port blocking, PC-A sends one ARP request. To which switches does SW1 send a copy first, and over which ports? (c) Name the three symptoms of a Layer 2 loop. (d) SW1 learns PC-A's MAC address on Fa0/5, then on Fa0/24, then on Gi0/1. Which symptom is that, and what goes wrong for unicast frames to PC-A? (e) Do unknown unicast frames circulate as well? Why? (f) Spanning tree leaves a redundant port up, but the port passes no user frames in VLAN 10. Is the cable faulty? (g) Does a blocked port still take part in spanning tree? (h) Which spanning-tree version does the CCNA test, and what did RSTP add to the original 802.1D?
+
+:::solution
+(a) An Ethernet frame has no hop limit, and a Layer 2 switch does not decrement the TTL inside a packet. An ARP request carries no IP packet at all.
+
+(b) To SW2 over Fa0/24 and to SW3 over Gi0/1.
+
+(c) A broadcast storm, duplicate frame delivery and MAC address table instability.
+
+(d) MAC address table instability. SW1 keeps rewriting the entry, so unicast frames for PC-A are sent the wrong way.
+
+(e) Yes. Each switch floods an unknown unicast exactly as it floods a broadcast.
+
+(f) No. Spanning tree is blocking the port for that VLAN on purpose. It is not a faulty cable or a shut down interface.
+
+(g) Yes. It still takes part in the control protocol, so the standby path can take over after a failure.
+
+(h) Rapid PVST+. RSTP added new port roles and handshakes that allow faster transitions; the original relied on timers.
+:::
 
 ## Bridge IDs and the root election
 

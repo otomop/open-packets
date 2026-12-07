@@ -61,6 +61,26 @@ Follow one ping from PC-A to PC-B. PC-B is in another subnet, so PC-A sends the 
 
 Then PC-B replies to `192.168.10.11`, and the same problem appears in reverse: R2 needs a route covering PC-A, while R1 can deliver onto its connected LAN. Every static-routing design needs a route in each direction.
 
+**Try it.** Use the figure above. (a) A static route is in `show running-config` but not in `show ip route`. Which two conditions decide whether a static route is installed? (b) Give the default administrative distance of a connected route, a static route and an OSPF route. (c) Which of R1's three connected routes matches `192.168.20.12`? (d) R1 has a static route to `192.168.20.0/24`, and R2 has no static routes. PC-A pings PC-B. Where does the ping fail? (e) R1's static route names the next hop `10.0.12.2`, and R1 has no other route that covers that address. Gi0/0 goes down. What happens to the route in the routing table, and to the line in the configuration? (f) Name the three checks for a static route, and say what each one shows. (g) Give two situations that suit static routes, and the price you pay for using them. (h) Which administrative distance is never installed?
+
+:::solution
+(a) The way out must work: the exit interface is up, or an installed route covers the next-hop address. And no route to the same prefix has a lower administrative distance.
+
+(b) 0, 1 and 110.
+
+(c) None of them. That is why R1 needs a route to PC-B's LAN.
+
+(d) On the way back. The request reaches PC-B, but R2 has no route that covers `192.168.10.11`, so it drops the reply.
+
+(e) The route leaves the routing table, because nothing covers its next hop. The line stays in the configuration.
+
+(f) `show running-config` shows what you asked for. `show ip route` shows what the router is using now. A ping from the right source shows whether packets get there and back.
+
+(g) Any two of a small network, a branch with one exit and a backup path. The price is that static routes never adapt: after a change you must edit every affected router by hand.
+
+(h) 255.
+:::
+
 ## Configure network and host routes
 
 The basic command is `ip route destination mask next-hop`, entered in global configuration mode. It has two halves:

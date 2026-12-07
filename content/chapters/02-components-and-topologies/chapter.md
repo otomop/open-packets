@@ -306,6 +306,26 @@ Read the port lines column by column. **Admin** is the configuration: `auto` mea
 
 Work from the symptom to the relevant function. A dark AP needs a power check before wireless troubleshooting. A local server that works while remote destinations fail suggests checking the gateway path. A topology with two links still needs inspection of where those links terminate and whether a usable alternative exists. Write down the observation before changing configuration; it becomes your baseline for deciding whether the change helped.
 
+**Try it.** Use the section above. (a) Which command shows a router's interface addresses and states, and which shows the physical status of a switch's ports? (b) In R1's output, is `192.0.2.1` PC-A's address? (c) Does `show ip interface brief` list every destination that R1 can reach? Which command does? (d) On SW-POE, how many watts are left for new devices, and why was the AP on Gi1/0/7 denied? (e) Gi1/0/8 and Gi1/0/9 both show Oper `off`. What is the difference between them? (f) In the port lines, what do the Admin, Oper, Class and Max columns tell you? (g) A phone is dark on a port that shows Admin `auto` and Oper `off`. Name two likely causes. (h) An access point is dark. Which do you check first, its wireless settings or its power?
+
+:::solution
+(a) `show ip interface brief` for the router, and `show interfaces status` for the switch.
+
+(b) No. It is R1's own interface address on the LAN that contains PC-A.
+
+(c) No. It lists R1's interfaces. `show ip route` shows the destinations R1 knows.
+
+(d) 27.6 W. The AP announced class 4, so the switch must reserve 30 W for it, which is more than the budget has left.
+
+(e) Gi1/0/8 has Admin `auto`: PoE is enabled, but the port detected no powered device. Gi1/0/9 has Admin `off`: PoE is disabled there with `power inline never`.
+
+(f) Admin is the configuration, Oper is what is happening now, Class is what the device announced, and Max is the most the port can supply.
+
+(g) The device is not a PoE powered device, or a damaged cable prevents detection.
+
+(h) Its power. A dark AP needs a power check before any wireless troubleshooting.
+:::
+
 ## Exam focus
 
 - Identify endpoints and servers by their role in an exchange.
