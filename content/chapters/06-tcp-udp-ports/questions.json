@@ -577,5 +577,255 @@
       "2": "51514 is in the Foreign Address column: it is the client's ephemeral port.",
       "3": "0.0.0.0 in a listening entry means every local address, not a failed connection."
     }
+  },
+  {
+    "id": "tcp-udp-ports-q25",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which range does IANA call the system ports, also known as the well-known ports?",
+    "options": [
+      "0–255",
+      "0–1023",
+      "1024–49151",
+      "49152–65535"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The system, or well-known, ports are 0–1023. Familiar services such as SSH on 22 and DNS on 53 are assigned there.",
+    "whyWrong": {
+      "0": "Port numbers are 16 bits wide, and the system range does not stop at 255.",
+      "2": "This is the user, or registered, range.",
+      "3": "This is the dynamic or private range, where IANA assigns no individual services."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q26",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which four fields make up the UDP header?",
+    "options": [
+      "Source port, destination port, sequence number and checksum",
+      "Source port, destination port, window and checksum",
+      "Source address, destination address, length and checksum",
+      "Source port, destination port, length and checksum"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "UDP has four 16-bit fields: source port, destination port, length and checksum. That makes the header 8 bytes, and the length field counts the header and the data together.",
+    "whyWrong": {
+      "0": "Sequence numbers belong to TCP. UDP cannot order datagrams itself.",
+      "1": "The receive window is the TCP flow-control field.",
+      "2": "IP addresses are in the IP header, not in the transport header."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q27",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "NMS1 polls router R1 with SNMP, and R1 sends SNMP notifications to NMS1. Which destination ports must the path permit?",
+    "options": [
+      "UDP 162 toward R1 and UDP 161 toward NMS1",
+      "TCP 161 in both directions",
+      "UDP 161 toward R1 and UDP 162 toward NMS1",
+      "UDP 514 toward NMS1 and UDP 123 toward R1"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The SNMP agent on R1 listens on UDP 161 for queries. The notification receiver on NMS1 listens on UDP 162.",
+    "whyWrong": {
+      "0": "This reverses the two ports. Queries go to 161 and notifications go to 162.",
+      "1": "SNMP conventionally runs over UDP, and notifications go to port 162.",
+      "3": "514 is syslog and 123 is NTP."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q28",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A user logs in to an FTP server through a firewall. The login succeeds, but every directory listing hangs. Which explanation fits best?",
+    "options": [
+      "FTP sends listings over UDP, and the firewall is dropping those datagrams",
+      "The firewall permits TCP 21 but blocks the separate data connection",
+      "The TCP 21 service on the server has stopped listening",
+      "The client cannot resolve the server name in DNS"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "FTP uses two connections. Commands and the login travel on the control connection to TCP 21, and each listing or file travels on a separate data connection that the firewall must also permit.",
+    "whyWrong": {
+      "0": "FTP uses TCP for both its control and its data connection.",
+      "2": "The login used TCP 21, so that service is answering.",
+      "3": "The client already reached the server and logged in, so the name resolved."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q29",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A capture of a TFTP download shows the client's read request going to UDP 69 on the server. The data blocks then arrive from UDP 50012 on the same server. What does this show?",
+    "options": [
+      "Normal TFTP: the server answers from a port it chooses",
+      "A second TFTP server on the same host answered the request",
+      "The server fell back from TCP to UDP",
+      "A NAT device changed the server port in transit"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Only the first request goes to UDP 69. The server replies from a port it chooses, called the transfer identifier, and the rest of the exchange uses that port.",
+    "whyWrong": {
+      "1": "One server is involved. Changing port after the first request is how TFTP works.",
+      "2": "TFTP uses UDP from the first packet.",
+      "3": "Nothing here needs NAT to explain it. TFTP itself moves the transfer to a new port."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q30",
+    "type": "multi",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which two fields does a TCP header carry that a UDP header does not? Choose two.",
+    "options": [
+      "Destination port",
+      "Sequence number",
+      "Checksum",
+      "Window"
+    ],
+    "answer": [
+      1,
+      3
+    ],
+    "explanation": "TCP adds sequence and acknowledgment numbers, flags and a receive window so that it can order data, recover from loss and control flow. Both headers carry ports and a checksum.",
+    "whyWrong": {
+      "0": "Both headers carry source and destination ports.",
+      "2": "Both headers carry a checksum."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q31",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which line pairs a service with its conventional transport and port?",
+    "options": [
+      "NTP, TCP 123",
+      "TFTP, TCP 69",
+      "Syslog, UDP 514",
+      "SMTP, UDP 25"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Syslog conventionally uses UDP 514. NTP and TFTP also use UDP, on 123 and 69, and SMTP uses TCP 25.",
+    "whyWrong": {
+      "0": "NTP uses UDP 123.",
+      "1": "TFTP uses UDP 69 for the first request.",
+      "3": "SMTP uses TCP 25."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q32",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which transport carries HTTP/3?",
+    "options": [
+      "TCP 80",
+      "QUIC over UDP",
+      "TCP 443 with TLS",
+      "TCP 8080"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "HTTP/3 runs over QUIC, and QUIC uses UDP. Earlier HTTP versions run over TCP, so a rule that permits only TCP 80 and TCP 443 does not cover HTTP/3.",
+    "whyWrong": {
+      "0": "TCP 80 is the conventional port for unencrypted HTTP over TCP.",
+      "2": "This describes HTTPS with the earlier HTTP versions.",
+      "3": "8080 is a common alternative port for HTTP over TCP. It is not the HTTP/3 transport."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q33",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Why do voice calls usually run over UDP and not TCP?",
+    "options": [
+      "UDP encrypts the audio, and TCP does not",
+      "UDP guarantees that packets arrive in order without retransmission",
+      "The UDP receive window is larger than the TCP window, so more audio fits",
+      "Late audio is useless, so waiting for a retransmission only adds delay"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "TCP makes later bytes wait behind a missing earlier one. In a call, audio that arrives late cannot be played, so the application prefers to skip it and keep going.",
+    "whyWrong": {
+      "0": "Neither transport encrypts anything.",
+      "1": "UDP has no sequence numbers and does not order datagrams.",
+      "2": "UDP has no receive window at all."
+    }
+  },
+  {
+    "id": "tcp-udp-ports-q34",
+    "type": "single",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A learner says an SSH session is private because TCP has a checksum. What is wrong with that?",
+    "options": [
+      "The checksum only detects corruption; SSH supplies the encryption",
+      "TCP has no checksum; only UDP has one",
+      "The checksum encrypts the TCP header but leaves the data in clear text",
+      "The TCP checksum is optional and usually switched off"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Neither TCP nor UDP encrypts anything. The checksum in each header only detects accidental corruption, and SSH and TLS add encryption above TCP.",
+    "whyWrong": {
+      "1": "Both headers carry a checksum.",
+      "2": "A checksum does not encrypt anything.",
+      "3": "TCP always uses its checksum. It still protects against corruption only, not against reading."
+    }
   }
 ]
