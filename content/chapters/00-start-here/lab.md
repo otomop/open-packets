@@ -44,7 +44,7 @@ You can find all three devices and the saved project file. No communication has 
 
 ## Step 2: Cable and address the PCs
 
-Select **Copper Straight-Through**, then click the exact ports from the connection table. On each PC, open **Desktop → IP Configuration**, choose **Static**, and enter its address and mask. Leave gateway and DNS blank.
+Select **Copper Straight-Through**, then click the exact ports from the connection table. On each PC, open **Desktop → IP Configuration**, choose **Static**, and enter its address and mask. Packet Tracer fills in a mask when you leave the address field; check that it reads 255.255.255.0. Leave Default Gateway and DNS Server as they are. Packet Tracer shows `0.0.0.0` in both, which means "not set", and that is what this course means when it says to leave a field blank.
 
 Read each entry back against the table. Allow the links to initialize in Realtime mode. A brief amber indication while a switch port becomes ready is not a reason to change the addressing.
 
@@ -198,7 +198,7 @@ S1# copy running-config startup-config
 Before you read the `show ip interface brief` output, predict the Status and Protocol of Fa0/1, Fa0/2, Fa0/3 and Vlan1.
 
 :::expected
-The first `shwo` prints `Translating "shwo"...domain server (255.255.255.255)` and the prompt hangs until the lookup fails. After `no ip domain-lookup`, the same mistake prints `% Unknown command or computer name, or unable to find computer address` at once.
+The first `shwo` prints `Translating "shwo"...domain server (255.255.255.255)` and the prompt hangs until the lookup fails. After `no ip domain-lookup`, the same mistake is answered at once with `% Unknown command or computer name, or unable to find computer address`; a short `Translating "shwo"` line may still come first.
 
 `show ip interface brief` lists Fa0/1 and Fa0/2 as `up` `up`, because PC-A and PC-B are attached. Fa0/3 and the other unused ports show `down` `down`: nothing is connected. Vlan1 shows `administratively down` `down`: it is the switch's management interface and is shut down by default. Every port shows `unassigned`, because a switch forwards frames without an IP address. The `do` form ran an EXEC command from configuration mode. The save keeps `no ip domain-lookup` for the next restart.
 :::

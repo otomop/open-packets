@@ -78,7 +78,7 @@ The first labs use devices within a local simulated topology. You do not need Pa
 
 The first lab uses a handful of terms that later chapters explain in full. A **local-area network (LAN)** connects nearby devices. A **switch** joins those devices through its ports. **Ethernet** is the wired technology that carries their data, in units called **frames**. Each PC needs its own **IPv4 address**, such as `192.168.10.10`, and a **subnet mask**, which tells the PC which addresses are on its own network. Copy the supplied values for now; Chapter 04 teaches you to calculate them.
 
-Two settings stay blank in that lab. A **default gateway** is the router a PC uses to reach other networks, and a **DNS server** turns names, such as a website's, into addresses. Neither is needed when two PCs on one LAN test each other by address. The test is `ping`: it sends **ICMP** (Internet Control Message Protocol) echo requests and reports whether replies come back.
+Two settings stay blank in that lab; Packet Tracer shows an unset field as `0.0.0.0`. A **default gateway** is the router a PC uses to reach other networks, and a **DNS server** turns names, such as a website's, into addresses. Neither is needed when two PCs on one LAN test each other by address. The test is `ping`: it sends **ICMP** (Internet Control Message Protocol) echo requests and reports whether replies come back.
 
 For the first lab, use a **2960 switch** and two **PC-PT** devices. The lab specifies the ports so you can compare your work with its output. If you choose another model, inspect its interface names and adjust the instructions consistently. A router's GigabitEthernet0/0 is not interchangeable with a switch's FastEthernet0/1 simply because both are Ethernet ports.
 
