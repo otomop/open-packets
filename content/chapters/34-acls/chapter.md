@@ -354,6 +354,24 @@ Most ACL faults fall into a few patterns. Each has a symptom you can observe and
 
 The routing-protocol fault is easy to miss because only traffic through the router is in your mind while writing the list. An inbound ACL also checks packets addressed to the router itself, including OSPF hellos, so an extended list on an OSPF interface needs a permit for them. Outbound lists do not have this problem, because packets the router generates are not checked by its outbound ACLs.
 
+**Try it.** Use the CLIENTS-IN output above. (a) PC-A (`10.100.10.10`) sends one ping to `10.100.20.20`, and then another client, `10.100.10.50`, does the same. Which entry's counter rises each time? (b) Which command shows whether CLIENTS-IN is applied to G0/0, and in which direction? (c) An interface's `ip access-group` command names `CLIENT-IN`, a list that does not exist. What does the interface filter? (d) A list is applied `out` on G0/0, and its counters stay at zero while the clients on G0/0 browse the web. Why? (e) You apply an inbound extended ACL to a router interface that has an OSPF neighbor, and the neighbor drops about 40 seconds later. Why, and what is the fix? (f) An entry reads `permit ip 10.100.10.0 0.0.0.127 any`, and host `10.100.10.200` is not matched. Which addresses does that wildcard cover? (g) A ping from R1 itself to the server succeeds. Does that prove that a client's packets pass the ACL?
+
+:::solution
+(a) Entry 15 for PC-A, the ICMP exception. Entry 20 for the other client, whose echo is denied.
+
+(b) `show ip interface gigabitethernet0/0`, on its `Inbound access list is` and `Outgoing access list is` lines. `show access-lists` shows the entries, not where the list is applied.
+
+(c) Nothing. A reference to a list that does not exist permits everything.
+
+(d) The clients' requests arrive on G0/0, and an `out` list there checks only packets that leave through G0/0. Apply it `in`, or on the interface the requests leave by.
+
+(e) An inbound list also checks packets addressed to the router, so the neighbor's Hellos hit the implicit deny and the 40-second dead interval runs out. Add `permit ospf any any`.
+
+(f) `10.100.10.0` to `10.100.10.127`. The whole /24 needs `0.0.0.255`.
+
+(g) No. The router's own packets have a different source address and take a different path through the router. Test from a host whose packets cross the intended interface.
+:::
+
 The exam asks you to do exactly what this chapter has practiced: compute a wildcard, walk a packet down a list, choose an interface and direction, and read these two `show` commands.
 
 ## Exam focus

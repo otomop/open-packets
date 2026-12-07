@@ -344,6 +344,22 @@ GigabitEthernet0/0 - Group 1
 
 R2 is Backup at priority 100, and the Master is `192.168.10.2` at priority 110. The virtual MAC ends in `01`, so this is IPv4 group 1. `show vrrp brief` condenses the same facts into one line per group. IOS XE VRRPv3 groups its output by address family: a heading such as `Group 1 - Address-Family IPv6` goes with a link-local virtual address and a `0000.5e00.02XX` MAC.
 
+**Try it.** Use the outputs above. (a) In R2's `show standby brief`, what does the `P` mean, and which router is forwarding for the hosts? (b) On R1 the Standby column shows `unknown`. What does that tell you in a group of two? (c) R1's `show standby` shows `Priority 90 (configured 110)`. Which number is the election using, why do the two differ, and what is the repair? (d) The virtual MAC is `0000.0c07.ac01`. Which HSRP version and group is that? (e) `47 state changes, last state change 00:00:52` appears on a router that started yesterday. What does it suggest? (f) In R2's `show vrrp`, which router is the Master, and how long does R2 wait before it takes over?
+
+:::solution
+(a) Preempt is configured on R2. It does not mean that a preemption has happened. R1, at `192.168.10.2`, is Active and forwards for the hosts.
+
+(b) R1 hears no router in the Standby role, so nothing is ready to take over. In a group of two that is a fault.
+
+(c) 90. A tracked object is down, which takes the decrement of 20 off the configured 110. Restore the uplink; do not raise the priority.
+
+(d) HSRP version 1, group 1.
+
+(e) The routers keep swapping roles. A small count after a start is normal; one that keeps growing is not.
+
+(f) `192.168.10.2`, at priority 110. R2 waits for the Master Down interval, 3.609 seconds.
+:::
+
 ## Interpreting status and troubleshooting
 
 Always compare both routers. Each common symptom points to a short list of causes.

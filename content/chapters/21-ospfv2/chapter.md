@@ -374,6 +374,22 @@ With an MTU mismatch, the router with the smaller MTU shows its neighbor in ExSt
 
 Test the finished path from the clients, or with a client-LAN source such as `ping 192.168.30.1 source 192.168.10.1`. A ping sourced from a transit address can succeed while the far router has no route back to the client LAN.
 
+**Try it.** Use R1's outputs above. (a) In `show ip ospf neighbor`, is `2.2.2.2` an interface address? Which column gives R2's interface address? (b) R3 is listed twice, once as `FULL/DROTHER` and once as `FULL/  -`. Why twice, and what does the dash mean? (c) In the route `O 192.168.30.0/24 [110/11] via 10.0.123.3`, what are 110 and 11? (d) A neighbor stays in `INIT` on R1. What does that state mean, and what do you check? (e) R1 and R2 are `FULL`, but no routes cross the link between them. Which value in `show ip ospf interface` do you compare on the two ends? (f) `ping 192.168.30.1` from R1 succeeds, yet a PC on R1's LAN `192.168.10.0/24` cannot reach that address. Which ping should you run from R1, and what would its failure suggest?
+
+:::solution
+(a) No. It is R2's router ID. The Address column gives the interface address, `10.0.123.2`.
+
+(b) R1 reaches R3 over two links, Gi0/0 and Gi0/1, and each link has its own adjacency. The dash means that link has no DR, as on a point-to-point link.
+
+(c) 110 is OSPF's administrative distance, and 11 is the total cost of the path.
+
+(d) R1 hears the neighbor's Hellos, but they do not list R1's router ID, so Hellos are passing one way only. Check the ACLs on both interfaces and ping in both directions.
+
+(e) The Network Type. With broadcast on one end and point-to-point on the other, the routers reach Full but the routes are missing.
+
+(f) `ping 192.168.30.1 source 192.168.10.1`, so that the ping uses a client-LAN source. The plain ping used a transit address. If the sourced ping fails, the far router probably has no route back to `192.168.10.0/24`.
+:::
+
 ## Exam focus
 
 - Know the numbers: protocol 89, distance 110, Hello 10 and dead 40, 224.0.0.5 and 224.0.0.6, default priority 1, reference bandwidth 100 Mbps.

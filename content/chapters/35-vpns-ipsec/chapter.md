@@ -281,6 +281,24 @@ Three details in that walk are worth knowing exactly. At step 2 the outer IP hea
 
 GRE over IPsec builds one tunnel per pair of sites, which becomes unmanageable with dozens of branches that also need to reach each other. **DMVPN (Dynamic Multipoint VPN)** is Cisco's answer. The hub has a single multipoint GRE (mGRE) tunnel interface that serves every spoke, and each spoke is configured only with the hub's address. The spokes register their public addresses with the hub using **NHRP (Next Hop Resolution Protocol)**. When one spoke needs to reach another, it asks the hub through NHRP for the other spoke's public address and builds a direct spoke-to-spoke tunnel on demand, protected by IPsec. Adding a branch means configuring only that branch. At CCNA level, know DMVPN as a hub-and-spoke design with dynamic spoke-to-spoke tunnels built from mGRE, NHRP and IPsec.
 
+**Try it.** (a) In a crypto ACL, what do `permit` and `deny` mean, and what happens to a packet that matches no entry? (b) R-BR's crypto ACL permits `10.1.1.0/24` to `10.2.2.0/24`. What must R-HQ's crypto ACL permit, and what happens if it does not? (c) `ping 10.2.2.20` typed on R-BR is not encrypted, while the same ping from PC-BR is. Why, and how do you test from the router? (d) How does a route-based VPN decide which packets to encrypt? (e) Why do older designs run GRE inside IPsec instead of using IPsec alone? (f) In the walk above, what is the outer header's protocol number at step 2 and at step 3, and where does the 47 go? (g) Name the three building blocks of DMVPN, and say what NHRP does.
+
+:::solution
+(a) `permit` means encrypt and `deny` means do not encrypt. A packet that matches nothing is forwarded normally, unencrypted, if a route exists. A crypto ACL drops nothing.
+
+(b) The mirror image, `10.2.2.0/24` to `10.1.1.0/24`. If the two lists are not mirror images, the IPsec SAs fail to form.
+
+(c) The router sources the ping from its WAN address, `198.51.100.1`, which the crypto ACL does not match. Use `ping 10.2.2.20 source 10.1.1.1`.
+
+(d) By routing. Every packet routed out of the tunnel interface is encrypted, so a static route or a routing protocol decides what enters the tunnel. There is no crypto ACL.
+
+(e) IPsec with crypto maps carries only unicast IP. GRE also carries the multicast packets that a routing protocol such as OSPF sends, and IPsec then protects the GRE packets.
+
+(f) 47, GRE, at step 2. 50, ESP, at step 3. The 47 moves into the next-header field of the encrypted ESP trailer, so the receiver knows GRE is inside.
+
+(g) mGRE, NHRP and IPsec. Each spoke registers its public address with the hub through NHRP, and asks the hub for another spoke's public address when it needs a direct tunnel to it.
+:::
+
 ## Verify the path, negotiation and data
 
 A VPN comes up in a fixed order, so check it in that order: the path between the gateways, then IKE, then the IPsec SAs, then the application. Each step can work while the next one fails.
