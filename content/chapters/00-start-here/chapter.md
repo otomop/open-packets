@@ -178,7 +178,7 @@ There are three separate things to preserve:
 | Item | How to preserve it | What it represents |
 |---|---|---|
 | Device startup configuration | `copy running-config startup-config` | Configuration the simulated device uses when it starts. |
-| Packet Tracer project | Save the .pkt file | Your topology and the project state stored by Packet Tracer. |
+| Packet Tracer project | Save the .pkt file | Your topology and the project state stored by Packet Tracer, including each device's saved configuration. |
 | Course progress | Settings, then "Export progress" | Your study records, which are stored only in this browser. |
 
 Saving the project is not a replacement for practicing the device's save procedure. Saving a device also does not export your study history. Keep working project files and progress backups somewhere you can find them again.
@@ -196,7 +196,7 @@ Ctrl+Shift+6 is a common IOS escape sequence for interrupting a running operatio
 
 (c) That command merges the saved lines into the running configuration. A line that exists only in the running configuration stays, and the mistaken command is such a line unless a saved line replaces it.
 
-(d) Everything since the project file was last saved, including that device save. The simulated switch and its startup configuration exist only inside the .pkt file.
+(d) Everything since the project file was last saved, including that device save. The .pkt file holds the whole project state, and each device's saved configuration is part of it.
 
 (e) It takes `shwo` for the name of a host and tries to look the name up through DNS. `no ip domain-lookup` in global configuration stops the lookup.
 :::

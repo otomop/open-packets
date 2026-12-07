@@ -248,7 +248,7 @@ Numbered ACLs can also be edited through named-list configuration mode on suppor
 
 For a substantial change, build a complete replacement under a new name, review it, then change the interface reference. Keep console access while changing management rules. Do not delete the live list first and create an unfiltered interval. Simulator support for individual editing commands varies; if resequencing is unavailable, keep the existing numbers or build a replacement list offline.
 
-**Try it.** Use CLIENTS-IN as configured above. (a) PC-A (`10.100.10.10`) must be able to ping `10.100.20.20`. Which sequence number do you give the new permit, and what happens to the same entry typed without a number? (b) Which command removes only entry 20, and in which mode do you type it? (c) What does `no access-list 101` followed by the text of one entry remove? (d) After `ip access-list resequence CLIENTS-IN 100 10`, what are the three sequence numbers, and has the policy changed? (e) You must rewrite most of a list that is filtering live traffic. In what order do you work?
+**Try it.** Use CLIENTS-IN as configured above. (a) PC-A (`10.100.10.10`) must be able to ping `10.100.20.20`. Which sequence number do you give the new permit, and what happens to the same entry typed without a number? (b) Which command removes only entry 20, and in which mode do you type it? (c) What does `no access-list 101` followed by the text of one entry remove? (d) Start again from the three entries in the listing. After `ip access-list resequence CLIENTS-IN 100 10`, what are their sequence numbers, and has the policy changed? (e) You must rewrite most of a list that is filtering live traffic. In what order do you work?
 
 :::solution
 (a) Any unused number below 20, such as 15, so that the permit is read before the deny. Without a number the entry goes after entry 30. The ping is denied by entry 20 first, so the new line is never reached.
@@ -354,7 +354,7 @@ Most ACL faults fall into a few patterns. Each has a symptom you can observe and
 
 The routing-protocol fault is easy to miss because only traffic through the router is in your mind while writing the list. An inbound ACL also checks packets addressed to the router itself, including OSPF hellos, so an extended list on an OSPF interface needs a permit for them. Outbound lists do not have this problem, because packets the router generates are not checked by its outbound ACLs.
 
-**Try it.** Use the CLIENTS-IN output above. (a) PC-A (`10.100.10.10`) sends one ping to `10.100.20.20`, and then another client, `10.100.10.50`, does the same. Which entry's counter rises each time? (b) Which command shows whether CLIENTS-IN is applied to G0/0, and in which direction? (c) An interface's `ip access-group` command names `CLIENT-IN`, a list that does not exist. What does the interface filter? (d) A list is applied `out` on G0/0, and its counters stay at zero while the clients on G0/0 browse the web. Why? (e) You apply an inbound extended ACL to a router interface that has an OSPF neighbor, and the neighbor drops about 40 seconds later. Why, and what is the fix? (f) An entry reads `permit ip 10.100.10.0 0.0.0.127 any`, and host `10.100.10.200` is not matched. Which addresses does that wildcard cover? (g) A ping from R1 itself to the server succeeds. Does that prove that a client's packets pass the ACL?
+**Try it.** Use the CLIENTS-IN output above. (a) PC-A (`10.100.10.10`) sends one ping to `10.100.20.20`, and then another client, `10.100.10.50`, does the same. Which entry's counter rises each time? (b) Which command shows whether CLIENTS-IN is applied to G0/0, and in which direction? (c) An interface's `ip access-group` command names `CLIENT-IN`, a list that does not exist. What does the interface filter? (d) CLIENTS-IN is applied `out` on G0/0 by mistake. The clients on G0/0 now reach `10.100.20.20` on every port, and the counters of entries 10, 15 and 20 stay at zero. Why? (e) You apply an inbound extended ACL to a router interface that has an OSPF neighbor, and the neighbor drops about 40 seconds later. Why, and what is the fix? (f) An entry reads `permit ip 10.100.10.0 0.0.0.127 any`, and host `10.100.10.200` is not matched. Which addresses does that wildcard cover? (g) A ping from R1 itself to the server succeeds. Does that prove that a client's packets pass the ACL?
 
 :::solution
 (a) Entry 15 for PC-A, the ICMP exception. Entry 20 for the other client, whose echo is denied.
@@ -363,13 +363,13 @@ The routing-protocol fault is easy to miss because only traffic through the rout
 
 (c) Nothing. A reference to a list that does not exist permits everything.
 
-(d) The clients' requests arrive on G0/0, and an `out` list there checks only packets that leave through G0/0. Apply it `in`, or on the interface the requests leave by.
+(d) An `out` list on G0/0 checks only packets that leave through G0/0. The clients' requests arrive there, so the list never sees them. What leaves is the replies, whose source is the server, and they match only entry 30. Apply the list `in`.
 
 (e) An inbound list also checks packets addressed to the router, so the neighbor's Hellos hit the implicit deny and the 40-second dead interval runs out. Add `permit ospf any any`.
 
 (f) `10.100.10.0` to `10.100.10.127`. The whole /24 needs `0.0.0.255`.
 
-(g) No. The router's own packets have a different source address and take a different path through the router. Test from a host whose packets cross the intended interface.
+(g) No. CLIENTS-IN checks packets that arrive on G0/0. R1's own ping starts inside R1 and never arrives on G0/0, so the list never sees it. Test from a client on the G0/0 LAN.
 :::
 
 The exam asks you to do exactly what this chapter has practiced: compute a wildcard, walk a packet down a list, choose an interface and direction, and read these two `show` commands.

@@ -230,7 +230,7 @@ IKEv1 and IKEv2 do not interoperate, and RFC 9395 deprecates IKEv1, so new VPNs 
 :::solution
 (a) Two, one for each direction. Each ESP packet carries an SPI, which tells the receiver which SA, and so which key, to use.
 
-(b) UDP port 500.
+(b) UDP port 500. With NAT traversal, IKE moves to UDP port 4500.
 
 (c) No. The proposals have no encryption algorithm in common, because the key length is part of what must match.
 
@@ -247,9 +247,9 @@ IKEv1 and IKEv2 do not interoperate, and RFC 9395 deprecates IKEv1, so new VPNs 
 
 A gateway does not encrypt everything it forwards. Something must tell it which packets belong in the VPN, and IOS has two ways to say so.
 
-A **policy-based VPN** uses an ACL. A **crypto map** applied to the WAN interface names the peer, the algorithms and a **crypto ACL**. In a crypto ACL, `permit` means “encrypt this” and `deny` means “do not encrypt this”. Unlike an ACL applied with `ip access-group`, it drops nothing: a packet that does not match is forwarded normally, unencrypted, if a route exists.
+A **policy-based VPN** uses an ACL. A **crypto map** applied to the WAN interface names the peer, the algorithms and a **crypto ACL**. In a crypto ACL, `permit` means “encrypt this” and `deny` means “do not encrypt this”. Unlike an ACL applied with `ip access-group`, it is not a filter: a packet that does not match is forwarded normally, unencrypted, if a route exists.
 
-On R-BR the crypto ACL permits source `10.1.1.0/24` to destination `10.2.2.0/24`. R-HQ needs the mirror image, `10.2.2.0/24` to `10.1.1.0/24`; if the two ACLs are not mirror images, the IPsec SAs fail to form. The ACL also sets a trap when you test. A plain `ping 10.2.2.20` from R-BR is sourced from its WAN address `198.51.100.1`, which the ACL does not match, so the packet is never encrypted. Test from the branch PC (PC-BR, `10.1.1.10`), or use `ping 10.2.2.20 source 10.1.1.1`.
+On R-BR the crypto ACL permits source `10.1.1.0/24` to destination `10.2.2.0/24`. R-HQ needs the mirror image, `10.2.2.0/24` to `10.1.1.0/24`; if the two ACLs are not mirror images, the IPsec SAs can fail to form, so keep them exact mirrors. The ACL also sets a trap when you test. A plain `ping 10.2.2.20` from R-BR is sourced from its WAN address `198.51.100.1`, which the ACL does not match, so the packet is never encrypted. Test from the branch PC (PC-BR, `10.1.1.10`), or use `ping 10.2.2.20 source 10.1.1.1`.
 
 A **route-based VPN** uses the routing table instead. The gateway has a logical **tunnel interface** (on IOS, a virtual tunnel interface or VTI), and every packet routed out of that interface is encrypted. A static route or a routing protocol decides what enters the tunnel, with no crypto ACL to maintain. IKE and the IPsec SAs work exactly as before.
 
@@ -284,9 +284,9 @@ GRE over IPsec builds one tunnel per pair of sites, which becomes unmanageable w
 **Try it.** (a) In a crypto ACL, what do `permit` and `deny` mean, and what happens to a packet that matches no entry? (b) R-BR's crypto ACL permits `10.1.1.0/24` to `10.2.2.0/24`. What must R-HQ's crypto ACL permit, and what happens if it does not? (c) `ping 10.2.2.20` typed on R-BR is not encrypted, while the same ping from PC-BR is. Why, and how do you test from the router? (d) How does a route-based VPN decide which packets to encrypt? (e) Why do older designs run GRE inside IPsec instead of using IPsec alone? (f) In the walk above, what is the outer header's protocol number at step 2 and at step 3, and where does the 47 go? (g) Name the three building blocks of DMVPN, and say what NHRP does.
 
 :::solution
-(a) `permit` means encrypt and `deny` means do not encrypt. A packet that matches nothing is forwarded normally, unencrypted, if a route exists. A crypto ACL drops nothing.
+(a) `permit` means encrypt and `deny` means do not encrypt. A packet that matches nothing is forwarded normally, unencrypted, if a route exists. A crypto ACL chooses what to encrypt; it is not a filter.
 
-(b) The mirror image, `10.2.2.0/24` to `10.1.1.0/24`. If the two lists are not mirror images, the IPsec SAs fail to form.
+(b) The mirror image, `10.2.2.0/24` to `10.1.1.0/24`. If the two lists are not mirror images, the IPsec SAs can fail to form.
 
 (c) The router sources the ping from its WAN address, `198.51.100.1`, which the crypto ACL does not match. Use `ping 10.2.2.20 source 10.1.1.1`.
 

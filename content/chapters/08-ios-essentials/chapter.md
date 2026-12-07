@@ -355,14 +355,14 @@ From a Packet Tracer PC, use the following command and enter the configured pass
 ssh -l admin 10.8.0.1
 ```
 
-**Try it.** (a) A router is still named `Router` and has no domain name. You enter `crypto key generate rsa`. What happens, and which two commands must come first? (b) After the key is generated, the log says `SSH 1.99 has been enabled`. What does 1.99 mean, and which command changes it? (c) The VTY lines have `login local` but no `transport input ssh`. Which remote protocols does R1 accept? (d) The configuration above is complete, and an admin PC on another subnet still cannot open an SSH session. What else does the session need? (e) What is the smallest key that SSHv2 accepts, and which size should you use?
+**Try it.** (a) A router is still named `Router` and has no domain name. You enter `crypto key generate rsa`. What happens, and which two commands must come first? (b) After the key is generated, the log says `SSH 1.99 has been enabled`. What does 1.99 mean, and which command changes it? (c) SSH already works. What does `transport input ssh` on the VTY lines add, and why does it matter? (d) The configuration above is complete, and an admin PC on another subnet still cannot open an SSH session. What else does the session need? (e) What is the smallest key that SSHv2 accepts, and which size should you use?
 
 :::solution
 (a) IOS refuses to generate the key, because it names the key pair from the hostname and the domain name. Enter `hostname R1` and `ip domain-name lab.test` first.
 
 (b) The server accepts both SSHv1 and SSHv2. `ip ssh version 2` makes it refuse version 1.
 
-(c) SSH and Telnet. `transport input ssh` is what makes the lines refuse Telnet.
+(c) It makes the remote lines refuse Telnet. Without it the lines can still accept a Telnet login, and Telnet carries the password across the network in cleartext.
 
 (d) A routed path from the PC's subnet to R1 and back again.
 
