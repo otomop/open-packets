@@ -222,5 +222,45 @@
     "tags": [
       "command"
     ]
+  },
+  {
+    "id": "ios-essentials-c39",
+    "front": "What do the three IOS error messages mean?",
+    "back": "`% Invalid input`: the word at the marker is wrong or not valid in this mode. `% Incomplete command`: more words are needed. `% Ambiguous command`: the abbreviation matches several commands.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "ios-essentials-c40",
+    "front": "How do you run a `show` command from configuration mode?",
+    "back": "Put `do` in front of it, as in `do show ip interface brief`.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "ios-essentials-c41",
+    "front": "A VTY line has `login` but no `password`. What happens to a Telnet connection?",
+    "back": "It is refused with \"Password required, but none set\". `login` checks the line password, and there is none.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "ios-essentials-c42",
+    "front": "In what order do the three IOS banners appear?",
+    "back": "`banner motd` on connection, `banner login` before the username prompt, `banner exec` after a successful login.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "ios-essentials-c43",
+    "front": "What are the four gates of a remote login?",
+    "back": "IP reachability, a line that accepts the protocol, authentication, and the privilege the session gets. Find the first one that is closed.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

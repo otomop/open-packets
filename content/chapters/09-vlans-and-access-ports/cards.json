@@ -190,5 +190,29 @@
     "tags": [
       "command"
     ]
+  },
+  {
+    "id": "vlans-and-access-ports-c35",
+    "front": "An access port has a link but reads `inactive` in `show interfaces status`. What is wrong?",
+    "back": "Its access VLAN does not exist on the switch. Create the VLAN and the port forwards again; no interface change is needed.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "vlans-and-access-ports-c36",
+    "front": "An access port shows two MAC addresses in two VLANs. Is that a fault?",
+    "back": "No. It is a phone port: the PC is learned in the access VLAN and the phone in the voice VLAN.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "vlans-and-access-ports-c37",
+    "front": "Which four problems do VLANs solve, and what do they cost?",
+    "back": "Broadcast load, security between groups, grouping by role instead of location, and fault containment. The cost: traffic between VLANs needs a router.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

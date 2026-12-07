@@ -831,5 +831,83 @@
       "2": "A voice VLAN is for a phone and does not bundle links.",
       "3": "Unplugging a link discards the redundancy and bandwidth the bundle is meant to give."
     }
+  },
+  {
+    "id": "vlans-and-access-ports-q38",
+    "type": "single",
+    "objectives": [
+      "v1:2.1.a",
+      "v2:2.2.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "`show mac address-table interface fastethernet0/1` lists two MAC addresses, one in VLAN 10 and one in VLAN 30. The port's operational mode is `static access`. What is the most likely explanation?",
+    "options": [
+      "A hub with two PCs is attached",
+      "The port has negotiated a trunk",
+      "An IP phone with a PC behind it is attached",
+      "A host is flooding forged MAC addresses"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The PC's untagged frames are learned in the access VLAN, and the phone's tagged frames are learned in the voice VLAN. Two addresses in two VLANs on one access port is the normal picture of a phone port.",
+    "whyWrong": {
+      "0": "Two PCs on a hub would both be learned in the same access VLAN.",
+      "1": "The operational mode is `static access`, so the port is not a trunk.",
+      "3": "A flood of forged addresses would show many entries in one VLAN, not one in each of two."
+    }
+  },
+  {
+    "id": "vlans-and-access-ports-q39",
+    "type": "single",
+    "objectives": [
+      "v1:2.1",
+      "v2:2.2"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A flat network of 400 hosts is split into four VLANs of 100 hosts each. How many other hosts now receive one host's ARP request?",
+    "options": [
+      "399",
+      "300",
+      "99",
+      "4"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A broadcast is flooded only inside its own VLAN. With 100 hosts in the VLAN, the other 99 receive it, instead of 399 in the flat network.",
+    "whyWrong": {
+      "0": "That is the flat network, before the split.",
+      "1": "The 300 hosts in the other three VLANs are exactly the ones that no longer receive it.",
+      "3": "Four is the number of VLANs, not of hosts that receive the broadcast."
+    }
+  },
+  {
+    "id": "vlans-and-access-ports-q40",
+    "type": "single",
+    "objectives": [
+      "v1:2.1",
+      "v2:2.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "In `show interfaces status`, Fa0/3 has a link but its status reads `inactive`. What does that mean?",
+    "options": [
+      "The port was shut down by an administrator",
+      "The access VLAN of the port does not exist",
+      "A protection feature disabled the port",
+      "The port negotiated a trunk with its neighbor"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The link is up, but the VLAN named in `switchport access vlan` is not in the VLAN database, so there is nothing to forward in. Creating the VLAN returns the port to service.",
+    "whyWrong": {
+      "0": "A port that is shut down reads `disabled`.",
+      "2": "A port disabled by a protection feature reads `err-disabled`.",
+      "3": "A trunk port reads `connected` and shows `trunk` in the VLAN column."
+    }
   }
 ]

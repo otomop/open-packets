@@ -5,7 +5,7 @@ title: VLANs & access ports
 subtitle: Assign data and voice VLANs, choose host-facing port settings, and verify connectivity and power.
 part: switching
 domain: switching
-minutes: { lesson: 90, lab: 50 }
+minutes: { lesson: 95, lab: 50 }
 summary: Separate Layer 2 broadcast domains, configure access and voice VLANs, and read VLAN, interface and MAC-table evidence. Choose endpoint connectivity from its traffic requirements and check both per-port PoE capability and the shared power budget.
 objectives:
   v1: ["2.1", "2.1.a", "2.1.b"]
@@ -58,6 +58,12 @@ Consider PC-A at `192.168.10.11/24` and PC-B at `192.168.10.12/24`. Both regard 
 The reverse fault also occurs. Two hosts in the same VLAN whose addresses fall in different subnets cannot talk directly either, because each treats the other as remote and looks for a gateway. Check both the VLAN and the IP addressing.
 
 Hosts in different VLANs can communicate only through a router, which Chapter 11 adds. Until then, a failed ping between VLANs is the expected result.
+
+**Try it.** Use the diagram above; there is no router. (a) PC-A sends an ARP broadcast. Which devices receive it? (b) PC-C pings the printer. Does it need a router? (c) PC-A pings the printer. What happens? (d) A technician moves PC-B's port into VLAN 20 and leaves its address at `192.168.10.12/24`. Which of the other three devices can PC-B reach?
+
+:::solution
+(a) Only PC-B, the one other port in VLAN 10. (b) No. Both are in VLAN 20 and in `192.168.20.0/24`, so PC-C uses ARP for the printer and sends the frame directly. (c) It fails. To PC-A the printer's address is in another subnet, so PC-A looks for a default gateway, and no router exists. Even with a wrong mask, PC-A's ARP broadcast would stay in VLAN 10. (d) None. PC-A is now in a different VLAN, so PC-B's ARP for it is never delivered. PC-C and the printer share PC-B's VLAN but not its subnet, so PC-B treats them as remote and has no gateway to send to.
+:::
 
 :::facts
 - VLAN membership is Layer 2; a subnet mask determines a host's IP network membership.
@@ -123,6 +129,12 @@ VLANs are not stored with the rest of the configuration. Normal-range VLANs live
 **VTP**, the VLAN Trunking Protocol, can copy VLAN definitions between switches. These labs do not use it: you create the VLANs on each switch yourself.
 
 Deleting a VLAN with `no vlan 20` removes the VLAN but not the port assignments. Ports assigned to it keep `switchport access vlan 20`, become inactive and forward no data until you recreate the VLAN or move them to one that exists. They do not fall back to VLAN 1. A voice VLAN on the same port is a separate VLAN and is not affected.
+
+**Try it.** Answer from the `show vlan brief` output above. (a) Which VLAN is `Fa0/7` in, and why? (b) `Fa0/1` is listed twice. Is that a fault? (c) The uplink `Gi0/1` has a link but is in no row. Give two possible reasons and the command that tells them apart. (d) Someone enters `no vlan 20`. Where are `Fa0/3` and `Fa0/4` listed now, and what is in their running configuration?
+
+:::solution
+(a) VLAN 1. Nobody assigned it, and every port starts in the default VLAN. (b) No. It is listed under its access VLAN, 10, and its voice VLAN, 30, which is what a phone port looks like. (c) It is a trunk, or it is an access port whose VLAN does not exist. `show interfaces gigabitethernet0/1 switchport` separates them: an operational mode of `trunk`, or an access VLAN marked `(Inactive)`. (d) Nowhere. The VLAN 20 row is gone and the ports do not move to VLAN 1. Each still has `switchport access vlan 20` and forwards nothing until VLAN 20 exists again.
+:::
 
 ## Configure an access port
 
@@ -241,6 +253,12 @@ The difference between the two columns is the power lost in the cable. In an exa
 
 For example, suppose a switch has a usable PoE budget of 370 W. Ten phones reserve 6.3 W each, leaving `370 − 63 = 307 W`. If each additional AP requires a 30 W allocation, ten APs fit because `10 × 30 = 300 W`; eleven do not. The switch budgets by what it has allocated to each port, not by what the devices happen to draw at that moment.
 
+**Try it.** (a) A switch has a 740 W PoE budget and 24 phones that are each allocated 15.4 W. How many access points allocated 30 W each can it also power? (b) An AP needs 28 W at its own input. Which is the lowest standard in the table that can supply it? (c) A camera needs 12 W at its input. Does 802.3af cover it?
+
+:::solution
+(a) The phones reserve `24 × 15.4 = 369.6 W`, leaving `740 − 369.6 = 370.4 W`. `370.4 ÷ 30 = 12.3`, so twelve APs fit and a thirteenth is denied. (b) 802.3bt Type 3. PoE+ sends 30 W from the switch, but only 25.5 W is guaranteed at the device, which is less than 28 W. (c) Yes. 802.3af guarantees 12.95 W at the device, just above the 12 W needed.
+:::
+
 ```ios SW2
 SW2# show power inline
 SW2# configure terminal
@@ -275,6 +293,12 @@ A **trunk** carries several VLANs over one physical link while retaining their s
 
 This chapter teaches the choice and the access and voice configuration. [Trunks](#/chapter/trunks-dtp), [EtherChannel](#/chapter/etherchannel), [STP protection](#/chapter/stp-protection) and [Layer 2 security](#/chapter/layer2-security) provide those complete procedures.
 
+**Try it.** Choose the starting port configuration for each endpoint. (a) A network printer. (b) A Cisco phone with a PC plugged into it. (c) A virtualization host whose virtual machines are in VLANs 10, 20 and 30. (d) An access point that sends its own traffic untagged and tunnels all client traffic to a controller. (e) A server with two network cards set up for LACP.
+
+:::solution
+(a) An access port in the printers' VLAN, with `switchport mode access`. (b) An access port with the PC's data VLAN and a voice VLAN for the phone, on a PoE port. (c) A trunk that carries VLANs 10, 20 and 30, because the host tags its frames. (d) An access port in the AP management VLAN, with PoE; the client VLANs do not appear on this cable. (e) Two ports in one EtherChannel that negotiates with LACP, with the same VLAN settings on both.
+:::
+
 ## Verify and troubleshoot
 
 Use a short evidence chain: physical state, operational port mode, active VLAN membership, learned MAC addresses, then host addressing and reachability. Each command answers a different part of that chain.
@@ -307,6 +331,12 @@ Three VLAN faults account for most "link is up but the host cannot reach its nei
 For a moved workstation, compare its documented VLAN with the actual port. If its MAC is learned in VLAN 20 but its address plan belongs to VLAN 10, do not change the host address merely to fit the mistaken port. Restore the intended assignment, generate fresh traffic, and verify the MAC is learned in the correct VLAN.
 
 For a newly created or restored VLAN, check that it is active before testing again. On a single-switch lab, same-VLAN peers with compatible addresses should communicate once links and forwarding state are ready. Different VLANs need an appropriate Layer 3 path; failure between them is expected when no router is present.
+
+**Try it.** Name the fault behind each observation and give the fix. (a) `show interfaces status` lists `Fa0/4` as `inactive`. (b) The VLAN 10 row of `show vlan brief` reads `act/lshut`. (c) PC-B's MAC address is learned in VLAN 20 on `Fa0/2`, and its address is `192.168.10.12`. (d) `Fa0/6` has a link and is in no row of `show vlan brief`, although VLAN 1 exists and the port was never configured.
+
+:::solution
+(a) The port's access VLAN does not exist on the switch. Create it with `vlan 20`; the port returns to service by itself. (b) VLAN 10 was shut down. Enter `no shutdown` under `vlan 10`. (c) The port is in the wrong VLAN for the host's subnet. Set `switchport access vlan 10` on `Fa0/2`; do not change the PC's address to suit the mistake. (d) The port was left in its default dynamic mode and has negotiated a trunk with whatever was plugged in. `show interfaces trunk` confirms it, and `switchport mode access` fixes it.
+:::
 
 ## Exam focus
 

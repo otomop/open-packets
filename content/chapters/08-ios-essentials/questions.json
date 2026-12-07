@@ -735,5 +735,239 @@
       "2": "The erase affects only NVRAM; the running configuration stays in RAM until the reload.",
       "3": "Saving writes to NVRAM; it does not touch the IOS image in flash."
     }
+  },
+  {
+    "id": "ios-essentials-q29",
+    "type": "single",
+    "objectives": [
+      "v1:2.8",
+      "v2:4.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "At `R1(config)#` you type `show running-config` and IOS answers `% Invalid input detected at '^' marker.` Which command displays the configuration without leaving configuration mode?",
+    "options": [
+      "`no show running-config`",
+      "`do show running-config`",
+      "`exec show running-config`",
+      "`run show running-config`"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "`show` is an EXEC command. From any configuration mode, `do` runs an EXEC command without leaving that mode.",
+    "whyWrong": {
+      "0": "`no` removes a configuration command. It does not run an EXEC command.",
+      "2": "IOS has no `exec` prefix for this purpose.",
+      "3": "`run` belongs to other vendors' command lines, not to IOS."
+    }
+  },
+  {
+    "id": "ios-essentials-q30",
+    "type": "single",
+    "objectives": [
+      "v1:2.8",
+      "v2:4.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "What does the IOS message `% Incomplete command.` tell you?",
+    "options": [
+      "The abbreviation matches more than one command",
+      "The command needs more words after it",
+      "The word at the marker is not valid in this mode",
+      "The command needs privileged EXEC"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The words you typed are valid so far, but the command requires more, as `ip address` does without an address. Add `?` after the last word to see what comes next.",
+    "whyWrong": {
+      "0": "That is `% Ambiguous command`.",
+      "2": "That is `% Invalid input detected at '^' marker.`",
+      "3": "A command that is not available in the current mode gives the invalid input message."
+    }
+  },
+  {
+    "id": "ios-essentials-q31",
+    "type": "single",
+    "objectives": [
+      "v1:2.8",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An engineer mistypes `shwo` at `R1#`, and the session hangs on `Translating \"shwo\"...domain server (255.255.255.255)`. Which command stops this on a lab router?",
+    "options": [
+      "`no ip domain-name`",
+      "`no ip domain-lookup`",
+      "`transport input none`",
+      "`no logging console`"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "IOS takes an unknown word at an EXEC prompt as a host name to connect to and tries to resolve it with DNS. `no ip domain-lookup` turns those lookups off.",
+    "whyWrong": {
+      "0": "That removes the domain name, which SSH key generation needs. The lookup still happens.",
+      "2": "That controls which protocols may connect in to a line, not what the router does with a mistyped word.",
+      "3": "That stops log messages on the console. It has nothing to do with name lookups."
+    }
+  },
+  {
+    "id": "ios-essentials-q32",
+    "type": "single",
+    "objectives": [
+      "v1:2.8",
+      "v2:4.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which memory holds the startup configuration on a Cisco router?",
+    "options": [
+      "RAM",
+      "NVRAM",
+      "Flash",
+      "ROM"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The startup configuration is kept in NVRAM and survives a reload. At boot IOS copies it into RAM, where it becomes the running configuration.",
+    "whyWrong": {
+      "0": "RAM holds the running configuration and the tables, and is emptied by a reload.",
+      "2": "Flash holds the IOS image, and on a switch the VLAN database.",
+      "3": "ROM holds the bootstrap program and ROMMON."
+    }
+  },
+  {
+    "id": "ios-essentials-q33",
+    "type": "single",
+    "objectives": [
+      "v1:5.3",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 was saved with `hostname R1`. Since then the hostname was changed to `EDGE1` and interface Loopback0 was added, and nothing was saved. What is the result of `copy startup-config running-config`?",
+    "options": [
+      "Hostname R1, and Loopback0 is removed",
+      "Hostname R1, and Loopback0 remains",
+      "Hostname EDGE1, and Loopback0 remains",
+      "Hostname EDGE1, and Loopback0 is removed"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Copying into the running configuration is a merge. The saved `hostname R1` line overwrites the name, and Loopback0 stays because the saved file says nothing about it.",
+    "whyWrong": {
+      "0": "A merge removes nothing that the file does not mention. Only a reload would lose the loopback.",
+      "2": "The saved file contains `hostname R1`, and that line is applied.",
+      "3": "Neither half is right: the name changes back and the loopback stays."
+    }
+  },
+  {
+    "id": "ios-essentials-q34",
+    "type": "single",
+    "objectives": [
+      "v1:5.3",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "The VTY lines of a router have `login` configured, no `password`, and accept Telnet. What happens when a user connects with Telnet?",
+    "options": [
+      "The session opens at user EXEC with no prompt",
+      "The router refuses: `Password required, but none set`",
+      "The router asks for a local username",
+      "The router asks for the enable secret"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "`login` tells the line to check its own shared password. With none configured there is nothing to check against, so the router refuses every connection.",
+    "whyWrong": {
+      "0": "That is the behaviour of `no login`, which removes the check altogether.",
+      "2": "Only `login local` uses the username database.",
+      "3": "The enable secret is asked for by `enable`, after a session exists."
+    }
+  },
+  {
+    "id": "ios-essentials-q35",
+    "type": "single",
+    "objectives": [
+      "v1:2.8",
+      "v2:4.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which banner is displayed only after a user has logged in successfully?",
+    "options": [
+      "`banner motd`",
+      "`banner login`",
+      "`banner exec`",
+      "`banner incoming`"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The MOTD banner appears first, on connection. The login banner follows, before the username prompt. The EXEC banner appears once the login has succeeded.",
+    "whyWrong": {
+      "0": "The MOTD banner is shown on connection, before any login.",
+      "1": "The login banner is shown before the username prompt.",
+      "3": "That banner is for reverse Telnet connections to a line, not for an ordinary login."
+    }
+  },
+  {
+    "id": "ios-essentials-q36",
+    "type": "single",
+    "objectives": [
+      "v1:5.3",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A PC can ping R1. `ssh -l trainee 10.8.0.1` accepts the password and shows `R1>`, and `configure terminal` is rejected. Which statement is correct?",
+    "options": [
+      "The VTY lines do not accept SSH",
+      "The account is missing from the local database",
+      "The login worked, and the session is at privilege 1",
+      "The SSH server has no RSA key"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Reachability, transport and authentication all succeeded, or there would be no prompt. The account has the default privilege 1, so the user enters `enable` and the enable secret to reach `R1#`.",
+    "whyWrong": {
+      "0": "The session opened over SSH, so the lines accept it.",
+      "1": "A missing account would have been refused at the password.",
+      "3": "Without a key the SSH server would not have answered."
+    }
+  },
+  {
+    "id": "ios-essentials-q37",
+    "type": "single",
+    "objectives": [
+      "v1:2.8",
+      "v2:4.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "You are at `R1(config-line)#`. Which command returns you directly to `R1#`?",
+    "options": [
+      "`exit`",
+      "`end`",
+      "`disable`",
+      "`logout`"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "`end`, or Ctrl-Z, returns to privileged EXEC from any configuration mode.",
+    "whyWrong": {
+      "0": "`exit` goes up one level, to `R1(config)#`.",
+      "2": "`disable` is an EXEC command that drops from `#` to `>`.",
+      "3": "`logout` is an EXEC command that ends the session."
+    }
   }
 ]
