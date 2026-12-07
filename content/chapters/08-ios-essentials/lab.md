@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["1 × ISR 2911 (R1)", "1 × Catalyst 2960-24TT (SW1)", "1 × PC-PT (ADMIN)", "1 × Laptop-PT (CONSOLE)"]
 minutes: 45
 ---
-You will take a new router from "no password, console only" to the policy the lesson described: named users, a protected console, and SSH-only remote access. The core lab, Steps 1–8, takes about 45 minutes: you build and test that policy, verify both access paths and save. The optional extension, Steps 9–11, adds about 25 minutes: you change the remote idle timeout, then break remote access on purpose and repair it from the console. Keep the console session open throughout; it is your way back in. Build this as a new Packet Tracer project. The credentials shown are for this lab only. Your release may word them differently.
+You will take a new router from "no password, console only" to the policy the lesson described: named users, a protected console, and SSH-only remote access. The core lab, Steps 1–8, takes about 45 minutes: you build and test that policy, verify both access paths and save. The optional extension, Steps 9–11, adds about 25 minutes: you change the remote idle timeout, then break remote access on purpose and repair it from the console. Keep the console session open throughout; it is your way back in. Build this as a new Packet Tracer project. The credentials shown are for this lab only. Steps 1–11 were run in Packet Tracer 9.0.1, and the output quoted is what its 2911 router, PC and laptop print. Your release may word some of it differently.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -40,7 +40,11 @@ R1# show line
 ```
 
 :::expected
-The prompt is `R1#`. `show version` reports the model and IOS image, and `show line` lists the console and VTY lines; note how many VTY lines there are. `no ip domain-lookup`, from Start here, stops a mistyped command from hanging on a name lookup. If the terminal is blank, check both ends of the console cable.
+The Terminal first shows R1's boot text and the question `Would you like to enter the initial configuration dialog? [yes/no]:`. Type `no`, then press Enter at `Press RETURN to get started!`.
+
+The prompt is `R1#`. `show version` reports the model and IOS image, and `show line` lists the console and VTY lines; note how many VTY lines there are. In Packet Tracer, `show version` names `C2900 Software (C2900-UNIVERSALK9-M), Version 15.1(4)M4` and `Cisco CISCO2911/K9`; press the space bar at each `--More--`. `show line` lists `0 CTY`, which is the console, with `*` marking the line you are on, then `1 AUX` and five lines of type `VTY` numbered 388 to 392. Those five are VTY 0–4.
+
+If you close the laptop window, the console session keeps running. When you open Terminal again, Packet Tracer shows the serial settings once more: select OK and the session is where you left it. `no ip domain-lookup`, from Start here, stops a mistyped command from hanging on a name lookup. If the terminal is blank, check both ends of the console cable.
 :::
 
 ```state
@@ -69,7 +73,7 @@ ping 10.8.0.1
 ```
 
 :::expected
-Gi0/0 has `10.8.0.1` and is `up/up`, and the ping succeeds; repeat it if the first echo times out. If it keeps failing, check the cabling, the address and mask, and the interface state. At the end of the running configuration, note every `line vty` range: later steps must configure all of them.
+Gi0/0 has `10.8.0.1` and is `up/up`: `show ip interface brief` lists it with Status `up` and Protocol `up`, and the other interfaces as `administratively down`. The ping succeeds with four replies marked `TTL=255`; repeat it if the first echo times out. If it keeps failing, check the cabling, the address and mask, and the interface state. At the end of the running configuration, note every `line vty` range: later steps must configure all of them. The Packet Tracer 2911 ends with `line con 0`, `line aux 0` and one range, `line vty 0 4`, with `login` under it. To jump straight there, run `show running-config | begin line con`.
 :::
 
 ```state
@@ -113,7 +117,7 @@ R1# show running-config | section line con
 ```
 
 :::expected
-The console line uses `login local` and a five-minute idle timeout. Your current session is unaffected, but the next console login will need one of the accounts from Step 3. If `show running-config | include username` shows no users, fix that now, while you are still logged in.
+The console line uses `login local` and a five-minute idle timeout: the command prints `line con 0`, then `exec-timeout 5 0`, `logging synchronous` and `login local`. Your current session is unaffected, but the next console login will need one of the accounts from Step 3. If `show running-config | include username` shows no users, fix that now, while you are still logged in.
 :::
 
 ```state
@@ -137,7 +141,9 @@ R1(config-line)# end
 R1# show ip ssh
 ```
 
-If Step 2 showed VTY 5–15, apply the same policy to that range as well. A 2911 in Packet Tracer lists only five VTY lines, 0–4, so skip this block there; many real routers and the 2960 switch have sixteen. Run this additional block only when those lines exist:
+If Step 2 showed VTY 5–15, apply the same policy to that range as well. A 2911 in Packet Tracer lists only five VTY lines, 0–4, so skip this block there; many real routers and the 2960 switch have sixteen. Run this additional block only when those lines exist.
+
+Do not type `line vty 5 15` just to see what happens. The Packet Tracer 2911 accepts it and creates eleven new lines with only `login` on them, and it refuses `no line vty 5 15`, so you cannot remove them. If you have created them, run the block below and include that range in every later step:
 
 ```ios R1
 R1# configure terminal
@@ -149,7 +155,9 @@ R1(config-line)# end
 ```
 
 :::expected
-`show ip ssh` reports the server enabled for version 2.0. In the running configuration, every VTY range shows `login local` and `transport input ssh`.
+The key command answers `The name for the keys will be: R1.lab.test`, then `% Generating 2048 bit RSA keys, keys will be non-exportable...[OK]` and the log message `%SSH-5-ENABLED: SSH 1.99 has been enabled`. The 1.99 means the server would accept version 1 or 2 clients; the next command, `ip ssh version 2`, restricts it to version 2.
+
+`show ip ssh` reports the server enabled for version 2.0: `SSH Enabled - version 2.0`, then `Authentication timeout: 120 secs; Authentication retries: 3`. In the running configuration, every VTY range shows `login local` and `transport input ssh`. Check with `show running-config | section line vty`.
 :::
 
 ```state
@@ -193,7 +201,9 @@ R1# exit
 Finally try `telnet 10.8.0.1` from ADMIN.
 
 :::expected
-`trainee` starts at privilege 1 and reaches 15 after the enable secret. `admin` starts at privilege 15. Telnet is refused because the VTY lines accept only SSH.
+`trainee` starts at privilege 1 and reaches 15 after the enable secret: `show privilege` answers `Current privilege level is 1`, then `Current privilege level is 15`. `admin` starts at privilege 15 and lands directly at `R1#`. Each `exit` prints `[Connection to 10.8.0.1 closed by foreign host]` and returns you to `C:\>`. In the `admin` session, `show users` lists `0 con 0` and `*390 vty 0` with the user `admin`; the `*` marks the line you are on.
+
+Telnet is refused because the VTY lines accept only SSH. Packet Tracer prints `Trying 10.8.0.1 ...Open` and then `[Connection to 10.8.0.1 closed by foreign host]`. `Open` only means the TCP connection began. No `Username:` prompt appears, and that is the refusal.
 :::
 
 ```state
@@ -214,7 +224,9 @@ R1# show running-config | section line vty
 Note the user, the line and the client address shown. Now test a fresh console login while ADMIN's SSH session stays open as your way back in. At the console, enter `exit` at `R1#`, press Enter to start a new session, and sign in as `admin` with `AdminLabSecret8`. Closing and reopening the terminal window is not a logout. If either session reaches its idle timeout first, log in again. When both paths are verified, log out of the SSH session on ADMIN.
 
 :::expected
-`show users` lists the console and the VTY session with ADMIN's address, `show ssh` lists the SSH session, `show ip ssh` shows the server state, and the last command shows the line settings. The new console login accepts the `admin` account.
+`show users` lists the console and the VTY session, `show ssh` lists the SSH session, `show ip ssh` shows the server state, and the last command shows the line settings. On a real router the VTY line shows ADMIN's address under `Location`. Packet Tracer leaves that column empty and shows `con 0`, then `vty 0` with the user `admin`. Its `show ssh` prints two lines for the one session, `IN` and `OUT`, each with `aes128-cbc`, `hmac-sha1`, `Session Started` and the username `admin`.
+
+After `exit`, the console prints `R1 con0 is now available` and `Press RETURN to get started.` Press Enter and it asks `User Access Verification`, `Username:` and `Password:`. The new console login accepts the `admin` account and lands at `R1#`. `show users` now shows `admin` on `con 0` as well.
 :::
 
 ```state
@@ -238,7 +250,7 @@ R1# show startup-config
 Save the Packet Tracer project as `08-secure-device-access.pkt`.
 
 :::expected
-The saved configuration includes the users, the interface address, the SSH settings and the line settings, with `transport input ssh` on every VTY range. This completes the core lab; Steps 9–11 are the optional extension.
+The save asks `Destination filename [startup-config]?` and then prints `Building configuration...` and `[OK]`. The saved configuration includes the users, the interface address, the SSH settings and the line settings, with `transport input ssh` on every VTY range. Packet Tracer does not accept a filter such as `| section line` after `show startup-config`, so page through it with the space bar; the lines are at the end. This completes the core lab; Steps 9–11 are the optional extension.
 :::
 
 Before the challenge, check that you saw each of these yourself:
@@ -272,7 +284,7 @@ R1(config-line)# end
 R1# show running-config | section line
 ```
 
-The VTY ranges show `exec-timeout 3 0`, while the console still shows `exec-timeout 5 0`. Nothing else on the lines needed to change.
+The VTY ranges show `exec-timeout 3 0`, while the console still shows `exec-timeout 5 0`. Nothing else on the lines needed to change. A new `ssh -l admin 10.8.0.1` from ADMIN still reaches `R1#`.
 :::
 
 ```state
@@ -299,7 +311,7 @@ ssh -l admin 10.8.0.1
 ```
 
 :::expected
-Ping still succeeds, and on the console `show ip ssh` still reports the server enabled, yet the new SSH session is refused: the VTY lines accept no incoming transport. This is the lesson's second gate. The IP path and the SSH server are fine; the line's transport setting is what refuses the session.
+Ping still succeeds, and on the console `show ip ssh` still reports the server enabled, yet the new SSH session is refused: the VTY lines accept no incoming transport. In Packet Tracer the ping gets four replies, `show ip ssh` still reads `SSH Enabled - version 2.0`, and the `ssh` command prints no `Password:` prompt, only `[Connection to 10.8.0.1 closed by foreign host]`. This is the lesson's second gate. The IP path and the SSH server are fine; the line's transport setting is what refuses the session.
 :::
 
 ```state
@@ -320,7 +332,7 @@ R1(config-line)# end
 Apply the same recovery to VTY 5–15 if present. Open a new SSH session from ADMIN as `admin`.
 
 :::expected
-The new login succeeds with privilege 15. Telnet remains disallowed. If SSH still fails, compare all VTY ranges, user entries and the SSH server state before changing the interface address or regenerating keys.
+The new login succeeds with privilege 15: the `Password:` prompt is back and `show privilege` answers `Current privilege level is 15`. Telnet remains disallowed, and again prints `Open` followed by the closed-connection line. If SSH still fails, compare all VTY ranges, user entries and the SSH server state before changing the interface address or regenerating keys.
 :::
 
 Log out of the SSH session on ADMIN, then save the repaired configuration and read it back:
@@ -333,7 +345,7 @@ R1# show startup-config
 Press Enter at the destination filename prompt, then save the Packet Tracer project again.
 
 :::expected
-The saved configuration has `transport input ssh` and `exec-timeout 3 0` on every VTY range, `exec-timeout 5 0` on the console, and no `transport input none`. You should be able to explain the fault: ping and the SSH server were fine; the VTY transport was not.
+The save answers `[OK]`. The saved configuration has `transport input ssh` and `exec-timeout 3 0` on every VTY range, `exec-timeout 5 0` on the console, and no `transport input none`. You should be able to explain the fault: ping and the SSH server were fine; the VTY transport was not.
 :::
 
 ```state
