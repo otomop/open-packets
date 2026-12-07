@@ -11,12 +11,12 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 You will build the lesson's two IPv6 LANs on R1. LAN 1 is addressed by hand. On LAN 2, R1 builds its address with modified EUI-64 and PC-B configures itself with SLAAC. No DHCPv6 server, DNS service or static route is needed, because R1 connects directly to both LANs.
 
-Start from a new, empty Packet Tracer file. Work out each address before you open a solution, and write what your own devices show into the worksheet. Your MAC addresses, and so your EUI-64 results, will differ from the examples, and the detail Packet Tracer displays varies a little between versions.
+Start from a new, empty Packet Tracer file. Work out each address before you open a solution, and write what your own devices show into the worksheet. Your MAC addresses, and so your EUI-64 results, will differ from the examples. Where Packet Tracer behaves differently from a real router, the step says so.
 
 ## Topology
 
 ```diagram
-{"type":"topology","title":"Lab topology — two IPv6 LANs joined by R1","caption":"The two LANs are separate links, so R1 uses link-local fe80::1 on both; the switches are not connected to each other.","nodes":[{"id":"PCA","kind":"pc","label":"PC-A","sub":"2001:db8:acad:1::10/64","x":1,"y":5},{"id":"SW1","kind":"switch","label":"SW1","x":3,"y":3},{"id":"R1","kind":"router","label":"R1","sub":"2001:db8:acad:1::1/64 · 2001:db8:acad:2::/64 EUI-64","x":6,"y":1},{"id":"SW2","kind":"switch","label":"SW2","x":9,"y":3},{"id":"PCB","kind":"pc","label":"PC-B","sub":"Automatic · later 2001:db8:acad:2::20/64","x":11,"y":5}],"links":[{"from":"PCA","to":"SW1","toLabel":"Fa0/1"},{"from":"SW1","to":"R1","fromLabel":"Fa0/24","toLabel":"Gi0/0"},{"from":"R1","to":"SW2","fromLabel":"Gi0/1","toLabel":"Fa0/24"},{"from":"SW2","to":"PCB","fromLabel":"Fa0/1"}]}
+{"type":"topology","title":"Lab topology — two IPv6 LANs joined by R1","caption":"R1 joins two separate links; the switches are not connected to each other. Gi0/0 gets link-local fe80::1 by hand, Gi0/1 keeps its automatic link-local address.","nodes":[{"id":"PCA","kind":"pc","label":"PC-A","sub":"2001:db8:acad:1::10/64","x":1,"y":5},{"id":"SW1","kind":"switch","label":"SW1","x":3,"y":3},{"id":"R1","kind":"router","label":"R1","sub":"2001:db8:acad:1::1/64 · 2001:db8:acad:2::/64 EUI-64","x":6,"y":1},{"id":"SW2","kind":"switch","label":"SW2","x":9,"y":3},{"id":"PCB","kind":"pc","label":"PC-B","sub":"Automatic · later 2001:db8:acad:2::20/64","x":11,"y":5}],"links":[{"from":"PCA","to":"SW1","toLabel":"Fa0/1"},{"from":"SW1","to":"R1","fromLabel":"Fa0/24","toLabel":"Gi0/0"},{"from":"R1","to":"SW2","fromLabel":"Gi0/1","toLabel":"Fa0/24"},{"from":"SW2","to":"PCB","fromLabel":"Fa0/1"}]}
 ```
 
 | Connection | Cable |
@@ -26,15 +26,15 @@ Start from a new, empty Packet Tracer file. Work out each address before you ope
 | PC-B FastEthernet0 — SW2 FastEthernet0/1 | Copper straight-through |
 | SW2 FastEthernet0/24 — R1 GigabitEthernet0/1 | Copper straight-through |
 
-Use new 2960 switches and leave every port in the default VLAN 1. Do not connect the switches to each other. The two LANs are different links, so R1 can use `fe80::1` on both. Gi0/2 is unused until the challenge.
+Use new 2960 switches and leave every port in the default VLAN 1. Do not connect the switches to each other. You set the link-local address `fe80::1` by hand on Gi0/0 and leave Gi0/1 with the one IOS builds, so you see both kinds. Gi0/2 is unused until the challenge.
 
 | Interface or host | Address/prefix | Gateway |
 |---|---|---|
 | R1 Gi0/0 | `2001:db8:acad:1::1/64`; link-local `fe80::1` | — |
-| R1 Gi0/1 | `2001:db8:acad:2::/64` plus its EUI-64 identifier; link-local `fe80::1` | — |
+| R1 Gi0/1 | `2001:db8:acad:2::/64` plus its EUI-64 identifier; automatic link-local, `fe80::` plus the same identifier | — |
 | PC-A | `2001:db8:acad:1::10/64`, static | `fe80::1` |
 | PC-B initially | Automatic IPv6 address from LAN 2's RA | Learned from R1 |
-| PC-B later, for a stable fault test | `2001:db8:acad:2::20/64`, static | `fe80::1` |
+| PC-B later, for a stable fault test | `2001:db8:acad:2::20/64`, static | R1 Gi0/1's link-local address |
 
 PC-B starts on automatic addressing so that you can observe SLAAC. It moves to a static address in Step 8 so that the forwarding test in Step 9 does not depend on Router Advertisements.
 
@@ -44,7 +44,7 @@ Keep this table in your notes. Write each prediction before you make the change,
 
 | Checkpoint | Predict first | Record after testing |
 |---|---|---|
-| Gi0/1 EUI-64 | Gi0/1 MAC, flipped first byte, position of `fffe`, complete global address | The address IOS built; does it match? |
+| Gi0/1 EUI-64 | Gi0/1 MAC, flipped first byte, position of `fffe`, complete global and link-local addresses | The two addresses IOS built; do they match? |
 | PC-B Automatic | The prefix PC-B will use and where its default gateway comes from | PC-B's address and gateway |
 | New address ending ::99 | NS target and solicited-node destination | The fields in the captured NS and NA |
 | Forwarding disabled | Ping to the local router address; ping to the remote PC | Both results before the repair |
@@ -116,26 +116,27 @@ As a worked example, a displayed MAC of `001a.2b3c.4d5e` gives `021a:2bff:fe3c:4
 
 ## Step 4: Configure and verify modified EUI-64
 
-Give Gi0/1 the LAN 2 prefix and let IOS supply the interface ID. Set the link-local address by hand, as on Gi0/0.
+Give Gi0/1 the LAN 2 prefix and let IOS supply the interface ID. Do not set a link-local address this time: IOS builds one for the interface from the same identifier, and you will compare the two.
 
 ```ios R1
 R1# configure terminal
 R1(config)# interface gigabitethernet0/1
 R1(config-if)# ipv6 address 2001:db8:acad:2::/64 eui-64
-R1(config-if)# ipv6 address fe80::1 link-local
 R1(config-if)# no shutdown
 R1(config-if)# end
 R1# show ipv6 interface gigabitethernet0/1
 ```
 
 :::expected
-Gi0/1 shows a global address of `2001:DB8:ACAD:2:` followed by the identifier you calculated, with leading zeros dropped. Record the whole address as **R1-LAN2**. The link-local address is the `FE80::1` you set by hand, so its suffix does not match the global address.
+Gi0/1 shows a global address of `2001:DB8:ACAD:2:` followed by the identifier you calculated, with leading zeros dropped, and `[EUI]` after its subnet. Record the whole address as **R1-LAN2**. The link-local address is `FE80::` followed by the same identifier, because IOS built both from the interface's MAC address. Record it as **R1-LL2**: hosts on LAN 2 will use it as their gateway.
 
-The output also shows the /64 subnet and the multicast groups the interface has joined. If the suffix differs from your calculation, recheck the MAC, the position of `fffe` and the flipped bit before you change any configuration.
+The output also shows the /64 subnet and the multicast groups the interface has joined: `FF02::1`, `FF02::2` and one solicited-node group, `FF02::1:FF` followed by the last six hexadecimal digits of the identifier. The two addresses share those digits, so they share the group. If the suffix differs from your calculation, recheck the MAC, the position of `fffe` and the flipped bit before you change any configuration.
+
+On a real router you could also type `ipv6 address fe80::1 link-local` here, as on Gi0/0, and the global address would keep its MAC-based identifier, because IOS always builds an `eui-64` address from the MAC. Packet Tracer 9.0 builds it from the interface's current link-local identifier instead: with a manual `fe80::1` on Gi0/1 it shows `2001:DB8:ACAD:2::1`. That is why this lab leaves Gi0/1's link-local address automatic.
 :::
 
 ```state
-{"status":"Gi0/1 uses EUI-64","tone":"ok","addressed":false,"focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tags":{"R1":"Gi0/1 · prefix + EUI-64 identifier"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"PCA","text":"Static · gateway fe80::1"}],"rows":[["Gi0/1 global","2001:db8:acad:2: + your identifier"],["Record as","R1-LAN2"],["Gi0/1 link-local","fe80::1, set manually"]]}
+{"status":"Gi0/1 uses EUI-64","tone":"ok","addressed":false,"focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tags":{"R1":"Gi0/1 · prefix + EUI-64 identifier"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"PCA","text":"Static · gateway fe80::1"}],"rows":[["Gi0/1 global","2001:db8:acad:2: + your identifier"],["Record as","R1-LAN2"],["Gi0/1 link-local","fe80:: + same identifier · R1-LL2"]]}
 ```
 
 ## Step 5: Let PC-B obtain an automatic address
@@ -143,13 +144,15 @@ The output also shows the /64 subnet and the multicast groups the interface has 
 Open PC-B → Desktop → IP Configuration and select Automatic in the IPv6 area. Give it a few seconds to receive R1's Router Advertisement, then read the address and gateway in the same window or with `ipconfig /all`.
 
 :::expected
-PC-B takes an address in `2001:db8:acad:2::/64` and shows `fe80::1`, R1's link-local address, as its default gateway. This is SLAAC: the prefix and the gateway both came from R1's Router Advertisement. Record the complete address as **PC-B-AUTO**. The PC chooses its own interface ID; the `eui-64` keyword on R1 affects only R1.
+Packet Tracer reports `Ipv6 request successful.` PC-B takes an address in `2001:db8:acad:2::/64` and shows **R1-LL2**, R1's link-local address on this LAN, as its default gateway. This is SLAAC: the prefix and the gateway both came from R1's Router Advertisement. Record the complete address as **PC-B-AUTO**. The PC chooses its own interface ID; the `eui-64` keyword on R1 affects only R1. A Packet Tracer PC happens to use modified EUI-64 too, so you can check PC-B's identifier against the Physical Address in `ipconfig /all`. Most current operating systems do not derive the identifier from the MAC address.
 
-The DNS field stays empty because nothing in this lab supplies DNS, and every test uses numeric addresses. If your Packet Tracer version cannot do automatic IPv6 addressing, note that, apply the static values from Step 8 now, and use `2001:db8:acad:2::20` wherever Step 6 says **PC-B-AUTO**.
+The lesson's walkthrough of this exchange gave R1 the link-local address `fe80::1` to keep the addresses short. Here the gateway is the longer automatic value.
+
+The DNS field stays empty because nothing in this lab supplies DNS, and every test uses numeric addresses. If PC-B shows only its link-local address, R1 is not advertising on this LAN: check `ipv6 unicast-routing` and the state of Gi0/1.
 :::
 
 ```state
-{"status":"PC-B configures itself","tone":"ok","focus":["PCB"],"flows":[{"path":["R1","SW2","PCB"],"label":"Router advertisement","tags":{"R1":"RA · prefix 2001:db8:acad:2::/64","PCB":"Address in /64 · gateway fe80::1"}},{"path":["PCB","SW2","R1"],"label":"Duplicate-address check","tags":{"PCB":"DAD NS · tentative address"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway fe80::1","tone":"ok"}],"rows":[["PC-B-AUTO","In 2001:db8:acad:2::/64","ok"],["Default gateway","fe80::1, learned from R1"],["DNS","May stay empty · pings use numbers","dim"]]}
+{"status":"PC-B configures itself","tone":"ok","focus":["PCB"],"flows":[{"path":["R1","SW2","PCB"],"label":"Router advertisement","tags":{"R1":"RA · prefix 2001:db8:acad:2::/64","PCB":"Address in /64 · gateway R1-LL2"}},{"path":["PCB","SW2","R1"],"label":"Duplicate-address check","tags":{"PCB":"DAD NS · tentative address"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway R1-LL2","tone":"ok"}],"rows":[["PC-B-AUTO","In 2001:db8:acad:2::/64","ok"],["Default gateway","R1-LL2, learned from R1's RA"],["DNS","May stay empty · pings use numbers","dim"]]}
 ```
 
 ## Step 6: Test both LANs and inspect neighbors
@@ -168,7 +171,9 @@ R1# show ipv6 neighbors
 ```
 
 :::expected
-Both pings succeed. `show ipv6 route` lists a connected (C) /64 and a local (L) /128 for each LAN, so R1 needs no static route. `show ipv6 neighbors` lists the addresses R1 resolved while delivering the pings, each against the interface for its LAN. It does not list every address each PC owns.
+Both pings succeed. The replies show `TTL=127`: Packet Tracer labels the IPv6 hop limit TTL, and the one router in the path lowered the PC's 128 by one. Replies from R1 itself show `TTL=255`.
+
+`show ipv6 route` lists a connected (C) /64 and a local (L) /128 for each LAN, so R1 needs no static route. The fifth entry, `L FF00::/8` through Null0, is always present and covers multicast. `show ipv6 neighbors` lists the addresses R1 has learned on each LAN, each against its interface. In Packet Tracer that is the global address and the link-local address of each PC, four entries in all.
 
 An entry shows REACH or STALE depending on timing, and both are normal. An INCMP entry that stays while pings fail means the target address is not answering on that link.
 :::
@@ -176,7 +181,7 @@ An entry shows REACH or STALE depending on timing, and both are normal. An INCMP
 This completes the core lab. Run `copy running-config startup-config` on R1, press Enter at the filename prompt, and save the project as `19-ipv6-addressing-baseline.pkt`; the Challenge can start from this file. Steps 7–10 are optional; if you do them, Step 10 saves the same filename again.
 
 ```state
-{"status":"Both LANs communicate","tone":"ok","focus":["R1"],"flows":[{"path":["PCB","SW2","R1","SW1","PCA"],"back":true,"label":"PC-B pings 2001:db8:acad:1::10","tags":{"PCB":"Via default gateway fe80::1","R1":"C 2001:db8:acad:1::/64 → Gi0/0"},"backTags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings PC-B-AUTO","tags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}},{"event":["R1"],"tags":{"R1":"Neighbors on Gi0/0 and Gi0/1"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway fe80::1"}],"rows":[["Both endpoint pings","Succeed","ok"],["R1 routes","Connected /64 per LAN · no static"],["Neighbor entries","Reachable or stale · both normal","dim"]]}
+{"status":"Both LANs communicate","tone":"ok","focus":["R1"],"flows":[{"path":["PCB","SW2","R1","SW1","PCA"],"back":true,"label":"PC-B pings 2001:db8:acad:1::10","tags":{"PCB":"Via default gateway R1-LL2","R1":"C 2001:db8:acad:1::/64 → Gi0/0"},"backTags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings PC-B-AUTO","tags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}},{"event":["R1"],"tags":{"R1":"Neighbors on Gi0/0 and Gi0/1"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway R1-LL2"}],"rows":[["Both endpoint pings","Succeed","ok"],["R1 routes","Connected /64 per LAN · no static"],["Neighbor entries","Reachable or stale · both normal","dim"]]}
 ```
 
 ## Step 7: Extension: Observe a new neighbor-resolution exchange
@@ -192,16 +197,20 @@ R1(config-if)# ipv6 address 2001:db8:acad:1::99/64
 R1(config-if)# end
 ```
 
-Switch Packet Tracer to Simulation mode and set the event filter to show only ICMPv6 and NDP. From PC-A, ping `2001:db8:acad:1::99`. Step through the events and open each packet to read its source, destination and target. PC-A has never sent to this address, so it has no neighbor entry for it and must send a Neighbor Solicitation first.
+Switch Packet Tracer to Simulation mode and set the event filter to show only ICMPv6 and NDP: click Show All/None to clear the list, then Edit Filters, and tick both on the IPv6 tab. From PC-A, ping `2001:db8:acad:1::99`. Step through the events and open each packet to read its source, destination and target. PC-A has never sent to this address, so it has no neighbor entry for it and must send a Neighbor Solicitation first.
 
 :::expected
-PC-A sends an NS with target `2001:db8:acad:1::99` to the solicited-node group `ff02::1:ff00:99`. R1 answers with an NA that carries its MAC address, and the echo request and reply follow. You may also see R1's periodic RAs or its own duplicate-address check for the new address. Tell the messages apart by their source, destination and target.
+PC-A sends an NS with target `2001:db8:acad:1::99` to the solicited-node group `ff02::1:ff00:99`. R1 answers with an NA that carries its MAC address, and the echo request and reply follow.
 
-If your version does not show this detail, note that and sketch the sequence from the lesson instead. Return to Realtime mode before you continue.
+In Packet Tracer the first envelope appears at PC-A. Click it: the PDU Information window shows ICMPv6 `Message Type: 135`, the NS, from `2001:DB8:ACAD:1::10` to `FF02::1:FF00:99`, inside an Ethernet frame addressed to the multicast MAC `3333.FF00.0099`. Step forward until an envelope is back at PC-A. That one is `Message Type: 136`, the NA: its source is `2001:DB8:ACAD:1::99` and the frame's source is R1's MAC address. PC-A then sends the echo it was holding, `Message Type: 128`, to that MAC address.
+
+Packet Tracer shows the NA still addressed to the solicited-node group. A real router sends it unicast to the host that asked, here `2001:db8:acad:1::10`. You may also see R1's periodic RAs. Tell the messages apart by their type, source and destination.
+
+Return to Realtime mode before you continue. The ping then finishes with four replies.
 :::
 
 ```state
-{"status":"NS for a new target","tone":"warn","focus":["PCA","R1"],"flows":[{"event":["R1"],"wait":1.6,"tone":"warn","tags":{"R1":"Secondary 2001:db8:acad:1::99/64"}},{"path":["PCA","SW1","R1"],"label":"Neighbor solicitation","tags":{"PCA":"NS to ff02::1:ff00:99"}},{"path":["R1","SW1","PCA"],"tone":"reply","label":"Neighbor advertisement","tags":{"R1":"NA · supplies neighbor information"}},{"path":["PCA","SW1","R1"],"back":true,"label":"Echo to 2001:db8:acad:1::99"}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"R1","text":"Secondary ::99","tone":"warn","from":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway fe80::1"}],"rows":[["NS target","2001:db8:acad:1::99"],["NS destination","ff02::1:ff00:99"],["Then","R1's NA, then the echo completes","ok"]]}
+{"status":"NS for a new target","tone":"warn","focus":["PCA","R1"],"flows":[{"event":["R1"],"wait":1.6,"tone":"warn","tags":{"R1":"Secondary 2001:db8:acad:1::99/64"}},{"path":["PCA","SW1","R1"],"label":"Neighbor solicitation","tags":{"PCA":"NS to ff02::1:ff00:99"}},{"path":["R1","SW1","PCA"],"tone":"reply","label":"Neighbor advertisement","tags":{"R1":"NA · supplies neighbor information"}},{"path":["PCA","SW1","R1"],"back":true,"label":"Echo to 2001:db8:acad:1::99"}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"R1","text":"Secondary ::99","tone":"warn","from":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway R1-LL2"}],"rows":[["NS target","2001:db8:acad:1::99"],["NS destination","ff02::1:ff00:99"],["Then","R1's NA, then the echo completes","ok"]]}
 ```
 
 ## Step 8: Extension: Prepare stable host addresses for the forwarding test
@@ -215,14 +224,14 @@ R1(config-if)# no ipv6 address 2001:db8:acad:1::99/64
 R1(config-if)# end
 ```
 
-Set PC-B to IPv6 Static: `2001:db8:acad:2::20`, prefix `64`, gateway `fe80::1`. Keep PC-A unchanged. On PC-B, ping the recorded **R1-LAN2** address and `2001:db8:acad:1::10`. From PC-A, ping `2001:db8:acad:2::20`.
+Set PC-B to IPv6 Static: `2001:db8:acad:2::20`, prefix `64`, gateway **R1-LL2**, the link-local address you recorded in Step 4. Selecting Static empties the address and gateway fields, so have the value in your notes first. Keep PC-A unchanged. On PC-B, ping the recorded **R1-LAN2** address and `2001:db8:acad:1::10`. From PC-A, ping `2001:db8:acad:2::20`.
 
 :::expected
 All three pings succeed. PC-B is now static so that Step 9 tests forwarding alone. A SLAAC host depends on R1's Router Advertisements, which also stop in that step and would blur the result.
 :::
 
 ```state
-{"status":"Static hosts, all pings work","tone":"ok","focus":["PCB"],"flows":[{"event":["R1","PCB"],"wait":1.6,"tags":{"R1":"2001:db8:acad:1::99 removed","PCB":"Static 2001:db8:acad:2::20/64"}},{"path":["PCB","SW2","R1"],"back":true,"label":"PC-B pings R1-LAN2"},{"path":["PCB","SW2","R1","SW1","PCA"],"back":true,"label":"PC-B pings 2001:db8:acad:1::10","tags":{"R1":"C 2001:db8:acad:1::/64 → Gi0/0"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings 2001:db8:acad:2::20","tags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"R1","text":"Secondary ::99","tone":"warn","until":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway fe80::1","until":0},{"node":"PCB","text":"Static · gateway fe80::1","from":0}],"rows":[["PC-B","2001:db8:acad:2::20/64 · static"],["Secondary ::99","Removed from Gi0/0"],["Local and cross-LAN pings","Succeed","ok"]]}
+{"status":"Static hosts, all pings work","tone":"ok","focus":["PCB"],"flows":[{"event":["R1","PCB"],"wait":1.6,"tags":{"R1":"2001:db8:acad:1::99 removed","PCB":"Static 2001:db8:acad:2::20/64"}},{"path":["PCB","SW2","R1"],"back":true,"label":"PC-B pings R1-LAN2"},{"path":["PCB","SW2","R1","SW1","PCA"],"back":true,"label":"PC-B pings 2001:db8:acad:1::10","tags":{"R1":"C 2001:db8:acad:1::/64 → Gi0/0"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings 2001:db8:acad:2::20","tags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing"},{"node":"R1","text":"Secondary ::99","tone":"warn","until":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Automatic · gateway R1-LL2","until":0},{"node":"PCB","text":"Static · gateway R1-LL2","from":0}],"rows":[["PC-B","2001:db8:acad:2::20/64 · static"],["Secondary ::99","Removed from Gi0/0"],["Local and cross-LAN pings","Succeed","ok"]]}
 ```
 
 ## Step 9: Extension: Disable forwarding and observe the difference
@@ -234,18 +243,22 @@ R1# configure terminal
 R1(config)# no ipv6 unicast-routing
 R1(config)# end
 R1# show ipv6 interface brief
+R1# show ipv6 route
+R1# show running-config | include unicast-routing
 ```
 
 Repeat PC-A's ping to its local router address `2001:db8:acad:1::1`, then to remote PC-B `2001:db8:acad:2::20`. On PC-B, separately ping **R1-LAN2**.
 
 :::expected
-Each PC still reaches the router address on its own LAN, but the PC-to-PC ping fails. `show ipv6 interface brief` shows the same addresses as before. R1 now behaves as an IPv6 host: it answers for its own addresses and forwards nothing. If the PC-to-PC ping still succeeds in your Packet Tracer version, record that as a simulator difference; a real router stops forwarding.
+Each PC still reaches the router address on its own LAN, but the PC-to-PC ping fails with `Request timed out.` four times. R1 now behaves as an IPv6 host: it answers for its own addresses and forwards nothing.
+
+Neither of the first two commands shows the fault. `show ipv6 interface brief` lists the same addresses as before, and `show ipv6 route` still has both connected /64s. The third does: the filtered running configuration prints nothing, where a working router prints `ipv6 unicast-routing`.
 
 R1 has also stopped sending Router Advertisements, so a SLAAC host would lose its default gateway. The static PC addresses keep that second effect out of this test.
 :::
 
 ```state
-{"status":"Forwarding disabled","tone":"bad","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tone":"warn","tags":{"R1":"no ipv6 unicast-routing"}},{"path":["PCA","SW1","R1"],"back":true,"label":"PC-A pings 2001:db8:acad:1::1","tags":{"R1":"Own address · still answers"}},{"path":["PCA","SW1","R1","SW2","PCB"],"label":"PC-A pings 2001:db8:acad:2::20","stop":"R1","stopText":"Not forwarded · routing disabled"},{"path":["PCB","SW2","R1"],"back":true,"label":"PC-B pings R1-LAN2","tags":{"R1":"Own Gi0/1 address · answers"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing","until":0},{"node":"R1","text":"Forwarding disabled","tone":"bad","from":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Static · gateway fe80::1"}],"rows":[["PC-A → R1 Gi0/0","Replies","ok"],["PC-A → PC-B","Fails · not forwarded","bad"],["PC-B → R1-LAN2","Replies","ok"],["Interface addresses","Still configured"]]}
+{"status":"Forwarding disabled","tone":"bad","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tone":"warn","tags":{"R1":"no ipv6 unicast-routing"}},{"path":["PCA","SW1","R1"],"back":true,"label":"PC-A pings 2001:db8:acad:1::1","tags":{"R1":"Own address · still answers"}},{"path":["PCA","SW1","R1","SW2","PCB"],"label":"PC-A pings 2001:db8:acad:2::20","stop":"R1","stopText":"Not forwarded · routing disabled"},{"path":["PCB","SW2","R1"],"back":true,"label":"PC-B pings R1-LAN2","tags":{"R1":"Own Gi0/1 address · answers"}}],"chips":[{"node":"R1","text":"ipv6 unicast-routing","until":0},{"node":"R1","text":"Forwarding disabled","tone":"bad","from":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Static · gateway R1-LL2"}],"rows":[["PC-A → R1 Gi0/0","Replies","ok"],["PC-A → PC-B","Fails · not forwarded","bad"],["PC-B → R1-LAN2","Replies","ok"],["Interface addresses","Still configured"]]}
 ```
 
 ## Step 10: Extension: Restore forwarding and save
@@ -264,18 +277,19 @@ R1# copy running-config startup-config
 ```
 
 :::expected
-Press Enter at the destination-filename prompt and wait for the copy to finish. Both LAN /64s are in the routing table and the PCs reach each other again. Save the project as `19-ipv6-addressing-baseline.pkt`. Keep the exact R1-LAN2 address in your notes: Gi0/1 uses EUI-64, so `2001:db8:acad:2::1` does not exist on R1.
+Press Enter at the destination-filename prompt and wait for `[OK]`. The routing table lists both LAN /64s, as it did while routing was off, so the pings are the proof: the PCs reach each other again. Save the project as `19-ipv6-addressing-baseline.pkt`. Keep the exact R1-LAN2 address in your notes: Gi0/1 uses EUI-64, so `2001:db8:acad:2::1` does not exist on R1.
 :::
 
 ```state
-{"status":"Forwarding restored, saved","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tags":{"R1":"ipv6 unicast-routing restored"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings 2001:db8:acad:2::20","tags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}},{"path":["PCB","SW2","R1","SW1","PCA"],"back":true,"label":"PC-B pings 2001:db8:acad:1::10","tags":{"R1":"C 2001:db8:acad:1::/64 → Gi0/0"}},{"event":["R1"],"tags":{"R1":"copy running-config startup-config"}}],"chips":[{"node":"R1","text":"Forwarding disabled","tone":"bad","until":0},{"node":"R1","text":"ipv6 unicast-routing","from":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Static · gateway fe80::1"}],"rows":[["Both LAN /64s","In show ipv6 route","ok"],["PC-to-PC","Works in both directions","ok"],["Project","19-ipv6-addressing-baseline.pkt","ok"],["R1-LAN2","EUI-64 value, not 2001:db8:acad:2::1"]]}
+{"status":"Forwarding restored, saved","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tags":{"R1":"ipv6 unicast-routing restored"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings 2001:db8:acad:2::20","tags":{"R1":"C 2001:db8:acad:2::/64 → Gi0/1"}},{"path":["PCB","SW2","R1","SW1","PCA"],"back":true,"label":"PC-B pings 2001:db8:acad:1::10","tags":{"R1":"C 2001:db8:acad:1::/64 → Gi0/0"}},{"event":["R1"],"tags":{"R1":"copy running-config startup-config"}}],"chips":[{"node":"R1","text":"Forwarding disabled","tone":"bad","until":0},{"node":"R1","text":"ipv6 unicast-routing","from":0},{"node":"PCA","text":"Static · gateway fe80::1"},{"node":"PCB","text":"Static · gateway R1-LL2"}],"rows":[["Both LAN /64s","In show ipv6 route","ok"],["PC-to-PC","Works in both directions","ok"],["Project","19-ipv6-addressing-baseline.pkt","ok"],["R1-LAN2","EUI-64 value, not 2001:db8:acad:2::1"]]}
 ```
 
 ## Troubleshooting
 
 - **A ping to an address on the same LAN fails:** compare the target with the configured address group by group, then check the link state and the /64 at both ends. DNS is not involved when you ping a numeric address.
 - **PC-B on Automatic has only a link-local address:** no Router Advertisement is reaching it. Check `ipv6 unicast-routing` on R1, that Gi0/1 is up/up and that it has its /64 address. SLAAC needs no DHCPv6 server.
-- **A PC cannot reach `2001:db8:acad:2::1`:** that address does not exist. Gi0/1 uses EUI-64, so read its real address from `show ipv6 interface brief`, or use `fe80::1` as the gateway.
+- **A PC cannot reach `2001:db8:acad:2::1`:** that address does not exist. Gi0/1 uses EUI-64, so read its real address from `show ipv6 interface brief`. A host's gateway on LAN 2 is the interface's link-local address, **R1-LL2**.
+- **Gi0/1 shows `2001:DB8:ACAD:2::1` in Packet Tracer:** a manual link-local address such as `fe80::1` is configured on Gi0/1, and Packet Tracer built the `eui-64` address from it. Remove it with `no ipv6 address fe80::1 link-local` on the interface; the automatic link-local address and the MAC-based global address return.
 - **A neighbor entry stays INCMP:** the target is not answering on that link. Check that the address is configured, that the device is on the right LAN and that its interface is up.
 - **Pings to the local router address work but cross-LAN pings fail:** check `ipv6 unicast-routing`, both PC gateways and the two connected prefixes. Step 9 produced exactly this symptom.
 - **Your output differs from the examples:** MAC addresses and generated suffixes are specific to your devices. Trust your own calculation over the sample values.
@@ -289,7 +303,7 @@ Work on a copy of the saved baseline. First do two calculations on paper:
 
 Then build LAN C. Add a new 2960 switch, SW3, and PC-C. Connect R1 Gi0/2 to SW3 Fa0/24 and PC-C FastEthernet0 to SW3 Fa0/1 with straight-through copper. Leave SW3 in the default VLAN 1 and do not connect it to another switch. On the /64 you allocated, give the router the interface ID `::1`, the host `::10`, and the router the link-local address `fe80::3`. Configure PC-C statically with the matching address, prefix length 64 and the router's link-local address as its gateway. Leave both original LANs unchanged.
 
-Write down the prefix, the complete router and host addresses, the gateway and your commands before you open the solution. Test PC-C to its router and to PC-A at `2001:db8:acad:1::10`, then PC-A back to PC-C. Check the three connected /64s and the interface shown for each neighbor. Explain why no static route is needed and why `fe80::1` could be used on both original links.
+Write down the prefix, the complete router and host addresses, the gateway and your commands before you open the solution. Test PC-C to its router and to PC-A at `2001:db8:acad:1::10`, then PC-A back to PC-C. Check the three connected /64s and the interface shown for each neighbor. Explain why no static route is needed and whether `fe80::3` could also be configured on another of R1's interfaces.
 
 :::solution
 The first byte `02` becomes `00`, giving identifier `00aa:bbff:fecc:ddee`. The full address is `2001:db8:44:7:aa:bbff:fecc:ddee`; its solicited-node group is `ff02::1:ffcc:ddee`.
@@ -321,5 +335,5 @@ On PC-A:
 ping 2001:db8:44:ab32::10
 ```
 
-Each test succeeds once Neighbor Discovery has resolved the addresses. R1 is directly connected to all three prefixes and has IPv6 routing enabled, so it needs no static routes. `fe80::1` could repeat on Gi0/0 and Gi0/1 because they are separate links, and link-local addresses only have to be unique on their own link. Save R1's running configuration, then save the project under a new filename so that the two-LAN baseline stays intact. If a test fails, write down the exact addresses, gateway and interface state before you change anything.
+Each test succeeds once Neighbor Discovery has resolved the addresses. R1 is directly connected to all three prefixes and has IPv6 routing enabled, so it needs no static routes. `fe80::3` could be configured on another R1 interface as well, because each interface is a separate link and a link-local address only has to be unique on its own link. Save R1's running configuration, then save the project under a new filename so that the two-LAN baseline stays intact. If a test fails, write down the exact addresses, gateway and interface state before you change anything.
 :::

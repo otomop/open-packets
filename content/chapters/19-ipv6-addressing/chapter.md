@@ -148,7 +148,7 @@ The first digits of an IPv6 address tell you what it is for, much as `10.` or `1
 
 **Unique local addresses (ULAs)** play the role of private IPv4 addresses such as `10.0.0.0/8`. After `fd` comes a random 40-bit Global ID, which makes a /48 unlikely to clash with another organization's, then the 16-bit subnet ID and the interface ID.
 
-**Link-local addresses** work on one link only. Every IPv6 interface must have one and creates it automatically, as `fe80::` followed by the interface ID. Because the scope is one link, the same value can repeat on different links: R1 in the lab uses `fe80::1` on both Gi0/0 and Gi0/1. Two devices on the same link cannot share it. A host's default gateway is the router's link-local address, and routing protocols use link-local next hops.
+**Link-local addresses** work on one link only. Every IPv6 interface must have one and creates it automatically, as `fe80::` followed by the interface ID. Because the scope is one link, the same value can repeat on different links: a router can use `fe80::1` on every one of its interfaces. Two devices on the same link cannot share it. A host's default gateway is the router's link-local address, and routing protocols use link-local next hops.
 
 **Multicast addresses** begin `ff`, and the fourth digit is the scope: `ff02` groups stay on the local link, and `ff05` groups are site-wide. Remember `ff02::1`, all IPv6 nodes on the link, and `ff02::2`, all IPv6 routers on the link.
 
@@ -225,7 +225,7 @@ Redirect (type 137) lets a router point a host at a better first hop.
 {"type":"sequence","title":"A host learns how to use its LAN","actors":["Host","Local router","Other nodes on link"],"steps":[{"from":0,"to":1,"label":"RS: request router information"},{"from":1,"to":0,"label":"RA: router lifetime and prefix information"},{"from":0,"to":2,"label":"DAD NS: check tentative address"},{"from":0,"to":1,"label":"NS when the next-hop MAC needs resolution"},{"from":1,"to":0,"label":"NA supplies neighbor information"}]}
 ```
 
-Follow PC-B joining LAN 2 in the lab:
+Follow PC-B joining LAN 2. To keep the addresses short, this walkthrough gives R1's Gi0/1 the link-local address `fe80::1`; in the lab that interface keeps its automatic link-local address, and PC-B's gateway is that longer value.
 
 1. PC-B creates a link-local address and sends an RS.
 2. R1 answers with an RA carrying the prefix `2001:db8:acad:2::/64`, sent from its link-local address `fe80::1`.
