@@ -65,17 +65,17 @@ export default function Today() {
         <div className="grid-cards start-paths">
           <a className="cell lift" href={chapterHref("00-start-here")}>
             <span className="eyebrow">New to networking</span>
-            <h3>Start at chapter 00 →</h3>
+            <h2>Start at chapter 00 →</h2>
             <span className="muted">No experience needed. The course goes in order, from what a network is to a full enterprise build, with a Packet Tracer lab in almost every chapter.</span>
           </a>
           <a className="cell lift" href={href("practice") + "?mode=placement"}>
             <span className="eyebrow">Already work with networks</span>
-            <h3>Take the placement test →</h3>
+            <h2>Take the placement test →</h2>
             <span className="muted">One question per chapter, about 45 minutes. You finish with two lists: chapters to study, and chapters to check and skim.</span>
           </a>
           <a className="cell lift" href={href("reference")}>
             <span className="eyebrow">Exam booked</span>
-            <h3>Open the key facts →</h3>
+            <h2>Open the key facts →</h2>
             <span className="muted">Every timer, port, default and command the lessons mark as must-know, on one printable page. Then sit an exam simulation.</span>
           </a>
         </div>
@@ -130,7 +130,7 @@ export default function Today() {
           ["tickets", "Tickets", "Read the outputs, name the root cause, see the fix."],
         ].map(([to, t, d]) => (
           <a key={to} className="cell lift" href={href(to)} style={{ textDecoration: "none", gridColumn: "span 1" }}>
-            <h3>{t}</h3><span className="muted">{d}</span>
+            <h2>{t}</h2><span className="muted">{d}</span>
           </a>
         ))}
       </Reveal>

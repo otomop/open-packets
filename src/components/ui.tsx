@@ -50,7 +50,7 @@ export function Ring({ value, size = 132, label, sub }: { value: number; size?: 
   const c = 2 * Math.PI * r;
   return (
     <div className="ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} />
         <circle className="ring-value" cx={size / 2} cy={size / 2} r={r} style={{ strokeDasharray: c, strokeDashoffset: c - (c * Math.min(100, Math.max(0, value))) / 100 }} />
       </svg>
