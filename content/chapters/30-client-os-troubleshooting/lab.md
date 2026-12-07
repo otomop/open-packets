@@ -28,7 +28,7 @@ Build a new isolated Packet Tracer project. Use an ISR 2911 R1, a 2960 SW1, two 
 
 Server-A provides DHCP, DNS and HTTP. Its DHCP range is **192.168.40.100–149**, safely excluding the router, wireless device and static server. There is no Internet connection. R1 needs only its connected routes.
 
-Packet Tracer's PC command prompt and wireless screens differ by version. If a PC command is missing, use the IP Configuration window instead. The expected results were written from the design, not captured from a run, so wording may differ slightly in your version.
+Steps 1–9, Steps 11–15 and the Challenge were run in Packet Tracer 9.0.1, and the output quoted in them is what its PCs, laptop, server, wireless router and 2911 show. Step 10 is a paper step and Step 16 uses your own computer. Another Packet Tracer version may word a screen differently; if a PC command is missing there, use the IP Configuration window instead.
 
 ## Step 1: Configure router and static endpoints
 
@@ -56,7 +56,7 @@ R1# show ip route connected
 ```
 
 :::expected
-Both router interfaces are up/up and both /24 networks appear as connected routes.
+`show ip interface brief` lists GigabitEthernet0/0 with 192.168.40.1 and GigabitEthernet0/1 with 192.168.50.1, both `up` and `up`. `show ip route connected` lists `192.168.40.0/24` and `192.168.50.0/24`, each `is directly connected`. Packet Tracer accepts `no ip proxy-arp` without a message.
 :::
 
 ```state
@@ -67,14 +67,14 @@ Both router interfaces are up/up and both /24 networks appear as connected route
 
 On Server-A → Services:
 
-1. **DHCP:** turn the service On. Select the built-in pool `serverPool` and set default gateway `192.168.40.1`, DNS server `192.168.40.20`, start IP address `192.168.40.100`, subnet mask `255.255.255.0` and maximum number of users `50`, so the pool ends at .149. Click Save. Do not create a second pool for the same subnet.
-2. **DNS:** turn the service On. Add A records `lab.example` and `fresh.example`, each resolving to `192.168.40.20`.
-3. **HTTP:** explicitly turn HTTP On. The default page is adequate; its content is not part of the diagnosis.
+1. **DHCP:** turn the service On. The built-in pool `serverPool` is already shown; it starts at 192.168.40.0 with 512 users. Set default gateway `192.168.40.1`, DNS server `192.168.40.20`, start IP address `192.168.40.100`, subnet mask `255.255.255.0` and maximum number of users `50`, so the pool ends at .149. Click Save and check the row in the table below. Do not create a second pool for the same subnet.
+2. **DNS:** turn the service On; it starts Off. Add A records `lab.example` and `fresh.example`, each resolving to `192.168.40.20`.
+3. **HTTP:** confirm HTTP is On; Packet Tracer starts it On. The default page is adequate; its content is not part of the diagnosis.
 
 On PC-A → Desktop → IP Configuration, select DHCP.
 
 :::expected
-PC-A receives an address in .100–.149, /24 mask, gateway .40.1 and DNS .40.20. Do not assume which exact address it receives. If the fields are wrong, fix the server pool before continuing; the static server at .20 is outside the lease range.
+PC-A's IP Configuration window shows `DHCP request successful.` and an address in .100–.149, mask 255.255.255.0, gateway 192.168.40.1 and DNS server 192.168.40.20. The first lease is usually 192.168.40.100, but do not assume which exact address it receives. If the fields are wrong, fix the server pool before continuing; the static server at .20 is outside the lease range.
 :::
 
 ```state
@@ -83,7 +83,7 @@ PC-A receives an address in .100–.149, /24 mask, gateway .40.1 and DNS .40.20.
 
 ## Step 3: Record a known working baseline
 
-Make a six-row worksheet: settings, local server, gateway, remote PC, DNS lookup, web page. You will fill it in again after every fault. On PC-A, read the leased settings with `ipconfig /all` or the IP Configuration window. Then use its command prompt:
+Make a six-row worksheet: settings, local server, gateway, remote PC, DNS lookup, web page. You will fill it in again after every fault. On PC-A, read the leased settings with `ipconfig /all` or the IP Configuration window. `ipconfig /all` stops at `--More--`; press Space to see the rest. Then use its command prompt:
 
 ```text
 ping 192.168.40.20
@@ -96,7 +96,9 @@ nslookup lab.example
 Open Desktop → Web Browser and visit `http://192.168.40.20`, then `http://lab.example`.
 
 :::expected
-After any initial ARP delay, local server, gateway and remote PC respond. `tracert` lists two hops: 192.168.40.1, then 192.168.50.10. The query resolves lab.example to .40.20 and both browser tests show the server page. The remote PC ping exercises routing; browsing the local server alone does not. Save `clients-baseline.pkt` and continue in `clients-faults.pkt`.
+`ipconfig /all` lists `DHCP Servers` 192.168.40.20 and `DNS Servers` 192.168.40.20. The server answers four times with `TTL=128` and the gateway with `TTL=255`. The first ping to 192.168.50.10 can begin with one `Request timed out.` while R1 finds PC-B's MAC address; the replies that follow show `TTL=127`, one less because R1 routed them. `tracert` lists two hops, 192.168.40.1 then 192.168.50.10, and ends with `Trace complete.`
+
+`nslookup` prints `Server: [192.168.40.20]`, then under `Non-authoritative answer:` the name `lab.example` and `Address: 192.168.40.20`. Both browser tests show the server's Cisco Packet Tracer welcome page. The remote PC ping exercises routing; browsing the local server alone does not. Save `clients-baseline.pkt` and continue in `clients-faults.pkt`.
 :::
 
 ```state
@@ -105,12 +107,14 @@ After any initial ARP delay, local server, gateway and remote PC respond. `trace
 
 ## Step 4: Introduce only a DNS-selection fault
 
-Predict which worksheet rows should change when only the DNS selection changes. Write down PC-A's leased address. Change PC-A to Static, retaining that exact address, /24 mask and gateway .40.1, but change DNS to unused `192.168.40.99`. No other device uses .99 in this topology.
+Predict which worksheet rows should change when only the DNS selection changes. Write down PC-A's leased address. Change PC-A to Static. Packet Tracer empties the fields when you select Static, so type that exact address, mask `255.255.255.0` and gateway `192.168.40.1` again, and enter the unused `192.168.40.99` as the DNS server. No other device uses .99 in this topology.
 
-Repeat numeric pings and try `nslookup fresh.example`. Read which DNS server the query uses; do not rely solely on a previously cached browser result.
+Repeat the numeric pings and try `nslookup fresh.example`; it takes about 45 seconds to give up. Read which DNS server the query uses. Then open `http://lab.example` in the browser and wait about a minute for its answer.
 
 :::solution
-Numeric local and routed tests should still work. The DNS request to .99 has no configured server to answer it, so `nslookup fresh.example` times out. Cached lab.example data might still work in an application, so it is not a reliable test of the new resolver setting. Compare the DNS server PC-A is using, .40.99, with the server you know is right, .40.20: that mismatch is the fault.
+The numeric local and routed pings still work. `nslookup fresh.example` prints `Server: [192.168.40.99]`, then `DNS request timed out.` three times, 15 seconds each, and ends with `*** Request to 192.168.40.99 timed-out`: no server at .99 answers. In Packet Tracer the browser fails as well. `http://lab.example` stays blank for about a minute and then shows `Host Name Unresolved`, although the same page opened by name in Step 3.
+
+A real computer keeps recent answers in a cache, so a name it used a moment ago can keep working for a while and hide this fault. That is why the test uses `fresh.example`, a name PC-A has not looked up before. Compare the DNS server PC-A is using, .40.99, with the server you know is right, .40.20: that mismatch is the fault.
 :::
 
 ```state
@@ -122,7 +126,7 @@ Numeric local and routed tests should still work. The DNS request to .99 has no 
 Keep the same static address, mask and gateway, and restore DNS to `192.168.40.20`. Repeat `nslookup fresh.example`, then open `http://fresh.example`.
 
 :::expected
-The configured resolver is .40.20 and returns .40.20 for the name. The page opens. Record this recovery before creating the next fault.
+`nslookup` prints `Server: [192.168.40.20]` again and answers 192.168.40.20 for the name. The page opens. Record this recovery before creating the next fault.
 :::
 
 ```state
@@ -140,10 +144,12 @@ tracert 192.168.50.10
 arp -a
 ```
 
-If the neighbor command is absent, watch ARP in Simulation mode.
+`tracert` waits about 12 seconds on each hop and would go on to 30 hops. Press Ctrl+C after two or three. Then try `nslookup lab.example`.
 
 :::solution
-The local server remains reachable; the intended remote PC should fail because the configured next hop is unused. `tracert` never lists 192.168.40.1 as a hop: no router answers, because nothing at .40.254 forwards the packets. `arp -a` has entries for hosts PC-A reached, such as .40.20, but none for .40.254. A local DNS server can still answer, so this fault need not make every name lookup fail. Exact ping error wording is platform-dependent.
+The local server still answers. The ping to 192.168.50.10 prints `Request timed out.` four times. `tracert` prints `*  *  *  Request timed out.` for every hop and never lists 192.168.40.1: PC-A sends each packet toward .40.254, and nothing there forwards it. `arp -a` lists 192.168.40.20 and has no entry for .40.254, because nothing answered the ARP requests for it. The entry for 192.168.40.1 has gone too: Packet Tracer empties the ARP table when you change a setting.
+
+`nslookup lab.example` still answers, because the DNS server is on PC-A's own subnet and needs no gateway. A wrong gateway does not make every name lookup fail. Real Windows often words this case differently: `Reply from 192.168.40.100: Destination host unreachable.`, a message from the PC itself, which could not find its gateway's MAC address.
 :::
 
 ```state
@@ -155,7 +161,7 @@ The local server remains reachable; the intended remote PC should fail because t
 Return PC-A's gateway to `192.168.40.1` without changing its other values. Repeat the local and remote pings.
 
 :::expected
-Both tests work after necessary address resolution. Changing only the gateway fixed the remote ping, which confirms the gateway was the fault. Do not change DNS or R1 as well: then you would not know which change fixed it.
+Both pings succeed, and `arp -a` lists 192.168.40.1 again beside 192.168.40.20. Changing only the gateway fixed the remote ping, which confirms the gateway was the fault. Do not change DNS or R1 as well: then you would not know which change fixed it.
 :::
 
 ```state
@@ -164,10 +170,16 @@ Both tests work after necessary address resolution. Changing only the gateway fi
 
 ## Step 8: Introduce only a subnet-mask fault
 
-Before testing, compute whether .40.20 and .50.10 appear on-link under the new mask, and name the ARP target for .50.10. Change PC-A's mask to `255.255.0.0`. Retain its address, gateway and DNS. Test the local server and remote `192.168.50.10`. In Simulation mode, filter ARP/ICMP, clear the event list, send a new PC-A-to-PC-B simple PDU and inspect PC-A's decision. Do not interpret an old event as a new test.
+Before testing, compute whether .40.20 and .50.10 appear on-link under the new mask, and name the ARP target for .50.10. Change PC-A's mask to `255.255.0.0`. Retain its address, gateway and DNS. Ping the local server, the gateway `192.168.40.1` and remote `192.168.50.10`, then run `arp -a`.
+
+To watch the decision, switch to Simulation mode, click Show All/None, then Edit Filters and tick ARP and ICMP. Type `ping 192.168.50.10` in PC-A's Command Prompt and click Capture/Forward three or four times. Click the first event in the list to read PC-A's decision, then the event that arrives at R1 (Packet Tracer names it Router0 unless you renamed the icon) and click its inbound Layer 2. Return to Realtime mode when you have read both.
 
 :::solution
-The local .40.20 server remains within the client's perceived /16. The client incorrectly treats .50.10 as on-link and tries to resolve it directly. With proxy ARP disabled on R1 Gi0/0, that remote endpoint is not resolved on this LAN. The failure concerns the mask's local/remote decision, even though the displayed gateway value is correct.
+The server and the gateway still answer: both are inside the /16 that PC-A now believes it is on. The ping to 192.168.50.10 prints `Request timed out.` four times, and `arp -a` has no entry for it.
+
+In Simulation mode, PC-A's first PDU says "The destination IP address is in the same subnet. The device sets the next-hop to destination." PC-A then broadcasts an ARP request for 192.168.50.10 itself, and SW1 floods it to Server-A and R1. R1's PDU says "The ARP request's target IP address does not match the receiving port's IP address. Proxy ARP is disabled on the receiving port." and ends "The ARP process drops the frame." Nobody answers, so PC-A never sends the echo request.
+
+The fault is the mask's local-or-remote decision. The displayed gateway is correct and even answers a ping, but PC-A never uses it for .50.10.
 :::
 
 ```state
@@ -179,7 +191,7 @@ The local .40.20 server remains within the client's perceived /16. The client in
 Return PC-A's mask to `255.255.255.0`. Repeat the remote ping and inspect a new simulation event if available.
 
 :::expected
-PC-A now recognizes .50.10 as outside its /24 and sends toward .40.1. The remote ping succeeds. Repeat the full Step 3 worksheet: every row matches the baseline again. Save a separate checkpoint `clients-recovered.pkt`.
+PC-A now recognizes .50.10 as outside its /24 and sends toward .40.1. The remote ping succeeds and `tracert` lists the two hops again. Repeat the full Step 3 worksheet: every row matches the baseline again. Save a separate checkpoint `clients-recovered.pkt`.
 :::
 
 ```state
@@ -282,17 +294,19 @@ This completes the core lab; Steps 11–16 are the optional extension.
 
 ## Step 11: Extension: Observe a DHCP acquisition failure
 
-Predict why leaving a still-valid lease in place would be a poor test of fresh DHCP acquisition. First return PC-A to DHCP and verify it again receives the correct settings. Turn **Server-A's DHCP service Off**, leaving DNS and HTTP On. On this isolated PC-A only, discard the existing lease and request another:
+Predict why leaving a still-valid lease in place would be a poor test of fresh DHCP acquisition. First return PC-A to DHCP and verify it again receives the correct settings; the address can differ from its first lease. Turn **Server-A's DHCP service Off**, leaving DNS and HTTP On. On this isolated PC-A only, discard the existing lease and request another:
 
 ```text
 ipconfig /release
 ipconfig /renew
 ```
 
-If those commands are unsupported, toggle PC-A's IP Configuration to Static, then back to DHCP after the server is Off. In Simulation mode, observe the client's DHCP attempts.
+Run `ipconfig` straight after the renew. Wait about a minute, run `ipconfig` again and open the IP Configuration window. Then ping the server.
 
 :::solution
-PC-A cannot get a lease from the disabled server. After the request times out, Packet Tracer reports the failure and gives PC-A a 169.254.x.x APIPA address with no gateway, as Windows does. Run the Step 3 tests: none of them work, because a link-local address cannot reach the /24 hosts. On a real network the same display would only tell you that DHCP failed; here you know why because you switched the service off.
+`ipconfig /release` sets the address, mask, gateway and DNS server to 0.0.0.0. `ipconfig /renew` answers `DHCP request failed.`, and the same line keeps appearing at the prompt while PC-A tries again. Straight after the renew, `ipconfig` shows 0.0.0.0. About a minute later it shows `Autoconfiguration IPv4 Address` with a 169.254.x.x address and mask 255.255.0.0, and the IP Configuration window shows the same address with no gateway and no DNS server. That is APIPA, as on Windows.
+
+Run the Step 3 tests: every ping prints `Request timed out.`, because a link-local address with no gateway cannot reach the /24 hosts. On a real network the same display would only tell you that DHCP failed; here you know why because you switched the service off.
 :::
 
 ```state
@@ -304,7 +318,7 @@ PC-A cannot get a lease from the disabled server. After the request times out, P
 Turn Server-A's DHCP service On. Confirm `serverPool` still contains .100–.149, gateway .40.1 and DNS .40.20. Renew on PC-A or click DHCP in its GUI. Repeat the baseline tests after a valid lease appears.
 
 :::expected
-The client again obtains intended settings, resolves lab.example and reaches PC-B. The numeric address may differ from its earlier lease. Server-A's static .20 address has not entered the pool, and DNS/HTTP did not need restarting.
+`ipconfig /renew` prints the new lease: an address in .100–.149, mask 255.255.255.0, gateway 192.168.40.1 and DNS server 192.168.40.20. The client resolves lab.example and reaches PC-B. The numeric address may differ from an earlier lease. Server-A's static .20 address has not entered the pool, and DNS/HTTP did not need restarting.
 :::
 
 ```state
@@ -315,16 +329,18 @@ The client again obtains intended settings, resolves lab.example and reaches PC-
 
 Add a WRT300N named WRT1. Connect **Ethernet 1, a LAN port**, to SW1 Fa0/4; leave its Internet/WAN port disconnected. Through WRT1's GUI:
 
-- Set Local IP Address to `192.168.40.2` with mask `255.255.255.0`.
-- Disable its DHCP server; Server-A remains the only intended DHCP server.
-- Set the SSID to `CCNA-LAB`.
-- Set wireless security to **WPA2-Personal**, encryption **AES**, and fictional lab passphrase `StudyNet2026!`.
-- Save each relevant page. If changing the LAN address interrupts a management page, reopen the GUI at the new address.
+- On Setup → Basic Setup, under Network Setup → Router IP, set IP Address to `192.168.40.2` and leave Subnet Mask at `255.255.255.0`. It starts as 192.168.0.1.
+- On the same page, set DHCP Server to Disabled; Server-A remains the only intended DHCP server. Scroll down and click Save Settings.
+- On Wireless → Basic Wireless Settings, set Network Name (SSID) to `CCNA-LAB` and save.
+- On Wireless → Wireless Security, set Security Mode to **WPA2 Personal**, leave Encryption at **AES**, enter the fictional lab passphrase `StudyNet2026!` and save.
+- Each page has its own Save Settings button at the bottom. A change you do not save is lost when you leave the page. The GUI tab keeps working after the LAN address changes.
 
-For Laptop-PT, use an available compatible wireless module. If the model lacks one, open Physical, power it off, replace its removable Ethernet module with the listed WPC300N wireless module where supported, then power it on. In Desktop → PC Wireless, select/connect to CCNA-LAB with matching WPA2-Personal/AES settings and the lab passphrase. In IP Configuration, select DHCP for the wireless interface.
+Laptop-PT comes with a wired Ethernet module, so replace it. On the laptop's Physical tab, click the power button so that its light goes out. Drag the Ethernet module from the side of the laptop to the module list, drag the WPC300N from the picture at the bottom right into the empty slot, then click the power button again.
+
+Open Desktop → PC Wireless → Connect, select CCNA-LAB and click Connect. Type the lab passphrase in the Pre-shared Key box and click Connect again. The wireless adapter uses DHCP by default; confirm that in IP Configuration.
 
 :::expected
-The laptop joins the intended WLAN and obtains a .100–.149 address from Server-A, gateway .40.1 and DNS .40.20. Test its local server and PC-B, then browse lab.example. An address in the WRT's own default subnet, 192.168.0.x, means its DHCP server is still on or the cable is in its Internet port. If your Packet Tracer version has no WRT300N or no WPA2-Personal option, skip to the worksheet in Step 14 and note that you did the wireless part on paper.
+The Connect tab lists CCNA-LAB with security `WPA2-PSK`. After you connect, the Link Information tab says "You have successfully connected to the access point" and the adapter is active. The laptop obtains a .100–.149 address from Server-A, gateway .40.1 and DNS .40.20. Its pings to the server and PC-B succeed, with longer times than the wired PCs show, and it opens lab.example. An address in the WRT's own default subnet, 192.168.0.x, means its DHCP server is still on or the cable is in its Internet port. If your Packet Tracer version has no WRT300N or no WPA2-Personal option, skip to the worksheet in Step 14 and note that you did the wireless part on paper.
 :::
 
 ```state
@@ -333,21 +349,23 @@ The laptop joins the intended WLAN and obtains a .100–.149 address from Server
 
 ## Step 14: Extension: Observe a wireless credential fault
 
-Predict whether a retained IP address alone can demonstrate a successful new protected connection. On the simulated laptop, disconnect from CCNA-LAB and change only its saved profile passphrase to `WrongStudyKey!`. Reconnect with that profile. Do not change the AP, DHCP pool or router.
+Predict whether a retained IP address alone can demonstrate a successful new protected connection. On the simulated laptop, open PC Wireless → Connect, select CCNA-LAB, click Connect and this time enter `WrongStudyKey!` as the Pre-shared Key. Do not change the AP, DHCP pool or router. Then read the Link Information tab, the IP Configuration window and `ipconfig`, and ping the server.
 
 If your simulator cannot do this, use this **worksheet** instead. Before the change, the laptop connected and leased 192.168.40.120. After the passphrase change, a new connection attempt reports that authentication failed, but the window still shows 192.168.40.120. A wired PC can still open the lab web page. Answer: which observation shows the current failure, what does the old address not prove, and what must you test again after fixing the passphrase?
 
 :::solution
-The client should fail to connect with the wrong passphrase, because the four-way handshake fails. UI wording and whether an old IP address remains displayed vary. The failed connection attempt is the current evidence. The old address is left over from the earlier lease and does not prove the laptop can send anything now. The wired PC working shows the server and LAN are fine, so the fault is on the wireless side. After correcting the passphrase, reconnect, confirm a lease, and repeat the server, PC-B and web tests from the laptop.
+Packet Tracer shows no error message. The Link Information tab says "No association with access point" and the adapter is inactive, because the four-way handshake failed. Packet Tracer also drops the old lease: IP Configuration shows `DHCP request failed.`, `ipconfig` shows 0.0.0.0 for the wireless adapter, and the ping to the server prints `Request timed out.`
+
+A real client often behaves like the worksheet instead: it reports that it cannot connect, or asks for the password again, while an address from the earlier lease is still displayed for a while. Either way, the failed connection is the current evidence. An old address is left over from the earlier lease and does not prove the laptop can send anything now. The wired PC working shows the server and LAN are fine, so the fault is on the wireless side. After correcting the passphrase, reconnect, confirm a lease, and repeat the server, PC-B and web tests from the laptop.
 :::
 
 ```state
-{"status":"Laptop key mismatched","tone":"bad","focus":["LAP"],"chips":[{"node":"LAP","text":"Profile key WrongStudyKey!","tone":"bad"},{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"}],"rows":[["AP, DHCP pool, router","Unchanged"],["Laptop profile","Only the passphrase changed","bad"],["Test","Reconnect with the edited profile"]]}
+{"status":"Laptop key mismatched","tone":"bad","focus":["LAP"],"chips":[{"node":"LAP","text":"Key entered: WrongStudyKey!","tone":"bad"},{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"}],"rows":[["AP, DHCP pool, router","Unchanged"],["Laptop","Only the passphrase changed","bad"],["Test","Connect again with the wrong key"]]}
 ```
 
 ## Step 15: Extension: Repair wireless access and save the complete lab
 
-Correct the laptop's profile to `StudyNet2026!`, reconnect and request DHCP if needed. Retest the server, remote PC and name-based page. Confirm PC-A is also using correct DHCP settings. Save `clients-complete.pkt`. Save R1 separately:
+Connect again from the laptop's Connect tab, this time with `StudyNet2026!`. The lease returns by itself within a few seconds. Retest the server, remote PC and name-based page. Confirm PC-A is also using correct DHCP settings. Save `clients-complete.pkt`. Save R1 separately:
 
 ```ios R1
 R1# copy running-config startup-config
@@ -356,11 +374,11 @@ R1# copy running-config startup-config
 Complete the destination prompt with Enter.
 
 :::expected
-Both clients have intended addresses and can use the lab services. WRT1's DHCP service remains disabled, its LAN port provides the bridge to SW1, and every introduced fault is repaired.
+The Link Information tab again says "You have successfully connected to the access point". Both clients have intended addresses and can use the lab services. WRT1's DHCP service remains disabled, its LAN port provides the bridge to SW1, and every introduced fault is repaired. `copy running-config startup-config` answers `[OK]`.
 :::
 
 ```state
-{"status":"All faults repaired","tone":"ok","focus":["LAP","WRT1"],"flows":[{"path":["LAP","WRT1","SW1","R1","PCB"],"back":true,"label":"Laptop pings 192.168.50.10","tags":{"WRT1":"Key matches · bridged to SW1"}},{"path":["LAP","WRT1","SW1","SRV"],"back":true,"label":"Laptop opens http://lab.example","tags":{"SRV":"HTTP · server page"}}],"chips":[{"node":"LAP","text":"Profile key corrected","tone":"ok"},{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"},{"node":"R1","text":"Saved to startup-config","tone":"ok"}],"rows":[["Laptop","Server, PC-B, lab.example","ok"],["PC-A","Correct DHCP settings","ok"],["WRT1 DHCP","Still disabled"],["Saved","clients-complete.pkt · R1 startup","ok"]]}
+{"status":"All faults repaired","tone":"ok","focus":["LAP","WRT1"],"flows":[{"path":["LAP","WRT1","SW1","R1","PCB"],"back":true,"label":"Laptop pings 192.168.50.10","tags":{"WRT1":"Key matches · bridged to SW1"}},{"path":["LAP","WRT1","SW1","SRV"],"back":true,"label":"Laptop opens http://lab.example","tags":{"SRV":"HTTP · server page"}}],"chips":[{"node":"LAP","text":"Key corrected","tone":"ok"},{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"},{"node":"R1","text":"Saved to startup-config","tone":"ok"}],"rows":[["Laptop","Server, PC-B, lab.example","ok"],["PC-A","Correct DHCP settings","ok"],["WRT1 DHCP","Still disabled"],["Saved","clients-complete.pkt · R1 startup","ok"]]}
 ```
 
 ## Step 16: Extension: Inspect a real computer without changing it
@@ -444,7 +462,7 @@ Add **PC-PT PC-C** to SW1 Fa0/5 using copper straight-through. Add **Server-PT S
 | R1 Gi0/2 | 192.168.60.1/27 | Connected route; no new static route |
 | Server-B | 192.168.60.10/27 | GW 192.168.60.1; DNS 192.168.40.20 |
 
-PC-C's .60 address is outside the DHCP pool. Server-B's mask is `255.255.255.224`. Set its static fields from the plan and explicitly turn its **HTTP** service On. Use this supplied router preparation:
+PC-C's .60 address is outside the DHCP pool. Server-B's mask is `255.255.255.224`. Set its static fields from the plan and confirm its **HTTP** service is On. Use this supplied router preparation:
 
 ```ios R1
 R1# configure terminal
@@ -471,7 +489,7 @@ From PC-C, record: actual parameters, local `.40.20` reachability, intended gate
 
 Explain why pinging the real gateway can succeed even when the configured default next hop is wrong. Make one demonstrated correction, repeat its numeric/applicable tests, then investigate the remaining named-service failure. Record the actual resolver and answer; a DNS response is not automatically the right answer.
 
-Submit the two causes, the evidence distinguishing them, each narrow repair, and a fresh successful `http://challenge.example` test. Keep the base clients working. If Packet Tracer does not show the DNS answer, step the DNS reply in Simulation mode, or use the record you entered above and note that you inferred the answer.
+Submit the two causes, the evidence distinguishing them, each narrow repair, and a fresh successful `http://challenge.example` test. Keep the base clients working.
 
 :::solution
 The new /27 is `192.168.60.0/27`: ordinary host range .1–.30, broadcast .31. Server-B .10 and router .1 are valid. PC-C .40.60 is on the existing /24 and outside .100–.149.
@@ -486,9 +504,9 @@ The initial evidence should distinguish these outcomes:
 | Fresh DNS query to .40.20 | Can answer locally, but returns the wrong .60.30 address |
 | Named challenge application | Fails; both the wrong next hop and wrong record must be addressed |
 
-First set only PC-C's gateway to `192.168.40.1`, retaining .40.60/24 and DNS .40.20. Check a fresh remote ping and `http://192.168.60.10`. The successful numeric page demonstrates the routed application path. The name can still fail because the record points to unused .60.30.
+First set only PC-C's gateway to `192.168.40.1`, retaining .40.60/24 and DNS .40.20. Check a fresh remote ping and `http://192.168.60.10`. The successful numeric page demonstrates the routed application path. The name still fails: `nslookup challenge.example` answers 192.168.60.30, and the browser shows `Request Timeout`, because nothing uses .60.30.
 
-Next correct only Server-A's `challenge.example` A record to `192.168.60.10`. Query that same resolver again and read the answer. Use `nslookup challenge.example 192.168.40.20`, which names the server to ask. The browser may still hold the old answer: close and reopen PC-C's Web Browser before testing the name again.
+Next correct only Server-A's `challenge.example` A record to `192.168.60.10`: click its row in the DNS service, change Address and click Save. Query that same resolver again and read the answer. Use `nslookup challenge.example 192.168.40.20`, which names the server to ask; it now answers 192.168.60.10. Close and reopen PC-C's Web Browser before testing the name again, so that the test is a new request.
 
 Open `http://challenge.example` and verify Server-B's page. Compare with the healthy PC-A numeric control; do not change its working configuration. Record the two repaired values and keep the new topology if desired. Save `clients-challenge-complete.pkt`. Save verified R1 configuration with a separate `copy running-config startup-config` and finish its destination prompt. No router static route, DHCP-pool change or wider client mask was needed.
 :::
