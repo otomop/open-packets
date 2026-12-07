@@ -5,7 +5,7 @@ title: Start here
 subtitle: Choose your exam track, prepare your lab, and learn a reliable configuration workflow.
 part: start
 domain: none
-minutes: { lesson: 45, lab: 45 }
+minutes: { lesson: 50, lab: 45 }
 summary: Set up Packet Tracer, build a first LAN, navigate Cisco IOS, and distinguish the active configuration, the saved configuration, and the lab project. Establish a repeatable method for studying and verifying your work.
 objectives:
   v1: []
@@ -133,6 +133,20 @@ S1(config)# end
 S1# show running-config
 ```
 
+**Try it.** (a) The prompt reads `S1(config-if)#`. Which mode is this? Where does `exit` take you from here, and where does `end` take you? (b) At `Switch#` you type `hostname S1` and IOS answers `% Invalid input detected at '^' marker.` The spelling is right. What is wrong? (c) You type `show ip` and IOS answers `% Incomplete command.` What do you type to see what can follow? (d) A long output stops at `--More--`. Which key shows another page, which shows one more line, and which stops the output? (e) You are at `S1(config)#` and want to run `show ip interface brief` without leaving configuration mode. What do you type?
+
+:::solution
+(a) Interface configuration. `exit` goes back one level, to global configuration, `S1(config)#`. `end` goes straight to privileged EXEC, `S1#`.
+
+(b) The mode. `hostname` is a global configuration command, and `Switch#` is privileged EXEC. Enter `configure terminal` first.
+
+(c) `show ip ?`, with a space before the question mark. The help lists the keywords that can come next and does not run the command.
+
+(d) Space, Enter and `q`.
+
+(e) `do show ip interface brief`.
+:::
+
 ## Saving, reloading and the domain-lookup trap
 
 A Cisco device holds two copies of its configuration. The **running configuration** is the one in use right now. It lives in RAM, so it is lost when the device restarts. The **startup configuration** is the saved copy. It lives in NVRAM, memory that keeps its contents without power, and the device loads it the next time it starts.
@@ -172,6 +186,20 @@ Saving the project is not a replacement for practicing the device's save procedu
 The trap in this section's title catches everyone once. Mistype a command at an EXEC prompt, for example `shwo`, and IOS assumes you typed the name of a host to connect to. It tries to look that name up through DNS, and the prompt hangs for many seconds. On a lab device, `no ip domain-lookup` in global configuration stops this. It affects only lookups made by that device, so leave it off a production device that needs to resolve names.
 
 Ctrl+Shift+6 is a common IOS escape sequence for interrupting a running operation. Its handling can depend on the terminal or simulator. If a lookup does not respond to the shortcut, allow it to time out, correct the input, and use context help before retrying.
+
+**Try it.** (a) You name a new switch `S1`, leave configuration mode and reload it without saving. Which name does the prompt show after the restart, and why? (b) Which command saves the configuration, and which command lets you confirm that it was saved? (c) A colleague runs `copy startup-config running-config` to undo a command typed by mistake. Why can the mistake still be there afterward? (d) You save a device with `copy running-config startup-config`, then close Packet Tracer without saving the project. What is lost? (e) You type `shwo` at `S1#` and the prompt hangs. What is IOS doing, and which command stops it from happening on a lab device?
+
+:::solution
+(a) `Switch`, the old name. The new name was only in the running configuration, which lives in RAM and is lost at a restart. The switch starts from what was saved, and the change never was.
+
+(b) `copy running-config startup-config` saves it. `show startup-config` shows the saved copy, so look there for the setting.
+
+(c) That command merges the saved lines into the running configuration. A line that exists only in the running configuration stays, and the mistaken command is such a line unless a saved line replaces it.
+
+(d) Everything since the project file was last saved, including that device save. The simulated switch and its startup configuration exist only inside the .pkt file.
+
+(e) It takes `shwo` for the name of a host and tries to look the name up through DNS. `no ip domain-lookup` in global configuration stops the lookup.
+:::
 
 ## How to study with this site
 
@@ -227,6 +255,20 @@ Every port shows `unassigned` because a switch forwards frames between its ports
 Each test proves one thing. **Up/up** proves that this port has a working link; it says nothing about the PC's address or any application. A successful ping proves that this source exchanged ICMP messages with that destination just now; it does not test other services or other paths.
 
 To check whether a hostname is saved, inspect both configurations. If running configuration contains `hostname S1` but startup configuration contains `hostname Switch`, the active name has not been saved to that startup configuration. This is stronger evidence than simply remembering that you pressed a Save button somewhere in the application.
+
+**Try it.** Use the excerpt above. (a) Which port has a working link? (b) Which physical port was switched off in the configuration, and which words tell you? (c) Fa0/2 shows `down` and `down`. Name two things to check. (d) A PC on Fa0/1 cannot open a web page. What has Fa0/1's line proved, and what has it not proved? (e) `show running-config` contains `hostname S1` and `show startup-config` contains `hostname Switch`. What will the prompt show after a reload?
+
+:::solution
+(a) Fa0/1. Both columns read `up`.
+
+(b) Fa0/3. `administratively down` means the interface was disabled in the configuration; a cable fault shows plain `down`.
+
+(c) The cable and the device at the other end. The cable may be in the wrong port or be the wrong type, or the far device may be switched off.
+
+(d) It has proved that the port has a working link. It has proved nothing about the PC's address, the path beyond the switch or the web server.
+
+(e) `Switch`. The name `S1` is active but was never saved, so the switch starts with the saved name.
+:::
 
 ## Exam focus
 
