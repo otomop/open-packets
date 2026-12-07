@@ -53,7 +53,7 @@ There is no account and no server. Your progress is saved in your browser, and y
 | **Tickets** | Troubleshooting scenarios: read the evidence, then name the cause | 93 tickets |
 | **Subnetting trainer** | Generated IPv4 and IPv6 problems with a worked walkthrough for each | Unlimited |
 | **Key facts** | The must-know timers, ports, defaults and commands from every lesson on one printable page | One page |
-| **Glossary** | Every term in a sentence or two, linked to the chapter that teaches it, and included in the site search | 448 terms |
+| **Glossary** | Every term in a sentence or two, linked to the chapter that teaches it, and included in the site search | 612 terms |
 | **Study plan and blueprint map** | A weekly plan paced to your exam date, and every exam objective linked to the chapters that teach it | Both exam versions |
 
 ![The Today page: the next chapter, today's plan, mastery by exam domain and overall progress](docs/today.jpg)
