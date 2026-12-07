@@ -14,7 +14,7 @@ The exam asks you to explain QoS, not to configure it, so the core lab is on pap
 {"type":"topology","title":"Lab 28 — Optional marking experiment","caption":"PC-A and PC-B are on separate /24 subnets and use R1 at 10.28.1.1 and 10.28.2.1 as their gateways.","nodes":[{"id":"PCA","kind":"pc","label":"PC-A","sub":"10.28.1.10/24 · gw 10.28.1.1","x":1,"y":3},{"id":"SWA","kind":"switch","label":"SW-A","x":3,"y":3},{"id":"R1","kind":"router","label":"R1","sub":"Gi0/0 10.28.1.1/24 · Gi0/1 10.28.2.1/24","x":6,"y":3},{"id":"SWB","kind":"switch","label":"SW-B","x":9,"y":3},{"id":"PCB","kind":"pc","label":"PC-B","sub":"10.28.2.10/24 · gw 10.28.2.1","x":11,"y":3}],"links":[{"from":"PCA","to":"SWA","fromLabel":"Fa0","toLabel":"Fa0/1"},{"from":"SWA","to":"R1","fromLabel":"Fa0/2","toLabel":"Gi0/0"},{"from":"R1","to":"SWB","fromLabel":"Gi0/1","toLabel":"Fa0/2"},{"from":"SWB","to":"PCB","fromLabel":"Fa0/1","toLabel":"Fa0"}]}
 ```
 
-The paper steps need only a notebook. The optional experiment uses Packet Tracer or another IOS lab. Packet Tracer supports only part of IOS QoS, so the experiment uses the command forms it accepts. If a counter or packet field is missing, note it and continue on paper.
+The paper steps need only a notebook. The optional experiment uses Packet Tracer or another IOS lab. Packet Tracer supports only part of IOS QoS, so the experiment uses the command forms it accepts. If a counter or packet field is missing, note it and continue on paper. Steps 5–9 were run in Packet Tracer 9.0.1, which showed both the policy counters and the DSCP field. The restore in Step 10 and the save in Step 12 were not run.
 
 For the optional experiment, create one ISR 2911 named R1, two 2960 switches named SW-A and SW-B, and two PC-PT endpoints. Use copper straight-through cables for every listed link. Default switch VLAN 1 is sufficient; neither switch needs an IP address or QoS commands.
 
@@ -118,7 +118,7 @@ ping 10.28.2.10
 ```
 
 :::expected
-Both router interfaces should be up/up. After initial ARP resolution, PC-A should receive replies from its gateway and PC-B. If not, repair addressing or cabling before adding QoS. Save the project as `qos-baseline.pkt`, then use Save As `qos-marking.pkt` for the experiment.
+Both router interfaces should be up/up. After initial ARP resolution, PC-A should receive replies from its gateway and PC-B. In Packet Tracer the gateway ping gets four replies marked `TTL=255`. The first ping to PC-B prints `Request timed out.` once and then three replies marked `TTL=127`. If not, repair addressing or cabling before adding QoS. Save the project as `qos-baseline.pkt`, then use Save As `qos-marking.pkt` for the experiment.
 :::
 
 ```state
@@ -145,7 +145,7 @@ R1# show policy-map
 Current IOS and IOS XE write these as `match dscp default` and `set dscp af21`, which also cover IPv6. Packet Tracer accepts only the older `match ip dscp` and `set ip dscp` forms, which match and mark IPv4 packets.
 
 :::expected
-DEFAULT-IP matches DSCP 0. MARK-IN contains the AF21 marking action. The policy is defined but not attached, so this configuration alone does not change traffic.
+DEFAULT-IP matches DSCP 0. MARK-IN contains the AF21 marking action. `show class-map` prints `Class Map match-all DEFAULT-IP (id 1)` with `Match ip dscp default (0)` under it, and also lists the built-in `class-default`, which matches anything. `show policy-map` prints `Policy Map MARK-IN`, `Class DEFAULT-IP` and `set ip dscp af21`. The policy is defined but not attached, so this configuration alone does not change traffic.
 :::
 
 ```state
@@ -165,7 +165,7 @@ R1# show policy-map interface gigabitethernet0/0
 ```
 
 :::expected
-The output identifies MARK-IN as an input policy on Gi0/0. Record current DEFAULT-IP counters before generating test traffic. A definition in `show policy-map` without an interface attachment is not enough.
+The output identifies MARK-IN as an input policy on Gi0/0: under `GigabitEthernet0/0` it prints `Service-policy input: MARK-IN`. Record current DEFAULT-IP counters before generating test traffic. In Packet Tracer the class starts at `0 packets, 0 bytes` and `Packets marked 0`. The `class-default` class below it may already count a few packets; that is traffic that did not match DEFAULT-IP. A definition in `show policy-map` without an interface attachment is not enough.
 :::
 
 ```state
@@ -180,6 +180,8 @@ From PC-A, ping `10.28.2.10` again. Read R1's interface policy counters after th
 
 :::expected
 Requests from PC-A match DEFAULT-IP and leave toward PC-B marked AF21, decimal 18. With ECN at 0, the whole eight-bit field reads `18 × 4 = 72`, or `0x48`; that byte value is not DSCP 72. The class counters show that packets matched, and the packet's header shows that it was marked. Echo replies enter Gi0/1 and are not touched by this input policy. If your version shows neither counters nor header fields, record that the observation was unavailable.
+
+Packet Tracer 9.0.1 shows both. One four-echo ping raised DEFAULT-IP from `0 packets` to `4 packets, 512 bytes` and `Packets marked 4`. In Simulation mode, a `ping` typed at PC-A's command prompt works as the test packet. Step forward until the envelope sits on R1, click it, and compare the two detail tabs: Inbound PDU Details shows `DSCP:0x00` and `TTL:128`, and Outbound PDU Details shows `DSCP:0x12` and `TTL:127`. Packet Tracer displays the six-bit DSCP value on its own, so you read `0x12`, decimal 18, not the whole-byte value `0x48`.
 :::
 
 ```state
@@ -205,6 +207,8 @@ Repeat the same PC-A-to-PC-B echo test and inspect the request, not just a total
 
 :::expected
 The request enters Gi0/0, so it no longer encounters MARK-IN and should retain its original DSCP. Replies may now match on Gi0/1. Nonzero counters on the wrong interface therefore do not prove the intended direction works. Connectivity itself should remain available because this policy marks rather than drops.
+
+In the Packet Tracer run, `show policy-map interface` listed only `GigabitEthernet0/1`. The request's Outbound PDU Details on R1 showed `DSCP:0x00`. The echo reply, stepped on until it reached R1, came in with `DSCP:0x00` and left toward PC-A with `DSCP:0x12`. The policy was marking the replies, which are the wrong packets.
 :::
 
 ```state
