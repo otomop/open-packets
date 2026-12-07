@@ -5,7 +5,7 @@ title: EtherChannel
 subtitle: Build and verify LACP bundles without confusing aggregate capacity with one flow.
 part: switching
 domain: switching
-minutes: { lesson: 80, lab: 55 }
+minutes: { lesson: 90, lab: 55 }
 summary: Explain LACP negotiation, compatible member settings, Layer 2 and Layer 3 port channels, endpoint teaming requirements, and traffic distribution; configure, verify, fault, and restore both bundle types.
 objectives:
   v1: ["2.4"]
@@ -86,6 +86,12 @@ The **channel-group number** identifies the local bundle. SW1 group 1 can connec
 When negotiation fails, the members do not join the bundle. `show etherchannel summary` then flags each one `I` (stand-alone), `s` (suspended) or `D` (down), depending on the platform, instead of `P`.
 
 Packet Tracer 9.0.1 gets one pairing wrong: it bundles two `passive` ends. Trust the table above, not the simulator. It does model the `on`/`active` mismatch, which the lab extension uses.
+
+**Try it.** Three pairs of switches are each cabled with two links. Pair 1 uses `active` on one switch and `passive` on the other. Pair 2 uses `auto` and `auto`. Pair 3 uses `on` and `passive`. Which pairs form a bundle?
+
+:::solution
+Only pair 1. `active` starts LACP and `passive` answers. Pair 2 runs PAgP at both ends, but `auto` only answers, so nobody starts. Pair 3 mixes static aggregation with LACP: the `on` end bundles its ports without asking, while the `passive` end waits for LACP frames that never come and keeps its ports separate.
+:::
 
 ## Check both ends before configuring
 
@@ -206,9 +212,38 @@ The Catalyst 2960 and 3560 offer six methods. Larger platforms add Layer 4 port 
 
 **Worked example.** SW1 forwards to SW2 over Po1 with Fa0/23 and Fa0/24, method `src-mac`. PC-A copies a large file to a server behind SW2 while PC-B, also on SW1, browses. If PC-A's MAC hashes to Fa0/23 and PC-B's to Fa0/24, the two share the bundle neatly; if both hash to Fa0/23, Fa0/24 carries nothing from them. Either way PC-A's copy never exceeds 100 Mbps, the speed of one member. Changing to `src-dst-ip` cannot speed up that single copy, but it gives the switch more combinations to spread many conversations across both members.
 
+**Try it.** A backup server and a storage server sit behind two switches joined by a four-member 1-Gbps LACP bundle that uses `src-dst-ip`. One nightly backup stream runs between the two servers. How fast can it go, and would a fifth member help?
+
+:::solution
+At most 1 Gbps. One pair of IP addresses always hashes to the same member, so the stream uses one link however many the bundle has. A fifth member adds capacity for other conversations and changes nothing for this one. A single stream gets faster only on faster members, such as 10-Gbps links.
+:::
+
 `show etherchannel load-balance` displays the current method. On the Catalyst 2960 and 3560 the default is `src-mac`. The global command `port-channel load-balance` changes it, for example to `src-dst-ip`, and applies to every port channel on the switch. Each end chooses its own outbound member, so the two switches do not need the same method for the bundle to form.
 
 A port channel on these Catalyst switches has at most eight active members. LACP lets you assign up to sixteen ports to one group: eight carry traffic and the rest wait in hot standby. PAgP and static bundles stop at eight.
+
+### Which members are active: LACP priorities
+
+With more than eight ports in an LACP group, something has to choose the eight that carry traffic, and both switches must arrive at the same choice. LACP settles it with two priorities. In both, the lower number wins.
+
+- The **LACP system priority** belongs to the switch. The default is 32768, and `lacp system-priority` in global configuration changes it. A switch's LACP system ID is this priority followed by its MAC address, and the switch with the lower system ID is put in charge of the decision. `show lacp sys-id` displays the value.
+- The **LACP port priority** belongs to each member. The default is also 32768, and `lacp port-priority` on the interface changes it. The switch in charge makes its eight ports with the lowest port priority active and leaves the rest in **hot standby**, flag `H`. Between equal priorities, the lower port number goes first.
+
+The other switch follows that choice, whatever its own port priorities say. When an active member fails, a hot-standby port takes its place with no reconfiguration.
+
+**Worked example.** SW1 and SW2 are joined by ten links, Fa0/1 to Fa0/10 on each, all in LACP group 1 with default settings. Both system priorities are 32768, so the lower MAC address decides: say it is SW1's. All of SW1's port priorities are equal, so its eight lowest-numbered ports, Fa0/1 to Fa0/8, become active and Fa0/9 and Fa0/10 show `(H)`. To make Fa0/9 one of the active eight, lower its priority on SW1, the switch that decides:
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface fastethernet0/9
+SW1(config-if)# lacp port-priority 100
+SW1(config-if)# end
+SW1# show etherchannel summary
+```
+
+Fa0/9 now outranks the other nine, so Fa0/8 drops to hot standby in its place. Setting `lacp system-priority 4096` on SW2 instead would hand the decision to SW2, and SW2's port priorities would then be the ones that count.
+
+On a two-link bundle such as the lab's, every member is active and the priorities change nothing you can see. The exam point is what each priority decides and that lower wins.
 
 ## Read the bundle and partner state
 
@@ -259,6 +294,19 @@ Group  Port-channel  Protocol    Ports
 
 `show lacp neighbor` lists, for each member, the partner's system ID and port. Both members should show the same partner system ID with different partner ports; a different system ID on one member means that cable goes to another switch. If Packet Tracer lacks the command, `show etherchannel port-channel` lists the members and their state.
 
+```output SW1# show lacp neighbor (excerpt)
+Flags:  S - Device is requesting Slow LACPDUs
+        F - Device is requesting Fast LACPDUs
+        A - Device is in Active mode
+        P - Device is in Passive mode
+
+Port      Flags   Priority  Dev ID          Age
+Fa0/23    SA      32768     0019.e86a.6f80  12s  ← partner is active
+Fa0/24    SA      32768     0019.e86a.6f80  14s  ← same Dev ID: same switch
+```
+
+Every column describes the partner, not SW1. `SA` is a partner in active mode that sends slow LACPDUs, one every 30 seconds; `SP` would be a passive partner. Dev ID is the partner's system MAC address and Priority is the partner's port priority. A port that is up but missing from this table is receiving no LACP frames: its far end is set to `on`, runs PAgP or is not in a channel group.
+
 `show interfaces port-channel 1` shows the logical interface as routing protocols and STP see it. Two lines matter:
 
 ```output SW1# show interfaces port-channel 1 (excerpt)
@@ -279,6 +327,8 @@ When a member fails, its flag changes from `P` to `D` and its flows move to the 
 
 When a bundle fails completely, compare both configurations with the connection table: physical state, LACP modes at both ends, partner system ID, routed versus switched mode, and VLAN settings. Change one thing, then check again. Never switch to `on` just to get the bundle up: it removes the checking that LACP was doing and can create a loop.
 
+A real Catalyst has a safety net for that case. Spanning tree's **EtherChannel misconfiguration guard**, enabled by default, notices when one switch bundles links that the other switch treats as separate ports, and puts the bundled members into the err-disabled state. Correct the modes first, then bring the ports back with `shutdown` and `no shutdown` on the port-channel interface. Packet Tracer does not model the guard, so in the lab extension the mismatched links stay up.
+
 | Symptom | Check | Likely cause |
 |---|---|---|
 | `Po1(SD)`, members `(I)` at both ends | `show etherchannel summary`, then the `channel-group` lines at both ends | Both ends `passive` (or both `auto`): nobody starts negotiation |
@@ -288,6 +338,8 @@ When a bundle fails completely, compare both configurations with the connection 
 | `Po1(SU)` on both switches, one VLAN fails across it | `show interfaces trunk` on both ends | Allowed VLAN list or native VLAN differs between SW1's Po1 and SW2's Po1 |
 | One member `(P)`, the other not bundled; `show lacp neighbor` lists a second partner system ID | `show cdp neighbors` | Members cabled to two different switches |
 | One member carries almost all traffic | `show etherchannel load-balance` | Hash input that barely varies, such as `src-mac` behind a router |
+| Members `err-disabled` on the end set to `on` | `show interfaces status err-disabled`, then the modes at both ends | A static bundle facing ports that are not bundled; the misconfiguration guard shut them |
+| Extra members show `(H)` | Count the members; `show lacp sys-id` on both ends | More than eight ports in an LACP group; the rest wait in hot standby |
 
 **Worked diagnosis 1.** SW1 shows `1 Po1(SD) LACP Fa0/23(I) Fa0/24(I)`. Both members are up, so the cables are fine, and `I` says they are working as separate ports. `show running-config` on both switches shows `channel-group 1 mode passive` on all four ports. Neither side sends the first LACP frame. Change one side to `active`; within seconds both ends show `Po1(SU)` with `(P)` members.
 
@@ -314,3 +366,5 @@ The bundle cannot form, because `active` is LACP and `desirable` is PAgP: the pr
 - Diagnose a missing member or failed traffic service and verify recovery.
 - Tell `I` (stand-alone, negotiation failed) from `s` (suspended, settings differ) and read the reason in `%EC-5-CANNOT_BUNDLE2`.
 - Name the six 2960 load-balancing methods and pick one that varies for the traffic at hand.
+- Say what the LACP system priority and port priority decide: which switch chooses, and which eight of up to sixteen ports are active. Lower wins; both default to 32768.
+- Read `show lacp neighbor`: the flags and Dev ID describe the partner, and the same Dev ID on every member means one partner switch.

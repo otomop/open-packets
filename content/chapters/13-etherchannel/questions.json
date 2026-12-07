@@ -816,5 +816,161 @@
       "2": "Load balancing decides which member carries a frame; it does not make a member compatible.",
       "3": "That swaps which member is missing and leaves the bundle at half capacity."
     }
+  },
+  {
+    "id": "etherchannel-q36",
+    "type": "single",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 and SW2 are joined by ten links in one LACP group. SW1 has system priority 32768 and SW2 has 4096. Which switch decides which eight links are active?",
+    "options": [
+      "SW1, because the higher number wins",
+      "SW2, because the lower number wins",
+      "Each switch decides for its own end",
+      "The switch that was configured first"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The switch with the lower LACP system ID, priority first and then MAC address, is put in charge. It chooses the active ports from its own port priorities and the other switch follows.",
+    "whyWrong": {
+      "0": "In LACP a lower priority value is the better one.",
+      "2": "Both ends must use the same eight links, so one switch decides for the pair.",
+      "3": "Configuration order plays no part in the comparison."
+    }
+  },
+  {
+    "id": "etherchannel-q37",
+    "type": "single",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "The switch in charge of a ten-port LACP group leaves every port priority at 32768. Its members are Fa0/1 to Fa0/10. Which ports wait in hot standby?",
+    "options": [
+      "Fa0/1 and Fa0/2",
+      "Fa0/9 and Fa0/10",
+      "None: all ten carry traffic",
+      "Two ports chosen by the hash"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Eight ports can be active. With equal port priorities the lower port numbers go first, so Fa0/1 to Fa0/8 are active and Fa0/9 and Fa0/10 show `(H)`.",
+    "whyWrong": {
+      "0": "The lowest port numbers are preferred, not held back.",
+      "2": "A port channel has at most eight active members. LACP holds the others in hot standby.",
+      "3": "The hash picks a member for each frame. It does not choose which members are active."
+    }
+  },
+  {
+    "id": "etherchannel-q38",
+    "type": "single",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "What are the default LACP system priority and the default LACP port priority on a Catalyst switch?",
+    "options": [
+      "Both are 32768",
+      "System 32768, port 128",
+      "System 4096, port 32768",
+      "Both are 100"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Both priorities default to 32768 and accept 1 to 65535. `lacp system-priority` is a global command and `lacp port-priority` an interface command.",
+    "whyWrong": {
+      "1": "128 is the default spanning-tree port priority, a different protocol.",
+      "2": "4096 is a value you might configure, not a default.",
+      "3": "100 is the default HSRP priority."
+    }
+  },
+  {
+    "id": "etherchannel-q39",
+    "type": "single",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On SW1, `show lacp neighbor` lists Fa0/23 with flags `SP` and Dev ID 0019.e86a.6f80. What does `SP` tell you?",
+    "options": [
+      "SW1 Fa0/23 is suspended and passive",
+      "The partner is passive and sends slow LACPDUs",
+      "The partner port is in hot standby",
+      "SW1 runs static aggregation on that port"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The command describes the partner. `S` is slow LACPDUs, one every 30 seconds, and `P` is passive mode. Since the bundle has a partner at all, SW1 itself must be active.",
+    "whyWrong": {
+      "0": "The flags belong to the partner, and `S` here means slow LACPDUs, not suspended.",
+      "2": "Hot standby is flag `H` in `show etherchannel summary`.",
+      "3": "A static port exchanges no LACP frames, so it would have no neighbor to list."
+    }
+  },
+  {
+    "id": "etherchannel-q40",
+    "type": "single",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "In `show lacp neighbor`, Fa0/23 shows Dev ID 0019.e86a.6f80 and Fa0/24 shows Dev ID 001b.54c2.1a00. What does that mean?",
+    "options": [
+      "The two members lead to different switches",
+      "The partner uses two port priorities",
+      "One member is in hot standby",
+      "The bundle is healthy: every port has its own Dev ID"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Dev ID is the partner system MAC address, so every member of one bundle must show the same value. Two values mean the cables end on two switches, and only one member can bundle.",
+    "whyWrong": {
+      "1": "Port priority has its own column. Dev ID identifies the partner switch.",
+      "2": "Hot standby does not change the partner system ID.",
+      "3": "Ports differ in their partner port number, not in Dev ID."
+    }
+  },
+  {
+    "id": "etherchannel-q41",
+    "type": "single",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW2's members were changed to `channel-group 1 mode on` while SW1's two ports are ordinary separate trunks. On real Catalyst switches, what usually happens next?",
+    "options": [
+      "SW1 joins the bundle automatically",
+      "SW2's members go err-disabled",
+      "Both links are blocked by LACP",
+      "Nothing: static mode needs no partner"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Spanning tree's EtherChannel misconfiguration guard, on by default, detects a bundle facing separate ports and err-disables the bundled members. Correct the modes, then use `shutdown` and `no shutdown` on the port-channel interface.",
+    "whyWrong": {
+      "0": "Separate ports never join a bundle unless they are configured in a channel group.",
+      "2": "No LACP runs on either switch here.",
+      "3": "A static bundle facing unbundled ports is a loop risk, which is what the guard reacts to."
+    }
   }
 ]

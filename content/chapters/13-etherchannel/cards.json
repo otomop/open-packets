@@ -211,5 +211,37 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "etherchannel-c35",
+    "front": "What does the LACP system priority decide?",
+    "back": "Which switch chooses the active ports: the one with the lower system ID, priority first and then MAC address. Default 32768; lower wins.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "etherchannel-c36",
+    "front": "What does the LACP port priority decide?",
+    "back": "Which ports are active when a group has more than eight. The lowest values go first, then the lowest port numbers; the rest wait in hot standby (H). Default 32768.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "etherchannel-c37",
+    "front": "In show lacp neighbor, what do the flags SA and SP mean?",
+    "back": "They describe the partner. S: slow LACPDUs, one every 30 seconds. A: active mode. P: passive mode.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "etherchannel-c38",
+    "front": "What does the EtherChannel misconfiguration guard do?",
+    "back": "When one switch bundles links that the other treats as separate ports, spanning tree err-disables the bundled members. It is on by default on Catalyst switches.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

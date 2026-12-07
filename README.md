@@ -45,15 +45,15 @@ There is no account and no server. Your progress is saved in your browser, and y
 |---|---|---|
 | **Lessons** | Chapters in nine parts, from network models to automation. Each builds the mechanism first, then worked examples, annotated command output, "Try it" problems with hidden answers and a table of common faults | 46 chapters, about 200,000 words |
 | **Guided labs** | A step-by-step Packet Tracer lab in every chapter, with a topology, the commands to type and what you should see. Each has a core of about 45 minutes and optional extension steps | 46 labs |
-| **Practice** | Exam-style questions with an explanation for every option. Questions you miss come back until you get them right | 1,471 questions |
+| **Practice** | Exam-style questions with an explanation for every option. Questions you miss come back until you get them right | 1,477 questions |
 | **Exam simulation** | 60 questions in 120 minutes, weighted by exam domain, with no feedback until the end, then the chapters to revisit | Both exam versions |
 | **Placement test** | One question per chapter for people who already work with networks. It ends with two lists: chapters to study, and chapters to check and skim | One per chapter |
-| **Flashcards** | Spaced repetition: grade each card and it returns when you are about to forget it | 1,198 cards |
+| **Flashcards** | Spaced repetition: grade each card and it returns when you are about to forget it | 1,202 cards |
 | **Command drill** | Type the IOS command for a task, with the prompt and mode shown | 254 drills |
 | **Tickets** | Troubleshooting scenarios: read the evidence, then name the cause | 94 tickets |
 | **Subnetting trainer** | Generated IPv4 and IPv6 problems with a worked walkthrough for each | Unlimited |
 | **Key facts** | The must-know timers, ports, defaults and commands from every lesson on one printable page | One page |
-| **Glossary** | Every term in a sentence or two, linked to the chapter that teaches it, and included in the site search | 687 terms |
+| **Glossary** | Every term in a sentence or two, linked to the chapter that teaches it, and included in the site search | 691 terms |
 | **Study plan and blueprint map** | A weekly plan paced to your exam date, and every exam objective linked to the chapters that teach it | Both exam versions |
 
 ![The Today page: the next chapter, today's plan, mastery by exam domain and overall progress](docs/today.jpg)
