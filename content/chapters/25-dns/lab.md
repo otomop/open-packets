@@ -6,9 +6,9 @@ minutes: 45
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-You will build a small LAN with a DNS server and a web server, make a router and a PC resolve names through it, and then break resolution in three different ways so that you can tell a timeout, a missing name and a wrong answer apart. The core lab, Steps 1–7, takes about 45 minutes: you build the LAN and the records, configure R1 as a DNS client, compare a static name with a disabled lookup, and tell a timeout from a missing name. The optional extension, Steps 8–10, adds about 35 minutes: a wrong A record and its repair, then the AAAA, MX, NS and PTR cases worked on paper, because Packet Tracer's DNS service handles only A and CNAME records.
+You will build a small LAN with a DNS server and a web server, make a router and a PC resolve names through it, and then break resolution in three different ways so that you can tell a timeout, a missing name and a wrong answer apart. The core lab, Steps 1–7, takes about 45 minutes: you build the LAN and the records, configure R1 as a DNS client, compare a static name with a disabled lookup, and tell a timeout from a missing name. The optional extension, Steps 8–10, adds about 35 minutes: a wrong A record and its repair, then the AAAA, MX, NS and PTR cases worked on paper, because Packet Tracer's DNS service has no MX or PTR records and this one-subnet network has no IPv6 hosts or delegated zones to test the other two.
 
-Start with new devices and answer `no` to the initial configuration dialog. This lab has not been run end to end in Packet Tracer for this revision, so menu labels and cache behaviour may differ slightly. Where a feature is missing, use the paper alternative given in the step.
+Start with new devices. R1 opens with `Would you like to enter the initial configuration dialog?`; answer `no`. The switch does not ask.
 
 ## Topology
 
@@ -57,7 +57,7 @@ SW1(config-if)# end
 SW1# show vlan brief
 ```
 
-From PC-A's Command Prompt, ping 10.1.1.1, 10.1.1.53, and 10.1.1.80. Repeat after link startup and ARP resolution if necessary.
+From PC-A's Command Prompt, ping 10.1.1.1, 10.1.1.53, and 10.1.1.80. If the first attempt fails, wait for the switch port lights to turn green and repeat.
 
 :::expected
 All three addresses reply once the links come up. Everything is on one subnet, so no routing is involved. This proves IP reachability only; DNS and HTTP are tested next.
@@ -71,7 +71,7 @@ All three addresses reply once the links come up. Everything is on one subnet, s
 
 Before you enable DNS, predict which of these will work from PC-A once HTTP is on: the address `10.1.1.80`, the name `app.lab.example`, or the alias `www.lab.example`.
 
-On DNS1, open Services → DNS, turn it On, and add the following records with the Name, Type, and Address/target fields. Use Add or the equivalent save action for each entry.
+On DNS1, open Services → DNS, turn it On, and add the following records with the Name, Type, and Address/target fields. Click Add after each entry.
 
 | Name | Type | Data |
 |---|---|---|
@@ -80,9 +80,9 @@ On DNS1, open Services → DNS, turn it On, and add the following records with t
 | ns1.lab.example | A | 10.1.1.53 |
 | www.lab.example | CNAME | app.lab.example |
 
-The Type list offers A Record, AAAA Record, CNAME, NS Record and SOA. When you select CNAME, the second field is labelled Host Name: enter the target name `app.lab.example` there. Do not enter the alias as a second A record, because that would no longer test a CNAME.
+The Type list offers A Record, AAAA Record, CNAME, NS Record and SOA. When you select CNAME, the second field is labelled Host Name: enter the target name `app.lab.example` there. Do not enter the alias as a second A record, because that would no longer test a CNAME. If you leave Type on A Record and put a name in the address field, Packet Tracer refuses the entry with `Invalid IP address entered.`
 
-On WEB1, enable Services → HTTP. Keep its default simple page or replace its title with `CCNA DNS lab`. From PC-A, open Web Browser and request `http://10.1.1.80`.
+On WEB1, open Services → HTTP and check that HTTP is On; it is by default. Keep the default page, whose heading is `Cisco Packet Tracer`. From PC-A, open Web Browser and request `http://10.1.1.80`.
 
 :::expected
 The stored records match the table and WEB1's page loads by address. DNS1 answers from its own records; this lab has no root or TLD servers.
@@ -105,14 +105,14 @@ R1# ping app
 R1# show hosts
 ```
 
-Packet Tracer also accepts the older spelling `ip domain-name lab.example`. If `ping app` does not complete the short name in your version, keep the full-name result and note that IOS appends the configured suffix.
+Packet Tracer also accepts the older spelling `ip domain-name lab.example`. Each lookup prints `Translating "app.lab.example"...domain server (10.1.1.53)` while R1 waits for the answer.
 
 :::expected
-The full name resolves to 10.1.1.80 and the ping reaches WEB1. `ping app` works because R1 appends `lab.example`. `show hosts` lists the name server 10.1.1.53, the default domain and a temporary (cached) entry for the name you resolved. Do not look up `fresh.lab.example` yet: Step 4 needs a name that R1 has never cached.
+The full name resolves to 10.1.1.80 and the ping reaches WEB1; the first echo can time out (`.!!!!`) while ARP resolves. On real IOS, `ping app` also works, because the router appends the default domain and asks for `app.lab.example`. Packet Tracer's router does not append it: it asks DNS1 for `app` alone and, after about 20 seconds, reports `% Unrecognized host or address or protocol not running.` `show hosts` lists `Default Domain is lab.example`, `Name servers are 10.1.1.53` and an entry for `app.lab.example` flagged `(temp, OK)`, which means it was learned from DNS and cached. Do not look up `fresh.lab.example` yet: Step 4 needs a name that R1 has never cached.
 :::
 
 ```state
-{"status":"R1 resolves app","tone":"ok","focus":["R"],"flows":[{"path":["R","SW","DNS"],"back":true,"label":"Lookup app.lab.example","tags":{"R":"Ask name server 10.1.1.53","DNS":"A record · 10.1.1.80"},"backTags":{"R":"app.lab.example → 10.1.1.80"}},{"path":["R","SW","WEB"],"back":true,"label":"ping app.lab.example","tags":{"R":"Echo to 10.1.1.80"}}],"chips":[{"node":"R","text":"ip domain-lookup","tone":"ok"},{"node":"DNS","text":"DNS On","tone":"ok"},{"node":"WEB","text":"HTTP On","tone":"ok"}],"rows":[["app.lab.example","10.1.1.80 · reaches WEB1","ok"],["ping app","Completed with lab.example"],["show hosts","DNS1 · suffix lab.example"],["fresh.lab.example","Not queried yet","dim"]]}
+{"status":"R1 resolves app","tone":"ok","focus":["R"],"flows":[{"path":["R","SW","DNS"],"back":true,"label":"Lookup app.lab.example","tags":{"R":"Ask name server 10.1.1.53","DNS":"A record · 10.1.1.80"},"backTags":{"R":"app.lab.example → 10.1.1.80"}},{"path":["R","SW","WEB"],"back":true,"label":"ping app.lab.example","tags":{"R":"Echo to 10.1.1.80"}}],"chips":[{"node":"R","text":"ip domain-lookup","tone":"ok"},{"node":"DNS","text":"DNS On","tone":"ok"},{"node":"WEB","text":"HTTP On","tone":"ok"}],"rows":[["app.lab.example","10.1.1.80 · reaches WEB1","ok"],["ping app","Real IOS appends lab.example · Packet Tracer does not"],["show hosts","DNS1 · suffix lab.example"],["fresh.lab.example","Not queried yet","dim"]]}
 ```
 
 ## Step 4: Distinguish static mapping from disabled DNS lookup
@@ -130,7 +130,7 @@ R1# ping fresh.lab.example
 ```
 
 :::expected
-`ping localweb` succeeds from the static host table. `ping fresh.lab.example` fails with an unrecognized-host error: R1 sends no query while lookup is off, even though the record exists on DNS1. Leave lookup off until Step 5.
+`show hosts` now lists `localweb` flagged `(perm, OK)`: a permanent entry from the configuration. `ping localweb` succeeds from that static host table. `ping fresh.lab.example` fails at once with `% Unrecognized host or address or protocol not running.`: R1 sends no query while lookup is off, even though the record exists on DNS1. Leave lookup off until Step 5.
 :::
 
 ```state
@@ -178,20 +178,20 @@ No host owns 10.1.1.54, so PC-A's ARP request for it goes unanswered and the DNS
 Set PC-A's DNS address back to 10.1.1.53. Query `app.lab.example` to reestablish success, then query absent `nosuch.lab.example`. Keep WEB1's HTTP service unchanged.
 
 :::expected
-`app.lab.example` returns 10.1.1.80. `nosuch.lab.example` returns a not-found result quickly, because DNS1 was reached and replied that the name does not exist (NXDOMAIN). Compare that with Step 6, where no reply arrived at all. Packet Tracer may not show the response code by name.
+`app.lab.example` returns 10.1.1.80. `nosuch.lab.example` returns a not-found result within a second or two, because DNS1 was reached and replied that the name does not exist (NXDOMAIN). Packet Tracer prints `*** UnKnown can't find nosuch.lab.example: Non-existent domain.` Compare that with Step 6, where no reply arrived at all.
 :::
 
 This completes the core. To prove the build end to end, load `http://app.lab.example` from PC-A and run `ping app.lab.example` on R1; both reach 10.1.1.80. If you stop here, run `copy running-config startup-config` on R1 and SW1 and save the project as `25-dns-core.pkt`.
 
 ```state
-{"status":"Resolver restored","tone":"ok","focus":["PC","DNS"],"flows":[{"event":["PC"],"wait":1.2,"tags":{"PC":"DNS server → 10.1.1.53 again"}},{"path":["PC","SW","DNS"],"back":true,"label":"nslookup app.lab.example","backTags":{"PC":"app.lab.example → 10.1.1.80"}},{"path":["PC","SW","DNS"],"back":true,"label":"nslookup nosuch.lab.example","tags":{"DNS":"nosuch.lab.example · absent"},"backTags":{"PC":"Negative reply, not a timeout"}}],"chips":[{"node":"PC","text":"DNS 10.1.1.54","tone":"bad","until":0},{"node":"PC","text":"DNS 10.1.1.53","tone":"ok","from":0},{"node":"R","text":"ip domain-lookup","tone":"ok"},{"node":"DNS","text":"DNS On","tone":"ok"},{"node":"WEB","text":"HTTP On","tone":"ok"}],"rows":[["app.lab.example","10.1.1.80","ok"],["nosuch.lab.example","Negative / not-found result"],["vs 10.1.1.54","A reply, not a timeout"],["RCODE","Record only if shown","dim"]]}
+{"status":"Resolver restored","tone":"ok","focus":["PC","DNS"],"flows":[{"event":["PC"],"wait":1.2,"tags":{"PC":"DNS server → 10.1.1.53 again"}},{"path":["PC","SW","DNS"],"back":true,"label":"nslookup app.lab.example","backTags":{"PC":"app.lab.example → 10.1.1.80"}},{"path":["PC","SW","DNS"],"back":true,"label":"nslookup nosuch.lab.example","tags":{"DNS":"nosuch.lab.example · absent"},"backTags":{"PC":"Negative reply, not a timeout"}}],"chips":[{"node":"PC","text":"DNS 10.1.1.54","tone":"bad","until":0},{"node":"PC","text":"DNS 10.1.1.53","tone":"ok","from":0},{"node":"R","text":"ip domain-lookup","tone":"ok"},{"node":"DNS","text":"DNS On","tone":"ok"},{"node":"WEB","text":"HTTP On","tone":"ok"}],"rows":[["app.lab.example","10.1.1.80","ok"],["nosuch.lab.example","Negative / not-found result"],["vs 10.1.1.54","A reply, not a timeout"],["PC-A output","Non-existent domain"]]}
 ```
 
 ## Step 8: Extension: Install a wrong A record and inspect the answer
 
 This step makes DNS return a well-formed answer that is wrong. Predict what a new query returns and whether the page loads by name.
 
-On DNS1, select `app.lab.example` and change its address to unused 10.1.1.81, saving the record. If the GUI has no edit action, remove only that entry and re-add the same name/type with .81. Leave WEB1 at .80 and leave the CNAME target unchanged. Query the app name directly from PC-A and compare the returned value with WEB1's actual address.
+On DNS1, open Services → DNS and click the `app.lab.example` row so that its values fill the Name and Address fields. Change the address to the unused 10.1.1.81 and click Save. Leave WEB1 at .80 and leave the CNAME target unchanged. Query the app name directly from PC-A and compare the returned value with WEB1's actual address.
 
 ```ios R1
 R1# show hosts
@@ -201,7 +201,7 @@ R1# ping app.lab.example
 Check `show hosts` before the ping: if R1 still holds the cached .80 entry, the ping succeeds from the cache. On real IOS, `clear host app.lab.example` removes that entry so that the next ping uses a new answer. Packet Tracer does not have `clear host`, so take the new answer from PC-A's query.
 
 :::expected
-PC-A's new query returns 10.1.1.81, where nothing is listening, so the page fails by name while `http://10.1.1.80` still works. The lookup succeeded and the data is wrong. If R1's ping succeeded, it used the cached .80 entry; if R1 had no cached entry, it asked DNS1, received .81 and the ping failed. Do not repair the record yet.
+PC-A's new query returns 10.1.1.81, where nothing is listening, so `http://app.lab.example` ends in `Request Timeout` while `http://10.1.1.80` still works. The lookup succeeded and the data is wrong. `nslookup www.lab.example` returns .81 as well, because the alias follows its target. On R1, `show hosts` still lists .80 for `app.lab.example` and the ping succeeds with no `Translating` line: R1 answered from its cache and never asked DNS1. Packet Tracer keeps that entry for as long as the router runs. A router with no cached entry would have asked DNS1, received .81 and failed. Do not repair the record yet.
 :::
 
 ```state
@@ -218,7 +218,7 @@ R1# ping app.lab.example
 R1# copy running-config startup-config
 ```
 
-If `show hosts` still lists .81 for `app.lab.example`, R1 is answering from its cache; record that and rely on PC-A's query for the repaired answer. Press Enter at the filename prompt, and save SW1 the same way. From PC-A, run `nslookup app.lab.example` and load the page by name and by alias. Save the project as `25-dns-complete.pkt`.
+R1's cached entry never left .80, so its output looks the same as before the fault; rely on PC-A's query for proof of the repair. Press Enter at the filename prompt, and save SW1 the same way. From PC-A, run `nslookup app.lab.example` and load the page by name and by alias. Save the project as `25-dns-complete.pkt`.
 
 :::expected
 New answers return .80 and the page loads by name. `nosuch.lab.example` is still absent, as intended. The final state has the correct resolver on PC-A, lookup enabled on R1 and the correct A record on DNS1.
@@ -230,7 +230,7 @@ New answers return .80 and the page loads by name. `nosuch.lab.example` is still
 
 ## Step 10: Extension: Diagnose record types on paper
 
-These four cases cover the record types Packet Tracer cannot serve. For each one, write the exact record to add or change (owner name, type and data), what must stay as it is, and the query you would run to confirm the repair. Then open the answers.
+These four cases cover the record types this lab's small network cannot exercise. For each one, write the exact record to add or change (owner name, type and data), what must stay as it is, and the query you would run to confirm the repair. Then open the answers.
 
 | Case | Complete evidence supplied |
 |---|---|
@@ -263,7 +263,7 @@ To finish, list the five results you observed (working lookup, unused resolver, 
 
 Work in a separate saved copy. Add Server-PT WEB2 at 10.1.1.81/24, gateway 10.1.1.1 and DNS 10.1.1.53. Connect WEB2 FastEthernet0 to SW1 Fa0/4 using straight-through copper. Configure that switch port as enabled access VLAN 1. Enable WEB2's HTTP service and give its page a recognizable WEB2 title.
 
-The new service must use `files.lab.example`. Add that name as CNAME `web2.lab.example`, initially omitting the target's A record. Before opening the answer, predict and test the alias, then make the smallest record repair. Preserve the existing app service at .80. Use the explicit alias worksheet if the simulator cannot follow CNAMEs; still test WEB2 by address.
+The new service must use `files.lab.example`. Add that name as CNAME `web2.lab.example`, initially omitting the target's A record. Before opening the answer, predict and test the alias, then make the smallest record repair. Preserve the existing app service at .80. Test WEB2 by address as well.
 
 For a separate record-only extension, the approved reverse name of 10.1.1.81 is web2.lab.example. Write its PTR owner/type/data. Explain why repairing that PTR alone would not fix the missing forward alias target.
 
@@ -282,7 +282,7 @@ SW1(config-if)# end
 SW1# show vlan brief
 ```
 
-WEB2's IP-literal page at `http://10.1.1.81` should work after its IP/HTTP setup. The alias initially identifies only the absent target name. On DNS1, retain `files.lab.example CNAME web2.lab.example` and add `web2.lab.example A 10.1.1.81` using Services → DNS → Add/save. Do not add ordinary A data beside the CNAME at files.lab.example.
+WEB2's IP-literal page at `http://10.1.1.81` should work after its IP/HTTP setup. The alias initially identifies only the absent target name, so `nslookup files.lab.example` reports `Non-existent domain`. On DNS1, retain `files.lab.example CNAME web2.lab.example` and add `web2.lab.example A 10.1.1.81` using Services → DNS → Add/save. Do not add ordinary A data beside the CNAME at files.lab.example.
 
 Query the alias and canonical name from PC-A, recording the server and final .81 address. Open `http://files.lab.example` and identify WEB2's page. Check applicable negative caches if a prior missing-name result persists.
 

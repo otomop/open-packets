@@ -45,7 +45,7 @@ The PCs generate their own link-local addresses. No DNS or IPv4 address is neede
 | LAN activation removed | Neighbor state versus route to that LAN | Remote route table and local/remote PC tests |
 | LAN restored | Required activation, passive behavior | Returned /64 and successful endpoint tests |
 
-Record the router ID, the neighbor's Interface ID and the link-local next hop in separate fields: they are three different things. If your Packet Tracer version rejects one of the commands, note which one, and complete that checkpoint on paper from the configurations given here.
+Record the router ID, the neighbor's Interface ID and the link-local next hop in separate fields: they are three different things. Packet Tracer accepts every command in this lab as printed. It differs from IOS in one place, the next hop it prints for routes between R1 and R3, and Step 4 tells you what to expect.
 
 ## Step 1: Cable and configure IPv6 addressing
 
@@ -137,9 +137,9 @@ Each PC can ping its own global gateway address. R1 can ping 2001:db8:13::3 and 
 
 ## Step 2: Enable the processes and establish known roles
 
-Each router gets a process, a manual router ID, `passive-interface default` with exceptions for its transit links, and one `ipv6 ospf PROCESS area 0` line on every interface, including the client LANs. When you create the process, IOS warns that it could not pick a router ID. That is expected on a router with no IPv4 address, and the `router-id` line answers it.
+Each router gets a process, a manual router ID, `passive-interface default` with exceptions for its transit links, and one `ipv6 ospf PROCESS area 0` line on every interface, including the client LANs. When you create the process, IOS warns `%OSPFv3-4-NORTRID: OSPFv3 process 10 could not pick a router-id,please configure manually`. That is expected on a router with no IPv4 address, and the `router-id` line answers it.
 
-Packet Tracer accepts `passive-interface default` under `ipv6 router ospf`, but the line does not appear in `show running-config`. After this step, run `show ipv6 ospf interface gigabitethernet0/2` on R1 and look for the passive (no Hellos) note. If it is missing, enter `passive-interface gigabitethernet0/2` under the process on R1 and R3 instead and leave out the `no passive-interface` lines; R2 has no client LAN and needs neither.
+After this step, run `show ipv6 ospf interface gigabitethernet0/2` on R1 and look for the line `No Hellos (Passive interface)`. It shows that `passive-interface default` covers the client LAN. `show running-config` lists `passive-interface default` and the two `no passive-interface` exceptions under the process.
 
 The process numbers are 10, 20 and 30 to show that the process ID is local. The priorities on the shared segment are 100, 50 and 0, so R1 should become DR, R2 the BDR and R3 a DROTHER. The direct link is set to point-to-point on both ends, so it elects nothing.
 
@@ -221,7 +221,7 @@ R3# show ipv6 ospf neighbor
 
 
 :::expected
-Each router has its own router ID and no IPv4 address. On the shared segment R1 is DR, R2 is BDR and R3 is DROTHER. `show ipv6 ospf interface` reports Instance ID 0 on each shared interface and network type POINT_TO_POINT on R1 and R3 Gi0/1.
+Each router has its own router ID and no IPv4 address. On the shared segment R1 is DR, R2 is BDR and R3 is DROTHER. `show ipv6 ospf interface` reports Instance ID 0 on each shared interface and a point-to-point network type on R1 and R3 Gi0/1 (IOS prints `POINT_TO_POINT`, Packet Tracer `POINT-TO-POINT`).
 :::
 
 ```state
@@ -274,7 +274,11 @@ R3# show ipv6 route ospf
 
 
 :::solution
-The shared path costs 10 + 1 = 11 and the direct path costs 25 + 1 = 26, in both directions. R1 learns 2001:DB8:30::/64 [110/11] via FE80::3, Gi0/0. R3 learns 2001:DB8:10::/64 [110/11] via FE80::1, Gi0/0. Both pings work; the first may lose a packet while Neighbor Discovery resolves the gateways. The packets keep their global destinations while each router forwards to a link-local next hop.
+The shared path costs 10 + 1 = 11 and the direct path costs 25 + 1 = 26, in both directions, so the metric is 11 on both routers. On IOS, R1 learns 2001:DB8:30::/64 [110/11] via FE80::3, GigabitEthernet0/0, and R3 learns 2001:DB8:10::/64 [110/11] via FE80::1, GigabitEthernet0/0.
+
+Packet Tracer gets the metric right and the next hop wrong. Its tables read [110/11] via FE80::13:3, GigabitEthernet0/1 on R1 and [110/11] via FE80::13:1, GigabitEthernet0/1 on R3, and `tracert 2001:db8:30::10` from PC-A lists 2001:DB8:13::3 as the second hop, so the simulator really sends the packet over the direct link. It does this only where two routers are neighbors on two links. R2 meets each neighbor on one link, and `show ipv6 route ospf` on R2 shows the two LANs through FE80::1 and FE80::3 as you would calculate. Mark your prediction against the metric, and keep the IOS next hop as the answer for the exam.
+
+Both pings work; the first may lose a packet while Neighbor Discovery resolves the gateways. The packets keep their global destinations while each router forwards to a link-local next hop.
 :::
 
 This completes the core build. Save each router and the switch with `copy running-config startup-config`, and save the Packet Tracer file, so the extension starts from a known baseline.
@@ -305,7 +309,7 @@ R3# show ipv6 ospf interface gigabitethernet0/1
 
 
 :::expected
-The direct neighbor drops because the timers disagree: R1 reports 5/20 and R3 reports 10/40. The shared adjacency and the cost-11 route are untouched, so the PCs still reach each other. A ping alone would not have found this fault.
+The direct neighbor drops because the timers disagree: R1 reports 5/20 and R3 reports 10/40. The shared adjacency and the cost-11 route are untouched, so the PCs still reach each other. A ping alone would not have found this fault. In Packet Tracer the route keeps printing GigabitEthernet0/1, as in Step 4, even though no neighbor is left on that link; read the neighbor table and the timers, which behave as they do on IOS.
 :::
 
 ```state
@@ -356,7 +360,7 @@ R1# show ipv6 route ospf
 
 
 :::expected
-R3 stays Full with R1 and R2, and PC-B still pings its gateway. R1 loses the OSPF route to 2001:db8:30::/64, so PC-A cannot reach PC-B. A Full adjacency shows that the databases match. It does not show that every LAN interface is in OSPF.
+R3 stays Full with R1 and R2, and PC-B still pings its gateway. R1 loses the OSPF route to 2001:db8:30::/64, so PC-A cannot reach PC-B: its ping returns `Destination host unreachable` from its own gateway, 2001:DB8:10::1. A Full adjacency shows that the databases match. It does not show that every LAN interface is in OSPF.
 :::
 
 ```state
@@ -365,7 +369,7 @@ R3 stays Full with R1 and R2, and PC-B still pings its gateway. R1 loses the OSP
 
 ## Step 8: Extension: Restore LAN participation
 
-Put Gi0/2 back into area 0. You do not need to change the passive setting: `passive-interface default` (or the `passive-interface gigabitethernet0/2` line from Step 2) still covers Gi0/2, which is what a client LAN should have.
+Put Gi0/2 back into area 0. You do not need to change the passive setting: `passive-interface default` still covers Gi0/2, which is what a client LAN should have.
 
 ```ios R3
 R3# configure terminal
@@ -381,7 +385,7 @@ R1# show ipv6 route ospf
 
 
 :::expected
-R1 relearns the /64 at cost 11 and the PC-A to PC-B pings recover. Gi0/2 is still passive: R3 advertises the LAN to its neighbors and sends no Hellos toward the PC.
+R1 relearns the /64 at cost 11 and the PC-A to PC-B pings recover. Gi0/2 is still passive, and its output shows `No Hellos (Passive interface)` again: R3 advertises the LAN to its neighbors and sends no Hellos toward the PC.
 :::
 
 ```state
@@ -428,6 +432,8 @@ The process is `router ospfv3 10` with `router-id 1.1.1.1`, then `address-family
 - Neighbors Full but a /64 is missing: check that the remote LAN interface is up and has its `ipv6 ospf` line.
 - The same link-local next hop appears on two routes: read it with its exit interface. A link-local address belongs to one link.
 - Routes present but the PCs cannot ping: check the /64 address and gateway on both PCs, then the route back to the source LAN.
+- Packet Tracer prints GigabitEthernet0/1 where you calculated the shared path: see Step 4. For routes between R1 and R3 the simulator prints the direct link whichever path is cheaper. The metric is the part to check.
+- R2 in Packet Tracer lists 2001:DB8:13::/64 as `[110/10] via ::`. That is a simulator artefact. IOS shows the prefix at cost 10 + 25 = 35 with two equal next hops, FE80::1 and FE80::3.
 
 ## Challenge
 
@@ -453,7 +459,7 @@ R2# show ipv6 ospf interface gigabitethernet0/2
 R2# show ipv6 route ospf
 ```
 
-R2's existing passive default makes Gi0/2 passive; if Step 2 showed that Packet Tracer ignored `passive-interface default`, add `passive-interface gigabitethernet0/2` under `ipv6 router ospf 20` instead. R1 and R3 learn the new /64 through shared next hop `fe80::2`, Gi0/0, at cost `10 + 7 = 17`. R2's return routes to LANs 10 and 30 each cost `10 + 1 = 11`, through `fe80::1` and `fe80::3` respectively on Gi0/0. The address family is IPv6, while the unchanged R2 RID remains the 32-bit value `2.2.2.2`.
+R2's existing passive default makes Gi0/2 passive. R1 and R3 learn the new /64 through shared next hop `fe80::2`, Gi0/0, at cost `10 + 7 = 17`. R2's return routes to LANs 10 and 30 each cost `10 + 1 = 11`, through `fe80::1` and `fe80::3` respectively on Gi0/0. The address family is IPv6, while the unchanged R2 RID remains the 32-bit value `2.2.2.2`.
 
 On PC-C:
 
@@ -469,7 +475,7 @@ On PC-A and PC-B separately:
 ping 2001:db8:220:a3::10
 ```
 
-For the directional test, set `ipv6 ospf cost 50` under R1 Gi0/0 and leave all R3 costs unchanged. R1 selects LAN 30 at cost `25 + 1 = 26` through `fe80::13:3`, Gi0/1, instead of shared cost 51. R3's reverse route remains shared cost 11. R1 can now reach the new R2 LAN through R3 at `25 + 10 + 7 = 42`, less than direct shared cost `50 + 7 = 57`; R3 still reaches that LAN at cost 17. Capture the full tables, not only the one requested prefix.
+For the directional test, set `ipv6 ospf cost 50` under R1 Gi0/0 and leave all R3 costs unchanged. R1 selects LAN 30 at cost `25 + 1 = 26` through `fe80::13:3`, Gi0/1, instead of shared cost 51. R3's reverse route remains shared cost 11 (Packet Tracer prints it with GigabitEthernet0/1, as in Step 4, so compare metrics there). R1 can now reach the new R2 LAN through R3 at `25 + 10 + 7 = 42`, less than direct shared cost `50 + 7 = 57`; R3 still reaches that LAN at cost 17. Capture the full tables, not only the one requested prefix.
 
 After collecting those results, restore R1 Gi0/0 with `ipv6 ospf cost 10` in interface configuration, return to privileged EXEC and inspect both route tables again. The original client routes return to cost 11 and the new-LAN routes to 17. Verify all three PCs, then save the routers and extended project. If a platform feature is unavailable, retain the calculations as a labelled worksheet rather than claiming a device observation.
 :::
