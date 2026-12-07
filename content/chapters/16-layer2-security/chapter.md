@@ -381,6 +381,26 @@ Fa0/2      Forwarding       1.00%        0.50%        0.00%  ← below both thre
 
 A filter state of `Blocking` means storm control is dropping that traffic type on the port; it is unrelated to a spanning-tree blocking state. Storm control contains the symptom, so still find and fix the loop or the faulty device, and never build a loop to test it.
 
+**Try it.** A port has `storm-control broadcast level 1.00 0.50`. (a) What do the two numbers mean? (b) Broadcasts rise to 2%, ease to 0.8%, then fall to 0.4%. What does the port do with broadcasts at each point? (c) While broadcasts are being dropped, is unicast traffic on the port affected? (d) The same command is copied from a 100 Mb/s port to a 1 Gb/s port. What changes? (e) Which command makes the port err-disable when a storm is detected, and which sends an SNMP trap? (f) `show storm-control` shows the filter state `Blocking`. Is spanning tree blocking the port? (g) You enter `storm-control broadcast level 2.00` with one number. What is the falling threshold? (h) Storm control is dropping the excess. What is still left to do?
+
+:::solution
+(a) 1% of the port's bandwidth is the rising threshold, where the switch starts to drop broadcasts. 0.5% is the falling threshold: dropping stops only when broadcasts fall below it.
+
+(b) At 2% it drops them. At 0.8% it still drops them, because that is above the falling threshold. At 0.4% it forwards again.
+
+(c) No. Storm control drops only the class it measures, and other traffic on the port continues.
+
+(d) The rate allowed. 1% is about 1 Mb/s on the 100 Mb/s port and about 10 Mb/s on the 1 Gb/s port.
+
+(e) `storm-control action shutdown` and `storm-control action trap`.
+
+(f) No. It means storm control is dropping that traffic type. It is unrelated to a spanning-tree blocking state.
+
+(g) 2%, the same as the rising threshold.
+
+(h) Find and fix the loop or the faulty device.
+:::
+
 ## Control IPv6 router advertisements
 
 IPv6 hosts find their default router by listening. Routers announce themselves with **Router Advertisements (RAs)**, and a host that hears one can configure an address and a default route from it, with no server and no lease. So any device that sends RAs becomes a default router for the hosts in its VLAN, and a PC with connection sharing switched on can do that by accident. DHCP snooping cannot help, because it inspects DHCPv4 only.
@@ -412,6 +432,26 @@ Two details catch people out. A policy does nothing until it is attached, so che
 RA guard filters new messages only. A host that already accepted a rogue RA keeps that address and default router until their lifetimes expire, so judge a policy change by watching for fresh RAs, not by what a host still remembers.
 
 These interface names belong to the Catalyst 9300 reference platform, not the Packet Tracer 2960 used for the rest of the chapter. If your simulator does not offer RA guard, the lab supplies a paper path for this part.
+
+**Try it.** (a) A user's PC has connection sharing switched on and starts to send RAs. What can happen to the IPv6 hosts in its VLAN? (b) Why does DHCP snooping not stop that? (c) With SLAAC, which two things does a host take from an RA? (d) Which device role goes on a port that faces an endpoint, and which on the port that faces the real router? What does the host role drop? (e) You create the policy HOSTS and do not attach it. What does it do? (f) Write the commands that attach HOSTS to GigabitEthernet1/0/2. (g) RA guard is configured an hour after hosts accepted a rogue RA. Do those hosts recover at once? (h) From which kind of address does a router send its RAs?
+
+:::solution
+(a) They can take the PC as their default router, or take a different prefix from it, even while IPv4 works normally.
+
+(b) DHCP snooping inspects DHCPv4 only.
+
+(c) The advertised /64 prefix, which it combines with its own interface identifier, and the RA's link-local source address, which it uses as its default router.
+
+(d) `device-role host` on endpoint ports, and `device-role router` on the port that faces the real router. The host role drops RAs and router Redirect messages that arrive on the port.
+
+(e) Nothing. A policy has no effect until it is attached to an interface.
+
+(f) `interface gigabitethernet1/0/2`, then `ipv6 nd raguard attach-policy HOSTS`.
+
+(g) No. RA guard filters new messages only. A host keeps the rogue address and default router until their lifetimes expire.
+
+(h) Its link-local address, such as `fe80::1`.
+:::
 
 ## Verify and troubleshoot
 

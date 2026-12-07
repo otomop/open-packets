@@ -305,6 +305,24 @@ Test local and remote destinations separately. A PC whose mask is too wide still
 | A PC shows mask 255.0.0.0 on a 10.x address | The PC's IP configuration | The class A default was accepted instead of the planned mask |
 | Hosts on two sites cannot reach each other across a new link | Both sites' address tables | The same private subnet used at both sites |
 
+**Try it.** Use R1's routing table above. (a) Which interface command shows an address with its prefix length, and which command shows the dotted mask that was configured? (b) Which subnet is on Gi0/1, and what is its usable range? (c) Someone configures Gi0/1 with `192.168.40.129 255.255.255.128` instead. Which range does that mask claim, and which existing subnet does it overlap? (d) IOS answers `Bad mask` to `ip address 192.168.40.191 255.255.255.192`. Why? (e) A PC has `192.168.41.140/25` and the gateway `192.168.41.1`. What is wrong? The plan puts this LAN in the lower /25. What is the repair? (f) A PC's mask is wider than the plan says, and the PC pings a neighbor on its own LAN. Does that prove the mask is right? (g) On another router, a connected route shows a /24 where the plan says /26. What is the likely cause, and where do you look?
+
+:::solution
+(a) `show ip interface` shows the prefix length. `show running-config` shows the dotted mask.
+
+(b) `192.168.40.128/26`, the Guests LAN. Its usable range is `.129` to `.190`.
+
+(c) `.128` to `.255`, which overlaps the Sales subnet `192.168.40.192/27` on Gi0/2.
+
+(d) `.191` is the broadcast address of `192.168.40.128/26`, so it cannot be an interface address.
+
+(e) The PC is in `192.168.41.128/25` and its gateway is in `192.168.41.0/25`, so the gateway is outside the PC's subnet. Renumber the PC into `.1` to `.126`, for example `192.168.41.10/25`, and keep the gateway. Do not widen the mask.
+
+(f) No. A PC whose mask is too wide still reaches its own LAN. Read the configured mask, and test a remote destination separately.
+
+(g) The mask was typed wrong, for example `255.255.255.0` instead of `255.255.255.192`. Look at the interface in `show running-config`.
+:::
+
 ## Exam focus
 
 - Calculate the containing network and broadcast with masks that end in different octets.

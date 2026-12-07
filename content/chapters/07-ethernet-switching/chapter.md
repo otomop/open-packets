@@ -357,6 +357,26 @@ To find a host, start at any switch and follow its MAC address. If the entry poi
 
 Keep **ARP** and switching evidence separate. A host uses ARP to find the MAC for an on-link IPv4 next hop; the switch uses its MAC table to select an egress port. Clearing the host's ARP cache does not directly clear the switch's MAC entries, and clearing the switch table does not clear the host's ARP cache. A switch may also have an ARP table for its own IP functions, which remains distinct from its bridging table.
 
+**Try it.** Use SW1's table above. (a) SW1 receives a frame in VLAN 1 for `00cc.cccc.cccc`. Which port does it leave by? Is PC-C attached to that port? (b) Two MAC addresses are listed on `Fa0/24`. Is that a fault? (c) A frame arrives in VLAN 1 for `0050.56be.1a2b`. Does the entry for that address apply, and what does SW1 do with the frame? (d) What is the difference between a `DYNAMIC` entry and a `STATIC` entry? (e) On a real Catalyst switch the table begins with entries whose VLAN is `All` and whose port is `CPU`. What are they, and which command hides them? (f) You want to find the port that PC-B is plugged into, starting from SW1. What do you do? (g) PC-A is missing from the table. What do you check and do? (h) You clear the ARP cache on PC-A. What happens to SW1's MAC address table?
+
+:::solution
+(a) `Fa0/24`. No: PC-C is behind the second switch, and `Fa0/24` is the uplink toward it.
+
+(b) No. Every host behind the second switch is reached through that uplink.
+
+(c) No. The VLAN is part of the key, and that entry is in VLAN 10. In VLAN 1 the address is unknown, so SW1 floods the frame to the other VLAN 1 ports.
+
+(d) A dynamic entry was learned from a source address and ages out. A static entry was configured, or is reserved by the switch itself.
+
+(e) Reserved addresses that the switch delivers to its own processor for protocols such as CDP and spanning tree. `show mac address-table dynamic` hides them.
+
+(f) PC-B's entry points to the uplink `Fa0/24`, so log in to the switch at the other end and look the address up again. Repeat until the entry points to an access port.
+
+(g) Check its link and its VLAN, make it send traffic, and look again.
+
+(h) Nothing directly. The host's ARP cache and the switch's MAC address table are separate.
+:::
+
 ## Exam focus
 
 - Learn from source MAC, ingress port, and VLAN; forward using destination MAC in that VLAN.

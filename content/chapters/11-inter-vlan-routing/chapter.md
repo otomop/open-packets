@@ -67,6 +67,26 @@ The outgoing frame uses the router's VLAN 20 interface MAC as its source and PC-
 
 This walk is the same whichever device is the gateway. What changes between designs is where the frames travel and where the tags are added and removed, which the next three sections trace hop by hop. A router's subinterfaces share the parent interface's MAC address, so PC-A and PC-B resolve the same gateway MAC even though their gateway IPs differ.
 
+**Try it.** PC-A, `192.168.10.11` in VLAN 10, pings PC-B, `192.168.20.12` in VLAN 20. Every ARP cache is empty. (a) Which address does PC-A send its ARP request for, and in which VLAN? (b) Does PC-B receive that ARP request? (c) The router has no ARP entry for PC-B. What does it do, and in which VLAN? (d) Give the destination MAC address and the destination IP address of the echo request as PC-A sends it, and as the router sends it onward. (e) What does the router change in the packet and its frame, and what does it leave alone? (f) Give the destination MAC address and the destination IP address of the echo reply as PC-B sends it. (g) How many ARP requests are sent before the echo request reaches PC-B? (h) On a router with subinterfaces, PC-A and PC-B both resolve the same gateway MAC address. Is that a fault?
+
+:::solution
+(a) For its gateway, `192.168.10.1`, as a broadcast in VLAN 10.
+
+(b) No. The broadcast stays in VLAN 10.
+
+(c) It broadcasts a new ARP request for `192.168.20.12` in VLAN 20. This is a separate broadcast, not PC-A's request passed on.
+
+(d) From PC-A: the gateway's VLAN 10 MAC address and `192.168.20.12`. From the router: PC-B's MAC address and `192.168.20.12`.
+
+(e) It builds a new frame with new source and destination MAC addresses and a new FCS, lowers the TTL by one and recalculates the IPv4 header checksum. It leaves the source and destination IP addresses alone.
+
+(f) The gateway's VLAN 20 MAC address and `192.168.10.11`.
+
+(g) Two: PC-A's request for the gateway in VLAN 10, and the router's request for PC-B in VLAN 20.
+
+(h) No. A router's subinterfaces share the MAC address of the parent interface.
+:::
+
 ## Router-on-a-stick
 
 SW1 has PC-A on Fa0/1 in VLAN 10 and PC-B on Fa0/2 in VLAN 20. Its router-facing Gi0/1 must be a static 802.1Q trunk allowing 10, 20 and 99, with native VLAN 99 to match the router. Routers do not speak DTP, so a switch port left in dynamic auto stays an access port and the design fails.

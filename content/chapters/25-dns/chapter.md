@@ -352,6 +352,26 @@ With `nslookup`, request a type and server explicitly: `nslookup -type=MX lab.ex
 
 After a repair, repeat the original test from the affected client: the same name through the same resolver, then the application itself.
 
+**Try it.** Use the outputs above. (a) In the first output, which address is the DNS server and which is the application? (b) Why does the first block show the name `ns1.lab.example`, and what would `Server: UnKnown` mean there? (c) Which line shows the name that was typed, and which kind of record links it to `app.lab.example`? (d) nslookup prints `Non-authoritative answer:`. Is the answer wrong? (e) One query answers `Non-existent domain` and another answers `DNS request timed out`. Which query reached a DNS server, and what do you check in each case? (f) Write the nslookup command that asks `10.1.1.53` for the MX record of `lab.example`, and the dig command that does the same. (g) Which dig option builds a reverse lookup? (h) dig shows `status: SERVFAIL`. Did a server reply?
+
+:::solution
+(a) `10.1.1.53` is the DNS server that was queried. `10.1.1.80` is the application.
+
+(b) nslookup makes a reverse lookup of the server's address, and a PTR record exists for `10.1.1.53`. `UnKnown` would mean only that the PTR record is missing; the query itself can still succeed.
+
+(c) The `Aliases` line, `www.lab.example`. A CNAME record links it to the canonical name.
+
+(d) No. The answer came from a resolver's cache or recursion, not from a server that is authoritative for the zone.
+
+(e) `Non-existent domain` is a reply, so that query reached a server: check the name and its record. A timeout is silence: check the resolver address and the path to it.
+
+(f) `nslookup -type=MX lab.example 10.1.1.53` and `dig @10.1.1.53 lab.example MX`.
+
+(g) `-x`, as in `dig -x 10.1.1.80`.
+
+(h) Yes. `SERVFAIL` is a failure response, not silence.
+:::
+
 ## Exam focus
 
 - Hosts learn their resolver from DHCP option 6 or static configuration.
