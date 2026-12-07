@@ -8,7 +8,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 Build one small management LAN, collect neighbor evidence from both switches, and correct a deliberately inaccurate connection record. Then create one-way LLDP visibility and restore it without changing IP addressing.
 
-Packet Tracer runs both CDP and LLDP on these models. Where it lacks a single show command, the step gives the alternative; do not treat a missing simulator command as a cabling fault.
+Packet Tracer runs both CDP and LLDP on these models. Where it lacks a single show command, the step gives the alternative; do not treat a missing simulator command as a cabling fault. The output quoted in this lab is what the 2960, the 2911 and the PC print in Packet Tracer 9.0.1; other versions may word it differently.
 
 ## Topology
 
@@ -93,7 +93,7 @@ R1(config-if)# end
 Set PC-A using **Desktop → IP Configuration → Static**, including the exact mask and gateway in the table.
 
 :::expected
-After the ports become operational, each switch SVI can become up/up because VLAN 1 has active forwarding members. R1 Gi0/0 is enabled. Check `show ip interface brief` on each network device and PC-A's `ipconfig` before continuing.
+After the ports become operational, each switch SVI becomes up/up because VLAN 1 has active forwarding members, and the console logs `%LINEPROTO-5-UPDOWN: Line protocol on Interface Vlan1, changed state to up`. On SW1, `show ip interface brief | include up` lists FastEthernet0/1, GigabitEthernet0/1, GigabitEthernet0/2 and Vlan1 with 192.168.12.11. On R1, `show ip interface brief` shows GigabitEthernet0/0 with 192.168.12.1 as `up` and `up`, and the interfaces you did not configure as `administratively down`. Check each network device and PC-A's `ipconfig` before continuing.
 :::
 
 ```state
@@ -111,7 +111,11 @@ SW1# show cdp neighbors
 ```
 
 :::expected
-Allow periodic advertisements to arrive. SW1 should identify SW2 on its Gi0/1, remote Gi0/2, and R1 on its Gi0/2, remote Gi0/0. SW2 should identify SW1 on its Gi0/2, remote Gi0/1. R1 should identify SW1 on its Gi0/0, remote Gi0/2. PC-A is not expected to advertise CDP. If a row is absent, check both device-wide and interface CDP state before changing addresses.
+`show cdp` prints `Sending CDP packets every 60 seconds`, `Sending a holdtime value of 180 seconds` and `Sending CDPv2 advertisements is enabled`. `show cdp interface` lists every interface with the same two timers; on a 2960 it pauses at `--More--` several times, so press the space bar until the prompt returns.
+
+Allow periodic advertisements to arrive; a row can take up to a minute to appear. `show cdp neighbors` has the columns Device ID, Local Intrfce, Holdtme, Capability, Platform and Port ID. SW1 should identify SW2 on its `Gig 0/1`, remote `Gig 0/2`, with capability `S` and platform `2960`, and R1 on its `Gig 0/2`, remote `Gig 0/0`, with capability `R` and platform `C2900`. SW2 should identify SW1 on its Gi0/2, remote Gi0/1. R1 should identify SW1 on its Gi0/0, remote Gi0/2. PC-A is not expected to advertise CDP. If a row is absent, check both device-wide and interface CDP state before changing addresses.
+
+SW1 may also list a device called `Switch` on Gi0/1. That is SW2 under its factory name, heard before you entered `hostname SW2`. Nothing refreshes that row, so its Holdtme only falls, and it is gone within three minutes. It is your first stale entry: a neighbor table reports what was heard, not what is connected now.
 :::
 
 ```state
@@ -142,7 +146,9 @@ SW1# ping 192.168.12.12
 From PC-A, ping `192.168.12.11`, `.12`, and `.1` using the full addresses. Record whether the detailed record advertises the address you configured; optional fields and address selection may vary.
 
 :::expected
-With the given address plan and operational VLAN, repeated pings should receive replies. That is additional IP evidence. Discovery could still work if you introduced a management-address error, so the neighbor table is not the reason the ping succeeds.
+The detailed record for SW2 reads `Device ID: SW2`, `IP address : 192.168.12.12`, `Platform: cisco 2960, Capabilities: Switch` and `Interface: GigabitEthernet0/1, Port ID (outgoing port): GigabitEthernet0/2`, followed by the holdtime, the IOS version, `advertisement version: 2` and `Duplex: full`. R1's record shows `IP address : 192.168.12.1` and `Platform: cisco C2900, Capabilities: Router`. The output pauses at `--More--`.
+
+With the given address plan and operational VLAN, repeated pings should receive replies. The first ping to an address can lose an echo or two while ARP resolves: SW1's first attempt can print `..!!!` and `Success rate is 60 percent (3/5)`, and PC-A's can begin with one `Request timed out.` Repeat the ping and every echo is answered. PC-A's replies show `TTL=255`. That is additional IP evidence. Discovery could still work if you introduced a management-address error, so the neighbor table is not the reason the ping succeeds.
 :::
 
 ```state
@@ -193,7 +199,11 @@ SW2# show lldp neighbors detail
 ```
 
 :::expected
-After advertisements arrive, each switch learns the other. A SW1 observation is **system name SW2, local Gi0/1, remote port Gi0/2, bridge capability B**. CDP may use capability S for the same switching function. LLDP IDs can differ in format; use the actual advertised IDs and descriptions.
+Before `lldp run`, `show lldp` answers `% LLDP is not enabled`. Afterward it prints `Status: ACTIVE`, `LLDP advertisements are sent every 30 seconds` and `LLDP hold time advertised is 120 seconds`. While only SW1 runs LLDP, its `show lldp neighbors detail` prints just `Total entries displayed: 0`: there is nothing to hear yet.
+
+About 30 seconds after SW2 starts, each switch learns the other. A SW1 observation is **system name SW2, local Gi0/1, remote port Gi0/2, bridge capability B**. The detail record gives `Chassis id:` as a MAC address, then `Port id: Gig0/2`, `Port Description: GigabitEthernet0/2`, `System Name: SW2`, `Time remaining:` in seconds, `System Capabilities: B` and `Management Addresses - not advertised`. CDP shows capability `S` for the same switching function, and CDP did advertise the management address. LLDP IDs can differ in format; use the actual advertised IDs and descriptions.
+
+The shorter `show lldp neighbors` prints one row per neighbor, here SW2, `Gig0/1`, `120`, `B`, `Gig0/2`, and `Total entries displayed: 1`. In Packet Tracer its Hold-time column stays at 120; it does not count down the way CDP's Holdtme does.
 :::
 
 ```state
@@ -213,10 +223,10 @@ SW2# show running-config
 SW2# show lldp neighbors
 ```
 
-On real IOS, `show lldp interface gigabitethernet0/2` shows the port's transmit and receive state; Packet Tracer does not have it, so read the `no lldp transmit` line under Gi0/2 in `show running-config`. On SW1, inspect `show lldp neighbors detail` and `show cdp neighbors` over time.
+On real IOS, `show lldp interface gigabitethernet0/2` shows the port's transmit and receive state; Packet Tracer does not have it, so read the `no lldp transmit` line under Gi0/2 in `show running-config`. `show running-config | begin Ethernet0/24` jumps straight to the two uplink ports. On SW1, inspect `show lldp neighbors detail` and `show cdp neighbors` over time.
 
 :::expected
-SW1 can no longer refresh its LLDP entry for SW2; it disappears after any retained lifetime, or earlier if a shutdown advertisement is processed. SW2 can continue learning SW1. CDP remains independently configured. Record the fault and the one setting that caused it before Step 9 restores it.
+Under `interface GigabitEthernet0/2`, SW2's running configuration now shows `no lldp transmit`, and SW2 still lists SW1 in `show lldp neighbors`. SW1 can no longer refresh its LLDP entry for SW2; it disappears after any retained lifetime, or earlier if a shutdown advertisement is processed. In Packet Tracer 9.0.1, SW1 still listed SW2 a minute after the change and printed `Total entries displayed: 0` after two minutes, which is the 120-second hold time running out. All the while, SW1's `show cdp neighbors` kept listing SW2 and R1: CDP remains independently configured. Record the fault and the one setting that caused it before Step 9 restores it.
 :::
 
 ```state
@@ -238,7 +248,7 @@ SW1# show cdp interface
 ```
 
 :::expected
-The policy affects the PC-facing port, not the interswitch uplink. PC-A can still ping the management addresses; removing discovery does not shut the port or implement a traffic-filtering policy. Record this intentional final difference from the original default configuration.
+`show cdp interface` now begins at FastEthernet0/2: Fa0/1 has left the list. The policy affects the PC-facing port, not the interswitch uplink. PC-A can still ping the management addresses; removing discovery does not shut the port or implement a traffic-filtering policy. Record this intentional final difference from the original default configuration.
 :::
 
 ```state
@@ -258,7 +268,7 @@ SW2# show lldp neighbors
 Inspect both switches and verify fresh two-way learning before saving, and state why reenabling SW2 transmission restores SW1's ability to refresh the entry. Then run `copy running-config startup-config` at SW2's privileged prompt. Complete SW2's save prompt: if `Destination filename [startup-config]?` appears, press Enter and wait for the `SW2#` prompt. Save SW1 and R1 with `copy running-config startup-config`, accepting the destination filename if prompted. Save the project as `12-discovery-complete.pkt` and keep your corrected link table with it.
 
 :::expected
-Both uplink directions are restored, the PC-port policy remains intentional, and the corrected map identifies both endpoints of each link.
+Within about 30 seconds of `lldp transmit`, SW1's `show lldp neighbors` lists SW2 on `Gig0/1` with port ID `Gig0/2` again. Each save prints `Building configuration...` and `[OK]`. Both uplink directions are restored, the PC-port policy remains intentional, and the corrected map identifies both endpoints of each link.
 :::
 
 ```state
@@ -282,7 +292,11 @@ Keep a link table containing both device names, both ports, observation time and
 In a separate copy, move only SW2's cable end from Gi0/2 to Gi0/1. Configure the new SW2 interface as an enabled VLAN 1 access port with CDP, LLDP transmit, and LLDP receive. Predict which fields change in both switches' neighbor tables. Verify them, revise the link record, and save this variation separately.
 
 :::solution Check your changed topology
-The physical connection becomes **SW1 Gi0/1 → SW2 Gi0/1**. In SW1's row for SW2, the local port remains Gi0/1 and the remote port changes to Gi0/1. In SW2's row, the local port changes to Gi0/1 and the remote port remains SW1 Gi0/1. Management IPs do not need to change because both ports still serve VLAN 1. Allow stale entries to clear and fresh advertisements to arrive before calling the map verified.
+The physical connection becomes **SW1 Gi0/1 → SW2 Gi0/1**. In SW1's row for SW2, the local port remains Gi0/1 and the remote port changes to Gi0/1. In SW2's row, the local port changes to Gi0/1 and the remote port remains SW1 Gi0/1. Management IPs do not need to change because both ports still serve VLAN 1.
+
+A 2960 port that has never been configured already runs CDP and, once `lldp run` is set, LLDP in both directions. So the new link is learned as soon as it comes up, before you type the block below; the configuration records your intent, it does not start the discovery.
+
+Stale entries are the part to watch. Straight after the move, SW1's `show cdp neighbors` lists SW2 twice on local `Gig 0/1`: the old row with port ID `Gig 0/2`, its Holdtme only falling, and the new row with port ID `Gig 0/1`. SW1's `show lldp neighbors` shows the same pair and `Total entries displayed: 2`. SW2's CDP table also lists SW1 twice, once on local `Gig 0/2` and once on local `Gig 0/1`, while its LLDP table already shows only the new row. Within about three minutes every stale row has expired and each table holds one row for the link. Allow that to happen and fresh advertisements to arrive before calling the map verified.
 
 One suitable configuration of the newly connected SW2 port is:
 
@@ -300,5 +314,5 @@ SW2# show cdp neighbors
 SW2# show lldp neighbors
 ```
 
-Inspect SW1 as well, and repeat PC-A's management pings to confirm the cable move preserved the original IP service. Save the variation after these checks.
+Inspect SW1 as well, and repeat PC-A's management pings to confirm the cable move preserved the original IP service; the first echo to 192.168.12.12 can time out. Save the variation after these checks.
 :::
