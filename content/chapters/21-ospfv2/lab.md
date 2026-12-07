@@ -11,7 +11,7 @@ You will build the lesson's three-router network from blank devices and watch OS
 
 The core lab, Steps 1–5, takes about 45 minutes: you build the network, watch the DR/BDR election and the point-to-point adjacency form, prove both client routes and their costs, test that a higher priority does not preempt, and save. The optional extension, Steps 6–9, adds about 50 minutes: you shut R1's shared link to force a failover and a new election, restore it, and mismatch the timers on the direct link so that you can see what a rejected Hello looks like. The challenge adds a LAN that you plan yourself.
 
-Use a new Packet Tracer file with **three 2911 routers**, **one 2960 switch**, and **two PCs**. The 2911 provides Gi0/0, Gi0/1, and Gi0/2. Use straight-through copper for router–switch links, and crossover or the auto-connect tool for router–router and PC–router links. On other platforms, map the interface names before typing. Simulator wording and timing can differ from the output shown.
+Use a new Packet Tracer file with **three 2911 routers**, **one 2960 switch**, and **two PCs**. The 2911 provides Gi0/0, Gi0/1, and Gi0/2. Use straight-through copper for router–switch links, and crossover or the auto-connect tool for router–router and PC–router links. On other platforms, map the interface names before typing. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently.
 
 ## Topology
 
@@ -120,7 +120,7 @@ R3# show ip interface brief
 
 
 :::expected
-Each PC can ping its own gateway. R1 and R3 can ping each other on 10.0.13.1/30 and 10.0.13.2/30. Gi0/0 is administratively down on all routers. A PC-to-remote-PC ping is not expected to work yet.
+Each PC can ping its own gateway. R1 and R3 can ping each other on 10.0.13.1/30 and 10.0.13.2/30; the first ping across the new link may print `.!!!!` while ARP resolves. `show ip interface brief` lists Gi0/0 as `administratively down` on all three routers. On R1, Gi0/1 reads `up` and `down` until R3's end of the link is enabled. A PC-to-remote-PC ping is not expected to work yet.
 :::
 
 ```state
@@ -161,7 +161,7 @@ R1# show ip ospf neighbor
 
 
 :::expected
-R1 has RID 1.1.1.1 and process 10. Gi0/0 is broadcast, cost 10, priority 100, and DR after the wait. There is no neighbor yet. Gi0/1 is point-to-point; Gi0/2 is OSPF-enabled but passive.
+R1 has RID 1.1.1.1 and process 10. Gi0/0 is broadcast, cost 10, priority 100, and DR after the wait: the output reads `Network Type BROADCAST, Cost: 10`, then `State DR, Priority 100` and `No backup designated router on this network`. During the wait the state reads `WAITING`. There is no neighbor yet, so `show ip ospf neighbor` prints nothing. Gi0/1 is point-to-point; Gi0/2 is OSPF-enabled but passive.
 :::
 
 ```state
@@ -220,9 +220,10 @@ R3# show ip ospf interface gigabitethernet0/0
 R3# show ip ospf neighbor
 ```
 
+R2 has no interface up when you start, so `router ospf 20` prints `OSPF process 20 cannot start. There must be at least one "up" IP interface`. Carry on. The `router-id` line gives the process its ID, and it starts when Gi0/0 comes up.
 
 :::expected
-R1 remains DR, R2 becomes BDR, and R3 is DROTHER on Gi0/0. R1 sees R2 as FULL/BDR and R3 as FULL/DROTHER on Gi0/0, plus R3 as FULL/ - on Gi0/1. R3 sees R1 as FULL/DR and R2 as FULL/BDR on the shared link. The different process IDs make no difference.
+R1 remains DR, R2 becomes BDR, and R3 is DROTHER on Gi0/0. R1 sees R2 as FULL/BDR and R3 as FULL/DROTHER on Gi0/0, plus R3 as FULL/ - on Gi0/1. R3 sees R1 as FULL/DR and R2 as FULL/BDR on the shared link. Each new adjacency is logged within a few seconds, for example `%OSPF-5-ADJCHG: Process 20, Nbr 1.1.1.1 on GigabitEthernet0/0 from LOADING to FULL, Loading Done`. The neighbor on Gi0/1 is listed with priority 0, because a point-to-point link holds no election. The different process IDs make no difference.
 :::
 
 ```state
@@ -257,7 +258,7 @@ ping 192.168.10.10
 
 
 :::solution
-R1 learns 192.168.30.0/24 [110/11] via 10.0.123.3, Gi0/0. R3 learns 192.168.10.0/24 [110/11] via 10.0.123.1, Gi0/0. Each metric is outgoing shared cost 10 plus remote LAN cost 1. Both PC pings succeed after convergence; connected local LANs appear as C, not O.
+R1 learns 192.168.30.0/24 [110/11] via 10.0.123.3, Gi0/0. R3 learns 192.168.10.0/24 [110/11] via 10.0.123.1, Gi0/0. Each metric is outgoing shared cost 10 plus remote LAN cost 1. The database lists three Router Link States and one Net Link State, `10.0.123.1`, advertised by the DR, 1.1.1.1. The extended ping prints `Packet sent with a source address of` and the source you gave, then `!!!!!`. Both PC pings succeed after convergence, and `tracert 192.168.30.10` on PC-A lists 192.168.10.1, 10.0.123.3 and 192.168.30.10. Connected local LANs appear as C, not O.
 :::
 
 ```state
@@ -278,7 +279,7 @@ R3# show ip ospf interface gigabitethernet0/0
 
 
 :::expected
-R3 now has priority 200 but is still a DROTHER. R1 is still DR and R2 still BDR. The election is non-preemptive: a higher priority matters only at the next election.
+R3 now has priority 200 but is still a DROTHER: the output reads `State DROTHER, Priority 200`. R1 is still DR and R2 still BDR. The election is non-preemptive: a higher priority matters only at the next election.
 :::
 
 This ends the core lab. Save each device with `copy running-config startup-config`, accepting the default filename, and save the Packet Tracer project file. The extension starts from this saved network.
@@ -313,7 +314,7 @@ R3# show ip route ospf
 
 
 :::expected
-Once the dead interval expires, R2 is promoted from BDR to DR and R3, now the only other eligible router, becomes BDR. R1 still has a Full point-to-point adjacency with R3. R1 reaches LAN 30 via 10.0.13.2, Gi0/1, at cost 25 + 1 = 26, and R3 reaches LAN 10 via 10.0.13.1 at cost 26. R1 also lists 10.0.123.0/24 as an OSPF route at cost 25 + 10 = 35, because it is no longer connected to that subnet. PC pings may drop for a few seconds while the routes change, then recover.
+R1 logs both shared neighbors `from FULL to DOWN, Neighbor Down: Interface down or detached` at once. R2 and R3 log `Neighbor Down: Dead timer expired` for 1.1.1.1 about 30 to 40 seconds later. Once the dead interval expires, R2 is promoted from BDR to DR (`State DR, Priority 50`) and R3, now the only other eligible router, becomes BDR (`State BDR, Priority 200`). R1 still has a Full point-to-point adjacency with R3. R1 reaches LAN 30 via 10.0.13.2, Gi0/1, at cost 25 + 1 = 26, and R3 reaches LAN 10 via 10.0.13.1 at cost 26. R1 also lists 10.0.123.0/24 as an OSPF route at cost 25 + 10 = 35, because it is no longer connected to that subnet. That route appears only after R2 and R3 have finished the new election, so repeat `show ip route ospf` after a minute. PC pings may drop for a few seconds while the routes change, then recover.
 :::
 
 ```state
@@ -339,7 +340,7 @@ R3# show ip ospf interface gigabitethernet0/0
 
 
 :::expected
-R2 is still DR and R3 still BDR. R1 returns as a DROTHER despite its priority of 100, because both roles were taken. R1 and R3 go back to the cost-11 shared path. These roles are not permanent: after a restart of all three routers the result depends on which routers are present when the election runs.
+R2 is still DR and R3 still BDR. R1 returns as a DROTHER despite its priority of 100, because both roles were taken: its interface reads `State DROTHER, Priority 100`, with 2.2.2.2 as Designated Router and 3.3.3.3 as Backup Designated Router. R1 and R3 go back to the cost-11 shared path. These roles are not permanent: after a restart of all three routers the result depends on which routers are present when the election runs.
 :::
 
 ```state
@@ -367,7 +368,7 @@ R3# show ip ospf neighbor
 
 
 :::expected
-Each router now ignores the other's Hellos, because the timers inside them do not match its own. R1 drops R3 after 20 seconds and R3 drops R1 after 40. R1 and R3 still exchange routes over the shared segment, so the client pings keep working and hide the failed backup adjacency. Only matching timers will bring it back.
+Each router now ignores the other's Hellos, because the timers inside them do not match its own. R1 Gi0/1 reads `Hello 5, Dead 20, Wait 20` and R3 Gi0/1 still reads `Hello 10, Dead 40, Wait 40`. On real IOS R1 drops R3 within 20 seconds and R3 drops R1 within 40. In Packet Tracer 9.0.1 both routers log `Neighbor Down: Dead timer expired` within a second of each other, less than a minute after the change. Afterwards neither router lists the other on Gi0/1. R1 and R3 still exchange routes over the shared segment, so the client pings keep working and hide the failed backup adjacency. Only matching timers will bring it back.
 :::
 
 ```state
@@ -404,7 +405,7 @@ SW1# copy running-config startup-config
 Accept the default destination filename when asked, then save the Packet Tracer project file.
 
 :::expected
-Both direct interfaces use 10/40 and the point-to-point adjacency is Full. R2 and R3 keep DR and BDR on the shared segment. The saved priorities are R1 100, R2 50 and R3 200; they take effect only at the next election.
+Both direct interfaces use 10/40 and the point-to-point adjacency is Full again within a few seconds: R1 logs `Nbr 3.3.3.3 on GigabitEthernet0/1 from LOADING to FULL`. R2 and R3 keep DR and BDR on the shared segment. The saved priorities are R1 100, R2 50 and R3 200; they take effect only at the next election.
 :::
 
 ```state
@@ -415,6 +416,7 @@ Both direct interfaces use 10/40 and the point-to-point adjacency is Full. R2 an
 
 - No shared neighbor: check SW1 access VLAN 1, the three /24 addresses, shutdown state, area 0, and passive exceptions.
 - Roles differ from the guide: the election depends on arrival order. Check that SW1 Fa0/1–3 have PortFast, shut Gi0/0 on all three routers, then bring them up in the order R1, R2, R3, waiting for each role before the next.
+- `OSPF process 20 cannot start`: the router had no interface up when you entered `router ospf`. Set the router ID as shown; the process starts when an addressed interface comes up.
 - Direct neighbor absent: compare /30 addresses, point-to-point settings, timers, and interface activation on both ends.
 - Full neighbors but no remote LAN: verify Gi0/2 is up, has its correct /24 address, and is activated in the local OSPF process. Passive is intended there.
 - A wrong metric: check the `ip ospf cost` on each interface and calculate from the router whose table you are reading. Incoming interface costs are not added.
@@ -443,7 +445,7 @@ R2# show ip ospf interface gigabitethernet0/2
 R2# show ip route ospf
 ```
 
-The process already has `passive-interface default` and only Gi0/0 is an exception, so the new client interface is passive. Both R1 and R3 should learn `192.168.20.128/26` at cost `10 + 5 = 15` through `10.0.123.2`, Gi0/0. R2 reaches LAN 10 and LAN 30 at cost `10 + 1 = 11` through their respective shared neighbors. The new PC must have the planned address and gateway; a router-originated test alone would not verify those fields.
+The process already has `passive-interface default` and only Gi0/0 is an exception, so the new client interface is passive: `show ip ospf interface gigabitethernet0/2` prints `Cost: 5` and `No Hellos (Passive interface)`, and `show ip protocols` lists the interface under `Passive Interface(s)`. Both R1 and R3 should learn `192.168.20.128/26` at cost `10 + 5 = 15` through `10.0.123.2`, Gi0/0. The entry reads `O 192.168.20.128 [110/15] via 10.0.123.2` under the heading `192.168.20.0/26 is subnetted, 1 subnets`. R2 reaches LAN 10 and LAN 30 at cost `10 + 1 = 11` through their respective shared neighbors. The new PC must have the planned address and gateway; a router-originated test alone would not verify those fields.
 
 On PC-C:
 
@@ -469,7 +471,7 @@ R1(config-if)# end
 R1# show ip route ospf
 ```
 
-R1 chooses direct cost `25 + 1 = 26` to LAN 30 instead of shared cost `40 + 1 = 41`. R3 still chooses shared cost `10 + 1 = 11` to LAN 10. R1 can also reach the new R2 LAN through R3 at `25 + 10 + 5 = 40`, which is cheaper than the shared-segment path at `40 + 5 = 45`, so read the whole table, not one route. R3's path to the new LAN remains 15. Changing one outgoing cost can affect several prefixes, but does not change the reverse direction's configured cost.
+R1 chooses direct cost `25 + 1 = 26` to LAN 30 instead of shared cost `40 + 1 = 41`. R3 still chooses shared cost `10 + 1 = 11` to LAN 10. R1 can also reach the new R2 LAN through R3 at `25 + 10 + 5 = 40`, which is cheaper than the shared-segment path at `40 + 5 = 45`, so read the whole table, not one route. Real IOS installs that route through R3, `via 10.0.13.2, GigabitEthernet0/1`. Packet Tracer 9.0.1 prints the right metric with the wrong next hop, `[110/40] via 10.0.123.2, GigabitEthernet0/0`, and `traceroute 192.168.20.138` on R1 confirms that it sends the packets straight to R2. Treat that as a simulator fault; the LAN 30 route does move to `[110/26] via 10.0.13.2, GigabitEthernet0/1`. R3's path to the new LAN remains 15. Changing one outgoing cost can affect several prefixes, but does not change the reverse direction's configured cost.
 
 Collect both R1 and R3 route displays and endpoint tests before recovery. Then restore only the changed cost:
 
