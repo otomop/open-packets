@@ -658,5 +658,343 @@
       "2": "The HMAC provides integrity and origin authentication.",
       "3": "The sequence number provides anti-replay protection."
     }
+  },
+  {
+    "id": "vpns-ipsec-q31",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R-BR's crypto ACL permits 10.1.1.0/24 to 10.2.2.0/24. Which crypto ACL entry must R-HQ have for the IPsec SAs to form?",
+    "options": [
+      "permit ip 10.1.1.0 0.0.0.255 10.2.2.0 0.0.0.255",
+      "permit ip 10.2.2.0 0.0.0.255 10.1.1.0 0.0.0.255",
+      "permit ip any 10.1.1.0 0.0.0.255",
+      "permit esp host 203.0.113.1 host 198.51.100.1"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The two crypto ACLs must be mirror images. R-HQ protects traffic from its own LAN, 10.2.2.0/24, to the branch LAN, 10.1.1.0/24.",
+    "whyWrong": {
+      "0": "That is R-BR's own entry copied unchanged. From R-HQ the source is the headquarters LAN.",
+      "2": "It is not the mirror image of R-BR's entry, so the two ends propose different traffic and the SAs fail to form.",
+      "3": "A crypto ACL names the original traffic to protect, not the ESP packets between the gateways."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q32",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R-BR (WAN 198.51.100.1, LAN 10.1.1.1) has a working site-to-site VPN whose crypto ACL protects 10.1.1.0/24 to 10.2.2.0/24. PC-BR can ping 10.2.2.20, but `ping 10.2.2.20` from R-BR fails. Why?",
+    "options": [
+      "Its source is the WAN address, which the crypto ACL does not match",
+      "IOS never encrypts packets that the router itself generates",
+      "ICMP echo packets cannot be carried inside ESP",
+      "R-HQ drops echo requests that come from another router"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A plain ping leaves from the outgoing interface's address, 198.51.100.1. That source is outside the crypto ACL, so the packet is sent unencrypted toward a private address and is lost. Use `ping 10.2.2.20 source 10.1.1.1`.",
+    "whyWrong": {
+      "1": "The router does encrypt its own packets when they match the crypto ACL, as the sourced ping shows.",
+      "2": "ESP carries any IP packet. PC-BR's successful ping is ICMP inside ESP.",
+      "3": "R-HQ never receives the packet. It left R-BR unencrypted and the Internet has no route to 10.2.2.20."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q33",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A firewall in front of a VPN gateway must pass native ESP from peer 198.51.100.1. There is no NAT on the path. Which ACL line does that?",
+    "options": [
+      "permit udp host 198.51.100.1 any eq 50",
+      "permit tcp host 198.51.100.1 any eq 50",
+      "permit esp host 198.51.100.1 any",
+      "permit ahp host 198.51.100.1 any"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "ESP is IP protocol 50, written `esp` in an ACL. It has no port number. The firewall also needs UDP 500 for IKE.",
+    "whyWrong": {
+      "0": "That permits UDP port 50. ESP is a separate IP protocol, not a UDP port.",
+      "1": "That permits TCP port 50. ESP is carried directly in IP, with no TCP header.",
+      "3": "That permits AH, IP protocol 51, which is a different protocol."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q34",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Why does AH fail when a NAT device sits between the two peers?",
+    "options": [
+      "AH has no sequence numbers for the NAT table to track",
+      "AH's integrity check covers the IP addresses that NAT rewrites",
+      "AH encrypts the IP header, so NAT cannot read it",
+      "AH runs over UDP 500, which PAT cannot translate"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "AH's integrity value is computed over the outer IP addresses as well as the payload. When NAT changes an address, the receiver's calculation no longer matches and it drops the packet.",
+    "whyWrong": {
+      "0": "AH does carry a sequence number, for anti-replay. NAT does not use it.",
+      "2": "AH never encrypts anything.",
+      "3": "AH is IP protocol 51. UDP 500 is IKE, and PAT translates UDP without trouble."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q35",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Hosts at two sites exchange traffic in both directions through one ESP tunnel. How many IPsec SAs does each gateway hold for that tunnel?",
+    "options": [
+      "One, shared by both directions",
+      "Two, one inbound and one outbound",
+      "Four, two for each direction",
+      "One for every pair of hosts"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "An IPsec SA works in one direction only, so two-way traffic needs a pair. The IKE SA that manages them is a single two-way SA.",
+    "whyWrong": {
+      "0": "That describes the IKE SA. An IPsec SA is one-way.",
+      "2": "One SA per direction is enough.",
+      "3": "SAs are built for the traffic the policy selects, here the two LANs, not for each pair of hosts."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q36",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "What does the Security Parameter Index (SPI) in an ESP header tell the receiving gateway?",
+    "options": [
+      "Which SA, and so which key, applies to the packet",
+      "How many packets the sender has protected so far",
+      "Which Diffie-Hellman group produced the key",
+      "The private address of the original sender"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The SPI is a number that identifies the inbound SA. From the SA the receiver knows the algorithms and keys to use.",
+    "whyWrong": {
+      "1": "That is the sequence number, which gives anti-replay protection.",
+      "2": "The group is agreed during IKE and is not carried in each ESP packet.",
+      "3": "In tunnel mode the original addresses are inside the encrypted part of the packet."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q37",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R-BR proposes only AES-CBC-256, SHA-256 and DH group 19. R-HQ proposes only AES-CBC-128, SHA-256 and DH group 19. What happens?",
+    "options": [
+      "They settle on AES-128, the weaker of the two",
+      "They settle on AES-256, the stronger of the two",
+      "IKE succeeds and each side uses its own key length",
+      "IKE fails, because the peers share no complete proposal"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Negotiation needs one proposal that both peers offer in full. AES-CBC-256 and AES-CBC-128 are different choices, so nothing matches even though both are AES.",
+    "whyWrong": {
+      "0": "A peer cannot be moved to an algorithm it did not offer. R-BR offered only AES-CBC-256.",
+      "1": "R-HQ offered only AES-CBC-128, so it cannot accept AES-CBC-256.",
+      "2": "Both ends must use the same algorithm and key, or neither could decrypt the other."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q38",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A contractor needs two internal web applications from an unmanaged PC on which no software may be installed. Which VPN type fits?",
+    "options": [
+      "Site-to-site IPsec VPN",
+      "Remote-access IPsec VPN",
+      "Clientless TLS VPN",
+      "GRE over IPsec"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A clientless TLS VPN needs only a web browser and gives access to the applications the gateway publishes in its portal.",
+    "whyWrong": {
+      "0": "Site-to-site joins two networks through gateways. A single PC away from the office is not behind one.",
+      "1": "Remote-access IPsec needs a VPN client or a built-in client configured on the PC.",
+      "3": "GRE over IPsec is a router-to-router design."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q39",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Two routers must run OSPF with each other across the Internet and keep it encrypted. Why does the classic design put GRE inside IPsec?",
+    "options": [
+      "GRE supplies the keys that ESP encrypts with",
+      "GRE carries the multicast that crypto-map IPsec cannot",
+      "GRE hides the routers' public addresses from the ISP",
+      "GRE lets ESP cross a PAT device without NAT-T"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "IPsec with crypto maps carries only unicast IP. GRE wraps any packet, OSPF multicast included, in a unicast packet between the two routers, and IPsec then protects that GRE packet.",
+    "whyWrong": {
+      "0": "Keys come from IKE and Diffie-Hellman. GRE has no security functions.",
+      "2": "The outer header still carries the public addresses, or the Internet could not route the packet.",
+      "3": "ESP crosses PAT by NAT traversal, in UDP 4500. GRE has no ports either."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q40",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An engineer sees that GRE interface Tunnel0 toward R-HQ is up/up and reports that branch traffic is now encrypted. What is wrong with that conclusion?",
+    "options": [
+      "Nothing: a GRE tunnel that is up encrypts by default",
+      "GRE encrypts the payload but not the inner header",
+      "GRE encrypts nothing; check the IPsec SAs and counters",
+      "Up/up proves encryption in one direction only"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "GRE is a tunnel without security, so its interface state says nothing about encryption. `show crypto ipsec sa` with rising encaps and decaps counters is the evidence.",
+    "whyWrong": {
+      "0": "GRE has no encryption at all, by default or otherwise.",
+      "1": "GRE leaves the whole inner packet readable.",
+      "3": "The interface state says nothing about encryption in either direction."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q41",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On a route-based VPN that uses a virtual tunnel interface, what decides which packets are encrypted?",
+    "options": [
+      "A crypto ACL applied to the WAN interface",
+      "The routing table: whatever is routed out of the tunnel",
+      "The NAT table: whatever has been translated",
+      "The list of IKE proposals on each peer"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Every packet routed out of the tunnel interface is encrypted, so a static route or a routing protocol chooses the traffic. There is no crypto ACL to maintain.",
+    "whyWrong": {
+      "0": "That is how a policy-based VPN with a crypto map selects traffic.",
+      "2": "NAT does not select traffic for a VPN.",
+      "3": "Proposals decide which algorithms protect the traffic, not which traffic is protected."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q42",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A provider's MPLS VPN keeps each customer's routes separate from every other customer's. Which statement about it is correct?",
+    "options": [
+      "It encrypts every packet with ESP by default",
+      "It is a remote-access VPN for individual users",
+      "It needs IKEv2 between the customer routers",
+      "It is private by separation, but it is not encrypted"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Private does not always mean encrypted. An MPLS VPN separates customers inside the provider network and carries their packets unencrypted. An IPsec VPN is private because of cryptography.",
+    "whyWrong": {
+      "0": "An MPLS VPN uses no ESP unless the customer adds IPsec on top.",
+      "1": "It is a WAN service that joins sites.",
+      "2": "IKE belongs to IPsec. An MPLS VPN works without it."
+    }
+  },
+  {
+    "id": "vpns-ipsec-q43",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "In `show crypto isakmp sa` on a router using IKEv1, which state shows that phase 1 has completed?",
+    "options": [
+      "READY",
+      "MM_NO_STATE",
+      "QM_IDLE",
+      "FULL"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "`QM_IDLE` means the ISAKMP SA is established and quick mode is idle, waiting to build or rekey IPsec SAs.",
+    "whyWrong": {
+      "0": "`READY` is the status that `show crypto ikev2 sa` shows for IKEv2.",
+      "1": "`MM_NO_STATE` shows a main mode exchange that has not completed.",
+      "3": "`FULL` is an OSPF neighbor state."
+    }
   }
 ]

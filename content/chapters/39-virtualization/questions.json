@@ -593,5 +593,287 @@
       "1": "Filtering moves to provider security rules or a virtual firewall, but it is still the customer's job.",
       "3": "The VPN or private connection to the provider is still the customer's to build and size."
     }
+  },
+  {
+    "id": "virtualization-q28",
+    "type": "single",
+    "objectives": [
+      "v1:1.12",
+      "v2:1.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An administrator enables the Hyper-V role on Windows Server and manages the VMs from Hyper-V Manager in that same Windows installation. How is the hypervisor classified?",
+    "options": [
+      "Type 2, because it is managed from a Windows desktop",
+      "Type 1, because the hypervisor runs beneath Windows on the hardware",
+      "Type 2, because Windows Server was installed before the role",
+      "Neither, because a server role is a container engine"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Enabling the role installs the hypervisor under Windows Server, which then runs in a privileged parent partition beside the guests. Classify by what sits directly on the hardware, not by the management screen.",
+    "whyWrong": {
+      "0": "The management screen does not decide the type. What matters is the layer directly above the hardware.",
+      "2": "Install order does not decide it either. Once the role is enabled, the hypervisor sits under Windows.",
+      "3": "Hyper-V presents virtual hardware to guests that boot their own kernels, which is what a hypervisor does."
+    }
+  },
+  {
+    "id": "virtualization-q29",
+    "type": "single",
+    "objectives": [
+      "v1:1.12",
+      "v2:1.2"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "An administrator takes a snapshot of a VM before a risky upgrade and calls it the VM's backup. Why is that wrong?",
+    "options": [
+      "A snapshot captures memory only, never the disk",
+      "A snapshot can be restored only on a different host",
+      "A snapshot sits on the VM's own storage, so one failure loses both",
+      "A snapshot is deleted when the VM is next powered off"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A snapshot is a saved state to roll back to, kept with the VM. If that storage fails, the VM and its snapshot go together. A backup is a separate copy somewhere else.",
+    "whyWrong": {
+      "0": "A snapshot records the state of the virtual disk, and can include memory as well.",
+      "1": "Rolling back happens in place, on the same VM and host.",
+      "3": "A snapshot stays until an administrator removes it."
+    }
+  },
+  {
+    "id": "virtualization-q30",
+    "type": "single",
+    "objectives": [
+      "v1:1.12",
+      "v2:2.2.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "VM-A in VLAN 20 is live-migrated from Host1 to Host2 and at once loses all connectivity. Its IP settings were not changed. What is the most likely cause?",
+    "options": [
+      "Host2's switch port does not carry VLAN 20",
+      "VM-A was given a new MAC address on Host2",
+      "Live migration reset VM-A's default gateway",
+      "Host2 holds no ARP entry for VM-A yet"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A migrated VM keeps its IP and MAC addresses, so it still belongs to VLAN 20. The destination host's uplink must carry that VLAN. Check `show interfaces trunk` on Host2's switch port.",
+    "whyWrong": {
+      "1": "Live migration keeps the MAC address. That is why the same VLAN must be present at the destination.",
+      "2": "The guest settings move with the VM unchanged, gateway included.",
+      "3": "The host does not route for the guest. The VM's frames need VLAN 20 on the uplink, not an ARP entry on the host."
+    }
+  },
+  {
+    "id": "virtualization-q31",
+    "type": "single",
+    "objectives": [
+      "v1:1.12",
+      "v2:1.2"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which statement correctly relates a container image to a container?",
+    "options": [
+      "An image is a container that has been paused",
+      "One image can start only one container at a time",
+      "An image holds a guest kernel that the container boots",
+      "A container is a running instance of a read-only image"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The image is the read-only package of application files and dependencies. A container is a running instance of it, and many containers can start from one image.",
+    "whyWrong": {
+      "0": "An image is the package a container starts from, not a stopped container.",
+      "1": "Many containers can run from the same image at once.",
+      "2": "A container boots no kernel. It runs as processes on the host's kernel."
+    }
+  },
+  {
+    "id": "virtualization-q32",
+    "type": "single",
+    "objectives": [
+      "v1:1.12",
+      "v2:1.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A server with one NIC on SW1 Gi0/5 runs six containers on Docker's default bridge network. How many source MAC addresses from that server should SW1 expect to learn on Gi0/5?",
+    "options": [
+      "Seven: the host and one per container",
+      "Six: one per container",
+      "One: the host's own",
+      "None: translated traffic is not learned"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "On the default bridge the host translates the containers' outbound traffic to its own address, so the frames on the wire carry the host's MAC address. Count containers on the host, not in the MAC table.",
+    "whyWrong": {
+      "0": "The containers' own MAC addresses stay inside the host on the default bridge.",
+      "1": "That would be true of a network driver that gives each container its own MAC address on the wire, not of the default bridge.",
+      "3": "SW1 learns the source MAC of every frame it receives, and these frames come from the host NIC."
+    }
+  },
+  {
+    "id": "virtualization-q33",
+    "type": "single",
+    "objectives": [
+      "v1:1.12",
+      "v2:2.2.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 Gi0/1 connects a virtualized host. With one VM running, everything works. When a second VM starts, Gi0/1 goes err-disabled. Which setting on Gi0/1 explains it?",
+    "options": [
+      "PortFast enabled on the port",
+      "Port security at its default maximum",
+      "A native VLAN the host does not use",
+      "An allowed list without the second VM's VLAN"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Port security allows one secure MAC address by default and shuts the port down on a violation. Every VM has its own MAC address, so the second one breaks the limit. Check with `show port-security interface gi0/1`.",
+    "whyWrong": {
+      "0": "PortFast only skips the listening and learning delay. It does not disable a port when a new MAC address appears.",
+      "2": "An unused native VLAN is the recommended design and disables nothing.",
+      "3": "A missing VLAN cuts that VM off but leaves the port up and the first VM working."
+    }
+  },
+  {
+    "id": "virtualization-q34",
+    "type": "single",
+    "objectives": [
+      "v1:1.12",
+      "v2:2.2.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "SW1 Gi0/1 is a trunk to a host and allows VLANs 10, 20 and 999. To add VLAN 30, an engineer enters `switchport trunk allowed vlan 30`. What is the result?",
+    "options": [
+      "VLANs 10, 20, 30 and 999 are now allowed",
+      "The command is refused until VLAN 30 is created",
+      "Gi0/1 becomes an access port in VLAN 30",
+      "Only VLAN 30 is allowed, so 10 and 20 are cut off"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Without the `add` keyword the command replaces the whole list. The correct command is `switchport trunk allowed vlan add 30`. Confirm with `show interfaces trunk`.",
+    "whyWrong": {
+      "0": "That is the result of `switchport trunk allowed vlan add 30`. Without `add`, the list is replaced.",
+      "1": "IOS accepts a VLAN in the allowed list whether or not it exists. A missing VLAN shows up as absent from the active block.",
+      "2": "The allowed list does not change the port mode. Gi0/1 is still a trunk."
+    }
+  },
+  {
+    "id": "virtualization-q35",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.f"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A company runs 200 VMs on its own hosts, reachable from every site, and meters usage per department. Each new VM is built by an administrator after a ticket is approved. Which NIST cloud characteristic is missing?",
+    "options": [
+      "Resource pooling",
+      "Broad network access",
+      "On-demand self-service",
+      "Measured service"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A cloud lets the consumer create resources without waiting for a person. VMs built by hand on request are virtualized, but that alone is not a cloud.",
+    "whyWrong": {
+      "0": "The VMs share the hosts, which is pooling.",
+      "1": "The scenario says the VMs are reachable from every site.",
+      "3": "The scenario says usage is metered per department."
+    }
+  },
+  {
+    "id": "virtualization-q36",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.f"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Staff sign in through a browser to a hosted email and meetings service. The company manages only its user accounts and settings. Which service model is this?",
+    "options": [
+      "SaaS",
+      "PaaS",
+      "IaaS",
+      "Private cloud"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "In software as a service the provider runs the whole application. The customer supplies only users, settings and data.",
+    "whyWrong": {
+      "1": "With PaaS the customer supplies its own application code to run on the provider's platform.",
+      "2": "With IaaS the customer rents VMs and patches their operating systems.",
+      "3": "Private cloud is a deployment model: it says who uses the cloud, not how much the provider runs."
+    }
+  },
+  {
+    "id": "virtualization-q37",
+    "type": "single",
+    "objectives": [
+      "v1:1.12"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 Gi0/2 already has the address 10.20.0.1/24. An engineer then enters `vrf forwarding BLUE` on Gi0/2. What happens to the interface?",
+    "options": [
+      "It keeps the address and joins both tables",
+      "Its IP address is removed and must be re-entered",
+      "The command is refused while an address exists",
+      "It stays shut down until BLUE has a default route"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Placing an interface in a VRF removes any IP address already on it, which is why you assign the VRF first and the address second.",
+    "whyWrong": {
+      "0": "An interface belongs to one VRF or to the global table, never both, and the address does not survive the move.",
+      "2": "IOS accepts the command and removes the address with a message.",
+      "3": "A VRF needs no default route for its interfaces to come up."
+    }
+  },
+  {
+    "id": "virtualization-q38",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.f"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A company replaces its internet IPsec VPN to a cloud provider with a private provider connection. Which statement about the new path is correct?",
+    "options": [
+      "It is encrypted end to end by the provider by default",
+      "It crosses the public internet on a reserved path",
+      "It is more predictable, but not encrypted unless you add that",
+      "It lets cloud subnets overlap the on-premises ranges"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A private connection stays off the internet and behaves more predictably. It is private, not encrypted: add encryption if policy requires it.",
+    "whyWrong": {
+      "0": "Privacy here comes from separation, not encryption. Encryption is something you add.",
+      "1": "The point of the private connection is that it does not use the public internet.",
+      "3": "Joined networks still need address plans that do not overlap, whatever the transport."
+    }
   }
 ]
