@@ -231,7 +231,7 @@ R1# show running-config
 R1# show ip ssh
 ```
 
-The 0–4 range is the baseline used here. If the running configuration also has `line vty 5 15`, enter that range and apply the same three line commands; every available VTY must have the restriction. If your version rejects `show line`, the running configuration shows the same VTY ranges.
+The 0–4 range is the baseline used here. If the running configuration also has `line vty 5 15`, enter that range and apply the same three line commands; every available VTY must have the restriction. If your version rejects `show line`, the running configuration shows the same VTY ranges. If it rejects a named list in `access-class`, build the same rule as a numbered list, `access-list 15 permit host 10.100.10.10`, and apply it with `access-class 15 in`; the result is the same.
 
 From PC-A, run `ssh -l labadmin 10.100.10.1`, enter `LabAdmin34!`, then `exit`. Repeat from PC-B. Also repeat PC-B's ping to FILES to distinguish management control from transit filtering.
 

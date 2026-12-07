@@ -67,7 +67,7 @@ Both router interfaces are up/up and both /24 networks appear as connected route
 
 On Server-A → Services:
 
-1. **DHCP:** turn the service On. Create a pool named `CLIENTS` with default gateway `192.168.40.1`, DNS `192.168.40.20`, starting address `192.168.40.100`, mask `255.255.255.0` and maximum users `50`. Add/save the pool. Remove or correct any default pool that could serve this same interface with conflicting values.
+1. **DHCP:** turn the service On. Create a pool named `CLIENTS` with default gateway `192.168.40.1`, DNS `192.168.40.20`, starting address `192.168.40.100`, mask `255.255.255.0` and maximum users `50`. Add/save the pool. Remove or correct any default pool that could serve this same interface with conflicting values. Packet Tracer's built-in `serverPool` usually cannot be removed: if so, give it exactly the values above and skip creating `CLIENTS`. Wherever this lab says pool CLIENTS, read `serverPool`.
 2. **DNS:** turn the service On. Add A records `lab.example` and `fresh.example`, each resolving to `192.168.40.20`.
 3. **HTTP:** explicitly turn HTTP On. The default page is adequate; its content is not part of the diagnosis.
 

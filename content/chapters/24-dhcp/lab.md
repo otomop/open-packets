@@ -231,7 +231,7 @@ R2# show ip dhcp pool
 ```
 
 :::expected
-R3 Gi0/0 receives a second address from the range, shown with `DHCP` in the Method column, and the ping to R1 succeeds. `show ip route` lists a default route through 10.10.10.1 with distance 254, written `[254/0]`. If Packet Tracer rejects `show dhcp lease`, use the interface address and R2's binding instead. R2 now has two bindings. Save the project.
+R3 Gi0/0 receives a second address from the range, shown with `DHCP` in the Method column, and the ping to R1 succeeds. `show ip route` lists a default route through 10.10.10.1 with distance 254, written `[254/0]`. Some Packet Tracer versions leave this route out or print it differently; in that case record what you see and rely on the leased address and the ping. If Packet Tracer rejects `show dhcp lease`, use the interface address and R2's binding instead. R2 now has two bindings. Save the project.
 :::
 
 :::solution Timer check

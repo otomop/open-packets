@@ -392,7 +392,7 @@ End of sitting 2. Save the project as `capstone-sitting2.pkt`; open it to resume
 
 ## Step 8 — Restrict management and verify fresh sessions
 
-Configure R1, R2, SW1 and SW2; ISP is excluded. Inspect `show line` and the VTY configuration. The router examples cover lines 0–4; if the image exposes additional VTY lines, apply the same four line settings to those as well. Keep the console session as your recovery path.
+Configure R1, R2, SW1 and SW2; ISP is excluded. Inspect `show line` and the VTY configuration. The router examples cover lines 0–4; if the image exposes additional VTY lines, apply the same four line settings to those as well. Keep the console session as your recovery path. If your Packet Tracer version rejects a named list in `access-class`, build the same rule on each device as `access-list 15 permit 10.10.10.0 0.0.0.255` and apply `access-class 15 in`; read MGMT-SOURCES as list 15 from then on.
 
 On **R1**, keep its console open. Use these fictional credentials only in this isolated project:
 
@@ -551,6 +551,8 @@ SW2(config)# service timestamps log datetime msec
 SW2(config)# end
 SW2# show logging
 ```
+
+If a device rejects `logging trap informational` or the `msec` keyword, leave that line out: informational is the default trap level, and `service timestamps log datetime` without `msec` still stamps each message.
 
 Configure NTP on **R1** and **R2** separately:
 
@@ -774,6 +776,8 @@ R1(config-ext-nacl)# no 35
 R1(config-ext-nacl)# end
 R1# show access-lists GUEST-IN
 ```
+
+If your Packet Tracer version rejects `no 35`, remove the entry by its full text instead: type `no` followed by the line exactly as `show access-lists GUEST-IN` prints it, without the sequence number.
 
 Repeat allowed and denied tests from Step 7, plus the guest-gateway SSH denial from Step 8.
 
