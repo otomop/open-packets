@@ -340,12 +340,12 @@ details.callout-expected td code { white-space: nowrap; }
 .cli-copy:hover { border-color: #f1efe8; color: #f1efe8; }
 .cli-head:not(:has(.cli-kind)) .cli-copy { margin-left: auto; }
 .cli-block pre { margin: 0; padding: 12px 14px; overflow-x: auto; white-space: pre; }
-.cli-line { display: flex; gap: 18px; white-space: pre; min-height: 1.55em; }
+.cli-line { display: flex; flex-wrap: wrap; gap: 0 18px; white-space: pre; min-height: 1.55em; }
 .cli-line.hl { background: var(--accent-soft); margin: 0 -14px; padding: 0 14px; }
 .cli-line.comment { color: #8f8d85; }
 .cli-prompt { color: #9a9890; }
 .cli-cmd { color: #ffffff; font-weight: 600; }
-.cli-note { color: #6f8dff; font-style: italic; white-space: normal; margin-left: auto; text-align: right; flex: 0 1 auto; }
+.cli-note { color: #6f8dff; font-style: italic; white-space: normal; margin-left: auto; text-align: right; flex: 1 1 16ch; }
 
 /* diagrams */
 .figure { margin: 0; border: 1px solid var(--line-2); padding: 14px 16px 10px; display: flex; flex-direction: column; gap: 8px; }
