@@ -738,5 +738,91 @@
       "2": "A script of CLI commands is a procedure the author must write step by step.",
       "3": "The engineer described a result, not steps, so this is not procedural; an ad hoc command runs one module once."
     }
+  },
+  {
+    "id": "ansible-terraform-q31",
+    "type": "single",
+    "objectives": [
+      "v1:6.6",
+      "v2:5.5"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "One task, one run against r1",
+      "text": "Before the run:\n running-config already contains ntp server 10.42.0.10\n an engineer changed an interface description by hand\n and did not save it\n\nTask:\n cisco.ios.ios_config:\n   lines:\n     - ntp server 10.42.0.10\n   save_when: changed\n\nRecap:\n r1 : ok=1  changed=0  unreachable=0  failed=0"
+    },
+    "prompt": "What is true of r1's startup-config after this run?",
+    "options": [
+      "It is unchanged, and the hand-made description is still unsaved",
+      "It now includes the hand-made description, because every run saves",
+      "It lost the NTP line, because the task sent nothing",
+      "It was replaced by the lines listed in the task"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The line was already present, so the task sent nothing and reported `ok`. `save_when: changed` saves only when this task changed something, so no save took place and the description exists only in running-config. `save_when: modified` would have saved it, because running and startup configurations differ.",
+    "whyWrong": {
+      "1": "That is what `save_when: modified` does. With `changed`, a task that changes nothing does not save.",
+      "2": "Sending nothing leaves both configurations as they were.",
+      "3": "`ios_config` ensures that its lines exist. It does not replace a configuration with them."
+    }
+  },
+  {
+    "id": "ansible-terraform-q32",
+    "type": "single",
+    "objectives": [
+      "v1:6.6",
+      "v2:5.5"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "terraform plan (abbreviated)",
+      "text": "  # cloud_router.edge must be replaced\n-/+ resource \"cloud_router\" \"edge\" { ... }\n\n  # cloud_network.lan will be updated in-place\n  ~ resource \"cloud_network\" \"lan\" { ... }\n\n  # cloud_router.old_lab will be destroyed\n  - resource \"cloud_router\" \"old_lab\" { ... }\n\nPlan: 1 to add, 1 to change, 2 to destroy."
+    },
+    "prompt": "A reviewer reads only the summary line and concludes that the plan removes unused objects and interrupts nothing. What did the reviewer miss?",
+    "options": [
+      "Nothing; the two objects to destroy are both unused",
+      "`cloud_router.edge` is destroyed and then created again, which interrupts it",
+      "`cloud_network.lan` is removed, because `~` means destroy",
+      "The changes have already been made, because a plan applies itself"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "`-/+` means destroy and then create a replacement. One of the two destructions in the summary is the edge router itself, and it is out of service until its replacement exists. Read the resource details as well as the summary line.",
+    "whyWrong": {
+      "0": "Only `old_lab` is simply destroyed. The other destruction is the first half of replacing `edge`.",
+      "2": "`~` is an update in place. The network stays.",
+      "3": "`plan` only reports. Nothing changes until `apply`."
+    }
+  },
+  {
+    "id": "ansible-terraform-q33",
+    "type": "single",
+    "objectives": [
+      "v1:6.6",
+      "v2:5.5"
+    ],
+    "difficulty": 3,
+    "exhibit": null,
+    "prompt": "An apply created three virtual routers. To \"roll back\", an engineer deletes `terraform.tfstate` and runs `terraform plan` with the same configuration. What does the plan propose, and what is the real situation?",
+    "options": [
+      "`3 to destroy`; Terraform removes the routers it created",
+      "`No changes`; Terraform finds the three routers and adopts them",
+      "`3 to add`; the three routers still exist, and Terraform no longer knows they are its own",
+      "An error; a plan cannot run without an existing state file"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "State is what links the configuration to the objects Terraform manages. With the state gone, the configuration describes three routers and Terraform knows of none, so it proposes creating three more. The original three are still running. Deleting state is not a rollback.",
+    "whyWrong": {
+      "0": "Terraform can destroy only what its state says it manages, and the state is gone.",
+      "1": "Terraform does not search the platform for objects that happen to match. The association lives in state.",
+      "3": "A first plan in a new directory has no state either, and it runs."
+    }
   }
 ]

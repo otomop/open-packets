@@ -744,5 +744,92 @@
       "2": "null is a valid JSON value; the key is present, not missing.",
       "3": "It is quoted, so it is a string; JSON has no IP-address type."
     }
+  },
+  {
+    "id": "rest-apis-json-q29",
+    "type": "single",
+    "objectives": [
+      "v1:6.5"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "One script, four requests, one token",
+      "text": "1  GET    /api/devices                        → 200\n2  POST   /api/devices   {\"hostname\": \"R4\"}   → 409\n3  GET    /api/devices/r9                     → 200\n4  DELETE /api/devices/r9                     → 403"
+    },
+    "prompt": "Every request carried the same bearer token. Which reading of lines 2 and 4 is correct?",
+    "options": [
+      "Line 2: the JSON body is invalid. Line 4: the token has expired",
+      "Line 2: a device named R4 already exists. Line 4: the account may not delete",
+      "Line 2: R4 was created. Line 4: device r9 does not exist",
+      "Line 2: the token was missing. Line 4: the server failed"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "`409` is a state conflict, here a POST for a hostname that already exists. `403` means the server knows who is asking and refuses the operation: the token read the inventory with `200`, so it is valid, but its role or scope does not cover deleting.",
+    "whyWrong": {
+      "0": "Invalid JSON returns `400`, and an expired token returns `401`.",
+      "2": "Creation returns `201`. Line 3 read r9 with `200`, so the device exists, and a missing resource would return `404`.",
+      "3": "A missing token returns `401`, and a server failure is a `5xx` code."
+    }
+  },
+  {
+    "id": "rest-apis-json-q30",
+    "type": "single",
+    "objectives": [
+      "v1:6.5"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "A retried request",
+      "text": "09:00:00  POST /api/devices  {\"hostname\": \"R7\"}   → no reply; timed out\n09:00:30  POST /api/devices  {\"hostname\": \"R7\"}   → 409"
+    },
+    "prompt": "What is the most likely explanation, and what should the script do next?",
+    "options": [
+      "The first POST created R7 and only its reply was lost; confirm with a GET",
+      "The body is invalid JSON; correct it and send the POST again",
+      "The token expired between the attempts; authenticate and send the POST again",
+      "The server is overloaded; wait and send the same POST a third time"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "POST is not idempotent, so a request that timed out may still have been carried out. The `409` on the second attempt says a device with that hostname now exists, which fits a first POST that succeeded with its reply lost. Read the resource with a GET before doing anything else.",
+    "whyWrong": {
+      "1": "Invalid JSON returns `400`, not `409`.",
+      "2": "An expired token returns `401`.",
+      "3": "`409` is a `4xx` code: the same request sent again gets the same answer. An overloaded server answers `503`, and `429` asks this client to slow down."
+    }
+  },
+  {
+    "id": "rest-apis-json-q31",
+    "type": "single",
+    "objectives": [
+      "v1:6.5"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Catalyst Center, two seconds apart",
+      "text": "1  POST /dna/system/api/v1/auth/token\n   Authorization: Basic ...\n   → 200  {\"Token\": \"eyJ...\"}\n\n2  GET  (inventory request)\n   Authorization: Bearer eyJ...\n   → 401"
+    },
+    "prompt": "The token is two seconds old. Which change makes request 2 work?",
+    "options": [
+      "Request a new token, because this one has expired",
+      "Send the token in an `X-Auth-Token` header",
+      "Send the Basic credentials again on request 2",
+      "Add `--insecure` so that the certificate is not checked"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Catalyst Center takes Basic credentials once, at its authentication endpoint, and returns a token. Every later request presents that token in an `X-Auth-Token` header. Sent in any other header, the token is not found, so the server sees no valid credential and answers `401`.",
+    "whyWrong": {
+      "0": "The token was issued two seconds earlier, so expiry is not the cause.",
+      "2": "Basic credentials are for the authentication endpoint only. Later requests present the token.",
+      "3": "A certificate problem stops the exchange before any status code. A `401` means TLS and HTTP both worked."
+    }
   }
 ]

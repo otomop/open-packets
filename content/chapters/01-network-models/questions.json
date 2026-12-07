@@ -756,5 +756,91 @@
       "1": "The destination MAC is still that of R1 after the switch.",
       "2": "The TTL is in the IP header, which a switch does not change. A router reduces it."
     }
+  },
+  {
+    "id": "network-models-q39",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.a",
+      "v2:2.4"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "A path through two routers",
+      "text": "PC-A      192.168.10.10   0060.2f3e.1b22\nR1 Gi0/0  192.168.10.1    0001.9641.7a01\nR1 Gi0/1  10.0.12.1       0001.9641.7a02\nR2 Gi0/0  10.0.12.2       0002.4a11.3c01\nR2 Gi0/1  192.168.30.1    0002.4a11.3c02\nServer-C  192.168.30.30   00e0.f7aa.9d01\n\nPC-A pings Server-C. PC-A sends the Echo Request\nwith TTL 128. No NAT is configured."
+    },
+    "prompt": "A capture is taken on the link between R1 and R2. Which line describes the Echo Request there?",
+    "options": [
+      "`0001.9641.7a02` → `0002.4a11.3c01`; `192.168.10.10` → `192.168.30.30`; TTL 127",
+      "`0060.2f3e.1b22` → `00e0.f7aa.9d01`; `192.168.10.10` → `192.168.30.30`; TTL 127",
+      "`0001.9641.7a02` → `0002.4a11.3c01`; `10.0.12.1` → `10.0.12.2`; TTL 127",
+      "`0001.9641.7a02` → `0002.4a11.3c01`; `192.168.10.10` → `192.168.30.30`; TTL 126"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Each link gets a fresh frame, so on this link the MAC addresses are those of R1 Gi0/1 and R2 Gi0/0. The IP addresses name the two end hosts and do not change. Only R1 has routed the packet so far, so the TTL has dropped by one, to 127.",
+    "whyWrong": {
+      "1": "MAC addresses mean something on one link only. The frame between the routers carries the routers' addresses.",
+      "2": "Routers do not rewrite the IP addresses. Those belong to PC-A and Server-C for the whole journey.",
+      "3": "The TTL is 126 only after R2 has routed the packet as well."
+    }
+  },
+  {
+    "id": "network-models-q40",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.a",
+      "v2:2.4"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Test results on the chapter's topology",
+      "text": "PC-A ping 192.168.20.20 (Server-B)    fails\nPC-A ping 192.168.20.1 (R1 Gi0/1)     succeeds\nServer-B ping 192.168.20.1            succeeds\nCapture on LAN-B: Echo Requests from 192.168.10.10\n arrive at Server-B; no Echo Reply leaves Server-B"
+    },
+    "prompt": "Which fault fits all four results?",
+    "options": [
+      "PC-A has the wrong default gateway",
+      "Server-B has no working default gateway",
+      "R1 has no route to 192.168.20.0/24",
+      "SW2 changes the destination MAC address of the requests"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The requests reach Server-B, so PC-A, R1 and both switches are doing their jobs. The reply must go to `192.168.10.10`, which is remote to Server-B, and a host with no usable gateway cannot send it. Server-B can still answer R1, because `192.168.20.1` is in its own subnet.",
+    "whyWrong": {
+      "0": "PC-A reaches R1's far interface and its requests arrive on LAN-B, so its gateway is right.",
+      "2": "The requests are delivered onto LAN-B, so R1 knows that subnet.",
+      "3": "A switch forwards a frame as it is. It does not rewrite addresses."
+    }
+  },
+  {
+    "id": "network-models-q41",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.a",
+      "v2:2.4"
+    ],
+    "difficulty": 3,
+    "exhibit": null,
+    "prompt": "In the chapter's topology the ARP tables of PC-A and R1 are empty, and PC-A pings Server-B. Which ARP requests must be sent before an Echo Request can reach Server-B?",
+    "options": [
+      "One, on LAN-A: PC-A asks for the MAC address of 192.168.20.20",
+      "Two: PC-A asks for 192.168.10.1 on LAN-A, and R1 asks for 192.168.20.20 on LAN-B",
+      "Two, both on LAN-A: PC-A asks for 192.168.10.1 and then for 192.168.20.20",
+      "None; R1 supplies the MAC addresses from its routing table"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Each sender needs the MAC address of the next device on its own link. For PC-A that is its gateway, `192.168.10.1`, because the server is on another subnet. For R1 on LAN-B it is the server itself, `192.168.20.20`. An ARP request is a broadcast and stays on the LAN where it was sent.",
+    "whyWrong": {
+      "0": "PC-A never asks for a remote host. It asks for its gateway.",
+      "2": "R1 does not forward broadcasts, so an ARP request on LAN-A cannot find a host on LAN-B.",
+      "3": "The routing table names subnets and interfaces. MAC addresses come from ARP."
+    }
   }
 ]

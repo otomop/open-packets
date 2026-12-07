@@ -806,5 +806,87 @@
       "2": "RADIUS combines authentication and authorization in one Access-Accept.",
       "3": "A portal applies only if Layer 3 WebAuth is configured, and it comes after addressing."
     }
+  },
+  {
+    "id": "wireless-security-config-q31",
+    "type": "single",
+    "objectives": [
+      "v1:2.9",
+      "v1:5.10"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "One Enterprise client that cannot work",
+      "text": "WLAN CORP: WPA2, AKM 802.1X\nRADIUS server log: Access-Request for user lee received\n from the WLC; Access-Accept sent\nController client record:\n Client State            Associated\n Policy Manager State    DHCP_REQD\n IP Address              Unknown\n Interface / VLAN        corp / 40\nController switch port: trunk, allowed VLANs 10,20"
+    },
+    "prompt": "Which fault fits all of the evidence?",
+    "options": [
+      "The user's password is wrong",
+      "The RADIUS shared secret on the WLC is wrong",
+      "VLAN 40 is not allowed on the trunk to the controller",
+      "The four-way handshake failed at message 2"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "`DHCP_REQD` means security has finished and the controller is waiting for the client to get an address. The client belongs in VLAN 40, and the trunk to the controller allows only VLANs 10 and 20, so its DHCP requests never reach a server.",
+    "whyWrong": {
+      "0": "The server sent Access-Accept, so the password was correct.",
+      "1": "The server read the request and accepted the login, and the client moved past `8021X_REQD`.",
+      "3": "A failed handshake would leave the client in `8021X_REQD`, not `DHCP_REQD`."
+    }
+  },
+  {
+    "id": "wireless-security-config-q32",
+    "type": "single",
+    "objectives": [
+      "v1:5.9",
+      "v2:1.5.c"
+    ],
+    "difficulty": 3,
+    "exhibit": null,
+    "prompt": "Two laptops join the same WPA2-Personal WLAN through the same AP, with the same passphrase. Which statement about their keys is correct?",
+    "options": [
+      "The same PMK, a different PTK each, and the same GTK",
+      "A different PMK each, a different PTK each, and the same GTK",
+      "The same PMK, the same PTK, and a different GTK each",
+      "A different PMK each, the same PTK, and the same GTK"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The PMK is computed from the passphrase and the SSID, so every client of this WLAN holds the same one. Each PTK also mixes in two fresh nonces and the MAC addresses, so it is unique to one client and one session. The GTK is shared by all clients of the BSS, so that they can all decrypt broadcast and multicast frames.",
+    "whyWrong": {
+      "1": "In Personal mode the PMK comes from the shared passphrase and the SSID, which are the same for both laptops.",
+      "2": "The PTK protects one client's unicast traffic, and the group key is the shared one.",
+      "3": "That reverses both: the PMK is the common key here, and the PTK is the one that differs."
+    }
+  },
+  {
+    "id": "wireless-security-config-q33",
+    "type": "single",
+    "objectives": [
+      "v1:5.9",
+      "v2:1.5.c"
+    ],
+    "difficulty": 3,
+    "exhibit": null,
+    "prompt": "LT1 logs in to an Enterprise WLAN with PEAP. A capture is taken on the wired link between the WLC and the RADIUS server during the login. What does it show?",
+    "options": [
+      "EAPOL frames sent from LT1's MAC address",
+      "RADIUS packets from the WLC to UDP port 1812 on the server",
+      "CAPWAP packets from the AP to UDP port 5247 on the server",
+      "The four messages of the four-way handshake"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "EAP travels as EAPOL only between the client and the WLC. The WLC, as authenticator, wraps each EAP message in a RADIUS packet to UDP 1812 on the server, and the server's replies come back as Access-Challenge and finally Access-Accept.",
+    "whyWrong": {
+      "0": "EAPOL stops at the authenticator. The WLC re-wraps the EAP messages in RADIUS.",
+      "2": "CAPWAP runs between the AP and the controller, not to the RADIUS server.",
+      "3": "The handshake runs between the client and the wireless infrastructure after the server has accepted the login."
+    }
   }
 ]

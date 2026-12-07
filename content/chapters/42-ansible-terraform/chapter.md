@@ -445,7 +445,7 @@ Plan: 1 to add, 0 to change, 0 to destroy.            ← the summary line: read
 
 Nothing has happened yet: `plan` only reports. `(known after apply)` marks a value that cannot exist until the object does. After you apply it, the same plan run again reports no changes: Terraform's form of idempotence. Editing the site value produces an in-place update. This teaches the whole cycle with no cloud account and no live device. With a real provider, the provider decides which attribute changes are updates and which force a replacement.
 
-A plan marks creation with `+`, an in-place update with `~` and destruction with `-`. `-/+` means destroy and then create a replacement; `+/-` means create the replacement first, then destroy the old object. Read the resource details as well as the summary line: one replacement of an important object is an outage.
+A plan marks creation with `+`, an in-place update with `~` and destruction with `-`. `-/+` means destroy and then create a replacement; `+/-` means create the replacement first, then destroy the old object. In the summary line a replacement counts once under `to add` and once under `to destroy`. Read the resource details as well as the summary line: one replacement of an important object is an outage.
 
 `terraform apply` without a saved plan normally asks for confirmation after showing its plan. Applying a saved plan file does not ask again; reviewing and choosing that file is the approval step. Generate a new plan after changing the intended configuration rather than assuming an older saved plan includes your edit.
 

@@ -999,5 +999,63 @@
       "2": "Verification follows a change that could be made.",
       "3": "Data classification concerns what is sent to the assistant, not what it returns."
     }
+  },
+  {
+    "id": "ai-in-network-operations-q41",
+    "type": "single",
+    "objectives": [
+      "v1:6.4"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "One week of results",
+      "text": "The detector's job: flag service-affecting incidents.\n\n1  Alert raised.  Found: a lab test port flapping; no user affected\n2  Alert raised.  Found: a failing uplink; calls were dropped\n3  No alert.      Users reported a 20-minute outage\n4  No alert.      Nothing happened"
+    },
+    "prompt": "Classify events 1 to 4, in order.",
+    "options": [
+      "False positive, true positive, false negative, true negative",
+      "True positive, true positive, false negative, true negative",
+      "False positive, true positive, true negative, false negative",
+      "False negative, true positive, false positive, true negative"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Grade each event against the detector's stated job. Event 1 raised an alert for something that affected nobody, a false positive. Event 2 flagged a real incident. Event 3 was a real incident with no alert, a false negative. Event 4 was correctly left alone.",
+    "whyWrong": {
+      "1": "The flapping port was unusual, but this detector exists to flag service-affecting incidents, and nobody was affected.",
+      "2": "A missed outage is a false negative, and a quiet period with no alert is a true negative.",
+      "3": "\"Positive\" and \"negative\" describe whether an alert was raised. Event 1 raised one, and event 3 did not."
+    }
+  },
+  {
+    "id": "ai-in-network-operations-q42",
+    "type": "single",
+    "objectives": [
+      "v1:6.4"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Uplink Gi1/0/48",
+      "text": "Baseline learned from the last eight weeks of telemetry\nInput errors on Gi1/0/48: rising steadily for five weeks\nAnomaly alerts for Gi1/0/48 in that time: none\nA faulty optic is found and replaced today"
+    },
+    "prompt": "Why did the learned baseline stay quiet, and what should happen after the repair?",
+    "options": [
+      "The threshold is too high; lower it until this port raises alerts",
+      "The errors became part of what the model learned as normal; reset the baseline deliberately",
+      "Interface errors are not telemetry, so no model can see them",
+      "The device clocks disagree, so the errors were counted against another port"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A model learns \"normal\" from what it is shown. Most of the eight weeks it learned from already contained the errors, so the fault became part of the baseline. After the repair, retrain or reset the baseline on purpose, or the healthy port is what will look unusual.",
+    "whyWrong": {
+      "0": "A lower threshold adds noise everywhere and still compares against a baseline that contains the fault.",
+      "2": "Interface counters are ordinary telemetry.",
+      "3": "Clock differences misplace events in time. They do not move a counter to another interface."
+    }
   }
 ]

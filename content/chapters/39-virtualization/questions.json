@@ -875,5 +875,93 @@
       "1": "The point of the private connection is that it does not use the public internet.",
       "3": "Joined networks still need address plans that do not overlap, whatever the transport."
     }
+  },
+  {
+    "id": "virtualization-q39",
+    "type": "single",
+    "objectives": [
+      "v1:1.12"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "R1 routes, summarized",
+      "text": "Gi0/1 is in VRF BLUE, Gi0/2 is in VRF RED and Gi0/3 is\nin the global table. Local (L) routes are left out.\n\nGlobal table:\n C   198.51.100.0/30 is directly connected, Gi0/3\n S*  0.0.0.0/0 via 198.51.100.1\nBLUE table:\n C   10.10.10.0/24 is directly connected, Gi0/1\n S   172.16.5.0/24 via 10.10.10.254\nRED table:\n C   10.10.10.0/24 is directly connected, Gi0/2\n S*  0.0.0.0/0 via 10.10.10.254"
+    },
+    "prompt": "A BLUE host and a RED host each send a packet to `203.0.113.10`. No routes are leaked between the tables. What does R1 do with each packet?",
+    "options": [
+      "BLUE: dropped. RED: forwarded out Gi0/2 toward 10.10.10.254",
+      "Both: forwarded out Gi0/3 by the global default route",
+      "BLUE: forwarded out Gi0/3 by the global default route. RED: forwarded out Gi0/2",
+      "Both: dropped, because 10.10.10.0/24 exists in two VRFs"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "R1 looks up each packet only in the table of the VRF it arrived in. BLUE has no default route and no entry that matches `203.0.113.10`, so the packet is dropped. RED has its own default route, so its packet goes to `10.10.10.254` out Gi0/2.",
+    "whyWrong": {
+      "1": "The global default route is used only for packets that arrive on interfaces in the global table.",
+      "2": "A VRF lookup that finds no match does not fall back to the global table.",
+      "3": "The same prefix in two VRFs is no conflict, because the two tables never meet in one lookup."
+    }
+  },
+  {
+    "id": "virtualization-q40",
+    "type": "single",
+    "objectives": [
+      "v1:1.12"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "R1 after the change",
+      "text": "interface GigabitEthernet0/2\n vrf forwarding RED\n ip address 10.10.10.1 255.255.255.0\ninterface GigabitEthernet0/3\n ip address 198.51.100.2 255.255.255.252\n!\nip route vrf RED 0.0.0.0 0.0.0.0 198.51.100.1\n\nR1# show ip route vrf RED\nGateway of last resort is not set\nC   10.10.10.0/24 is directly connected, GigabitEthernet0/2\nL   10.10.10.1/32 is directly connected, GigabitEthernet0/2"
+    },
+    "prompt": "RED hosts still cannot reach the internet after the static route was added. Why does RED's table show no default route?",
+    "options": [
+      "A static route cannot be placed in a VRF",
+      "The next hop is reachable only in the global table",
+      "A VRF cannot hold a default route",
+      "Gi0/3 must be shut down before the route is entered"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "This static route installs only if RED's own table can resolve its next hop. `198.51.100.1` sits on Gi0/3, which belongs to the global table, so RED has no way to reach it. RED needs its own path to the edge, or a deliberate route leak.",
+    "whyWrong": {
+      "0": "`ip route vrf RED` is the correct form for a static route in a VRF.",
+      "2": "Each VRF can hold its own default route, or none.",
+      "3": "Shutting Gi0/3 down would remove the only path to the next hop. The interface is in the global table because it has no `vrf forwarding` line."
+    }
+  },
+  {
+    "id": "virtualization-q41",
+    "type": "single",
+    "objectives": [
+      "v1:1.12",
+      "v2:2.2.d"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "SW1 and Host1",
+      "text": "SW1 log:\n %SW_MATM-4-MACFLAP_NOTIF: Host 0200.0000.0010 in vlan 10\n  is flapping between port Gi0/1 and port Gi0/2\n\nSW1# show etherchannel summary\n Number of channel-groups in use: 0\n\nHost1: uplinks on SW1 Gi0/1 and Gi0/2; NIC teaming set\n to bundle both uplinks into one link aggregation"
+    },
+    "prompt": "Which change stops the flapping without giving up either uplink?",
+    "options": [
+      "Set port security on Gi0/1 and Gi0/2 to a maximum of one MAC address",
+      "Bundle Gi0/1 and Gi0/2 into an EtherChannel that matches the host",
+      "Remove VLAN 10 from the allowed list of Gi0/2",
+      "Enable BPDU guard on Gi0/1 and Gi0/2"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The host treats its two uplinks as one bundle and sends a VM's frames on either, while SW1 treats the ports as separate, so it sees the same MAC address arrive on both. Both ends must agree: make the two switch ports an EtherChannel that matches the host.",
+    "whyWrong": {
+      "0": "That would err-disable a port as soon as a second VM sent a frame, and it does not make the two ends agree.",
+      "2": "That gives up one uplink for VLAN 10 and leaves the mismatch in place for every other VLAN.",
+      "3": "BPDU guard reacts to received BPDUs. The fault here is a bundling mismatch."
+    }
   }
 ]
