@@ -780,5 +780,65 @@
       "2": "R2 never becomes Active, because R1 is already Active with a higher priority.",
       "3": "A router always starts in Initial, and R2 ends as Standby, not Active."
     }
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-q33",
+    "type": "single",
+    "objectives": [
+      "v1:3.5",
+      "v2:3.4"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "HSRP group 1 on one LAN",
+      "text": "R1:\n standby 1 priority 110\n standby 1 preempt\n standby 1 track 1 decrement 10\n (track 1 watches the line protocol of uplink Gi0/1)\nR2:\n standby 1 priority 105\n standby 1 preempt\n\nEvents, in order:\n 1. Both routers are up, and R1's Gi0/1 is up\n 2. R1's Gi0/1 goes down\n 3. R1's Gi0/1 comes back up"
+    },
+    "prompt": "Which router is Active once the group has settled after each event?",
+    "options": [
+      "R1, then R2, then R1",
+      "R1, then R1, then R1",
+      "R1, then R2, then R2",
+      "R2, then R2, then R1"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "At first R1's 110 beats R2's 105. When the uplink fails, R1 drops to 100, R2's 105 is strictly higher and R2 has preempt, so R2 takes the role. When the uplink returns, R1 is back at 110 and has preempt itself, so it takes the role back.",
+    "whyWrong": {
+      "1": "A decrement of 10 is enough here, because R2 is at 105 and not at the default 100.",
+      "2": "R1 has `standby 1 preempt`, so it reclaims the role as soon as its priority is the higher one again.",
+      "3": "With both routers up and the uplink working, R1 has the higher priority."
+    }
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-q34",
+    "type": "single",
+    "objectives": [
+      "v1:3.5",
+      "v2:3.4"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Two VLANs, two groups, both routers with preempt",
+      "text": "VLAN 10, group 10:  R1 priority 110   R2 priority 90\nVLAN 20, group 20:  R1 priority 90    R2 priority 110\n\nR2 loses power for ten minutes and then returns."
+    },
+    "prompt": "Which statement describes the outage and the recovery?",
+    "options": [
+      "During the outage R1 is Active for both VLANs; after it, R2 takes VLAN 20 back",
+      "During the outage VLAN 20 has no gateway; after it, R2 is Active for VLAN 20 again",
+      "During the outage R1 is Active for both VLANs; after it, R1 stays Active for both",
+      "During the outage R1 is Active for both VLANs; after it, R2 is Active for both"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "When R2 fails, group 20 has no Active router, so R1 takes over whatever its priority is. When R2 returns it finds R1 Active for group 20 at 90, and its own 110 with preempt lets it take the role back. For group 10 nothing changes: R1 is Active throughout.",
+    "whyWrong": {
+      "1": "A failure takeover needs neither a higher priority nor preempt. The remaining router becomes Active.",
+      "2": "That would be the result without preempt. R2 has it, and its priority for group 20 is higher.",
+      "3": "For group 10, R2 returns at 90 against R1's 110, so it cannot preempt there."
+    }
   }
 ]

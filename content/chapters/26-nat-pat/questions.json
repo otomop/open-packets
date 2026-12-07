@@ -925,5 +925,65 @@
       "2": "The first client's replies return, so the route to the pool address already works.",
       "3": "One outside interface is enough; the limit is one host per address."
     }
+  },
+  {
+    "id": "nat-pat-q37",
+    "type": "single",
+    "objectives": [
+      "v1:4.1",
+      "v2:4.3"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "EDGE and three clients",
+      "text": "ip nat inside source list 1 interface GigabitEthernet0/0/1 overload\naccess-list 1 permit 10.20.30.16 0.0.0.15\n\nPC-A 10.20.30.18\nPC-B 10.20.30.30\nPC-C 10.20.30.33\n\nThe inside and outside roles are correct.\nISP has no route to 10.20.30.0/24."
+    },
+    "prompt": "Each PC opens a web page on WEB, 203.0.113.10. Which PCs receive replies?",
+    "options": [
+      "PC-A and PC-B",
+      "PC-A and PC-C",
+      "PC-B and PC-C",
+      "All three"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A wildcard of `0.0.0.15` leaves the last four bits free, so the line matches `10.20.30.16` to `10.20.30.31`. PC-A and PC-B are selected and translated to EDGE's outside address. PC-C is not selected, so its packets leave with a private source address, and ISP has no route for the replies.",
+    "whyWrong": {
+      "1": "The block is sixteen addresses long, `.16` to `.31`, so `.30` is inside it and `.33` is not.",
+      "2": "`.18` is inside the block, and `.33` is outside it.",
+      "3": "`.33` is outside the block, and an untranslated private source gets no reply here."
+    }
+  },
+  {
+    "id": "nat-pat-q38",
+    "type": "single",
+    "objectives": [
+      "v1:4.1",
+      "v2:4.3"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "EDGE# show ip nat translations, then two new connections",
+      "text": "Pro Inside global        Inside local        Outside local      Outside global\ntcp 198.51.100.1:49200   10.20.30.10:49200   203.0.113.10:443   203.0.113.10:443\ntcp 198.51.100.1:1024    10.20.30.11:49200   203.0.113.10:443   203.0.113.10:443\n\nNext, to the same server and port:\n PC-C 10.20.30.12 connects from source port 49200\n PC-D 10.20.30.13 connects from source port 600"
+    },
+    "prompt": "EDGE follows the port rule this chapter describes for IOS. Which inside global ports do PC-C and PC-D receive?",
+    "options": [
+      "PC-C 1025; PC-D 600",
+      "PC-C 49201; PC-D 600",
+      "PC-C 1025; PC-D 1026",
+      "PC-C 1024; PC-D 512"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "IOS keeps a client's own source port when it is free on the shared address. Port 600 is free, so PC-D keeps it. Port 49200 is taken, so IOS searches from the start of that port's range, 1024–65535: 1024 is in use by `10.20.30.11`, and the first free port is 1025.",
+    "whyWrong": {
+      "1": "IOS does not take the next port after the one requested. It searches from the start of the range.",
+      "2": "PC-D's port is free, so it is kept. A port is replaced only when it is already in use on that address.",
+      "3": "Port 1024 is in use by `10.20.30.11`. Port 600 is free, so PC-D keeps it and does not take the first port of its range, 512."
+    }
   }
 ]

@@ -909,5 +909,61 @@
       "2": "A port disabled by a protection feature reads `err-disabled`.",
       "3": "A trunk port reads `connected` and shows `trunk` in the VLAN column."
     }
+  },
+  {
+    "id": "vlans-and-access-ports-q41",
+    "type": "single",
+    "objectives": [
+      "v1:2.1",
+      "v2:2.2"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "SW1, four PCs meant for VLAN 10",
+      "text": "SW1# show vlan brief\nVLAN Name      Status    Ports\n1    default   active    Fa0/5, Fa0/6, Fa0/7, Fa0/8\n10   STAFF     active    Fa0/1, Fa0/3\n20   LAB       active    Fa0/2\n\nSW1# show interfaces status\nPort    Status      Vlan\nFa0/1   connected   10\nFa0/2   connected   20\nFa0/3   connected   10\nFa0/4   inactive    30\n\nPC-A Fa0/1 192.168.10.11/24    PC-B Fa0/2 192.168.10.12/24\nPC-C Fa0/3 192.168.10.13/24    PC-D Fa0/4 192.168.10.14/24\nSW1 has no trunk, and no router is attached."
+    },
+    "prompt": "PC-A pings each of the other three PCs. Which pings succeed?",
+    "options": [
+      "PC-C only",
+      "PC-B and PC-C",
+      "PC-C and PC-D",
+      "All three"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Only Fa0/1 and Fa0/3 are in VLAN 10. Fa0/2 is in VLAN 20, a separate broadcast domain, so PC-B never hears PC-A's ARP request although its address is in the same subnet. Fa0/4 is assigned to VLAN 30, which does not exist, so the port is inactive and forwards nothing.",
+    "whyWrong": {
+      "1": "PC-B's address fits the subnet, but its port is in VLAN 20, and nothing here routes or bridges between VLANs.",
+      "2": "Fa0/4 has a link but is `inactive`: its access VLAN is missing from the VLAN database.",
+      "3": "A shared subnet is not enough. The ports must also be in the same VLAN, and that VLAN must exist."
+    }
+  },
+  {
+    "id": "vlans-and-access-ports-q42",
+    "type": "single",
+    "objectives": [
+      "v1:2.1",
+      "v2:2.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Fa0/3 and Fa0/4 are access ports in VLAN 20. An engineer enters `no vlan 20` by mistake, and both ports go inactive. An hour later the engineer enters `vlan 20` again and touches neither interface. What is the state of the two ports now?",
+    "options": [
+      "Forwarding in VLAN 20 again",
+      "Inactive until each is given `switchport access vlan 20` again",
+      "Forwarding in VLAN 1",
+      "Inactive until `shutdown` and `no shutdown` are entered on each"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Deleting a VLAN removes the VLAN and not the port assignments. The ports kept `switchport access vlan 20` all along. Once VLAN 20 exists again, the assignment has a VLAN to refer to, and the ports forward in it without any interface command.",
+    "whyWrong": {
+      "1": "The assignment was never removed, so there is nothing to enter again.",
+      "2": "Ports whose VLAN is deleted do not fall back to VLAN 1, at the deletion or afterwards.",
+      "3": "The ports were never shut down. They were waiting only for their VLAN to exist."
+    }
   }
 ]
