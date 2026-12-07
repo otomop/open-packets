@@ -1112,5 +1112,35 @@
       2
     ],
     "explanation": "The data plane forwards traffic: the route lookup and the tagged frame on the trunk. The control plane establishes the forwarding information, which is what OSPF does when it exchanges LSAs and computes routes. The management plane configures and monitors the device, by SSH, SNMP or a controller."
+  },
+  {
+    "id": "network-management-and-sdn-q48",
+    "type": "single",
+    "objectives": [
+      "v1:6.1",
+      "v2:5.3"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Four days on SW7",
+      "text": "Approved intent in Git: NTP servers 10.200.0.10 and 10.200.0.11\n\nMon 09:00  The pipeline applies the intent to SW7. Job: success.\nTue 14:00  An engineer on SSH removes 10.200.0.11 and adds 10.200.0.19.\nWed 09:00  The pipeline runs against SW7 again. Job: success, 2 changes.\nWed 09:05  show ntp associations on SW7 (trimmed):\n             *~10.200.0.10   reach 377\n              ~10.200.0.11   reach 0"
+    },
+    "prompt": "Which statement fits all of the evidence?",
+    "options": [
+      "The tool is not idempotent, because its second run against SW7 made two changes.",
+      "The run removed the drift as intended, and the silent `10.200.0.11` is a separate fault.",
+      "Tuesday's manual change is newer, so the intent in Git must be changed to match SW7.",
+      "Both servers work, because the job reported success and SW7 is synchronized."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Tuesday's edit made SW7 differ from the approved intent, which is configuration drift. Wednesday's run changed only the two differences: it removed `10.200.0.19` and put `10.200.0.11` back. That is what an idempotent tool does, because it reaches the same end state on every run and touches only what differs. The job result says that the configuration was accepted. It says nothing about the service, and reach `0` shows that `10.200.0.11` is not answering, which may be why the engineer replaced it. Investigate that server, and if `10.200.0.19` should take its place, change the intent.",
+    "whyWrong": {
+      "0": "Idempotent means the same end state on every run. The device had changed since Monday, so the run corrected two differences. A third run now would change nothing.",
+      "2": "A change typed on one switch does not become the approved intent by being newer. If it is wanted, it goes into Git through review.",
+      "3": "A successful job proves that the configuration was accepted. Reach `0` shows that `10.200.0.11` is not answering its polls."
+    }
   }
 ]
