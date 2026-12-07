@@ -73,8 +73,8 @@
   },
   {
     "id": "routing-table-c17",
-    "front": "What is a floating static route?",
-    "back": "A static route given a higher AD than the primary route to the same prefix, so it is installed only when the primary disappears.",
+    "front": "How does administrative distance make a static route float?",
+    "back": "The static route is given a higher AD than the primary route to the same prefix, so it is installed only when the primary disappears.",
     "tags": [
       "concept"
     ]

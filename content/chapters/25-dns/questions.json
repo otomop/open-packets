@@ -372,7 +372,7 @@
     "answer": [
       0
     ],
-    "explanation": "Reverse the octets and add in-addr.arpa: 80.1.1.10.in-addr.arpa.",
+    "explanation": "Reverse the octets and add in-addr.arpa: 80.1.1.10.in-addr.arpa. The octets are reversed because a DNS name runs from the most specific label on the left to the least specific on the right.",
     "whyWrong": {
       "1": "ip6.arpa is for IPv6.",
       "2": "The octets must be reversed.",
@@ -672,7 +672,7 @@
     "answer": [
       1
     ],
-    "explanation": "AAAA records hold IPv6 addresses.",
+    "explanation": "AAAA records hold IPv6 addresses. The name has four As because a 128-bit IPv6 address is four times the length of the 32-bit IPv4 address in an A record.",
     "whyWrong": {
       "0": "A holds an IPv4 address.",
       "2": "PTR maps an address back to a name.",

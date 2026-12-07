@@ -749,7 +749,7 @@
     "answer": [
       2
     ],
-    "explanation": "Silver, the best-effort profile, is the default.",
+    "explanation": "Silver, the best-effort profile, is the default. Platinum is meant for voice, Gold for video and Bronze for background traffic.",
     "whyWrong": {
       "0": "Platinum is voice and is not the default.",
       "1": "Gold is video and is not the default.",

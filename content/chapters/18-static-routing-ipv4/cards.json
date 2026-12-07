@@ -81,7 +81,7 @@
   },
   {
     "id": "static-routing-ipv4-c11",
-    "front": "Why is an exit-interface-only static route a problem on Ethernet?",
+    "front": "Why is an exit-interface-only IPv4 static route a problem on Ethernet?",
     "back": "The router treats every destination as on-link and sends an ARP request for each one. It works only if the neighbor answers with proxy ARP.",
     "tags": [
       "troubleshoot"

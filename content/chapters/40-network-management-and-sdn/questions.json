@@ -438,7 +438,7 @@
     "answer": [
       0
     ],
-    "explanation": "VXLAN uses UDP port 4789.",
+    "explanation": "VXLAN uses UDP port 4789. The original Layer 2 frame travels inside that UDP packet, which is how it crosses a routed underlay.",
     "whyWrong": {
       "1": "UDP 4500 is IPsec NAT-T.",
       "2": "UDP 5246 is CAPWAP control.",

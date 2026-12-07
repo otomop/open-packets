@@ -816,7 +816,7 @@
     "answer": [
       1
     ],
-    "explanation": "::1 is the IPv6 loopback address.",
+    "explanation": "::1 is the IPv6 loopback address: 127 zero bits followed by a single 1. It does the job that 127.0.0.1 does in IPv4.",
     "whyWrong": {
       "0": ":: is the unspecified address.",
       "2": "fe80::1 is a link-local address.",

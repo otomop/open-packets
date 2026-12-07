@@ -70,7 +70,7 @@
     "answer": [
       1
     ],
-    "explanation": "TACACS+ runs over TCP port 49.",
+    "explanation": "TACACS+ runs over TCP port 49. RADIUS uses UDP instead: port 1812 for authentication and port 1813 for accounting.",
     "whyWrong": {
       "0": "TCP 22 is SSH.",
       "2": "UDP 1812 is RADIUS authentication.",

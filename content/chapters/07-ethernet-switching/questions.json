@@ -637,7 +637,7 @@
     "answer": [
       0
     ],
-    "explanation": "The Ethernet broadcast destination is ffff.ffff.ffff.",
+    "explanation": "The Ethernet broadcast destination is ffff.ffff.ffff, which is all 48 bits set to 1. A switch floods a frame sent to it out of every port in the VLAN except the port it arrived on.",
     "whyWrong": {
       "1": "All zeros is not the broadcast address.",
       "2": "0100.5e00.0001 is in the IPv4 multicast MAC range.",

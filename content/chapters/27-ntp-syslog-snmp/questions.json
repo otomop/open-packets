@@ -458,7 +458,7 @@
     "answer": [
       2
     ],
-    "explanation": "authPriv provides authentication and privacy (encryption).",
+    "explanation": "authPriv provides authentication and privacy, which is the SNMP word for encryption. authNoPriv proves who sent the message but leaves its contents readable.",
     "whyWrong": {
       "0": "noAuthNoPriv has neither.",
       "1": "authNoPriv authenticates but does not encrypt.",
@@ -733,7 +733,7 @@
     "answer": [
       1
     ],
-    "explanation": "NTP uses UDP port 123.",
+    "explanation": "NTP uses UDP port 123. An ACL between a client and its server must permit that port, or the client never synchronizes.",
     "whyWrong": {
       "0": "69 is TFTP.",
       "2": "161 is SNMP requests.",
@@ -784,7 +784,7 @@
     "answer": [
       1
     ],
-    "explanation": "ntp master defaults to stratum 8.",
+    "explanation": "ntp master defaults to stratum 8. A client of that router then reports stratum 9, one more than its source.",
     "whyWrong": {
       "0": "Stratum 1 is a reference clock.",
       "2": "15 is not the default.",

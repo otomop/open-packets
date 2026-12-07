@@ -775,7 +775,7 @@
     "answer": [
       2
     ],
-    "explanation": "The default IOS lease is one day.",
+    "explanation": "The default IOS lease is one day. The lease command in the pool changes it, for example lease 7 for seven days.",
     "whyWrong": {
       "0": "1 hour is not the default.",
       "1": "8 hours is not the default.",

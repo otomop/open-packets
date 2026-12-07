@@ -663,7 +663,7 @@
     "answer": [
       2
     ],
-    "explanation": "404 means not found.",
+    "explanation": "404 means not found: the server was reached, but nothing exists at that URI. Codes in the 400s point to a problem with the request, and codes in the 500s to a problem on the server.",
     "whyWrong": {
       "0": "202 means accepted but not finished.",
       "1": "401 is an authentication problem.",

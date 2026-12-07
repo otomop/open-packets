@@ -49,8 +49,8 @@
   },
   {
     "id": "ios-essentials-c14",
-    "front": "Which ports do SSH and Telnet use?",
-    "back": "SSH: TCP 22. Telnet: TCP 23.",
+    "front": "Which remote access protocols listen on TCP 22 and TCP 23?",
+    "back": "TCP 22 is SSH. TCP 23 is Telnet.",
     "tags": [
       "number"
     ]

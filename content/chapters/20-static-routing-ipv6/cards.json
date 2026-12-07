@@ -73,7 +73,7 @@
   },
   {
     "id": "static-routing-ipv6-c11",
-    "front": "Why is an exit-interface-only static route a problem on Ethernet?",
+    "front": "Why is an exit-interface-only IPv6 static route a problem on Ethernet?",
     "back": "The router treats remote destinations as directly attached and sends Neighbor Discovery for them on the transit link, where nothing answers.",
     "tags": [
       "troubleshoot"

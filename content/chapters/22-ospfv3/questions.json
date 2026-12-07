@@ -695,7 +695,7 @@
     "answer": [
       1
     ],
-    "explanation": "OSPF has administrative distance 110.",
+    "explanation": "OSPF has administrative distance 110 on Cisco IOS, for OSPFv2 and OSPFv3 alike. That is lower than RIP at 120, so an OSPF route is preferred over a RIP route to the same prefix.",
     "whyWrong": {
       "0": "90 is internal EIGRP.",
       "2": "115 is not used by OSPF.",
