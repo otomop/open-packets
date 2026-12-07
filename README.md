@@ -43,13 +43,13 @@ There is no account and no server. Your progress is saved in your browser, and y
 
 | | What you get | How much |
 |---|---|---|
-| **Lessons** | Chapters in nine parts, from network models to automation. Each builds the mechanism first, then worked examples, annotated command output, "Try it" problems with hidden answers and a table of common faults | 46 chapters, about 200,000 words |
+| **Lessons** | Chapters in nine parts, from network models to automation. Each builds the mechanism first, then worked examples, annotated command output, "Try it" problems with hidden answers and a table of common faults | 46 chapters, about 250,000 words |
 | **Guided labs** | A step-by-step Packet Tracer lab in every chapter, with a topology, the commands to type and what you should see. Each has a core of about 45 minutes and optional extension steps | 46 labs |
 | **Practice** | Exam-style questions with an explanation for every option. Questions you miss come back until you get them right | 1,508 questions |
 | **Exam simulation** | 60 questions in 120 minutes, weighted by exam domain, with no feedback until the end, then the chapters to revisit | Both exam versions |
 | **Placement test** | One question per chapter for people who already work with networks. It ends with two lists: chapters to study, and chapters to check and skim | One per chapter |
 | **Flashcards** | Spaced repetition: grade each card and it returns when you are about to forget it | 1,234 cards |
-| **Command drill** | Type the IOS command for a task, with the prompt and mode shown | 254 drills |
+| **Command drill** | Type the IOS command for a task, with the prompt and mode shown | 278 drills |
 | **Tickets** | Troubleshooting scenarios: read the evidence, then name the cause | 94 tickets |
 | **Subnetting trainer** | Generated IPv4 and IPv6 problems with a worked walkthrough for each | Unlimited |
 | **Key facts** | The must-know timers, ports, defaults and commands from every lesson on one printable page | One page |

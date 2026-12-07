@@ -1,1 +1,110 @@
-[]
+[
+  {
+    "id": "fhrp-hsrp-vrrp-d01",
+    "task": "R1 Gi0/0 already has the real address 192.168.10.2. Make the interface a member of HSRP group 1 with the virtual gateway address 192.168.10.1.",
+    "mode": "R1(config-if)#",
+    "answer": "standby 1 ip 192.168.10.1",
+    "accept": [],
+    "teaching": {
+      "sectionId": "configuring-hsrp-priority-preemption-tracking-timers",
+      "hint": "HSRP interface commands begin with the same keyword and the group number.",
+      "takeaway": "Hosts use the virtual address as their gateway, never a router's real address. Both routers configure the same group number and the same virtual IP.",
+      "syntax": [
+        {
+          "text": "standby",
+          "kind": "keyword"
+        },
+        {
+          "text": "1",
+          "kind": "argument"
+        },
+        {
+          "text": "ip",
+          "kind": "keyword"
+        },
+        {
+          "text": "192.168.10.1",
+          "kind": "argument"
+        }
+      ],
+      "focus": "supporting"
+    }
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-d02",
+    "task": "R1 should win the election in HSRP group 1. Raise its priority from the default to 110.",
+    "mode": "R1(config-if)#",
+    "answer": "standby 1 priority 110",
+    "accept": [],
+    "teaching": {
+      "sectionId": "configuring-hsrp-priority-preemption-tracking-timers",
+      "hint": "The higher value wins, and the default is 100.",
+      "takeaway": "Priority decides an election only. Without preempt, a router that comes back with the higher priority does not take the Active role from the router that holds it.",
+      "syntax": [
+        {
+          "text": "standby",
+          "kind": "keyword"
+        },
+        {
+          "text": "1",
+          "kind": "argument"
+        },
+        {
+          "text": "priority",
+          "kind": "keyword"
+        },
+        {
+          "text": "110",
+          "kind": "argument"
+        }
+      ],
+      "focus": "supporting"
+    }
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-d03",
+    "task": "R1 has the higher priority, yet R2 stays Active after R1 returns from maintenance. Let R1 take the Active role back in group 1.",
+    "mode": "R1(config-if)#",
+    "answer": "standby 1 preempt",
+    "accept": [],
+    "teaching": {
+      "sectionId": "configuring-hsrp-priority-preemption-tracking-timers",
+      "hint": "The feature lets a better router displace the current Active router.",
+      "takeaway": "Taking over after a failure needs no preempt, because the group has no Active router then. Preempt matters when the better router comes back.",
+      "syntax": [
+        {
+          "text": "standby",
+          "kind": "keyword"
+        },
+        {
+          "text": "1",
+          "kind": "argument"
+        },
+        {
+          "text": "preempt",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "supporting"
+    }
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-d04",
+    "task": "Display one line for each HSRP group on R1: priority, preempt flag, state, the Active and Standby routers and the virtual IP.",
+    "mode": "R1#",
+    "answer": "show standby brief",
+    "accept": [],
+    "teaching": {
+      "sectionId": "reading-the-output",
+      "hint": "Ask for the short form of the HSRP display.",
+      "takeaway": "State is this router's own role. The Active and Standby columns give each role's real address, or local for the router you are on. P means preempt is configured, not that a preemption has happened.",
+      "syntax": [
+        {
+          "text": "show standby brief",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "supporting"
+    }
+  }
+]

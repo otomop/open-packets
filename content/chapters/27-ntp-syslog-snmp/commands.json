@@ -123,5 +123,123 @@
         "v2": "core"
       }
     }
+  },
+  {
+    "id": "ntp-syslog-snmp-d11",
+    "task": "R2 keeps its log only in its own memory. Send its syslog messages to the collector at 10.60.0.50 as well.",
+    "mode": "R2(config)#",
+    "answer": "logging host 10.60.0.50",
+    "accept": [
+      "logging 10.60.0.50"
+    ],
+    "teaching": {
+      "sectionId": "where-messages-go-the-four-logging-destinations",
+      "hint": "Name the remote collector. Its severity threshold is a separate command.",
+      "takeaway": "This command only starts sending. Nothing confirms delivery except the collector itself, so create a harmless event and look for it there. The threshold for this destination is set with logging trap.",
+      "syntax": [
+        {
+          "text": "logging host",
+          "kind": "keyword"
+        },
+        {
+          "text": "10.60.0.50",
+          "kind": "argument"
+        }
+      ],
+      "focus": "core",
+      "focusByTrack": {
+        "v1": "supporting",
+        "v2": "core"
+      }
+    }
+  },
+  {
+    "id": "ntp-syslog-snmp-d12",
+    "task": "The collector should receive severity 4 and everything more severe, and nothing less severe. Set that threshold for the syslog server destination, using the level's name.",
+    "mode": "R2(config)#",
+    "answer": "logging trap warnings",
+    "accept": [
+      "logging trap 4"
+    ],
+    "teaching": {
+      "sectionId": "where-messages-go-the-four-logging-destinations",
+      "hint": "Despite its name, this command belongs to the syslog server, not to SNMP.",
+      "takeaway": "A threshold names the least severe level a destination accepts. Warnings is level 4, so levels 0 to 4 are sent and 5 to 7 are held back. It does not mean only warnings.",
+      "syntax": [
+        {
+          "text": "logging trap",
+          "kind": "keyword"
+        },
+        {
+          "text": "warnings",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "core",
+      "focusByTrack": {
+        "v1": "supporting",
+        "v2": "core"
+      }
+    }
+  },
+  {
+    "id": "ntp-syslog-snmp-d13",
+    "task": "R2's log lines must show when each event happened. Stamp every log message with the date and time, to the millisecond.",
+    "mode": "R2(config)#",
+    "answer": "service timestamps log datetime msec",
+    "accept": [],
+    "teaching": {
+      "sectionId": "where-messages-go-the-four-logging-destinations",
+      "hint": "It is a global service command, and it names the kind of message before the format.",
+      "takeaway": "The timestamp is only as good as the clock, which is NTP's job. An asterisk before a timestamp means the router does not consider its clock authoritative.",
+      "syntax": [
+        {
+          "text": "service timestamps log",
+          "kind": "keyword"
+        },
+        {
+          "text": "datetime msec",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "core",
+      "focusByTrack": {
+        "v1": "supporting",
+        "v2": "core"
+      }
+    }
+  },
+  {
+    "id": "ntp-syslog-snmp-d14",
+    "task": "Keep recent messages on R2 itself: a 16384-byte memory buffer that accepts informational and more severe messages.",
+    "mode": "R2(config)#",
+    "answer": "logging buffered 16384 informational",
+    "accept": [
+      "logging buffered 16384 6"
+    ],
+    "teaching": {
+      "sectionId": "where-messages-go-the-four-logging-destinations",
+      "hint": "Give the size first, then the least severe level to keep.",
+      "takeaway": "The buffer is what show logging replays after you reconnect. Its size limits how far back it reaches, and its threshold is separate from the console's and the server's.",
+      "syntax": [
+        {
+          "text": "logging buffered",
+          "kind": "keyword"
+        },
+        {
+          "text": "16384",
+          "kind": "argument"
+        },
+        {
+          "text": "informational",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "core",
+      "focusByTrack": {
+        "v1": "supporting",
+        "v2": "core"
+      }
+    }
   }
 ]

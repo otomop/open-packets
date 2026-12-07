@@ -1,1 +1,102 @@
-[]
+[
+  {
+    "id": "security-concepts-d01",
+    "task": "R1's line passwords appear in clear text in show running-config. Obscure every type 0 password in the configuration with one global command.",
+    "mode": "R1(config)#",
+    "answer": "service password-encryption",
+    "accept": [],
+    "teaching": {
+      "sectionId": "hardening-the-device-verify-and-troubleshoot",
+      "hint": "It is a global service command.",
+      "takeaway": "It converts type 0 passwords to type 7, which anyone can reverse in a second, so it protects only against a glance at the screen. It leaves secret hashes alone. Use secret for anything that matters.",
+      "syntax": [
+        {
+          "text": "service password-encryption",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "core"
+    }
+  },
+  {
+    "id": "security-concepts-d02",
+    "task": "Slow down password guessing against R1's Telnet and SSH logins: after 3 failed logins within 60 seconds, refuse new logins for 120 seconds.",
+    "mode": "R1(config)#",
+    "answer": "login block-for 120 attempts 3 within 60",
+    "accept": [],
+    "teaching": {
+      "sectionId": "hardening-the-device-verify-and-troubleshoot",
+      "hint": "The block time comes first, then the number of attempts, then the window.",
+      "takeaway": "The refusal period is quiet mode. It applies to everyone, including an administrator with the right password. The console is not affected, so keep a console session open when you test it.",
+      "syntax": [
+        {
+          "text": "login block-for",
+          "kind": "keyword"
+        },
+        {
+          "text": "120",
+          "kind": "argument"
+        },
+        {
+          "text": "attempts",
+          "kind": "keyword"
+        },
+        {
+          "text": "3",
+          "kind": "argument"
+        },
+        {
+          "text": "within",
+          "kind": "keyword"
+        },
+        {
+          "text": "60",
+          "kind": "argument"
+        }
+      ],
+      "focus": "core"
+    }
+  },
+  {
+    "id": "security-concepts-d03",
+    "task": "Remote logins to R1 are being refused. Display whether the router is in quiet mode and how long the block has left.",
+    "mode": "R1#",
+    "answer": "show login",
+    "accept": [],
+    "teaching": {
+      "sectionId": "hardening-the-device-verify-and-troubleshoot",
+      "hint": "The display is named after the feature that blocks the logins.",
+      "takeaway": "During a block it reports that the router is in Quiet-Mode, the seconds remaining, and whether a quiet-mode access list exempts any source.",
+      "syntax": [
+        {
+          "text": "show login",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "core"
+    }
+  },
+  {
+    "id": "security-concepts-d04",
+    "task": "During quiet mode, administrators whose addresses are permitted by the standard ACL named ADMINS must still be able to log in. Exempt those sources.",
+    "mode": "R1(config)#",
+    "answer": "login quiet-mode access-class ADMINS",
+    "accept": [],
+    "teaching": {
+      "sectionId": "hardening-the-device-verify-and-troubleshoot",
+      "hint": "The exemption is an ACL attached to quiet mode, not to the VTY lines.",
+      "takeaway": "Sources the ACL permits can keep logging in during the block, and they still need valid credentials. Without this line, only the console gets in.",
+      "syntax": [
+        {
+          "text": "login quiet-mode access-class",
+          "kind": "keyword"
+        },
+        {
+          "text": "ADMINS",
+          "kind": "argument"
+        }
+      ],
+      "focus": "supporting"
+    }
+  }
+]

@@ -309,9 +309,8 @@
   },
   {
     "chapterId": "fhrp-hsrp-vrrp",
-    "goal": "Interpret HSRP and VRRP roles, virtual gateways and failover evidence in the checkpoint and lab.",
+    "goal": "Interpret HSRP and VRRP roles, virtual gateways and failover evidence in the checkpoint and lab. The lab's HSRP commands are here as extra practice.",
     "demand": "analysis",
-    "emptyReason": "This chapter assesses gateway-role and failover interpretation. Its supplied command output, checkpoint and lab provide that practice; memorizing display syntax would not demonstrate the required skill.",
     "reviewLinks": []
   },
   {
@@ -402,9 +401,8 @@
   },
   {
     "chapterId": "security-concepts",
-    "goal": "Choose proportionate security controls and explain what each protects.",
+    "goal": "Choose proportionate security controls, then apply the device controls that hide stored passwords and slow online guessing.",
     "demand": "foundation",
-    "emptyReason": "This chapter’s assessed work is evaluating threats, password policy and controls. Its optional quiet-mode demonstration supplies the commands; the worksheet and checkpoint assess the reasoning.",
     "reviewLinks": [
       {
         "chapterId": "ios-essentials",

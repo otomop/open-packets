@@ -21,5 +21,101 @@
         "v2": "core"
       }
     }
+  },
+  {
+    "id": "virtualization-d12",
+    "task": "Plain show ip route on R1 does not list a customer's LAN. List the VRFs on R1 and the interfaces that belong to each.",
+    "mode": "R1#",
+    "answer": "show vrf",
+    "accept": [],
+    "teaching": {
+      "sectionId": "verify-and-troubleshoot",
+      "hint": "Start with the map of which interface belongs where.",
+      "takeaway": "An interface placed in a VRF leaves the global table, so its routes do not appear in plain show ip route. This display is the quickest way to see which table to read.",
+      "syntax": [
+        {
+          "text": "show vrf",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "supporting"
+    }
+  },
+  {
+    "id": "virtualization-d13",
+    "task": "Display the routing table of VRF BLUE on R1.",
+    "mode": "R1#",
+    "answer": "show ip route vrf BLUE",
+    "accept": [],
+    "teaching": {
+      "sectionId": "vrfs-one-router-several-routing-tables",
+      "hint": "Add the VRF and its name to the ordinary routing-table command.",
+      "takeaway": "The header names the table. A packet that arrives on a BLUE interface is looked up only here. If nothing matches, it is dropped, even when the global table has a route.",
+      "syntax": [
+        {
+          "text": "show ip route vrf",
+          "kind": "keyword"
+        },
+        {
+          "text": "BLUE",
+          "kind": "argument"
+        }
+      ],
+      "focus": "supporting"
+    }
+  },
+  {
+    "id": "virtualization-d14",
+    "task": "From R1, test reachability to BLUE's host 10.10.10.10 from inside VRF BLUE.",
+    "mode": "R1#",
+    "answer": "ping vrf BLUE 10.10.10.10",
+    "accept": [],
+    "teaching": {
+      "sectionId": "verify-and-troubleshoot",
+      "hint": "Name the VRF before the destination.",
+      "takeaway": "A plain ping uses the global table. The classic mistake is to run it, see it fail and conclude that a route is missing when the route sits in a VRF.",
+      "syntax": [
+        {
+          "text": "ping vrf",
+          "kind": "keyword"
+        },
+        {
+          "text": "BLUE",
+          "kind": "argument"
+        },
+        {
+          "text": "10.10.10.10",
+          "kind": "argument"
+        }
+      ],
+      "focus": "supporting"
+    }
+  },
+  {
+    "id": "virtualization-d15",
+    "task": "SW1's trunk to a hypervisor host allows VLANs 10 and 999, and the guests in VLAN 20 are cut off. Add VLAN 20 without replacing the list.",
+    "mode": "SW1(config-if)#",
+    "answer": "switchport trunk allowed vlan add 20",
+    "accept": [],
+    "teaching": {
+      "sectionId": "verify-and-troubleshoot",
+      "hint": "One extra keyword keeps the VLANs that are already allowed.",
+      "takeaway": "Without add, the command replaces the whole allowed list. The VLAN must also exist on SW1 before it appears as active on the trunk.",
+      "syntax": [
+        {
+          "text": "switchport trunk allowed vlan add",
+          "kind": "keyword"
+        },
+        {
+          "text": "20",
+          "kind": "argument"
+        }
+      ],
+      "focus": "core",
+      "focusByTrack": {
+        "v1": "supporting",
+        "v2": "core"
+      }
+    }
   }
 ]

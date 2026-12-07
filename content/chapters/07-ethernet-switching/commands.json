@@ -95,5 +95,68 @@
       ],
       "focus": "core"
     }
+  },
+  {
+    "id": "ethernet-switching-d06",
+    "task": "Display only the entries SW1 has learned from received frames, leaving out the static ones.",
+    "mode": "SW1#",
+    "answer": "show mac address-table dynamic",
+    "accept": [
+      "show mac-address-table dynamic"
+    ],
+    "teaching": {
+      "sectionId": "aging-static-entries-and-the-table-commands",
+      "hint": "Filter the table by the type of entry.",
+      "takeaway": "A dynamic entry is learned from the source MAC of a received frame and ages out when that source stays silent. A static entry is configured and does not age.",
+      "syntax": [
+        {
+          "text": "show mac address-table dynamic",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "core"
+    }
+  },
+  {
+    "id": "ethernet-switching-d07",
+    "task": "A host was moved, and SW1 may still point at its old port. Remove every learned entry so that the table is rebuilt from new frames.",
+    "mode": "SW1#",
+    "answer": "clear mac address-table dynamic",
+    "accept": [
+      "clear mac-address-table dynamic"
+    ],
+    "teaching": {
+      "sectionId": "aging-static-entries-and-the-table-commands",
+      "hint": "It is a privileged EXEC command, not a configuration command.",
+      "takeaway": "It removes learned entries only. A configured static entry stays until you remove it with the matching no mac address-table static command.",
+      "syntax": [
+        {
+          "text": "clear mac address-table dynamic",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "core"
+    }
+  },
+  {
+    "id": "ethernet-switching-d08",
+    "task": "Display how long SW1 keeps a dynamic entry whose host has stopped sending.",
+    "mode": "SW1#",
+    "answer": "show mac address-table aging-time",
+    "accept": [
+      "show mac-address-table aging-time"
+    ],
+    "teaching": {
+      "sectionId": "aging-static-entries-and-the-table-commands",
+      "hint": "Ask the table for its timer.",
+      "takeaway": "The default is 300 seconds. Each frame from a source restarts its timer, and frames sent to a host do not.",
+      "syntax": [
+        {
+          "text": "show mac address-table aging-time",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "core"
+    }
   }
 ]

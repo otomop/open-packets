@@ -99,5 +99,120 @@
         "v2": "core"
       }
     }
+  },
+  {
+    "id": "dns-d14",
+    "task": "R1 should send its own name queries to the resolver at 10.1.1.53. Name that resolver.",
+    "mode": "R1(config)#",
+    "answer": "ip name-server 10.1.1.53",
+    "accept": [],
+    "teaching": {
+      "sectionId": "dns-on-a-cisco-router",
+      "hint": "The command names the server the router itself asks.",
+      "takeaway": "This makes the router a DNS client only. It does not change what the PCs use, and it does not make the router a DNS server. Lookup must also be on, which it is by default.",
+      "syntax": [
+        {
+          "text": "ip name-server",
+          "kind": "keyword"
+        },
+        {
+          "text": "10.1.1.53",
+          "kind": "argument"
+        }
+      ],
+      "focus": "supporting"
+    }
+  },
+  {
+    "id": "dns-d15",
+    "task": "On R1, a name typed with no dot should be completed with lab.example. Set that default suffix.",
+    "mode": "R1(config)#",
+    "answer": "ip domain name lab.example",
+    "accept": [
+      "ip domain-name lab.example"
+    ],
+    "teaching": {
+      "sectionId": "dns-on-a-cisco-router",
+      "hint": "Current releases write it as three words; older ones join two of them with a hyphen.",
+      "takeaway": "A name with no dot, such as app, is then looked up as app.lab.example. Older releases spell the command ip domain-name, and Packet Tracer accepts both forms.",
+      "syntax": [
+        {
+          "text": "ip domain name",
+          "kind": "keyword"
+        },
+        {
+          "text": "lab.example",
+          "kind": "argument"
+        }
+      ],
+      "focus": "supporting"
+    }
+  },
+  {
+    "id": "dns-d16",
+    "task": "R1 must resolve the name localweb to 10.1.1.80 even when no DNS server is reachable. Create that static entry.",
+    "mode": "R1(config)#",
+    "answer": "ip host localweb 10.1.1.80",
+    "accept": [],
+    "teaching": {
+      "sectionId": "dns-on-a-cisco-router",
+      "hint": "Give the name first, then its address.",
+      "takeaway": "IOS checks its own host table before it sends a query, so this name works with no server at all and produces no Translating line.",
+      "syntax": [
+        {
+          "text": "ip host",
+          "kind": "keyword"
+        },
+        {
+          "text": "localweb",
+          "kind": "argument"
+        },
+        {
+          "text": "10.1.1.80",
+          "kind": "argument"
+        }
+      ],
+      "focus": "supporting"
+    }
+  },
+  {
+    "id": "dns-d17",
+    "task": "A name resolves from R1 and you want to know whether the answer came from a static entry or from a query. Display R1's host table.",
+    "mode": "R1#",
+    "answer": "show hosts",
+    "accept": [],
+    "teaching": {
+      "sectionId": "dns-on-a-cisco-router",
+      "hint": "The table holds both the static entries and the cached answers.",
+      "takeaway": "The host table is the first place IOS looks. A static ip host entry and a cached DNS answer both appear here, which is why a name can keep working after its server has gone.",
+      "syntax": [
+        {
+          "text": "show hosts",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "supporting"
+    }
+  },
+  {
+    "id": "dns-d18",
+    "task": "This lab router has no reachable DNS server, and a mistyped name should fail at once instead of being sent as a query. Turn R1's DNS client off.",
+    "mode": "R1(config)#",
+    "answer": "no ip domain-lookup",
+    "accept": [
+      "no ip domain lookup"
+    ],
+    "teaching": {
+      "sectionId": "dns-on-a-cisco-router",
+      "hint": "Lookup is on by default, so a configuration normally shows only its negative.",
+      "takeaway": "With lookup off and no static entry, a name stops at once with % Unrecognized host or address. Static ip host entries still resolve.",
+      "syntax": [
+        {
+          "text": "no ip domain-lookup",
+          "kind": "keyword"
+        }
+      ],
+      "focus": "supporting"
+    }
   }
 ]
