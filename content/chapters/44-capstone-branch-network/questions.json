@@ -874,5 +874,35 @@
       "2": "A /28 holds 14 hosts and would keep the addresses, but it is not the smallest block for six.",
       "3": "A /30 has only two usable addresses."
     }
+  },
+  {
+    "id": "capstone-branch-network-q30",
+    "type": "single",
+    "objectives": [
+      "v1:5.6",
+      "v2:4.6"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "GUEST-IN, inbound on R1 Gi0/0.20",
+      "text": "ip access-list extended GUEST-IN\n 10 permit udp any eq 68 any eq 67\n 20 permit icmp 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255 echo-reply\n 40 deny ip 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255\n 50 deny ip 10.10.20.0 0.0.0.255 10.10.99.0 0.0.0.255\n 60 deny ip 10.10.20.0 0.0.0.255 10.255.0.0 0.0.255.255\n 70 permit ip 10.10.20.0 0.0.0.255 any\n\nPackets from PC-GUEST, 10.10.20.50:\n A  HTTP request to 198.51.100.10\n B  echo request to 10.255.12.2\n C  SSH to 10.10.20.1\n D  TCP reply to a connection that staff PC 10.10.10.50 opened"
+    },
+    "prompt": "Which of the four packets does GUEST-IN permit?",
+    "options": [
+      "A and C",
+      "A only",
+      "A, B and C",
+      "A, C and D"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A matches nothing until line 70, which permits it. C is addressed to the guest gateway, which is in none of the denied blocks, so line 70 permits it too; the VTY access list is what stops a guest login. B is denied by line 60, because `10.255.12.2` is inside `10.255.0.0/16`. D is denied by line 40: the list is stateless, and line 20 excepts only ICMP echo replies.",
+    "whyWrong": {
+      "1": "C reaches line 70 as well. Its destination, `10.10.20.1`, is not in the staff, management or `10.255.0.0/16` blocks.",
+      "2": "B goes to the transit link, and line 60 covers every address in `10.255.0.0/16`.",
+      "3": "A TCP reply to staff is a guest-to-staff packet like any other, and line 40 denies it."
+    }
   }
 ]

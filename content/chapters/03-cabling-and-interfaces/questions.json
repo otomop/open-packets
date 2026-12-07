@@ -1062,5 +1062,35 @@
       "2": "Fiber carries 1 Gbps, 10 Gbps and more.",
       "3": "A transceiver converts between optical and electrical signals, so that is not the obstacle."
     }
+  },
+  {
+    "id": "cabling-and-interfaces-q39",
+    "type": "single",
+    "objectives": [
+      "v1:1.4",
+      "v2:1.1"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Three 10/100 copper links",
+      "text": "Link 1  SW1 Fa0/24: auto\n        SW2 Fa0/24: speed 100, duplex full\nLink 2  SW2 Fa0/23: speed 100, duplex half\n        SW3 Fa0/23: auto\nLink 3  SW3 Fa0/22: speed 10\n        SW4 Fa0/22: speed 100\n\nAll cables are good and of the right type."
+    },
+    "prompt": "Which statement describes the three links?",
+    "options": [
+      "Link 1 is up with a duplex mismatch; link 2 works at half duplex; link 3 is down",
+      "Link 1 works at full duplex; link 2 is up with a duplex mismatch; link 3 is down",
+      "Links 1 and 2 are both up with a duplex mismatch; link 3 works at 10 Mbps",
+      "All three links are up, and only link 3 has a mismatch"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "An auto port facing a forced port can sense the speed but must guess the duplex, and on 10 and 100 Mbps it guesses half. On link 1 that guess meets a forced full, a mismatch. On link 2 the guess happens to match the forced half, so the link works. On link 3 the two forced speeds differ, so no link forms.",
+    "whyWrong": {
+      "1": "The auto end of link 1 cannot learn that its partner is at full duplex, so it settles at half.",
+      "2": "On link 2 the forced end is at half, which is what the auto end falls back to. Two different forced speeds give no link at all.",
+      "3": "Link 3 never comes up, and link 1 is the one that runs with a mismatch."
+    }
   }
 ]

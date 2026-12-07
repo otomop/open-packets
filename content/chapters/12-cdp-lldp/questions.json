@@ -704,5 +704,35 @@
       "2": "CDP is independent of routing protocols.",
       "3": "One small frame every 60 seconds uses negligible bandwidth."
     }
+  },
+  {
+    "id": "cdp-lldp-q34",
+    "type": "single",
+    "objectives": [
+      "v1:2.3",
+      "v2:2.3"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Two tables and the diagram on file",
+      "text": "SW1# show cdp neighbors\nDevice ID   Local Intrfce   Holdtme   Capability   Platform    Port ID\nSW2         Gig 0/3         162       S I          WS-C2960-   Gig 0/4\nR1          Gig 0/5         141       R S I        ISR4331/K   Gig 0/0/1\n\nSW2# show cdp neighbors\nDevice ID   Local Intrfce   Holdtme   Capability   Platform    Port ID\nSW1         Gig 0/4         170       S I          WS-C2960-   Gig 0/3\nSW3         Fas 0/24        128       S I          WS-C2960-   Fas 0/24\n\nDiagram on file:\n A  SW1 Gi0/3 to SW2 Gi0/3\n B  SW1 Gi0/5 to R1 Gi0/0/1\n C  SW1 Fa0/24 to SW3 Fa0/24"
+    },
+    "prompt": "All entries are fresh. Which lines of the diagram are wrong?",
+    "options": [
+      "A and C",
+      "A only",
+      "C only",
+      "B and C"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Local Intrfce is the port on the device you are logged in to, and Port ID is the neighbor's port. Both tables agree that the SW1 to SW2 link is SW1 Gi0/3 to SW2 Gi0/4, so line A names the wrong port on SW2. SW3 appears only in SW2's table, on Fa0/24, so it connects to SW2 and not to SW1, and line C is wrong. Line B matches SW1's row for R1.",
+    "whyWrong": {
+      "1": "Line C is wrong as well: SW1 has no entry for SW3, and SW2 lists it on Fa0/24.",
+      "2": "Line A is wrong as well: SW2's end of the link is Gi0/4, in both tables.",
+      "3": "Line B is correct. SW1 lists R1 on local port Gi0/5 with Port ID Gi0/0/1."
+    }
   }
 ]

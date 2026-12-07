@@ -943,5 +943,35 @@
       "2": "local is reached only if every server in the group fails to answer.",
       "3": "A rejected login gets no session at any privilege level."
     }
+  },
+  {
+    "id": "aaa-tacacs-radius-q35",
+    "type": "single",
+    "objectives": [
+      "v1:5.8",
+      "v2:4.1"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "R1 login policy",
+      "text": "aaa new-model\naaa authentication login default local\naaa authentication login VTY-AUTH group MGMT-TAC local\n!\nline con 0\n (no login authentication line, so it uses the default list)\nline vty 0 15\n login authentication VTY-AUTH\n transport input ssh\n\nLocal database: recovery\nTACACS+ server in MGMT-TAC: reachable; it knows netadmin only\n\nLogin attempts, each with the correct password:\n 1  recovery on the console\n 2  recovery over SSH\n 3  netadmin over SSH\n 4  netadmin on the console"
+    },
+    "prompt": "Which attempts succeed?",
+    "options": [
+      "1 and 3",
+      "1, 2 and 3",
+      "3 and 4",
+      "All four"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The console uses the default list, which is local only, so `recovery` gets in there and `netadmin` does not. SSH uses `VTY-AUTH`, which asks the server first. The server is answering, so its verdict is final: it accepts `netadmin` and rejects `recovery`, and a rejection does not move on to the local method.",
+    "whyWrong": {
+      "1": "The server answered attempt 2 with a rejection. Only a server that does not answer sends IOS on to `local`.",
+      "2": "The console never asks the server, and `netadmin` is not in the local database.",
+      "3": "Attempts 2 and 4 each fail on the first method of their list, and neither list goes further in these conditions."
+    }
   }
 ]

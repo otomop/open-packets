@@ -996,5 +996,35 @@
       "1": "`MM_NO_STATE` shows a main mode exchange that has not completed.",
       "3": "`FULL` is an OSPF neighbor state."
     }
+  },
+  {
+    "id": "vpns-ipsec-q44",
+    "type": "single",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "R-BR, policy-based VPN to R-HQ",
+      "text": "Crypto ACL, used only by the crypto map on the WAN interface:\n permit ip 10.1.1.0 0.0.0.255 10.2.2.0 0.0.0.255\n\nR-BR has a default route to the ISP, and the VPN is up.\n\nPackets that R-BR sends out of its WAN interface:\n A  10.1.1.10 to 10.2.2.20\n B  10.1.1.10 to 203.0.113.80\n C  10.1.3.10 to 10.2.2.20   (a second branch LAN)\n D  ping 10.2.2.20 typed on R-BR, sourced from 198.51.100.1"
+    },
+    "prompt": "What does R-BR do with the four packets?",
+    "options": [
+      "It encrypts A only and forwards B, C and D unencrypted",
+      "It encrypts A and C, and drops B and D at the implicit deny",
+      "It encrypts A, C and D and forwards B unencrypted",
+      "It encrypts A only and drops B, C and D at the implicit deny"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "In a crypto ACL, `permit` means encrypt. Only A has both a source in `10.1.1.0/24` and a destination in `10.2.2.0/24`. A crypto ACL is not a filter, so the packets it does not match are forwarded normally by the default route, unencrypted. C and D will not reach `10.2.2.20` that way, but R-BR does not drop them.",
+    "whyWrong": {
+      "1": "C comes from `10.1.3.0/24`, which the entry does not match, and a crypto ACL does not drop what it does not match.",
+      "2": "D is sourced from the WAN address `198.51.100.1`, and C from another LAN. Neither matches the entry's source.",
+      "3": "The implicit deny of a crypto ACL means \"do not encrypt\". The packets are still forwarded if a route exists."
+    }
   }
 ]

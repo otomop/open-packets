@@ -670,5 +670,35 @@
       "2": "It obscures individual password strings only, with a weak reversible scheme.",
       "3": "Existing type 7 strings stay as they are after the command is removed."
     }
+  },
+  {
+    "id": "security-concepts-q29",
+    "type": "single",
+    "objectives": [
+      "v1:5.1",
+      "v1:5.4"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Incident review",
+      "text": "Three attacks last quarter:\n 1  Username and password pairs stolen from a shopping site\n    were each tried once on the VPN, and two of them worked\n 2  One common password was tried once on each of 4,000 accounts\n 3  A copied router configuration was attacked on the\n    attacker's own computer until a type 5 hash was guessed\n\nProposed control: lock an account for 15 minutes after\nfive failed logins"
+    },
+    "prompt": "Which of the three attacks does the proposed control stop?",
+    "options": [
+      "None of them",
+      "Attack 1 only",
+      "Attack 2 only",
+      "Attacks 1 and 2"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A lockout counts failed logins on one account. Credential stuffing and password spraying each make only one attempt on an account, so neither reaches five failures. The third attack is offline: it never touches a login prompt, so no lockout applies. Multifactor authentication and unique passwords answer the first two, and a slow, salted hash with a long password answers the third.",
+    "whyWrong": {
+      "1": "Each stolen pair was tried once, and a reused password is correct on that first attempt.",
+      "2": "Spraying exists to stay under a per-account threshold: one attempt on each account.",
+      "3": "Neither attack fails five times on any single account."
+    }
   }
 ]
