@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["2 × Catalyst 2960 (S1; S2 is needed only for the extension)", "3 × PC-PT (PC-A, PC-B, PC-C)"]
 minutes: 40
 ---
-You will watch the lesson's learn, forward and flood rules happen one frame at a time. The core lab, Steps 1–7, takes about 40 minutes: a single switch learns three hosts, floods an unknown unicast, and you work out aging and save the result. The optional extension, Steps 8–11, adds about 40 minutes: two hosts move behind a second switch, so one port learns several addresses, and then a wrong static entry breaks one host and you find and remove it. Your MAC addresses will differ from the output below, so record and use your own.
+You will watch the lesson's learn, forward and flood rules happen one frame at a time. The core lab, Steps 1–7, takes about 40 minutes: a single switch learns three hosts, floods an unknown unicast, and you work out aging and save the result. The optional extension, Steps 8–11, adds about 40 minutes: two hosts move behind a second switch, so one port learns several addresses, and then a wrong static entry breaks one host and you find and remove it. Your MAC addresses will differ from the output below, so record and use your own. Steps 1–11 were run in Packet Tracer 9.0.1, including the two Simulation-mode traces in Steps 3 and 5. The Simulation view in Step 10 and the Challenge were not run.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -60,7 +60,9 @@ S1# show vlan brief
 ```
 
 :::expected
-Fa0/1–3 show as connected in VLAN 1. Wait until the link lights turn green, about 30 seconds, before you capture anything. The sample MAC addresses used later stand for the real ones you recorded.
+Fa0/1–3 show as connected in VLAN 1: `show interfaces status` lists each as `connected`, VLAN `1`, `a-full` and `a-100`, and every other port as `notconnect`. Wait until the link lights turn green, about 30 seconds, before you capture anything. The sample MAC addresses used later stand for the real ones you recorded.
+
+In Packet Tracer, `ipconfig /all` lists two adapters and stops at `--More--`. Record the `Physical Address` under `FastEthernet0 Connection`, not the one under `Bluetooth Connection`, and press the space bar to finish the listing before you type anything else.
 :::
 
 ```state
@@ -78,7 +80,7 @@ S1# show mac address-table
 ```
 
 :::expected
-The dynamic host entries are gone. If a PC sends background traffic, its row reappears at once; clear again just before the next test if that happens.
+The dynamic host entries are gone. If a PC sends background traffic, its row reappears at once; clear again just before the next test if that happens. On a new Packet Tracer 2960 whose PCs have sent nothing yet, the table is empty both before and after the clear: the command prints only the column headings.
 :::
 
 ```state
@@ -106,6 +108,8 @@ S1# show mac address-table
 :::expected
 The ARP request teaches A on Fa0/1 and is flooded to Fa0/2 and Fa0/3. B replies; the source teaches B on Fa0/2, and the reply is forwarded only to A's known port. Subsequent ICMP request/reply frames use the learned ports. PC-C does not answer an ARP request for B's address, so receiving that request alone does not teach C's MAC.
 
+In Packet Tracer 9.0.1, select **Show All/None** to clear every filter, then **Edit Filters** and tick ARP and ICMP on the IPv4 tab. `arp -a` answers `No ARP Entries Found`. After you start the ping, two envelopes wait on PC-A. The first Capture/Forward moves the ARP request to S1, and the table then holds one row: PC-A's MAC on `Fa0/1`. The next step delivers a copy to PC-B and a copy to PC-C. PC-B's envelope shows a tick and PC-C's shows a red cross, because PC-C discards a request for someone else's address. The reply then travels to S1 and on to PC-A only, and the table gains PC-B's MAC on `Fa0/2`. The echo request that follows goes to PC-B alone.
+
 Host rows after A and B communicate:
 ```output S1# show mac address-table
 Vlan    Mac Address       Type        Ports
@@ -132,7 +136,7 @@ S1# show mac address-table
 ```
 
 :::expected
-C appears as a dynamic entry on Fa0/3. A and B are still present unless five minutes have passed since they last sent a frame.
+C appears as a dynamic entry on Fa0/3. A and B are still present unless five minutes have passed since they last sent a frame. The ping gets four replies marked `TTL=128`, and the table lists three `DYNAMIC` rows.
 :::
 
 ```state
@@ -156,6 +160,8 @@ ping 192.168.90.20
 
 :::expected
 A already knows B's MAC, so it can send an ICMP frame addressed to that unicast MAC without a new ARP exchange. S1 learns A but does not know B's location; the first request is copied to both Fa0/2 and Fa0/3. Its destination remains B's unicast MAC. B's reply teaches B, allowing the following request to use Fa0/2 alone. If you instead observe ARP first, refresh A's mapping and repeat: the ARP reply would teach B before the ICMP request, defeating this demonstration.
+
+In Packet Tracer 9.0.1, only one envelope waits on PC-A this time: the echo request, with no ARP beside it. One step takes it to S1 and the next delivers copies to both PC-B and PC-C. PC-C's copy shows a red cross: the frame reached PC-C, which discarded it because it was addressed to another MAC. The reply returns through S1 to PC-A only.
 :::
 
 ```state
@@ -164,7 +170,7 @@ A already knows B's MAC, so it can send an ICMP frame addressed to that unicast 
 
 ## Step 6: Explain aging from source evidence
 
-On real IOS you would display the aging timer with `show mac address-table aging-time` (300 seconds by default); Packet Tracer does not have it. Instead, list only the dynamic rows, the ones that age:
+On real IOS you would display the aging timer with `show mac address-table aging-time` (300 seconds by default); Packet Tracer does not have it and answers `% Invalid input detected`. Instead, list only the dynamic rows, the ones that age:
 
 ```ios S1
 S1# show mac address-table dynamic
@@ -281,7 +287,7 @@ S2# show mac address-table
 ```
 
 :::expected
-S1 reaches B and C through Fa0/24, so their two different MACs appear on that one port. A is learned DYNAMIC on S1 Fa0/1. S2 learns A through its Fa0/24, B on Fa0/2, and C on Fa0/3. Each switch may also show the other switch's own port MAC on Fa0/24; ignore it.
+S1 reaches B and C through Fa0/24, so their two different MACs appear on that one port. A is learned DYNAMIC on S1 Fa0/1. S2 learns A through its Fa0/24, B on Fa0/2, and C on Fa0/3. In Packet Tracer each switch also shows a fourth row on Fa0/24: the MAC address of the other switch's own Fa0/24 port. Switches send each other housekeeping frames, and those have a source address too. Ignore that row.
 :::
 
 ```state
@@ -320,7 +326,9 @@ Press Enter at each destination-filename prompt. Save `07-switching-baseline.pkt
 :::expected
 For the paper exchange, S2 sees B on Fa0/2 and S1 sees B through Fa0/24 because the broadcast crosses the uplink. C's reply goes directly from S2 Fa0/3 to its known B port, so S1 does not learn C from that reply.
 
-For the live move, A's first new source frame updates its dynamic entry to Fa0/4. Correct host ARP information can remain; the switch learns a new physical path for the same source MAC. After you restore the cable and A sends again, A is learned on Fa0/1 once more.
+For the live move, A's first new source frame updates its dynamic entry to Fa0/4. Correct host ARP information can remain; the switch learns a new physical path for the same source MAC.
+
+If the rows are missing, ping again and look at once. In the Packet Tracer 9.0.1 run, a check about ten seconds after the first ping on the new port showed neither A nor B, although the ping had four replies. After a second ping, A was listed on `Fa0/4` and stayed there. The likely cause is spanning tree, which makes a switch forget entries within seconds for a short while after a port changes state. Waiting about a minute after the link light turns green avoids it. After you restore the cable and A sends again, A is learned on Fa0/1 once more.
 :::
 
 ```state
@@ -349,6 +357,8 @@ ping 192.168.90.30
 
 :::expected
 S1 now believes B is on Fa0/1. A frame from A to B arrives on Fa0/1 with a destination mapped to that same port, so S1 filters it instead of forwarding it toward S2. The ping from A to B fails while the ping from A to C still works. Clearing dynamic entries does not help because the entry is static.
+
+In Packet Tracer, the first `show mac address-table` lists B's MAC as `STATIC` on `Fa0/1`, and B's dynamic row on Fa0/24 has already gone. After the clear, the static row is the only row left. The ping to B prints `Request timed out.` four times, and the ping to C gets four replies.
 :::
 
 ```state
