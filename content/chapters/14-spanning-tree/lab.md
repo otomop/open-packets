@@ -10,7 +10,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 Start with a new Packet Tracer file. You will establish a complete VLAN and trunk baseline, predict port roles, alter one parameter at a time, and restore each change before the next exercise. Keep a worksheet containing the root BID, local BID, total root cost, root port, and alternate ports for every switch.
 
-Interface names match the 2960-24TT model. On CML or hardware, map these connections to the interfaces on your licensed switch image and retain the explicit VLAN 10 costs. Display formatting and convergence timing can differ.
+Interface names match the 2960-24TT model. On CML or hardware, map these connections to the interfaces on your licensed switch image and retain the explicit VLAN 10 costs. Display formatting and convergence timing can differ. The output quoted in this lab is what the 2960 and the PCs print in Packet Tracer 9.0.1.
 
 ## Topology
 
@@ -143,7 +143,11 @@ SW3# show spanning-tree vlan 10
 ```
 
 :::expected
-Each switch reports `rstp` for VLAN 10. The interswitch ports form trunks with matching native and allowed VLANs; one redundant path does not forward VLAN 10. At this point every switch has configurable priority 32768, displayed as 32778 for VLAN 10, so the lowest actual MAC wins. Record the three actual Bridge ID MAC addresses; do not substitute the illustrative MACs from the lesson.
+Each switch reports `rstp` for VLAN 10. The interswitch ports form trunks with matching native and allowed VLANs: `show interfaces trunk` lists each one as mode `on`, `802.1q`, `trunking`, native VLAN `999`, with 10,999 allowed. One redundant path does not forward VLAN 10.
+
+While one end of a link is a trunk and the other end is not configured yet, both consoles complain, and the messages can land in the middle of a command you are typing. Keep typing; the command is not damaged. Expect `%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on FastEthernet0/24 (999), with Switch FastEthernet0/24 (1).`, then `%SPANTREE-2-RECV_PVID_ERR` and `%SPANTREE-2-BLOCK_PVID_LOCAL`, and finally `%SPANTREE-2-UNBLOCK_CONSIST_PORT: Unblocking FastEthernet0/24 on VLAN0999. Port consistency restored.` once both ends match.
+
+At this point every switch has configurable priority 32768, displayed as 32778 for VLAN 10, so the lowest actual MAC wins. Record the three actual Bridge ID MAC addresses; do not substitute the illustrative MACs from the lesson.
 :::
 
 ```state
@@ -167,7 +171,20 @@ SW1# show spanning-tree vlan 10
 ```
 
 :::expected
-Both PCs belong to VLAN 10 through Fa0/5. After convergence and address resolution, repeated pings succeed. MAC addresses are learned along the current forwarding path; a switch does not need an IP address to forward these frames. If pings fail, fix cabling, PC masks, access membership, and trunk VLANs before proceeding.
+Both PCs belong to VLAN 10 through Fa0/5. After convergence and address resolution, repeated pings succeed with four replies and `TTL=128`. MAC addresses are learned along the current forwarding path; a switch does not need an IP address to forward these frames. Packet Tracer ages the PC entries out quickly, so if the table lists only the neighboring switches' own port addresses, ping again and read it at once. If pings fail, fix cabling, PC masks, access membership, and trunk VLANs before proceeding.
+
+If all of those are right and the ping still prints `Request timed out.` four times, look for a stuck port. Building the triangle one switch at a time makes a root port change while its neighbors are still half configured, and Packet Tracer 9.0.1 can leave that switch confused afterward. In the run this lab was checked with, it was SW1: `show spanning-tree vlan 10` listed two ports in the Root role, `Fa0/24 Root BLK` and `Gi0/1 Root FWD`, and `show spanning-tree interface gigabitethernet0/1` listed VLAN0010 as `Root LSN`. A port in the listening state forwards nothing, so PC-A was cut off although the main table said `FWD`. The cure is to restart the port named on the `Port` line under Root ID:
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface gigabitethernet0/1
+SW1(config-if)# shutdown
+SW1(config-if)# no shutdown
+SW1(config-if)# end
+SW1# show spanning-tree vlan 10
+```
+
+About ten seconds later the table shows `Fa0/24 Altn BLK` and `Gi0/1 Root FWD`, and the ping succeeds. Real switches do not need this step.
 :::
 
 ```state
@@ -207,7 +224,7 @@ SW2 has priority 24576 (displayed 24586), SW3 28672 (28682), SW1 32768 (32778). 
 | SW3 | 4 / Gi0/2 | Gi0/1 designated forwarding |
 | SW1 | 8 / Gi0/1 | Fa0/24 alternate discarding |
 
-SW1's direct path costs 19, while the route through SW3 costs 4 + 4 = 8. A SW1 row is `Fa0/24 Altn BLK 19 128.24 P2p`. Read the actual output rather than requiring identical spacing or MACs. This is the baseline to which every experiment returns.
+SW1's direct path costs 19, while the route through SW3 costs 4 + 4 = 8. A SW1 row is `Fa0/24 Altn BLK 19 128.24 P2p`. Read the actual output rather than requiring identical spacing or MACs. To see what each macro wrote, run `show running-config | include spanning`: SW2 holds `spanning-tree vlan 10 priority 24576` and SW3 holds `spanning-tree vlan 10 priority 28672`. This is the baseline to which every experiment returns.
 :::
 
 ```state
@@ -231,7 +248,7 @@ SW3# show spanning-tree vlan 10
 ```
 
 :::expected
-SW1 selects Fa0/24 as root port with total cost 2. On the SW1–SW3 segment, SW1 now advertises 2 while SW3 advertises 4, so SW1 Gi0/1 becomes designated and SW3 Gi0/1 becomes alternate. SW3 keeps Gi0/2 as root port: its direct cost 4 beats 4 + 2 = 6 through SW1. The change therefore affects another switch's role as well as SW1's local decision.
+SW1 selects Fa0/24 as root port with total cost 2. On the SW1–SW3 segment, SW1 now advertises 2 while SW3 advertises 4, so SW1 Gi0/1 becomes designated and SW3 Gi0/1 becomes alternate. SW3 keeps Gi0/2 as root port: its direct cost 4 beats 4 + 2 = 6 through SW1. The change therefore affects another switch's role as well as SW1's local decision. It is immediate: SW1's next `show` reads `Fa0/24 Root FWD 2` and `Gi0/1 Desg FWD 4`, and SW3's reads `Gi0/1 Altn BLK 4`.
 :::
 
 ```state
@@ -255,7 +272,9 @@ SW3# show spanning-tree vlan 10
 ```
 
 :::expected
-SW1 returns to cost 8 through Gi0/1, with Fa0/24 alternate. SW3 Gi0/1 returns to designated. Restoring a documented explicit value is preferable here to guessing whether a different platform's automatic cost method matches the worksheet.
+The baseline is SW1 at cost 8 through Gi0/1, with Fa0/24 alternate and SW3 Gi0/1 designated. A real switch returns to it within seconds: SW3 hears SW1 advertise cost 19 on their link, knows its own cost of 4 is better, and takes the designated role back.
+
+Packet Tracer 9.0.1 does not make that move by itself. Two minutes after the cost was restored, SW1 still used Fa0/24 as its root port, now at cost 19, and SW3 Gi0/1 was still `Altn BLK`. That tree has no loop, but it is not the baseline. Restart SW1 Gi0/1 to make both switches recalculate: enter `interface gigabitethernet0/1`, then `shutdown`, then `no shutdown`. About ten seconds later SW1 shows `Cost 8`, `Gi0/1 Root FWD` and `Fa0/24 Altn BLK`, and SW3 Gi0/1 reads `Desg FWD`. Restoring a documented explicit value is preferable here to guessing whether a different platform's automatic cost method matches the worksheet.
 :::
 
 ```state
@@ -281,7 +300,7 @@ SW1# show spanning-tree vlan 10
 ```
 
 :::expected
-SW2 stays root because the FastEthernet link still connects it to SW1. SW1 uses Fa0/24 with cost 19 and becomes designated on Gi0/1. SW3 reaches SW2 through SW1: Gi0/1 is root port and total cost is 4 + 19 = 23. A ping or two may be lost during the transition, then replies resume. Rapid PVST+ makes this quick because SW1's alternate port already knows a second path to the root.
+SW2 stays root because the FastEthernet link still connects it to SW1. SW1 uses Fa0/24 with cost 19 and becomes designated on Gi0/1. SW3 reaches SW2 through SW1: Gi0/1 is root port and total cost is 4 + 19 = 23. SW3's table now lists only Gi0/1, as `Root FWD`, and its Root ID block shows `Cost 23`. Both switches have changed by the time you can type the next `show`. A ping or two may be lost during the transition, then replies resume. Rapid PVST+ makes this quick because SW1's alternate port already knows a second path to the root.
 :::
 
 ```state
@@ -305,7 +324,7 @@ SW1# show spanning-tree vlan 10
 ```
 
 :::expected
-SW3 again uses Gi0/2 with total cost 4; SW1 uses Gi0/1 with total cost 8. SW1 Fa0/24 is alternate. Confirm ping connectivity before moving to the root-election experiment.
+SW3 again uses Gi0/2 with total cost 4; SW1 uses Gi0/1 with total cost 8. SW1 Fa0/24 is alternate. Packet Tracer makes this change without help, within about half a minute. Confirm ping connectivity before moving to the root-election experiment.
 
 This completes the core lab. Save each switch with `copy running-config startup-config`, pressing Enter at the filename prompt, and save the project as `stp-baseline.pkt`. If you continue with the extension, Step 9 saves the same baseline again.
 :::
@@ -334,7 +353,7 @@ SW3# show spanning-tree vlan 10
 ```
 
 :::expected
-SW1 becomes root with displayed priority 4106. SW3's Gi0/1 is root port at cost 4. SW2 reaches SW1 through SW3 using Gi0/1 at total cost 8; SW2 Fa0/24 is alternate because its direct cost is 19. SW2's configured numeric priority remains 24576.
+SW1 becomes root with displayed priority 4106 and the line `This bridge is the root`; all three of its ports read `Desg FWD`. SW3's Gi0/1 is root port at cost 4. SW2 reaches SW1 through SW3 using Gi0/1 at total cost 8; SW2 Fa0/24 is alternate because its direct cost is 19. SW2's configured numeric priority remains 24576.
 :::
 
 ```state
@@ -364,7 +383,7 @@ SW3# copy running-config startup-config
 ```
 
 :::expected
-All switches identify SW2 as VLAN 10 root. The root costs are SW1 8, SW2 0, SW3 4, and the only blocked interswitch end for VLAN 10 is SW1 Fa0/24. PC-A reaches PC-B. Keep the worksheet and saved project together so a later result can be compared with a known configuration.
+All switches identify SW2 as VLAN 10 root. Straight after the root moves back, SW1's PC port Fa0/5 can read `Desg BLK` for about 30 seconds: an ordinary access port waits out the forward delay after a root change. Wait for `FWD` before you ping. The root costs are SW1 8, SW2 0, SW3 4, and the only blocked interswitch end for VLAN 10 is SW1 Fa0/24. PC-A reaches PC-B. Keep the worksheet and saved project together so a later result can be compared with a known configuration.
 
 Your evidence record must cover five states: baseline, changed receiving cost, failed link, changed root, and restored baseline. For each, identify the root, root cost/port on both non-root switches, both roles on the redundant segment, and a fresh PC test. Mark predictions separately from observations. A command accepted without the expected operational result is not completion.
 :::
@@ -378,6 +397,7 @@ Your evidence record must cover five states: baseline, changed receiving cost, f
 - Wrong root: compare the complete Root ID and Bridge ID on all three switches; check the priority for VLAN 10, not VLAN 1 or 999.
 - Correct root but unexpected path: compare the local cost with the received neighbor cost. Confirm the port labels and any leftover cost override.
 - VLAN 10 missing on a link: inspect `show interfaces trunk` and VLAN existence at both ends. A native-VLAN mismatch is a trunk fault to correct before analyzing STP roles.
+- Two ports in the `Root` role on one switch, or a root port that stays `LSN`, in Packet Tracer: restart that port with `shutdown` and `no shutdown`. Steps 2 and 5 show when this happens.
 - A command is rejected: verify the prompt first. For a rejected optional show command, use the full `show spanning-tree vlan 10` and `show running-config`. Do not replace missing simulation features with guessed observations.
 - PC ping fails while the tree matches: verify PC masks and VLAN 10 access ports, allow ARP resolution, and inspect learned MAC addresses. STP does not configure host addressing.
 
@@ -394,6 +414,8 @@ Predict the VLAN 20 root, both non-root costs/root ports, and both roles on SW2�
 
 :::solution
 SW1 becomes the VLAN 20 root. SW2 uses Fa0/24 at cost 6 instead of 8 through SW3. SW3 uses Gi0/1 at cost 4. On SW2–SW3, SW3 advertises 4 against SW2’s 6, so SW3 Gi0/2 is designated and SW2 Gi0/1 is alternate. SW2 remains the root for VLAN 10.
+
+In the output, SW1's `show spanning-tree vlan 20` reads `This bridge is the root` with priority 8212, which is 8192 plus the VLAN number. SW2 lists `Fa0/24 Root FWD 6` and `Gi0/1 Altn BLK 4`, and the last list in its `show interfaces trunk` shows 10,20,999 forwarding on Fa0/24 but only 10,999 on Gig0/1: the same trunk forwards VLAN 10 and blocks VLAN 20. SW3 shows `Cost 4` through Gi0/1 and bridge priority 24596.
 
 One complete addition follows; it assumes all earlier baseline configuration remains in place.
 
