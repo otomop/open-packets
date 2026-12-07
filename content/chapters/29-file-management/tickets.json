@@ -29,5 +29,36 @@
     ],
     "explanation": "Copying into running-config merges commands, and the file has no command to remove Loopback29. The restored hostname shows the commands were applied.",
     "fix": "Remove the leftover interface:\n\n```ios R1\nR1# configure terminal\nR1(config)# no interface loopback29\nR1(config)# end\nR1# show ip interface brief\n```\nRetest connectivity, then save with a separate `copy running-config startup-config`. Replacing the whole configuration is not needed for one extra interface."
+  },
+  {
+    "id": "file-management-t02",
+    "title": "The new image is in flash, but the router reloaded into the old release",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "scenario": "In a maintenance window an engineer copied a newer IOS image to R1 with SCP. The MD5 hash computed on R1 matched the one on the download page. The engineer saved the configuration and reloaded. R1 came back on the old release. The old image was kept in flash on purpose as the way back. No other change was made.",
+    "exhibits": [
+      {
+        "title": "Before the reload",
+        "text": "R1# dir flash:\nDirectory of flash0:/\n    1  -rw-    74503236   c2900-universalk9-mz.SPA.151-4.M4.bin\n    2  -rw-   110493264   c2900-universalk9-mz.SPA.157-3.M8.bin"
+      },
+      {
+        "title": "After the reload",
+        "text": "R1# show version | include image|register\nSystem image file is \"flash0:c2900-universalk9-mz.SPA.151-4.M4.bin\"\nConfiguration register is 0x2102\n\nR1# show running-config | include boot\nboot-start-marker\nboot-end-marker"
+      }
+    ],
+    "question": "What explains the release R1 is running?",
+    "options": [
+      "The copy was damaged in transfer, so R1 fell back to the old image",
+      "Register value 0x2102 tells R1 to ignore images added after the last boot",
+      "No boot system command names the new image, so the first image in flash loaded",
+      "A new image boots only when it is the single image file in flash"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Copying an image to flash changes nothing about what the device boots. Nothing sits between the boot markers, so R1 has no `boot system` command and loaded the first image it found in flash, the old one. The matching hash rules out a damaged file, and `0x2102` is the normal register value.",
+    "fix": "Name the image to load, save, and check what loads next before the reload:\n\n```ios R1\nR1# configure terminal\nR1(config)# boot system flash:c2900-universalk9-mz.SPA.157-3.M8.bin\nR1(config)# end\nR1# copy running-config startup-config\nR1# show boot\n```\nReload in an agreed window, then confirm the release with `show version`. Keep the old image in flash until the new one has booted and been tested: removing the `boot system` line is then the way back."
   }
 ]
