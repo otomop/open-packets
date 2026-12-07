@@ -112,7 +112,7 @@ A **virtual machine (VM)** is a software-defined computer running on a physical 
 
 **Cloud-based controller** and **cloud-managed AP** are different things. A cloud-based controller is still a WLC: its APs discover it, join it with CAPWAP and can tunnel client data to it. A cloud-managed AP has no WLC; the Meraki dashboard manages it and never carries its client data.
 
-Mobility Express is the AireOS-era name for a controller inside an AP. Its Catalyst successor, the Embedded Wireless Controller (EWC) on an AP, reached end of sale in November 2024, with IOS XE 17.15.x its final software train.
+Mobility Express is the AireOS-era name for a controller inside an AP. Its Catalyst successor, the Embedded Wireless Controller (EWC) on an AP, has reached end of sale; IOS XE 17.15.x is its final software train.
 
 Placement has a forwarding cost. With a central controller and central switching, a branch laptop printing to a printer in the same room sends every packet across the WAN to the controller and back. FlexConnect, later in this chapter, removes that detour.
 
