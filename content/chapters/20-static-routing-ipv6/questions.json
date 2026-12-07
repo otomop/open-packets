@@ -665,7 +665,7 @@
     "prompt": "What follows from this failed remote ping?",
     "options": [
       "The backup must install whenever any destination stops replying.",
-      "An ordinary static route can remain selected while a failure beyond its usable next hop breaks delivery.",
+      "A static route can stay installed while a failure beyond its next hop breaks delivery.",
       "A reachable next hop proves the remote LAN and its return route work.",
       "Reducing both route distances to 1 creates reliable failure detection."
     ],

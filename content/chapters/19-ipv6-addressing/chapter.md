@@ -42,7 +42,7 @@ You already know how to find an IPv4 subnet from an address and mask (Chapters 4
 
 ## Addresses and interfaces
 
-IPv4's 32 bits ran out. IPv6 uses 128 bits, enough for every LAN to hold more addresses than the whole IPv4 Internet. The extra room changes how addresses are used, not only how long they are.
+IPv4's 32 bits ran out. IPv6 uses 128 bits, enough for every LAN to hold more addresses than the whole IPv4 Internet. The extra room changes how addresses are used, not only how long they are. IPv4 and IPv6 hosts cannot talk to each other directly, so most networks run both protocols on the same interfaces while they move across. That arrangement is called **dual stack**.
 
 First, one interface normally has several IPv6 addresses, each with its own job. PC-A in the lab has a **link-local address** beginning `fe80` for talking to devices on its own LAN, including its default gateway, and `2001:db8:acad:1::10`, a **global unicast address** that can cross routers. A **unicast address** identifies one interface.
 

@@ -160,7 +160,7 @@
     ],
     "explanation": "The statistics list no inside interfaces. Configure ip nat inside on the LAN interface.",
     "whyWrong": {
-      "0": "The statistics show interface roles, not the rule.",
+      "0": "The statistics show the rule is present; what they show missing is an inside interface.",
       "2": "Interface overload needs no pool.",
       "3": "A standard ACL is valid."
     }

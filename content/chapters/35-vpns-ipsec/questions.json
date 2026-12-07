@@ -463,7 +463,7 @@
     "prompt": "An HTTP test to the server's IP address works through the VPN, but the request by name fails. What should you check next?",
     "options": [
       "Rebuild the IKE relationship because every application fault starts there",
-      "Capture or query the fresh hostname through the intended resolver and compare the application's chosen address",
+      "Query the hostname through the intended resolver and check the address it returns",
       "Add native ESP permission without checking the currently used transport",
       "Replace the VPN route with a public default because both counter directions changed"
     ],

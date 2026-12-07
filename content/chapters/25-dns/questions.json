@@ -726,7 +726,7 @@
     ],
     "explanation": "show hosts displays the router's DNS settings and its static and cached name entries.",
     "whyWrong": {
-      "1": "show ip dns is not an IOS command.",
+      "1": "show ip dns needs a keyword such as view and covers the router's DNS server role, not its host table.",
       "2": "show name-server is not an IOS command.",
       "3": "show ip interface shows interface IP settings."
     }

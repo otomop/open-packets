@@ -34,7 +34,7 @@
   {
     "id": "troubleshooting-toolkit-c06",
     "front": "R1 can ping a remote server, but R1's LAN clients cannot. Which test narrows it down, and what does a failure show?",
-    "back": "`ping <server> source <R1 LAN address>`. If it fails, the far router has no route back to the client subnet.",
+    "back": "`ping <server> source <R1 LAN address>`. If it fails, the return path to the client subnet is broken, most often because the far router has no route back to it.",
     "tags": [
       "troubleshoot"
     ]

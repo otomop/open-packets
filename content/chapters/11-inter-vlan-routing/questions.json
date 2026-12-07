@@ -782,7 +782,7 @@
     ],
     "difficulty": 2,
     "exhibit": null,
-    "prompt": "In a router-on-a-stick design, PC-B (VLAN 20) sends an echo reply to PC-A (VLAN 10). What does the frame carry on the trunk as it travels from R1 back to SW1?",
+    "prompt": "In a router-on-a-stick design whose trunk keeps the default native VLAN 1, PC-B (VLAN 20) sends an echo reply to PC-A (VLAN 10). What does the frame carry on the trunk as it travels from R1 back to SW1?",
     "options": [
       "Tag 20, source PC-B's MAC, destination R1's MAC",
       "Tag 10, source R1's MAC, destination PC-A's MAC",
@@ -844,7 +844,7 @@
     "answer": [
       0
     ],
-    "explanation": "The second list shows allowed VLANs that also exist on the switch. VLAN 20 is allowed but not active, so it has not been created on SW1. Create it with vlan 20.",
+    "explanation": "The second list shows allowed VLANs that also exist on the switch. VLAN 20 is allowed but not active, which here means it has not been created on SW1 (a VLAN that exists but is shut down would drop out of the list in the same way). Create it with vlan 20.",
     "whyWrong": {
       "1": "VLAN 20 is in the allowed list.",
       "2": "Subinterface tagging is on R1 and does not change SW1's lists.",

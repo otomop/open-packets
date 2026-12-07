@@ -794,7 +794,7 @@
       "Both devices returned current route tables because changed=0 proves success",
       "R2’s routing table is empty because there is no stdout entry for that host",
       "The play needs an IOS configuration module before show commands can return output",
-      "R1 returned the requested evidence; R2 needs connection troubleshooting before its routing state can be assessed"
+      "R1 returned the evidence; R2 needs connection troubleshooting first"
     ],
     "answer": [
       3
@@ -822,7 +822,7 @@
     "difficulty": 2,
     "prompt": "Which edit restores the approved policy with the smallest change?",
     "options": [
-      "Remove sequence 10 only; retain the specific deny and final permit, then test both blocked HTTP and permitted ICMP",
+      "Remove sequence 10 only, then test both blocked HTTP and permitted ICMP",
       "Remove sequence 20 only; the first permit already keeps the client reachable",
       "Move sequence 20 after sequence 30 so the default permit is evaluated first",
       "Change sequence 20 to deny ip any any and keep sequence 10 ahead of it"

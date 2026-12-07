@@ -67,6 +67,6 @@
       1
     ],
     "explanation": "One peer offers only AES-CBC-256 and the other only AES-CBC-128, so the proposals share no encryption algorithm. Proposal names need not match, and reversed addresses are normal.",
-    "fix": "Set the HQ proposal to the agreed algorithm, clearing the old one first.\n\n```ios\nR-HQ# configure terminal\nR-HQ(config)# crypto ikev2 proposal HQ-PROP\nR-HQ(config-ikev2-proposal)# no encryption\nR-HQ(config-ikev2-proposal)# encryption aes-cbc-256\nR-HQ(config-ikev2-proposal)# end\nR-HQ# show crypto ikev2 proposal HQ-PROP\n```\nGenerate matching host traffic, then check the IKEv2 SA, the IPsec SAs and the host result. A matching proposal does not prove the selectors and routes are right."
+    "fix": "Set the HQ proposal to the agreed algorithm. A new `encryption` line replaces the old one.\n\n```ios\nR-HQ# configure terminal\nR-HQ(config)# crypto ikev2 proposal HQ-PROP\nR-HQ(config-ikev2-proposal)# encryption aes-cbc-256\nR-HQ(config-ikev2-proposal)# end\nR-HQ# show crypto ikev2 proposal HQ-PROP\n```\nGenerate matching host traffic, then check the IKEv2 SA, the IPsec SAs and the host result. A matching proposal does not prove the selectors and routes are right."
   }
 ]

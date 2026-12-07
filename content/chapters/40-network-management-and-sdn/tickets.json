@@ -7,7 +7,7 @@
       "v1:6.3.b",
       "v2:5.3"
     ],
-    "scenario": "The controller at 10.10.5.20 can ping SW3 10.10.0.13 but its new SSH connections time out. Users through SW3 still work. A console inspection confirms this ACL is applied inbound to every usable VTY range.",
+    "scenario": "The controller at 10.10.5.20 can ping SW3 10.10.0.13 but its new SSH connections are refused. Users through SW3 still work. A console inspection confirms this ACL is applied inbound to every usable VTY range.",
     "exhibits": [
       {
         "title": "SW3 VTY configuration",

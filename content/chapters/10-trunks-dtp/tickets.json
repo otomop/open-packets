@@ -6,7 +6,7 @@
       "v1:2.2.a",
       "v2:2.1.b"
     ],
-    "scenario": "SW1 Gi0/1 connects to SW2 Gi0/1. Each switch has one correctly addressed PC in VLAN 10 (192.168.10.0/24), VLAN 20 (192.168.20.0/24) and VLAN 30 (192.168.30.0/24). Same-VLAN communication across the link worked for VLANs 10 and 20 before a change intended to add VLAN 30. Now only the new VLAN 30 pair communicates across it. Both switch consoles are available. The following",
+    "scenario": "SW1 Gi0/1 connects to SW2 Gi0/1. Each switch has one correctly addressed PC in VLAN 10 (192.168.10.0/24), VLAN 20 (192.168.20.0/24) and VLAN 30 (192.168.30.0/24). Same-VLAN communication across the link worked for VLANs 10 and 20 before a change intended to add VLAN 30. Now only the new VLAN 30 pair communicates across it. Both switch consoles are available.",
     "exhibits": [
       {
         "title": "SW1 trunk summary",

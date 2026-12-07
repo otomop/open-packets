@@ -76,7 +76,7 @@
       "v1:2.5.d",
       "v2:2.5.d"
     ],
-    "scenario": "SW3 Gi0/1 is its VLAN 10 root port toward SW1 in an isolated line topology. It had received BPDUs normally. After a configuration change on SW1, the physical link remains connected but SW3 reports loop inconsistency. Read the supplied configuration and state together;",
+    "scenario": "SW3 Gi0/1 is its VLAN 10 root port toward SW1 in an isolated line topology. It had received BPDUs normally. After a configuration change on SW1, the physical link remains connected but SW3 reports loop inconsistency. Read the supplied configuration and state together.",
     "exhibits": [
       {
         "title": "SW3 observations",

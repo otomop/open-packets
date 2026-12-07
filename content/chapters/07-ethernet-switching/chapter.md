@@ -226,7 +226,7 @@ SW2(config-if)# speed 100
 SW2(config-if)# duplex full
 ```
 
-The trouble starts when only one end is hard-coded. The other end, still on auto, receives no capability advertisement. It can still detect the speed from the incoming signal, but it cannot learn the duplex, so it falls back to the IEEE default: **half duplex at 10 or 100 Mb/s**, full duplex at 1000 Mb/s. Now SW2 sends whenever it likes, as full duplex allows, while SW1 listens before sending and treats any frame arriving during its own transmission as a collision. SW1 stops sending, which leaves SW2 receiving truncated frames that fail the FCS check.
+The trouble starts when only one end is hard-coded. The other end, still on auto, receives no capability advertisement. It can still detect the speed from the incoming signal, but it cannot learn the duplex, so it falls back to the IEEE default: **half duplex at 10 or 100 Mb/s**, full duplex at 1000 Mb/s. Gigabit copper needs autonegotiation to bring the link up at all (Chapter 3), so the mismatch you will meet is the 10/100 one. Now SW2 sends whenever it likes, as full duplex allows, while SW1 listens before sending and treats any frame arriving during its own transmission as a collision. SW1 stops sending, which leaves SW2 receiving truncated frames that fail the FCS check.
 
 The link stays up and pings succeed, so the fault hides. The evidence is in the status column and the counters:
 

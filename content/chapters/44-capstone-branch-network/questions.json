@@ -817,7 +817,7 @@
     ],
     "explanation": "The guest ACL does not track sessions, so it needs explicit entries for return traffic such as echo replies.",
     "whyWrong": {
-      "0": "A standard extended ACL is stateless.",
+      "0": "An ordinary extended ACL like GUEST-IN is stateless.",
       "2": "The ACL tracks no TCP sessions.",
       "3": "The ACL tracks no DHCP sessions."
     }

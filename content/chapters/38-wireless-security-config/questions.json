@@ -800,7 +800,7 @@
     "answer": [
       0
     ],
-    "explanation": "Access-Accept gives both ends the PMK, but frames are encrypted with keys from the four-way handshake, which runs next exactly as in Personal mode.",
+    "explanation": "When EAP succeeds, the client has derived the PMK and the Access-Accept delivers the same key to the WLC, but frames are encrypted with keys from the four-way handshake, which runs next exactly as in Personal mode.",
     "whyWrong": {
       "1": "SAE is WPA3-Personal key establishment; Enterprise uses 802.1X.",
       "2": "RADIUS combines authentication and authorization in one Access-Accept.",

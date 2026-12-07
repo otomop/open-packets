@@ -581,7 +581,7 @@
     "options": [
       "Immediately set both real interface addresses to the VIP.",
       "Conclude that preempt must be disabled on both routers.",
-      "Compare VLAN reachability, group and version on both peers before naming a specific cause.",
+      "Compare VLAN reachability, group and version on both peers.",
       "Conclude that differing priorities alone caused the split."
     ],
     "answer": [

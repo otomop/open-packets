@@ -43,7 +43,7 @@
   },
   {
     "id": "routing-table-d05",
-    "task": "R1 has a /24 OSPF route and a more specific /25 static route in 10.20.30.0. Request the installed entry that a packet to 10.20.30.50 uses.",
+    "task": "R1 has an OSPF route for 10.20.30.0/24 and a more specific static route for 10.20.30.128/25. Request the installed entry that a packet to 10.20.30.50 uses.",
     "mode": "R1#",
     "answer": "show ip route 10.20.30.50",
     "accept": [],

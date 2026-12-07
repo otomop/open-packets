@@ -48,7 +48,7 @@ Each router then runs the **shortest path first (SPF)** algorithm over that map 
 
 That gives you three places to look: the neighbor table (`show ip ospf neighbor`), the LSDB (`show ip ospf database`) and the installed routes (`show ip route ospf`). A fault can sit in any of the three. Neighbors can be healthy while a route is missing, because the far LAN was never enabled in OSPF or because a static route with a lower administrative distance already holds that prefix.
 
-An **area** is a group of routers that share one LSDB. Large networks are split into several areas to keep each map small, and every other area must attach to **area 0**, the backbone. The CCNA asks you to configure a single area, so every OSPF interface in this chapter is in area 0.
+An **area** is a group of routers that share one LSDB. Large networks are split into several areas to keep each map small, and every other area must attach to **area 0**, the backbone. A router with interfaces in area 0 and in another area is an **area border router (ABR)**; it passes routes between the two. The CCNA asks you to configure a single area, so every OSPF interface in this chapter is in area 0.
 
 The examples use three routers. R1, R2 and R3 share the Ethernet segment `10.0.123.0/24`. R1 and R3 also have a direct link, `10.0.13.0/30`, and each has a client LAN: `192.168.10.0/24` behind R1 and `192.168.30.0/24` behind R3. The PCs keep using their default gateways and never become OSPF neighbors.
 

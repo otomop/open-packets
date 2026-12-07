@@ -163,7 +163,7 @@
   {
     "id": "ethernet-switching-c17",
     "front": "What bounds a collision domain, and what bounds a broadcast domain?",
-    "back": "Each switch port is its own collision domain. Each VLAN is one broadcast domain; only a router separates broadcast domains.",
+    "back": "Each switch port is its own collision domain. Each VLAN is one broadcast domain, and each router interface starts a new one; a router does not forward broadcasts.",
     "tags": [
       "compare"
     ]

@@ -184,7 +184,7 @@ Inside interfaces:
 Hits: 12  Misses: 3
 Dynamic mappings:
 -- Inside Source
-[Id: 1] access-list 1 pool PUBPOOL refcount 2
+[Id: 1] access-list 1 pool PUBPOOL refcount 4
  pool PUBPOOL: netmask 255.255.255.240
         start 198.51.100.20 end 198.51.100.21
         type generic, total addresses 2, allocated 2 (100%), misses 1

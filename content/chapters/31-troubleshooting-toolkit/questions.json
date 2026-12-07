@@ -54,7 +54,7 @@
     "whyWrong": {
       "1": "U does not mean every interface on the source router was unusable.",
       "2": "A ping does not open an application connection.",
-      "3": "A U is an unreachable message, not a rate limiter."
+      "3": "A period is only a timeout; it does not prove a rate limiter, and the output does not name R2."
     }
   },
   {
@@ -240,7 +240,7 @@
     },
     "prompt": "What does this client-side TCP capture show?",
     "options": [
-      "A matching reset was received; identify the generating endpoint or intermediary before attributing the refusal.",
+      "A reset was received; find which device sent it before blaming the server.",
       "The reset proves the client cannot receive any packet from that direction.",
       "The SYN was silently discarded and no response reached the client.",
       "The capture alone proves the application server itself generated the reset."

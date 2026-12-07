@@ -873,7 +873,7 @@
     "exhibit": null,
     "prompt": "SW3's only path to the root fails. SW3 has no alternate port, so it sends BPDUs naming itself as root to SW1. SW1 still receives the real root's BPDUs on its alternate port. What does SW1 do?",
     "options": [
-      "Promotes its alternate port to root port and sends SW3 the real root's information on the link to SW3",
+      "Makes its alternate port the root port and sends SW3 the real root's information",
       "Accepts SW3 as the new root because SW3's BPDU is the most recent",
       "Waits 50 seconds for max age and forward delay before changing any role",
       "Err-disables the port toward SW3 because it received an inferior BPDU"

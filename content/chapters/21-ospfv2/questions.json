@@ -558,7 +558,7 @@
       "Give every router a different local process number.",
       "Raise the new router interface election priority.",
       "Put each shared-interface peer in a different area.",
-      "Assign unique explicit RIDs and apply any required controlled process restart."
+      "Assign unique router IDs, then restart the OSPF process."
     ],
     "answer": [
       3
