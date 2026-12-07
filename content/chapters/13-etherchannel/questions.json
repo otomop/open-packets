@@ -904,7 +904,7 @@
     ],
     "difficulty": 2,
     "exhibit": null,
-    "prompt": "On SW1, `show lacp neighbor` lists Fa0/23 with flags `SP` and Dev ID 0019.e86a.6f80. What does `SP` tell you?",
+    "prompt": "On SW1, `show lacp neighbor` lists Fa0/23 with partner system ID 32768,0019.e86a.6f80 and flags `SP`. What does `SP` tell you?",
     "options": [
       "SW1 Fa0/23 is suspended and passive",
       "The partner is passive and sends slow LACPDUs",
@@ -930,21 +930,21 @@
     ],
     "difficulty": 2,
     "exhibit": null,
-    "prompt": "In `show lacp neighbor`, Fa0/23 shows Dev ID 0019.e86a.6f80 and Fa0/24 shows Dev ID 001b.54c2.1a00. What does that mean?",
+    "prompt": "In `show lacp neighbor`, Fa0/23 shows partner system ID 32768,0019.e86a.6f80 and Fa0/24 shows 32768,001b.54c2.1a00. What does that mean?",
     "options": [
       "The two members lead to different switches",
       "The partner uses two port priorities",
       "One member is in hot standby",
-      "The bundle is healthy: every port has its own Dev ID"
+      "The bundle is healthy: each port has its own system ID"
     ],
     "answer": [
       0
     ],
-    "explanation": "Dev ID is the partner system MAC address, so every member of one bundle must show the same value. Two values mean the cables end on two switches, and only one member can bundle.",
+    "explanation": "The system ID identifies the partner switch, so every member of one bundle must show the same value. Two values mean the cables end on two switches, and only one member can bundle.",
     "whyWrong": {
-      "1": "Port priority has its own column. Dev ID identifies the partner switch.",
+      "1": "Port priority is a separate value. The system ID identifies the partner switch.",
       "2": "Hot standby does not change the partner system ID.",
-      "3": "Ports differ in their partner port number, not in Dev ID."
+      "3": "Ports differ in their partner port number, not in the partner system ID."
     }
   },
   {

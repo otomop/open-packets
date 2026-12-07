@@ -295,17 +295,19 @@ Group  Port-channel  Protocol    Ports
 `show lacp neighbor` lists, for each member, the partner's system ID and port. Both members should show the same partner system ID with different partner ports; a different system ID on one member means that cable goes to another switch. If Packet Tracer lacks the command, `show etherchannel port-channel` lists the members and their state.
 
 ```output SW1# show lacp neighbor (excerpt)
-Flags:  S - Device is requesting Slow LACPDUs
-        F - Device is requesting Fast LACPDUs
+Flags:  S - Device is sending Slow LACPDUs
+        F - Device is sending Fast LACPDUs
         A - Device is in Active mode
         P - Device is in Passive mode
 
-Port      Flags   Priority  Dev ID          Age
-Fa0/23    SA      32768     0019.e86a.6f80  12s  ← partner is active
-Fa0/24    SA      32768     0019.e86a.6f80  14s  ← same Dev ID: same switch
+Channel group 1 neighbors
+          Partner               Partner
+Port      System ID             Port Number  Age  Flags
+Fa0/23    32768,0019.e86a.6f80  0x18         19s  SA  ← partner is active
+Fa0/24    32768,0019.e86a.6f80  0x19         21s  SA  ← same system ID
 ```
 
-Every column describes the partner, not SW1. `SA` is a partner in active mode that sends slow LACPDUs, one every 30 seconds; `SP` would be a passive partner. Dev ID is the partner's system MAC address and Priority is the partner's port priority. A port that is up but missing from this table is receiving no LACP frames: its far end is set to `on`, runs PAgP or is not in a channel group.
+Every column describes the partner, not SW1. The partner system ID is its LACP system priority and MAC address, the value `show lacp sys-id` prints on that switch. `SA` is a partner in active mode that sends slow LACPDUs, one every 30 seconds; `SP` would be a passive partner. A port that is up but missing from this list is receiving no LACP frames: its far end is set to `on`, runs PAgP or is not in a channel group. The column layout varies between IOS releases; some print the partner's MAC address alone under the heading `Dev ID`.
 
 `show interfaces port-channel 1` shows the logical interface as routing protocols and STP see it. Two lines matter:
 
@@ -367,4 +369,4 @@ The bundle cannot form, because `active` is LACP and `desirable` is PAgP: the pr
 - Tell `I` (stand-alone, negotiation failed) from `s` (suspended, settings differ) and read the reason in `%EC-5-CANNOT_BUNDLE2`.
 - Name the six 2960 load-balancing methods and pick one that varies for the traffic at hand.
 - Say what the LACP system priority and port priority decide: which switch chooses, and which eight of up to sixteen ports are active. Lower wins; both default to 32768.
-- Read `show lacp neighbor`: the flags and Dev ID describe the partner, and the same Dev ID on every member means one partner switch.
+- Read `show lacp neighbor`: the flags and system ID describe the partner, and the same system ID on every member means one partner switch.
