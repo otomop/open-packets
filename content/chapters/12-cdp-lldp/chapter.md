@@ -32,15 +32,15 @@ Earlier chapters built links and tested them with ping. This chapter adds a diff
 
 ## What neighbor discovery tells you
 
-The previous chapter established gateway and management interfaces. Here, separate that IP reachability from the physical neighbor relationship: a management SVI can be unreachable while a directly connected device still advertises CDP or LLDP. The lab reuses Chapter 11's SVI setup to compare those two kinds of evidence.
+Chapter 11 gave each switch a management SVI. Neighbor discovery is a different kind of evidence: it tells you what is physically adjacent, whether or not IP works. A switch whose management SVI is unreachable still advertises itself to its neighbors. The lab reuses Chapter 11's SVI setup so you can compare the two.
 
 A **neighbor discovery protocol** exchanges information over a local link. **Cisco Discovery Protocol (CDP)** is Cisco's discovery protocol; **Link Layer Discovery Protocol (LLDP)** is the vendor-neutral standard defined by IEEE 802.1AB. They are separate protocols. Enabling LLDP does not enable CDP, and a device running only one cannot discover advertisements sent only in the other format.
 
-On Ethernet, these exchanges operate at Layer 2 and do not need a working IPv4 configuration. Two switches can learn about each other even when their management addresses are wrong. Conversely, two correctly addressed devices might exchange user traffic while their discovery protocols are disabled. Keep the discovery result separate from an IP connectivity test.
+CDP and LLDP frames carry no IP header, so they need no IP configuration. Two switches with wrong management addresses still list each other, and two devices with discovery turned off still pass user traffic. A neighbor entry and a ping answer different questions.
 
-The information comes from the neighbor's own advertisements. Typical fields include device identity, sending port, capabilities, software, and a management address. Advertisements use **type-length-value fields (TLVs)**, which identify each piece of information and its size. Some fields are optional, so an absent management address or software string does not automatically mean the advertisement is defective.
+Each entry is built from the neighbor's own advertisement: its name, the port it sent from, its capabilities, its software, and a management address. The advertisement is a list of **type-length-value fields (TLVs)**: each states what the field is, how long it is, and its value. LLDP requires only the chassis ID, port ID and time-to-live TLVs; everything else is optional. A missing management address or software version means the neighbor chose not to send it.
 
-Advertisements travel one hop. A switch or router that runs the protocol reads each advertisement it receives and does not forward it, so the table lists directly connected neighbors and nothing beyond them. Each protocol sends to its own reserved multicast MAC address: `0100.0ccc.cccc` for CDP and `0180.c200.000e` for LLDP. A hub, which runs neither protocol, repeats the frames unseen, so a neighbor entry shows which device is adjacent but does not prove there is a single cable between you.
+Advertisements travel one hop. A switch or router that runs the protocol reads each advertisement it receives and does not forward it, so the table lists directly connected neighbors and nothing beyond them. Each protocol sends to its own reserved multicast MAC address: `0100.0ccc.cccc` for CDP and `0180.c200.000e` for LLDP. A hub, which runs neither protocol, repeats the frames unseen, so a neighbor entry names the nearest device that speaks the protocol, which is normally the other end of the cable.
 
 ## Configure and verify CDP
 
@@ -55,9 +55,11 @@ Advertisements travel one hop. A switch or router that runs the protocol reads e
 
 CDP is Cisco-proprietary and is on by default, globally and on every interface, on Cisco routers and Catalyst switches. Check `show cdp` for the global timers and `show cdp interface` for the interfaces taking part.
 
-A switch sends an advertisement every 60 seconds, and each advertisement carries a **holdtime** of 180 seconds: how long the receiver should keep the entry if nothing newer arrives. Three advertisements fit inside one holdtime, so a single lost frame does not delete a neighbor. If advertisements stop, the receiver removes the entry when the holdtime runs out. A link-down event or `clear cdp table` removes it sooner.
+Two timers control every entry. The **CDP timer**, 60 seconds, is how often a device sends. The **holdtime**, 180 seconds, travels inside each advertisement and tells the receiver how long to keep the entry if nothing newer arrives. The receiver uses the holdtime the sender advertised, not its own setting.
 
-Use `no cdp run` to disable CDP globally. Use `no cdp enable` under an interface to disable it on that port. The positive interface command cannot override global disablement. The following starts CDP and sets familiar timer values on a selected switch link:
+Follow one entry on SW1. R1's advertisement arrives and SW1 sets R1's entry to 180 seconds, then counts down. Sixty seconds later, at 120, the next advertisement arrives and resets it to 180. With default timers the `Holdtme` column therefore cycles between about 180 and 120. A reading of 155 means R1's last advertisement arrived 25 seconds ago. A reading below 120 means at least one advertisement was missed. If R1's advertisements stopped now, SW1 would keep listing R1 for another 155 seconds and then delete the entry. Three advertisements fit inside one holdtime, so one lost frame never deletes a neighbor. A link-down event or `clear cdp table` removes entries at once.
+
+Use `no cdp run` to disable CDP globally. Use `no cdp enable` under an interface to disable it on that port. The interface command cannot override global disablement. Every command below is a default, written out so you can see where each one lives; on a new Cisco device you type none of them:
 
 ```ios SW1
 SW1# configure terminal
@@ -72,13 +74,36 @@ SW1# show cdp interface
 SW1# show cdp neighbors
 ```
 
-CDPv2 can advertise native-VLAN and duplex information. A mismatch message is a reason to compare the actual interface settings on both ends. CDP does not correct them. Do not change a trunk merely to silence a log without first identifying which side differs from the approved design.
+`show cdp` confirms the global settings, and `show cdp interface` repeats them for each port where CDP runs. A port missing from `show cdp interface` has `no cdp enable`.
+
+```output SW1# show cdp
+Global CDP information:
+        Sending CDP packets every 60 seconds  ← cdp timer
+        Sending a holdtime value of 180 seconds  ← cdp holdtime, carried to neighbors
+        Sending CDPv2 advertisements is  enabled
+```
+
+`cdp timer` and `cdp holdtime` change what this device sends. Keep the holdtime larger than the timer, normally three times it; a holdtime shorter than the timer makes neighbors expire between advertisements and reappear.
+
+CDPv2 carries the sending port's native VLAN and duplex. When they differ from the receiving port's settings, IOS logs `%CDP-4-NATIVE_VLAN_MISMATCH` or `%CDP-4-DUPLEX_MISMATCH`, naming both ports. CDP only reports the mismatch. Fix whichever end differs from the design.
 
 ## Configure and verify LLDP
 
-LLDP is especially useful when the network includes equipment from different vendors or endpoints with LLDP support. A server, phone, or appliance must actually implement and enable LLDP to appear. An ordinary PC with no discovery agent will not appear simply because it has an IP address or responds to ping.
+LLDP is the protocol to use when the network mixes vendors, or includes phones, APs and servers that speak it. A device appears only if it runs LLDP; a PC with no LLDP agent never appears, however well it answers ping.
 
 LLDP is off by default on Catalyst switches. `lldp run` turns it on globally, and every interface then transmits and receives unless you turn a direction off. `lldp transmit` allows advertisements out of the selected interface and `lldp receive` allows incoming advertisements to be processed; each has a `no` form. The global commands `lldp timer`, `lldp holdtime` and `lldp reinit` change the 30-second, 120-second and 2-second defaults. The reinitialization delay is how long LLDP waits before it initializes on an interface.
+
+The timers work exactly like CDP's, only faster. SW2 advertises every 30 seconds with a holdtime of 120 seconds, which LLDP carries in its time-to-live (TTL) TLV. SW1 keeps the entry for 120 seconds after each advertisement, so it survives three missed advertisements and disappears within two minutes of the last one. The default holdtime is four times the timer; with CDP it is three times. On the exam, remember the pairs: CDP 60/180, LLDP 30/120.
+
+```output SW1# show lldp
+Global LLDP Information:
+    Status: ACTIVE  ← lldp run is in effect
+    LLDP advertisements are sent every 30 seconds
+    LLDP hold time advertised is 120 seconds
+    LLDP interface reinitialisation delay is 2 seconds
+```
+
+If `show lldp` returns `% LLDP is not enabled`, `lldp run` is missing.
 
 ```ios SW1
 SW1# configure terminal
@@ -98,25 +123,53 @@ SW1 can learn SW2 only when SW2 transmits toward SW1 and SW1 receives on that li
 { "type": "matrix", "title": "Conditions for SW1 to learn SW2", "rows": ["SW2 transmits", "SW2 does not transmit"], "cols": ["SW1 receives", "SW1 does not receive"], "cells": [["Can refresh entry", "Cannot refresh entry"], ["Cannot refresh entry", "Cannot refresh entry"]], "tones": {"Can refresh entry":"accent", "Cannot refresh entry":"neutral"}, "caption": "Assume LLDP is globally enabled and the link works; existing cached entries can remain temporarily after a direction is disabled." }
 ```
 
-LLDP identifies the sending device with a **chassis ID** and the sending interface with a **port ID**. Those IDs can use different representations; a chassis ID is not universally a MAC address, and a port ID is not universally a familiar IOS interface name. Use the advertised system name and port description as additional evidence.
+LLDP identifies the sending device with a **chassis ID** and the sending interface with a **port ID**. A Cisco switch sends a MAC address as its chassis ID and a short interface name such as `Gi0/2` as its port ID. Other vendors send a name, an IP address or an interface number instead, so the optional System Name and Port Description TLVs are often the readable identity.
 
-**LLDP-MED**, Media Endpoint Discovery, extends LLDP for compatible endpoints such as phones. It can communicate network policy, including voice VLAN and QoS parameters, along with power and location information. This helps a phone obtain the information needed for its role. It does not replace DHCP, assign an arbitrary IP address, or establish that a voice call will succeed.
+**LLDP-MED**, Media Endpoint Discovery, extends LLDP for compatible endpoints such as phones. It can communicate network policy, including voice VLAN and QoS parameters, along with power and location information. The phone learns its voice VLAN from the switch this way and then gets its IP address from DHCP as usual. Cisco phones learn the same information from CDP.
 
 ## Read local and remote fields correctly
 
-Always identify the command's execution point first. In an SW1 table, `Local Intrfce` belongs to SW1. `Device ID` describes the neighbor, and `Port ID` describes the neighbor's sending interface. Neither column is a path through subsequent routers. A second row for the same neighbor can represent a second physical connection, so retain the port identities when documenting parallel links.
+Always note which device ran the command first. In an SW1 table, `Local Intrfce` belongs to SW1; every other column describes the neighbor. Two rows for the same neighbor mean two cables to it, such as the members of an EtherChannel, so record both port pairs.
 
-The following is representative, abbreviated CDP output for the lab. Platform strings, capability combinations, spacing, and remaining lifetimes vary by image.
+This is SW1's table in the lab topology:
 
 ```output SW1# show cdp neighbors
+Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge
+                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone
 Device ID   Local Intrfce  Holdtme  Capability  Platform  Port ID
 R1          Gig 0/2        155      R           C2911     Gig 0/0  ← SW1 Gi0/2 reaches R1 Gi0/0
 SW2         Gig 0/1        162      S I         WS-C2960  Gig 0/2  ← SW1 Gi0/1 reaches SW2 Gi0/2
 ```
 
-The first row does not mean R1 uses Gi0/2. That is SW1's local port. Reverse the observation by logging in to R1: its local Gi0/0 should identify SW1's Gi0/2 if both ends are advertising and the records are current. Write the device name beside every port in your notes so this distinction survives when tables are combined.
+Read each column in turn:
 
-Capability letters require the legend belonging to the command. In common Cisco CDP output, `S` means switch and `R` means router. In LLDP output, `B` means bridge, which includes ordinary Ethernet switching, while `S` means station. A phone is commonly `P` in CDP and `T` in LLDP. These are advertised capabilities, not proof that every supported function is enabled or carrying traffic.
+| Column | Whose? | What it tells you |
+|---|---|---|
+| `Device ID` | Neighbor | Its hostname; with `ip domain-name` set, the name includes the domain, such as `SW2.lab.local` |
+| `Local Intrfce` | This device | The local port the advertisement arrived on |
+| `Holdtme` | Neighbor's advertisement | Seconds left before the entry expires unless refreshed |
+| `Capability` | Neighbor | What the device is, decoded with the legend above the table |
+| `Platform` | Neighbor | Its hardware model, such as `C2911` or `WS-C2960` |
+| `Port ID` | Neighbor | The neighbor's port that sent the advertisement |
+
+So the first row reads: on SW1's Gi0/2 there is a router called R1, model C2911, whose Gi0/0 faces SW1. It does not mean R1 uses Gi0/2. Check from the other end by logging in to R1: its row for SW1 shows local Gi0/0 and port ID Gi0/2. Write the device name beside every port in your notes so tables from several devices do not get mixed up.
+
+`show lldp neighbors` gives the same picture with slightly different columns:
+
+```output SW1# show lldp neighbors
+Capability codes:
+    (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+    (W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other
+
+Device ID           Local Intf     Hold-time  Capability      Port ID
+SW2                 Gi0/1          120        B               Gi0/2
+
+Total entries displayed: 1
+```
+
+R1 is absent because LLDP runs only on the two switches in this lab. `Device ID` is SW2's advertised System Name, `Local Intf` is SW1's port, and `Port ID` is SW2's sending port. There is no `Platform` column; the model appears only in the detail view. `Hold-time` is the 120-second holdtime SW2 advertised; the live countdown is `Time remaining` in `show lldp neighbors detail`.
+
+Each command needs its own legend. In CDP, `S` means switch and `R` router. In LLDP, `B` (bridge) means a switch and `S` means station, an end host. A phone is `P` in CDP and `T` in LLDP. The letters are what the neighbor advertises about itself.
 
 | Field | Useful conclusion | Conclusion requiring other evidence |
 |---|---|---|
@@ -127,32 +180,63 @@ Capability letters require the legend belonging to the command. In common Cisco 
 
 ## Check and correct network documentation
 
-Begin with a table containing local device, local interface, neighbor identity, neighbor port, protocol, and observation time. Record the unmodified observations before correcting the diagram. This makes the change reviewable and avoids turning an uncertain inference into a documented fact.
+Validating a diagram is a four-step routine:
 
-Suppose the existing drawing says SW1 Gi0/1 connects to R1 Gi0/0, while SW1 Gi0/2 connects to SW2 Gi0/1. The preceding CDP output disagrees with both links. The candidate corrections are SW1 Gi0/2 to R1 Gi0/0 and SW1 Gi0/1 to SW2 Gi0/2. Confirm the reverse entries and inspect the actual ports before updating the document.
+1. Run `show cdp neighbors` (or `show lldp neighbors`) on every device and copy each row into one table: local device, local interface, neighbor, neighbor port.
+2. Pair the rows. Each cable should appear twice, once from each end, with the ports swapped: SW1 Gi0/1 → SW2 Gi0/2 on SW1 and SW2 Gi0/2 → SW1 Gi0/1 on SW2.
+3. Compare each confirmed pair with the diagram.
+4. Correct the diagram, and the `description` on both interfaces, from the confirmed pairs.
+
+Suppose the existing drawing says SW1 Gi0/1 connects to R1 Gi0/0, while SW1 Gi0/2 connects to SW2 Gi0/1. SW1's CDP table above disagrees with both links. R1's table shows local Gi0/0 to SW1 Gi0/2, and SW2's shows local Gi0/2 to SW1 Gi0/1. Both pairs match from both ends, so the corrections are SW1 Gi0/2 to R1 Gi0/0 and SW1 Gi0/1 to SW2 Gi0/2.
 
 | Existing drawing | Current SW1 observation | Proposed correction |
 |---|---|---|
 | SW1 Gi0/1 → R1 Gi0/0 | R1 on local Gi0/2, remote Gi0/0 | Change SW1 end to Gi0/2 |
 | SW1 Gi0/2 → SW2 Gi0/1 | SW2 on local Gi0/1, remote Gi0/2 | Correct both switch ends |
 
-If only one direction appears, do not immediately change the cable. Check the relevant transmit and receive controls, the global process, interface state, and record age. If a name appears twice, retain chassis and port identities and investigate naming duplication. Two devices can share a hostname; the correct response is to establish identity, not discard one row.
+If a link appears from only one end, the cable is fine: frames arrive in one direction. The silent side is not sending or the listening side is not receiving, so check `cdp run` and `cdp enable`, or `lldp run`, `lldp transmit` and `lldp receive`, on both devices. If the same Device ID appears on two unrelated ports, two devices may share a hostname; tell them apart by platform, management address or, in LLDP, chassis ID.
 
-A discovery entry and an interface description can disagree because either record is stale. An advertisement can also contain an incorrect or deliberately misleading identity. Corroborate it with the neighboring device's configuration, inventory, and physical evidence where available. Update a diagram when the evidence supports the correction, not simply because one source looks more authoritative.
+Interface descriptions are typed by people and go stale; neighbor tables are rebuilt every minute. When a description disagrees with a fresh two-way neighbor pair, correct the description. One exception: a neighbor's hostname is whatever its administrator configured, so a device you do not manage can advertise any name.
 
 ## Choose where discovery should operate
 
-Discovery shares information about the local device with connected equipment. Ordinary CDP/LLDP advertisements are not authenticated proof of identity and are not encrypted management sessions. This is useful on managed internal links, but can disclose information unnecessarily on an external connection.
+Every advertisement hands your hostname, model, IOS version, management address and native VLAN to whatever is plugged into the port, in clear text and without authentication. Inside your network that is what makes the neighbor tables useful. On a port facing an ISP, a public area or any device you do not manage, it is a free reconnaissance report for an attacker.
 
-Apply the organization's policy per interface. Keep the required discovery protocol on links used for internal documentation or phone policy. Disable unwanted advertisement and reception on a boundary where it serves no purpose. Disabling CDP globally to protect one ISP-facing port can also remove useful internal neighbor information and affect endpoints that depend on it.
+So turn discovery off per interface, on the edge, and leave it on inside. If SW1's Fa0/24 faced an ISP's equipment, it would get:
 
-For example, `no cdp enable` removes CDP on the selected interface. For LLDP, consider both `no lldp transmit` and `no lldp receive` when the intention is to disable participation entirely. Disabling transmission alone limits your advertisements, but the local device can still receive and display the neighbor's information.
+```ios SW1
+SW1(config)# interface fastethernet0/24
+SW1(config-if)# no cdp enable
+SW1(config-if)# no lldp transmit
+SW1(config-if)# no lldp receive
+```
 
-Before changing a phone-facing link, determine whether CDP or LLDP-MED supplies its VLAN or power information. A discovery policy should account for that dependency. Neither protocol is a replacement for access control, and an absent neighbor entry does not demonstrate that a port is secure.
+`no lldp transmit` alone stops your advertisements but still accepts and displays the neighbor's; add `no lldp receive` to stop LLDP on the port completely. Avoid `no cdp run` for one external port: it also wipes the internal neighbor tables you use for documentation.
+
+Leave discovery on toward IP phones. A Cisco phone learns its voice VLAN from CDP, and other phones from LLDP-MED; with discovery off on its port, the phone ends up in the wrong VLAN.
 
 ## Verify state, lifetime, and reachability separately
 
-Use `show cdp neighbors detail` or `show lldp neighbors detail` to inspect available addresses and additional identifiers. A management address may belong to another interface or an SVI on the neighbor. Test it from an appropriate source only after checking that the source has the required addressing and route.
+The brief tables identify neighbors; the `detail` forms add everything else each advertisement carried, one block per neighbor. This is SW1's CDP entry for SW2, shortened:
+
+```output SW1# show cdp neighbors detail
+-------------------------
+Device ID: SW2
+Entry address(es):
+  IP address: 192.168.12.12  ← SW2's management address (its VLAN 1 SVI)
+Platform: cisco WS-C2960-24TT-L,  Capabilities: Switch IGMP
+Interface: GigabitEthernet0/1,  Port ID (outgoing port): GigabitEthernet0/2
+Holdtime : 162 sec
+Version :
+Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 15.0(2)SE4, RELEASE SOFTWARE (fc1)
+advertisement version: 2
+Native VLAN: 1
+Duplex: full
+```
+
+Read it top to bottom. `Entry address(es)` is the neighbor's IP address, the one you would SSH to; here it is SW2's SVI, not an address on the cable. `Interface` is SW1's local port and `Port ID (outgoing port)` is SW2's, the same pair as the brief table with full names. `Holdtime` counts down exactly as in the brief table. `Version` gives SW2's exact IOS release, which is how you check software across a network without logging in to each device. `Native VLAN` and `Duplex` describe SW2's port; they are what CDP compares to produce its mismatch messages.
+
+The LLDP detail entry carries the same kind of information under standard TLV names:
 
 ```output SW1# show lldp neighbors detail
 Chassis id: 0011.2233.4455
@@ -163,14 +247,14 @@ System Capabilities: B
 Enabled Capabilities: B
 Management Addresses:
     IP: 192.168.12.12
-Time remaining: 93 seconds  ← cached lifetime, not a ping result
+Time remaining: 93 seconds  ← countdown from SW2's 120-second holdtime
 ```
 
-This illustrative entry identifies SW2's advertised port and address. It does not prove that SW1 can reach 192.168.12.12. A wrong management VLAN or mask can prevent ping while LLDP still works over the Ethernet connection. Diagnose the failing function rather than disabling discovery to make the symptoms agree.
+`Chassis id` and `Port id` are SW2's identity and sending port. `System Capabilities` lists what SW2 can do and `Enabled Capabilities` what it has turned on, so a device that can route but has routing off lists `R` only in the first line. `Time remaining` is the live countdown from SW2's 120-second holdtime: 93 seconds left means the last advertisement arrived 27 seconds ago.
 
-On CDP implementations that display remaining holdtime, an entry with 174 seconds left from an advertised 180-second lifetime was refreshed approximately six seconds earlier. Avoid treating the arithmetic as an exact timestamp. For LLDP, use the detail view's time remaining where available; brief-table holdtime presentation differs between platforms. Timers advertised by a neighbor need not equal your local timer settings.
+None of this proves SW1 can reach 192.168.12.12. If SW2's SVI had the wrong mask or sat in the wrong VLAN, ping would fail while LLDP kept working over the same cable. Fix the addressing; the neighbor entry is not the fault.
 
-When changing a discovery setting, record the change and allow cached information to expire, or use a documented clear command such as `clear cdp table` on the observation device. Then verify fresh learning. Clearing a local table does not clear the neighbor's table and does not immediately force the neighbor to send a new periodic advertisement.
+After changing a discovery setting, wait for old entries to expire or run `clear cdp table` (or `clear lldp table`) on the device you are checking, then watch the entries return. Clearing affects only the local table: the neighbor's table is untouched, and your entries reappear when each neighbor's next periodic advertisement arrives, within 60 seconds for CDP or 30 for LLDP.
 
 :::trap An advertised address is not a reachability test
 A neighbor can advertise a management address even when your device has no route to it. Verify the address, VLAN, routing, and permitted management service separately. A CDP or LLDP entry does not establish that ping or SSH will work.

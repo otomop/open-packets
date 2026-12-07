@@ -61,6 +61,10 @@ A useful voice calculation separates payload from overhead. Assume G.711 sends 1
 
 Cisco's planning limits for voice are 150 ms of one-way delay, 30 ms of jitter and 1% loss. Interactive video has similar limits and needs far more bandwidth. Streaming video and file transfers tolerate delay because they buffer or retransmit.
 
+Each limit comes from how a call is played out. Beyond about 150 ms one way, people talk over each other. Queues delay some packets more than others, so the 20 ms packets arrive unevenly. The receiving phone holds them in a **jitter buffer** and plays them out at a steady pace; the buffer absorbs variation up to its size, and that size adds to the delay. A packet that misses its playout time is discarded, so for voice a late packet is a lost one, and RTP over UDP never resends it. The codec hides an occasional missing packet; above about 1% loss the gaps are audible.
+
+The rest of this chapter follows two packets through a branch: a 200-byte voice packet from an IP phone and a 1,500-byte backup packet from PC-A, which TCP can resend and which can afford to wait. Both are heading for the headquarters link.
+
 ## Classification: identify the traffic
 
 **Classification** places a packet into a category according to configured criteria. A router might examine source and destination addresses, transport protocol, TCP/UDP ports, an existing DSCP value or a supported application signature. Classification changes nothing in the packet and reserves nothing. Every other QoS tool depends on it, because a device cannot treat voice differently until it can tell which packets are voice.
@@ -77,6 +81,8 @@ Cisco's Modular QoS CLI, **MQC**, separates three tasks:
 
 A `match-all` class requires every configured criterion; `match-any` accepts any one. If a rule requires “source is in the phone subnet AND DSCP is EF,” an EF-marked packet from another subnet fails that rule. Replacing AND with OR would accept it.
 
+A policy map places a packet in the first class it matches, and anything unmatched falls into `class-default`. In the branch, a class matching DSCP EF catches the voice packet; the backup packet, DSCP 0, lands in `class-default`.
+
 Application recognition, often called **NBAR** on Cisco platforms, can classify supported applications beyond simple port matching. Its capabilities depend on the image, signatures and visibility into traffic. Encryption or tunneling can limit what the classifier can observe.
 
 ## Marking: CoS, IP precedence and DSCP
@@ -91,7 +97,11 @@ Classifying by addresses and ports on every device would be slow and repetitive.
 
 CoS lives in the 802.1Q tag, so it exists only on tagged links such as trunks, and it does not survive a routed hop unless the router writes it again. DSCP is in the IP header and travels with the packet from end to end unless a device rewrites it. That is why DSCP is the marking used across routed networks. The two are separate fields, and a switch converts between them with a mapping table.
 
+In the four-byte 802.1Q tag, the 3 PCP bits sit in the same two bytes as the 12-bit VLAN ID, so an untagged frame on an access port has no CoS at all. An IP phone tags its frames in the voice VLAN, so its voice carries CoS on the access link: usually CoS 5 for media and CoS 3 for signaling.
+
 The remaining two bits of the eight-bit IP service field are used for **ECN**, Explicit Congestion Notification. Thus DSCP is six bits, not the entire eight-bit field.
+
+Read the six DSCP bits as two parts. The first three bits are the old IP precedence position, so they give the class. For AF values the next two bits give the drop precedence, and the last bit is 0. EF is binary `101110`: `32 + 8 + 4 + 2 = 46`. AF41 is `100010`: class 4 in the first three bits, drop precedence 1 in the next two, giving `32 + 2 = 34`. A class-selector value has zeros after the first three bits, so CS5 is `101000` = 40, and a router that understands only IP precedence reads it as precedence 5.
 
 Recognize these common codepoints:
 
@@ -107,7 +117,7 @@ Recognize these common codepoints:
 
 In AFxy, x is the class (1 to 4) and y is the drop precedence (1 to 3). The decimal value is `8x + 2y`, so AF32 is `24 + 4 = 28`. A higher y means the packet is discarded sooner when its class is congested: within class 1, AF13 is dropped before AF11. The class number is only a label. AF4 gets more bandwidth than AF2 only if a policy says so.
 
-EF (46) is the standard marking for voice media and the one value to know without calculating. Cisco designs commonly mark call signaling CS3 (RFC 4594 suggests CS5) and interactive video AF41, and leave ordinary data at 0.
+EF (46) is the standard marking for voice media and the one value to know without calculating. Cisco designs commonly mark call signaling CS3 (RFC 4594 suggests CS5) and interactive video AF41, and leave ordinary data at 0. Routers mark their own routing protocol traffic CS6 (48). In the branch, the phone marks the voice packet CoS 5 and DSCP EF; PC-A sends the backup packet with DSCP 0 and, on an access port, no CoS.
 
 :::trap A larger DSCP number is not a universal priority ranking
 DSCP identifies a behavior aggregate. A receiver can map several codepoints to one queue, remark them at a boundary, or apply a different local policy. A packet marked EF has no automatic reservation across the Internet.
@@ -118,6 +128,9 @@ DSCP identifies a behavior aggregate. A receiver can map several codepoints to o
 A **trust boundary** is the point where the network decides whether to accept incoming markings as policy input. A managed phone may mark its own voice correctly. An ordinary PC can also set EF, so blindly trusting all endpoint markings allows unwanted traffic into preferred service.
 
 The usual design puts the boundary at the access layer. Markings from an IP phone are trusted because the phone is managed. A PC plugged into the back of the phone is not trusted, and the phone resets the PC's frames to CoS 0 before passing them on. A PC connected directly to a switch port has its markings reset by the switch. Beyond the boundary every device trusts what it receives, so traffic is classified and marked once, as close to its source as possible.
+At the access switch, the voice frame arrives tagged with CoS 5 and DSCP EF from a trusted phone, and both marks are kept. The backup frame arrives untagged with DSCP 0. Had PC-A marked it EF, the untrusted port would have rewritten it to 0.
+
+On the trunk to R1 the voice frame still carries CoS 5. R1 routes the packet, which strips the Ethernet header and the CoS with it; DSCP 46 stays in the IP header for R1 to classify on.
 
 A useful troubleshooting example comes from older Catalyst 2960 IOS software. With QoS disabled and other relevant settings at defaults, markings pass unchanged. Enabling `mls qos` with the remaining defaults classifies traffic as best effort and can rewrite DSCP to zero on untrusted ports. That is a **platform-specific example**, not a command to apply to every Cisco switch.
 
@@ -127,12 +140,34 @@ Similarly, a legacy default CoS-to-DSCP map of `0 8 16 24 32 40 48 56` maps CoS 
 
 Queuing matters only during congestion. While the output link is free, each packet is sent as it arrives and no queuing policy has any effect. **Queuing** holds packets that cannot immediately transmit. A scheduler selects packets from those queues. Queue size and service order are separate decisions: adding buffer space can reduce short-burst drops but also allow more waiting time.
 
+An interface first places packets in a small FIFO hardware queue, the **transmit ring**. The configured software queues fill only when that ring is full, which is what congestion means here.
+
 A single FIFO queue serves packets in arrival order. Multiple classes permit differentiated service. **Class-based weighted fair queuing (CBWFQ)** can give classes minimum bandwidth under congestion while allowing them to use available excess capacity. A configured minimum is not necessarily a maximum.
 
 **Low Latency Queuing (LLQ)** adds priority service for selected traffic. In the classic IOS `priority 128` example, the number is kilobits per second. During congestion, a built-in policer limits that priority class according to its configured rate and burst allowance, protecting other classes. Without that limit a busy priority queue would always be served first and the other queues would starve.
 
 Compare `bandwidth 512` with `priority 128` in a supporting IOS policy. The first supplies a minimum share for the class during congestion; it does not cap it at 512 kb/s. The second adds priority scheduling with the classic congestion-time limit. Neither makes unused capacity unavailable to other traffic. Both need a feasible policy for the link.
 
+Now follow the two branch packets out of R1 onto a 1 Mb/s headquarters link while the backup is running. The link is congested: backup packets already fill the `class-default` queue.
+
+1. The voice packet matches the EF class and joins the priority queue. The backup packet joins the back of the `class-default` queue.
+2. A 1,500-byte backup packet is already being serialized. The voice packet waits for it to finish, up to 12 ms at 1 Mb/s, because a frame in transmission is never interrupted.
+3. The scheduler next takes the voice packet, ahead of every queued backup packet. Its 200 bytes take 1.6 ms to serialize.
+4. The backup packet waits its turn in `class-default`, which gets the bandwidth the priority class leaves. If that queue is full when it arrives, it is dropped and TCP resends it.
+
+On a single FIFO queue, the voice packet would instead wait behind every queued backup packet: ten of them add 120 ms at 1 Mb/s, most of the 150 ms budget at one hop, and the wait varies as the queue changes, which is jitter. With LLQ the wait is bounded by the one frame in transmission. Size the priority rate for the calls you carry, because during congestion voice beyond that rate is dropped.
+
+Representative output excerpt for this policy, not a simulator capture:
+
+```output R1# show policy-map interface Serial0/0/0
+Serial0/0/0
+  Service-policy output: WAN-OUT
+    Class-map: VOICE (match-all)
+      Match: dscp ef (46)
+      Priority: 128 kbps, burst bytes 3200, b/w exceed drops: 0   ← no voice dropped by the priority policer
+    Class-map: class-default (match-any)
+      (queue depth/total drops/no-buffer drops) 0/37/0   ← backup packets dropped in this queue
+```
 ```diagram
 {"type":"sequence","title":"One output link, several traffic classes","actors":["Packets arriving","Classifier / queues","Output link"],"steps":[{"from":0,"to":1,"label":"Voice and file packets arrive","note":"Classify using the local policy"},{"from":1,"to":2,"label":"Finish the transmission already in progress"},{"from":1,"to":2,"label":"Select eligible priority traffic","note":"Within the configured priority allowance"},{"from":1,"to":2,"label":"Serve the other classes","note":"According to their scheduler and available capacity"}],"caption":"A conceptual scheduling example, not a fixed hardware pipeline or measured timeline."}
 ```
@@ -142,6 +177,10 @@ Compare `bandwidth 512` with `priority 128` in a supporting IOS policy. The firs
 **Tail drop** discards an arriving packet when its queue has no room. If many TCP flows lose packets together, their congestion controls may reduce sending together, then increase together. This coordinated response can produce oscillating utilization. The effect is called **TCP global synchronization**.
 
 **Random Early Detection (RED)** starts probabilistic action before a queue reaches its full limit, based on average queue depth. **WRED** can give different markings different thresholds or drop probabilities. This may spread congestion signals across flows instead of waiting for one large tail-drop event.
+
+WRED uses three settings per marking. Below the **minimum threshold** of average queue depth, nothing is dropped. Between the minimum and **maximum threshold**, the drop probability rises steadily, up to 1 in 10 packets with a mark probability denominator of 10. Above the maximum threshold every new packet with that marking is dropped, which is tail drop again. Giving AF13 a lower minimum threshold than AF11 is how drop precedence takes effect: AF13 packets start being dropped first.
+
+Congestion management (queuing and scheduling) decides which packet leaves next; congestion avoidance decides which packets are discarded as a queue grows. In the branch, WRED on `class-default` drops an occasional backup packet as the queue builds, so the backup's TCP sender slows down before the queue overflows, and other flows are hit at different times rather than all at once.
 
 WRED does not determine which queue transmits next; that is scheduling. Nor does it guarantee loss-free service. Where supported and configured, ECN can mark congestion for capable transports rather than dropping selected packets. Persistent overload can still cause drops. WRED helps only traffic that slows down when it loses packets, which in practice means TCP. A voice stream over UDP keeps sending at the same rate, so WRED is not used on the voice queue.
 
@@ -161,6 +200,10 @@ A **shaper** delays traffic in a queue to regulate its departure rate. It still 
 Consider a 1 Gb/s handoff with a provider contract of 20 Mb/s. The interface may look lightly utilized while short bursts exceed the provider's allowance. An outbound shaper can regulate those bursts before they reach the provider. However, a shaper set above the contract, or using unsuitable burst/overhead accounting, can still exceed the provider's policer. If sustained offered traffic exceeds 20 Mb/s, some combination of waiting, application backoff or loss is unavoidable.
 
 Both mechanisms commonly use token-bucket accounting. The tokens represent permission to transmit an amount of traffic; accumulated tokens permit a burst. Policing and shaping therefore have state.
+
+A shaper needs an output queue, so it runs outbound; a policer can run in either direction. A provider usually polices at the contract rate, and the customer shapes to that rate so the policer finds nothing to drop.
+
+On the 20 Mb/s contract, if R1 shapes, backup bursts above 20 Mb/s wait in the shaper's queue and arrive late but intact. If R1 does not shape, the provider's policer drops those packets, or re-marks them to a lower class, and TCP resends the dropped ones. The 80 kb/s voice stream stays far inside the contract, but it must not wait behind backup packets in the shaper's queue, so the voice priority queue has to apply to the shaped traffic.
 
 ## Verify the behavior, not just the configuration
 
@@ -190,8 +233,10 @@ When a policy has zero matches, check attachment, direction and real packet fiel
 - EF is 46. AFxy is `8x + 2y`, and a higher y is dropped first. CSn is `8n`.
 - Trust markings only from devices you manage; the trust boundary is normally the access switch or the IP phone.
 - Queuing acts only during congestion. CBWFQ guarantees each class a minimum bandwidth; LLQ adds a policed strict-priority queue for voice.
-- Tail drop causes TCP global synchronization; WRED drops selected packets early to avoid it.
-- Policing drops or remarks excess traffic. Shaping queues it, which adds delay.
+- Congestion management (queuing, scheduling) picks what is sent next; congestion avoidance (WRED) picks what is dropped as a queue grows.
+- Tail drop causes TCP global synchronization; WRED drops selected packets early to avoid it. Below the minimum threshold nothing is dropped; above the maximum, all packets of that marking are.
+- Policing drops or remarks excess traffic. Shaping queues it, which adds delay. Shaping is outbound only; policing works in either direction.
+- CoS is lost at a routed hop; DSCP survives it.
 - Voice guidelines: 150 ms one-way delay, 30 ms jitter, 1% loss.
 
 The v1.1 objective asks you to explain these per-hop behaviors, not to configure them. QoS is not separately listed in the announced v2.0 blueprint.

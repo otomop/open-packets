@@ -82,7 +82,7 @@ ISP# show ip interface brief
 From SRV-REMOTE's Desktop → Command Prompt run `ping 198.51.100.1`. Repeat after address resolution if needed.
 
 :::expected
-ISP Gi0/1 and the server link become up/up; the server reaches its gateway. ISP Gi0/0 is not expected to be up/up until R2 is configured. Do not require an exact intermediate up/down combination. Stop and repair addressing or cabling if the directly connected test fails.
+ISP Gi0/1 is up/up and SRV-REMOTE's ping to `198.51.100.1` replies. ISP Gi0/0 stays down until R2's end is enabled in Step 5; that is expected. If the server cannot ping its own gateway, fix the addressing or cable now, before anything else depends on it.
 :::
 
 ```state
@@ -143,7 +143,7 @@ SW2# show vlan brief
 ```
 
 :::expected
-Both VLAN databases list 10, 20, 99 and 999. SW1 Fa0/1 belongs to VLAN 10; SW2 Fa0/2 belongs to VLAN 20. Gi0/1 has the intended trunk configuration, but may be absent from operational trunk output while R1 Gi0/0 remains administratively down. A cable alone does not enable the router port.
+Both VLAN databases list 10, 20, 99 and 999. SW1 Fa0/1 is in VLAN 10 and SW2 Fa0/2 in VLAN 20. `show interfaces trunk` on SW1 does not list Gi0/1 yet: R1 Gi0/0 is still administratively down, so the link is down and a down port is not an operational trunk. It appears in Step 4.
 :::
 
 ```state
@@ -197,7 +197,7 @@ SW2# ping 10.10.99.11
 ```
 
 :::expected
-Po1 is a Layer 2 channel in use, normally shown as Po1(SU), and Fa0/23 and Fa0/24 show bundled (P) on both switches. Po1 carries 10,20,99,999 with native 999. SW1 is root; VLAN 20 displays priority 24596 including the VLAN ID. The switch management SVIs become up/up when VLAN 99 has an active forwarding path, and SW2 can ping 10.10.99.11. The router uplink still depends on Step 4.
+Both switches show `Po1(SU)` with Fa0/23 and Fa0/24 flagged `(P)`: a Layer 2 channel in use with both members bundled. Po1 carries 10,20,99,999 with native 999. SW1 is root, and SW2's `show spanning-tree vlan 20` shows the root priority as 24596, which is 24576 plus the VLAN ID. Both VLAN 99 SVIs are up/up and SW2's ping to 10.10.99.11 replies. The router uplink comes up in Step 4.
 :::
 
 ```state
@@ -245,7 +245,7 @@ R1# show ip dhcp binding
 On each PC, Desktop → IP Configuration → DHCP. Then use `ipconfig /all` to record the actual address, mask, gateway and DNS. After requests, repeat R1's `show ip dhcp binding`. From staff, ping its gateway, the guest's actual lease and `10.10.99.12`.
 
 :::expected
-The staff lease is an available address within 10.10.10.50–254; the guest lease is within 10.10.20.50–254. Both use /24, gateway .1 in their subnet, and DNS 198.51.100.10. Allocation need not start at .50. Router subinterfaces and the router trunk are now operational; the local tests pass after convergence. External browsing is not yet expected.
+PC-STAFF's lease is in 10.10.10.50–254 and PC-GUEST's in 10.10.20.50–254, each with a /24 mask, gateway .1 and DNS 198.51.100.10. Record the exact addresses: the server picks any free address in the range, not always .50. R1's subinterfaces are up/up, Gi0/1 now appears in SW1's trunk output, and all three staff pings reply. The PCs cannot browse yet, because R1 has no route beyond its own subnets.
 :::
 
 ```state
@@ -305,7 +305,7 @@ R2# show ip route ospf
 On R1 also run `show ip ospf neighbor`, `show ip route` and `ping 10.255.12.2`. From staff ping `10.255.20.10`. Check SRV-HQ's gateway if the return test fails.
 
 :::expected
-Each router reaches FULL with its peer on the point-to-point link; no DR/BDR election is needed there. R2 learns the three branch /24s. R1 learns 10.255.20.0/24 and an OSPF external default through 10.255.12.2. Inspect actual costs instead of requiring a fixed metric or convergence time. Staff reaches HQ. Before PAT, an external client ping can fail because the ISP has no private return route; a timeout alone does not prove the packet reached the server.
+`show ip ospf neighbor` shows the peer in state `FULL/  -` on each router: point-to-point links elect no DR or BDR. R2's `show ip route ospf` lists the three branch /24s. R1 learns 10.255.20.0/24 and an `O*E2` default through 10.255.12.2. Staff's ping to 10.255.20.10 replies. A staff ping to 198.51.100.10 still fails at this point: the request reaches the server, but the ISP has no route back to 10.10.10.0/24 until PAT replaces that source address in Step 6.
 :::
 
 ```state
@@ -337,7 +337,7 @@ From both PCs browse `http://198.51.100.10`, then `http://portal.capstone.test`.
 For an additional source comparison, run `ping 198.51.100.10` from R1. Then run `ping` alone: accept IP, enter target `198.51.100.10`, accept count/size/timeout, answer `y` to Extended commands, supply source `10.10.10.1`, and accept the remaining defaults. A release that accepts an inline source form can use that instead.
 
 :::expected
-Both clients load the page by address and name. Active PAT entries use inside global 203.0.113.1 and each client’s actual inside-local address; ports/identifiers vary. R1’s ordinary transit-sourced test is excluded from translation, whereas the staff-gateway-sourced test is eligible. This comparison depends on the stated route/selector design, not a general rule that routers cannot use NAT. No management or transit source is added merely to make the first test pass.
+Both clients load the page by address and by name. `show ip nat translations` lists entries with inside global 203.0.113.1 and each client's own lease as inside local, each with its own port number. R1's plain ping, sourced from 10.255.12.1, fails: NAT-LANS does not match it, so it leaves untranslated and the ISP has no route back. The extended ping from 10.10.10.1 matches NAT-LANS, is translated and gets replies. Leave NAT-LANS as it is; the transit address is excluded by design.
 :::
 
 ```state
@@ -370,7 +370,7 @@ R1# show access-lists GUEST-IN
 Using actual leases, test guest→staff ping (deny), staff→guest ping (allow), guest→10.10.99.11 and 10.255.20.10 ping (deny), guest→10.10.20.1 ping and external HTTP (allow). Renew guest DHCP with `ipconfig /release` and `ipconfig /renew`, or reselect DHCP in its IP Configuration GUI. Compare ACL counters before and after each new test.
 
 :::expected
-The inbound attachment is GUEST-IN. Requests and responses match different entries as specified; DHCP remains permitted. A denied probe may time out or receive an unreachable indication, depending on implementation. The list permits an ICMP reply type, not a tracked session; it does not promise all staff-initiated applications will work or control same-VLAN guest traffic. The next step separately restricts SSH to the gateway itself.
+`show ip interface gigabitethernet0/0.20` shows `Inbound access list is GUEST-IN`. Guest pings to staff, 10.10.99.11 and 10.255.20.10 fail, and the counters on lines 40, 50 and 60 rise. The staff ping to the guest succeeds, with each reply counted on line 20. The guest renews its lease (line 10), pings its gateway and loads the external page (line 70). A denied ping shows as a timeout or as `Destination host unreachable`; both mean the ACL dropped it. Line 20 admits echo replies only, so a staff-initiated TCP session to the guest would still fail at line 40.
 :::
 
 ```state
@@ -492,7 +492,7 @@ SW2# show running-config
 From staff use `ssh -l admin 10.10.10.1`, then independently test `10.255.12.2`, `10.10.99.11` and `10.10.99.12`. Enter the lab password, check the device prompt and exit each session. From guest test SSH to its own gateway `10.10.20.1`, which is reachable by ping, and to `10.10.99.11`. From staff confirm Telnet is refused.
 
 :::expected
-All four staff SSH sessions succeed with local authentication. Guest SSH to its gateway is rejected by the VTY source list, while guest-to-switch SSH is already blocked by GUEST-IN. Telnet is not accepted. A line access list and an interface access list protect different traffic paths. This is simulator login practice; for real SSH host-identity verification use the trusted-key procedure in Chapter 29.
+All four staff SSH sessions ask for the password and end at the device's `#` prompt. Guest SSH to 10.10.20.1 passes GUEST-IN line 70 and is then refused by MGMT-SOURCES on the VTY lines. Guest SSH to 10.10.99.11 never gets that far: GUEST-IN line 50 drops it. Staff Telnet is refused because the lines accept SSH only. The two lists do different jobs: the interface ACL filters traffic through R1, and the VTY access-class filters logins to the device itself. On real equipment you would also check the host key fingerprint, as in Chapter 29.
 :::
 
 ```state
@@ -557,7 +557,7 @@ R2# show ntp associations
 R2# show ntp status
 ```
 
-Wait for observations across polls; check server service and both-direction IP reachability if unsynchronized. Do not set a local master to hide a failed server association. Switch NTP is optional: use `ntp server 10.255.20.10` only if that model/image supports it; otherwise record that limitation and leave its timestamp accuracy unverified.
+Synchronization takes a few poll intervals. If a router stays unsynchronized, check that NTP is on in SRV-HQ's Services tab and that the router can ping 10.255.20.10; do not configure `ntp master` on the router to hide the failure. Switch NTP is optional: configure `ntp server 10.255.20.10` on SW1 and SW2 if the image accepts it, and record it as unsupported if not.
 
 Generate a controlled event on R1 by creating a loopback interface with no IP address, then administratively shutting it:
 
@@ -575,7 +575,7 @@ R1(config-if)# end
 Inspect SRV-HQ → Services → SYSLOG for the device, interface and severity of the new event.
 
 :::expected
-The router status and association identify the selected HQ source and actual stratum; do not require stratum 2 or a fixed one-minute delay. The receiver contains the controlled event if its severity is 0–6 and transport/collection work. If a Packet Tracer model lacks a command or does not emit a documented event, record the feature as unverified and analyse the equivalent evidence from Chapter 27; do not mark a missing event as received.
+`show ntp associations` marks 10.255.20.10 with `*` as the selected source, and `show ntp status` reports `Clock is synchronized` with a stratum one higher than the server's. Record the stratum you see. SRV-HQ's SYSLOG list shows R1's `%LINK-5-CHANGED` message for Loopback44 being administratively down: severity 5, inside the informational (6) threshold, so it is forwarded. If the message never arrives, record syslog as not demonstrated; an empty receiver is not a pass.
 :::
 
 ```state
@@ -596,7 +596,7 @@ R1# show ip interface brief
 Run the lesson's acceptance matrix, including all four staff logins and both clients' address/name browsing. Record any simulator limitations separately from successful tests. Save on each device individually with `copy running-config startup-config`, accepting its destination prompt before entering the next command. Save the project as `capstone-baseline.pkt`, then Save As `capstone-faults.pkt`. Work only in the fault copy below.
 
 :::expected
-The temporary loopback is gone and the original requirements pass. A saved project and saved device configuration are separate checkpoints. The unchanged baseline is available for comparison.
+Loopback44 is gone from `show ip interface brief` and every acceptance test passes. You now have two checkpoints: each device's startup-config, and the `capstone-baseline.pkt` project to compare against while you work in the fault copy.
 :::
 
 ```state
@@ -618,7 +618,7 @@ SW1# show etherchannel summary
 Check SW2's summary. From guest ping its gateway, then open the external page. Do not repair yet; record channel/member state and any loss.
 
 :::expected
-Fa0/23 no longer participates; Fa0/24 keeps the logical channel operational. Guest connectivity should recover/remain through that member. Transient loss is possible; this test does not promise zero interruption or unchanged capacity.
+Both switches show Fa0/23 as down `(D)` and Fa0/24 still `(P)`; Po1 stays `(SU)`. The guest's gateway ping and page load work through Fa0/24. You can lose a ping or two while traffic moves to the remaining member; the channel now has half its capacity.
 :::
 
 ```state
@@ -638,7 +638,7 @@ SW1# show etherchannel summary
 Check the other switch and repeat the guest test.
 
 :::expected
-Both members return to bundled participation after negotiation. Complete this recovery before introducing the next fault.
+After LACP renegotiates, both switches show Fa0/23 and Fa0/24 as `(P)` again and the guest test passes. Finish this recovery before you introduce the next fault.
 :::
 
 ```state
@@ -658,7 +658,7 @@ SW1# show interfaces trunk
 From guest try its gateway ping and renew DHCP. From staff verify external HTTP still works. On R1 inspect `show ip interface brief` and `show ip ospf neighbor`.
 
 :::expected
-VLAN 20 is excluded at the router trunk even though Po1 still carries it. Guest gateway/lease tests fail; staff and OSPF remain available. R1’s guest subinterface may still show up/up because the physical link remains up. This combination locates the demonstrated fault more precisely than the client symptom alone.
+SW1's `show interfaces trunk` lists 10,99,999 as allowed on Gi0/1 while Po1 still allows VLAN 20. The guest's gateway ping and DHCP renewal fail; staff browsing and the OSPF neighbor are unaffected. R1's G0/0.20 still shows up/up, because a subinterface follows the physical link, which is still up. That combination, router up/up but VLAN missing from one trunk, points straight at the trunk's allowed list.
 :::
 
 ```state
@@ -679,7 +679,7 @@ SW1# show spanning-tree vlan 20
 Wait until the VLAN's path is forwarding, renew the guest lease and record its current address. Retest gateway, external HTTP and the guest policy.
 
 :::expected
-The allowed/active/forwarding path includes VLAN 20 and the client regains service. Convergence is observed from state; it is not assumed to take exactly 30 seconds or to use legacy listening state on every Rapid PVST+ implementation.
+Gi0/1 lists VLAN 20 again as allowed, active and forwarding. The guest renews its lease, reaches its gateway and loads the external page, and its denied tests are still denied. Wait for `show spanning-tree vlan 20` to show Gi0/1 forwarding before you test. Allow up to 30 seconds: R1 is not a switch and sends no BPDUs, so this port gets no rapid handshake and waits out its timers.
 :::
 
 ```state
@@ -702,7 +702,7 @@ R1# ping 10.255.12.2
 Check both routers as the change converges. From staff compare HQ/external access with a local VLAN gateway ping.
 
 :::expected
-The connected transit ping remains possible while the OSPF relationship and learned remote/default routes are lost. The local change can remove state immediately; the peer may detect lost hellos through its dead timer. Do not insist that both wait exactly 40 seconds. Local VLAN routing remains available.
+`show ip protocols` lists GigabitEthernet0/1 as passive. R1 drops the neighbor at once, because it stops sending and processing hellos on that interface; R2 drops it when its 40-second dead timer expires. R1's routing table loses the `O` route to 10.255.20.0/24 and the `O*E2` default. R1 still pings 10.255.12.2, because that subnet is connected. Staff reaches its own gateway but not HQ or the external server.
 :::
 
 ```state
@@ -723,7 +723,7 @@ R1# show ip route
 Verify R2's branch routes and repeat the HQ and external service tests.
 
 :::expected
-FULL and the required routes return after convergence. The repair restores the original design; adding an unrelated static route would conceal the OSPF fault instead of resolving it.
+The neighbor returns to FULL within about ten seconds, one hello interval, and R1 relearns 10.255.20.0/24 and the default, R2 relearns the three branch /24s, and the HQ and external tests pass again. A static route would also have restored reachability, but it would hide the OSPF fault instead of fixing it.
 :::
 
 ```state
@@ -743,7 +743,7 @@ R1# show access-lists GUEST-IN
 From guest renew DHCP, ping its gateway and start a new external request. Compare staff service. Recheck counters and R2's translation table while distinguishing existing translations from new traffic.
 
 :::expected
-DHCP still matches line 10. The broad line 35 denies other guest packets before the intended narrower rules and final permit, so the gateway and external requests fail. Existing NAT entries may remain until aged; their presence does not prove these new packets reached R2. The staff-to-guest echo reply exception above line 35 still works.
+The guest still renews its lease, because line 10 matches DHCP before line 35 is reached. Its gateway ping and new external request fail, and line 35's counter rises. Staff's ping to the guest still works, because the echo replies match line 20, which is also above 35. R2 can still list guest translations from before the fault until they age out; check that no new entry appears for the new request.
 :::
 
 ```state
@@ -763,7 +763,7 @@ R1# show access-lists GUEST-IN
 Repeat allowed and denied tests from Step 7, plus the guest-gateway SSH denial from Step 8.
 
 :::expected
-Removing line 35 restores the intended policy without disabling the whole ACL. Fresh guest external requests can create/use translation state again; intentional internal and management denials remain.
+`show access-lists GUEST-IN` shows lines 10 to 70 without 35, and the list is still applied. The guest loads the external page and a new translation appears on R2. Guest pings to staff, management and HQ are still denied, and guest SSH to 10.10.20.1 is still refused.
 :::
 
 ```state
@@ -777,7 +777,7 @@ Save the verified running configuration on all five Cisco devices, handling each
 Include a small acceptance table with columns for source, destination/service, expected allow/deny, observed result and supporting evidence. Include staff-to-HQ, both external URLs from both clients, all four staff SSH sessions, guest gateway ping, guest gateway SSH denial and guest-to-staff denial. Record where help was needed; there is no required cold-build time.
 
 :::expected
-The final record separates working requirements, restored faults and unverified features. A repeated independent build is evidence of this topology’s skills, not proof of every CCNA objective or a guaranteed exam result.
+Your record has three parts: requirements that pass, with their evidence; the three faults, each with its symptom, cause and repair; and any feature the simulator would not demonstrate. The independent challenge below tests whether you can rebuild it with changed addresses.
 :::
 
 ```state

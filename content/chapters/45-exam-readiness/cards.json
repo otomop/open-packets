@@ -82,7 +82,7 @@
   {
     "id": "exam-readiness-c52",
     "front": "How long must you wait to retake a failed CCNA exam?",
-    "back": "Five calendar days, counted from the day after the attempt (Cisco policy as checked in September 2026).",
+    "back": "Five calendar days, counted from the day after the attempt (Cisco policy as checked in December 2026).",
     "tags": [
       "number"
     ]

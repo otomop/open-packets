@@ -25,7 +25,9 @@
   {
     "id": "network-models-q11",
     "type": "single",
-    "objectives": [],
+    "objectives": [
+      "v1:1.1.a"
+    ],
     "difficulty": 1,
     "exhibit": null,
     "prompt": "Which layer of the four-layer TCP/IP model covers IP addressing and routing?",
@@ -48,7 +50,9 @@
   {
     "id": "network-models-q09",
     "type": "multi",
-    "objectives": [],
+    "objectives": [
+      "v2:2.4"
+    ],
     "difficulty": 1,
     "exhibit": null,
     "prompt": "Which two statements describe a normal ARP request and solicited reply on an Ethernet LAN? Choose two.",
@@ -209,7 +213,9 @@
   {
     "id": "network-models-q17",
     "type": "single",
-    "objectives": [],
+    "objectives": [
+      "v1:1.5"
+    ],
     "difficulty": 1,
     "exhibit": null,
     "prompt": "Which OSI layer uses port numbers to deliver data to the right application?",
@@ -278,7 +284,9 @@
   {
     "id": "network-models-q20",
     "type": "single",
-    "objectives": [],
+    "objectives": [
+      "v1:1.13.d"
+    ],
     "difficulty": 1,
     "exhibit": null,
     "prompt": "What does an Ethernet MAC address identify?",
@@ -351,7 +359,9 @@
   {
     "id": "network-models-q23",
     "type": "single",
-    "objectives": [],
+    "objectives": [
+      "v2:2.4"
+    ],
     "difficulty": 2,
     "exhibit": null,
     "prompt": "A server receives an Ethernet frame carrying a web request over TCP and IPv4. In what order does it remove the headers?",

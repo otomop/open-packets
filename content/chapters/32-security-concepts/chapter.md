@@ -90,7 +90,7 @@ Two further techniques make a flood bigger. In a **reflection** attack the attac
 {"type":"sequence","title":"Reflection and amplification are different effects","caption":"The sizes are a hypothetical measured example, not a DNS default or a recommended test.","actors":["Sender forging victim source","UDP service","Victim"],"steps":[{"from":0,"to":1,"label":"Request: 80 bytes","note":"Source address claims to be the victim","accent":true},{"from":1,"to":2,"label":"Response: 800 bytes","note":"Reply follows the forged source address"},{"from":0,"to":1,"label":"Further forged requests"},{"from":1,"to":2,"label":"Further replies","note":"10× response/request byte ratio in this example"}]}
 ```
 
-In the example the amplification factor is 800/80 = **10**: every byte the attacker sends costs the victim ten. Real factors vary by protocol. Source-address validation reduces spoofed traffic at its origin. Service operators restrict unnecessary open services and apply supported controls. A victim whose access link is saturated may need upstream assistance because filtering after that link does not recover its capacity.
+In the example the amplification factor is 800/80 = **10**: every byte the attacker sends costs the victim ten. The defences sit at three places. Networks that filter packets with forged source addresses at their edge stop spoofing at its origin. Operators of DNS and NTP servers stop answering queries from the whole Internet. And a victim whose access link is already full must get its provider to filter upstream, because filtering on its own router happens after the link is saturated.
 
 ## Interception, malware, and social engineering
 
@@ -98,9 +98,9 @@ In an **on-path attack**, also called man-in-the-middle, the attacker gets into 
 
 DAI and DHCP snooping stop those LAN methods. Encrypted, authenticated protocols such as SSH, TLS and IPsec protect the session even when someone is on the path, as long as the endpoints check each other's identity. Clicking through a changed SSH host key or an invalid certificate warning throws that protection away.
 
-**Malware** is software intended to perform harmful or unauthorized actions. A virus attaches to other content and runs when that content executes; a worm can propagate without needing a user to manually copy and launch each new infection. A Trojan presents itself as useful or legitimate while performing another action. Ransomware may encrypt data, steal it for extortion, or both. These categories can overlap within one incident.
+**Malware** is software written to do harm. A **virus** attaches itself to a program or file and runs when that is opened, so it needs a user to spread it. A **worm** spreads by itself across the network, exploiting the same flaw on host after host. A **Trojan** looks like useful software and does something else once installed. **Ransomware** encrypts the victim's data and demands payment for the key, and often steals a copy first to threaten publication. One incident can combine several: a Trojan that installs ransomware.
 
-Patching, reduced privileges, endpoint defenses, segmentation, and tested backups address different parts of the problem. Backups help restoration but do not undo theft or guarantee rapid recovery. Likewise, an installed patch does not prove an already compromised system is clean.
+Each defence covers a different part. Patching closes the flaws worms use; limited user privileges limit what malware can change; endpoint protection detects known malware; segmentation stops a worm reaching every subnet; tested offline backups let you restore encrypted data. Backups do not undo the theft of a copy, and patching a machine that is already infected does not remove the malware.
 
 **Social engineering** manipulates people into granting access or revealing information. Phishing can arrive through several channels; spear phishing is targeted, whaling targets senior personnel, vishing uses voice, and smishing uses text messages. Pretexting uses a fabricated situation. Tailgating follows someone into a controlled area. These labels can overlap: a targeted voice call can be both spear phishing and vishing.
 
@@ -108,7 +108,7 @@ A believable message can use correct names, good grammar, and current projects. 
 
 ## Password attacks and Layer 2 attacks
 
-Password guessing can be online, through a login service, or offline against stolen verifier data. **Brute force** tries candidate combinations; a **dictionary attack** uses likely words or patterns. **Password spraying** tries a small set of candidates across many accounts. **Credential stuffing** reuses exposed account/password pairs from another service. Stuffed credentials can fail because they are outdated or the user did not reuse them.
+Password guessing can be online, through a login service, or offline against stolen verifier data. **Brute force** tries candidate combinations; a **dictionary attack** uses likely words or patterns. **Password spraying** tries a small set of candidates across many accounts. **Credential stuffing** tries username and password pairs stolen from another service, and works wherever a user reused the same password.
 
 The defence depends on where the guessing happens. Online guessing goes through the login prompt, so rate limits and account lockouts slow it down; spraying exists precisely to stay under a per-account lockout threshold. Offline guessing works on password hashes taken from a stolen configuration or database, where no lockout applies. There the defences are a slow, salted hash and a long password.
 
@@ -130,15 +130,21 @@ A password policy is the written set of rules for how an organization's password
 
 You will also meet these traditional policy terms: **history** stops a user returning to a recent password, **expiry** (maximum age) forces a change after a set time, and **lockout** disables an account or delays logins after a number of failures.
 
-Current NIST SP 800-63B-4, for its digital-authentication scope, requires at least **15 characters** for a single-factor password, allowing a minimum of **8** when the password is used only as part of MFA. It calls for blocklisting common/compromised choices, permits password managers, rejects mandatory character-class composition rules, and rejects routine forced changes without evidence of compromise. This is guidance for the covered authentication system, not a claim that every Cisco image implements those controls. An organization's approved policy and platform capabilities still need to be reconciled.
+Current guidance has moved away from some of these traditions. NIST SP 800-63B-4 requires at least **15 characters** for a password used on its own and at least **8** when the password is one factor of MFA. It requires checking new passwords against a blocklist of common and breached passwords, and it tells organizations to allow password managers and pasting. It drops two old rules: no required mix of character classes, and no forced change on a schedule, only when there is evidence the password was compromised. Length beats complexity: a long passphrase is harder to guess than a short string of mixed symbols, and users remember it. An exam question about policy elements still expects you to recognise length, complexity, history, expiry and lockout.
 
-A **password manager** helps produce and retain distinct credentials. Do not reuse the public demonstration passwords in this course on real devices. Longer passwords do not stop keylogging or phishing; controls must also protect the endpoint, transport, and recovery process. A recovery workflow that gives an attacker a replacement credential can defeat an otherwise strong login.
+A **password manager** generates a long, different password for every account and remembers it, which ends password reuse and with it credential stuffing. A strong password still does nothing against a keylogger or a phishing page that captures it as it is typed, and a password-reset process that hands a new password to anyone who asks undoes the whole policy. Those gaps are why the alternatives exist.
 
-**Multifactor authentication** combines distinct factor categories: something you know, such as a password; something you have, such as a cryptographic authenticator; and something you are, such as a biometric characteristic. A username is an identifier. Password plus PIN is still knowledge alone. A hardware key activated with a PIN can implement possession and knowledge within one authenticator. MFA methods also differ in phishing resistance; manually relayed one-time codes are not equivalent to origin-bound cryptographic authentication.
+**Multifactor authentication (MFA)** requires proof from two or more different factor categories:
 
-Chapter 29 used a trusted SSH public key to identify a server. A **certificate** adds identity information and an issuer's digital signature to a public key under a trust framework. A **certificate authority (CA)** is an issuer trusted to make that binding; its signature can be checked using the appropriate public key. Authentication requires proof of the matching private key and validation of the certificate's chain, intended identity, usage, and validity, with revocation handling as appropriate. A certificate is public, so presenting a copy of one proves nothing; only the holder of the private key can pass the check.
+- **Something you know:** a password or PIN.
+- **Something you have:** a phone running an authenticator app, a hardware security key or a smart card.
+- **Something you are:** a fingerprint, face or other biometric.
 
-**Biometrics** involve measurement and comparison, so false matches and false non-matches are possible. A biometric is not a secret that can simply be replaced like a password. NIST treats it as part of MFA with a physical authenticator, with an alternative available. In a device-unlock design, a fingerprint can activate a locally protected key rather than be sent to every remote service.
+The categories must differ. A password plus a security question is two things you know, so it is not MFA. A username is not a factor at all; it only says who you claim to be. A stolen password alone no longer opens the account, because the attacker also needs the device. MFA methods differ in strength: a one-time code can still be typed into a phishing page and relayed, while a hardware security key signs a challenge bound to the real site's name and cannot be relayed that way.
+
+A **certificate** binds a public key to an identity, such as a user, a device or a website name, and carries the digital signature of a **certificate authority (CA)** that vouches for the binding. Chapter 29 used an SSH public key in the same way to identify a server, but without a CA. To authenticate with a certificate, the user or device proves it holds the matching private key by signing a challenge. The verifier checks the signature, that the certificate was issued by a CA it trusts, that it names the right identity and that it has not expired or been revoked. The certificate itself is public, so a copy proves nothing; only the private key's holder can sign the challenge. Certificates authenticate VPN users, 802.1X wireless clients and HTTPS servers without a typed password.
+
+**Biometrics** authenticate by measuring a body characteristic and comparing it with a stored template. The comparison is never exact, so a system can wrongly accept someone (false match) or wrongly reject the right person (false non-match). Unlike a password, a fingerprint cannot be changed if it is copied. For that reason a biometric usually unlocks a key held on the user's own device, such as a phone or laptop, and the device then proves possession of the key to the service; the fingerprint never leaves the device.
 
 ## The security program: awareness, training, physical access
 
@@ -178,11 +184,11 @@ R1(config-line)# exec-timeout 5 0
 R1(config-line)# end
 ```
 
-This excerpt assumes SSH keys already exist and covers the shown VTY range. Inspect all ranges on the actual device. Privilege 15 is broad administrative access, not least privilege for every user. A production design should grant only the required role.
+This assumes the SSH keys from chapter 8 already exist. Many switches have VTY lines 5–15 as well; apply the same commands to them or they remain a way in. Privilege 15 is full administrative access, so give it only to administrators who need it.
 
-The following representative state describes a configured remote-login block:
+During a login block, `show login` reports:
 
-```output Representative show login excerpt
+```output show login excerpt
 Router presently in Quiet-Mode.
 Will remain in Quiet-Mode for 87 seconds.  ← remaining block interval
 No Quiet-Mode access list has been configured.  ← no configured source exception

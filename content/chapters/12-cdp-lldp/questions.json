@@ -574,5 +574,31 @@
       "2": "60 seconds is the CDP advertisement interval.",
       "3": "120 seconds is the LLDP holdtime."
     }
+  },
+  {
+    "id": "cdp-lldp-q29",
+    "type": "single",
+    "objectives": [
+      "v1:2.3",
+      "v2:2.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On SW1, `show cdp neighbors` lists R1 with Local Intrfce Gig 0/2 and Port ID Gig 0/0. Which statement is correct?",
+    "options": [
+      "SW1 Gi0/2 connects to R1 Gi0/0",
+      "SW1 Gi0/0 connects to R1 Gi0/2",
+      "R1 reaches SW1 through two routers",
+      "R1 Gi0/2 is the router's management interface"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Local Intrfce is the port on the device that ran the command; Port ID is the neighbor's sending port.",
+    "whyWrong": {
+      "1": "This reverses the local and remote ports.",
+      "2": "CDP lists only directly connected neighbors.",
+      "3": "Gi0/2 is SW1's port, not R1's."
+    }
   }
 ]

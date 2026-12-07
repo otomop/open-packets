@@ -210,8 +210,8 @@ Start with the summary, which lists every address beside the interface state.
 
 ```output R1# show ipv6 interface brief
 GigabitEthernet0/0 [up/up]          ← physical and protocol state
-    FE80::1                       ← local-link identity
-    2001:DB8:ACAD:1::1             ← configured global-form lab address
+    FE80::1                       ← link-local address
+    2001:DB8:ACAD:1::1             ← global unicast address you configured
 ```
 
 `show ipv6 interface` adds the subnet, the multicast groups the interface has joined and its RA settings.

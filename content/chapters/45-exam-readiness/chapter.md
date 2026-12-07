@@ -37,7 +37,7 @@ This chapter turns the whole course into a revision plan. You will confirm the p
 ## Confirm the appointment requirements
 
 :::facts
-- As checked on **24 September 2026**, Cisco lists CCNA **200-301 v1.1** at **120 minutes**, in English or Japanese, with a listed price of **US$300**. Confirm the amount, applicable taxes, eligibility and allotted time when booking.
+- As checked on **6 December 2026**, Cisco lists CCNA **200-301 v1.1** at **120 minutes**, in English or Japanese, with a listed price of **US$300**. Confirm the amount, applicable taxes, eligibility and allotted time when booking.
 - Cisco announces **v2.0 for 3 February 2027**; v1.1 remains the published track through **2 February 2027**.
 - Cisco does not publish a fixed passing score. Course percentages and completion badges are not Cisco scores.
 - Prepare to interpret, configure and troubleshoot according to your selected blueprint. Do not base pacing on a promised item count or a fixed number of labs.
@@ -47,7 +47,7 @@ Use the [official exam page](https://www.cisco.com/site/us/en/learn/training-cer
 
 For a test center, Cisco's published policy calls for two forms of identification with signatures, including a government-issued photo ID. Read the appointment's country-specific admission instructions. Online delivery has its own ID and equipment rules; do not assume the two processes are interchangeable.
 
-For OnVUE, run the [Cisco program's system test](https://www.pearsonvue.com/us/en/cisco/onvue.html) on the actual computer and connection you intend to use. Its current rules require an approved single-screen setup, camera, microphone and speakers, and prohibit VPNs and virtual machines. It provides a digital whiteboard; ordinary paper notes are not allowed. Follow the current program page for exceptions and accommodations. A successful system test is preparation, not permission to leave other prohibited software running.
+For OnVUE, run the [Cisco program's system test](https://www.pearsonvue.com/us/en/cisco/onvue.html) on the actual computer and connection you intend to use. Its current rules require an approved single-screen setup, camera, microphone and speakers, and prohibit VPNs and virtual machines. It provides a digital whiteboard; ordinary paper notes are not allowed. Follow the current program page for exceptions and accommodations. Passing the system test checks your equipment; you still close all other software before check-in.
 
 Keep appointment logistics on a separate checklist from technical revision. A subnetting exercise will not uncover an expired ID, a wrong time zone or an unsupported laptop. Checking those items early gives you time to resolve them without disrupting your study plan.
 
@@ -68,7 +68,7 @@ The two versions use the same exam number but different domain groupings. These 
 
 Read the actual [v1.1](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf) or [v2.0](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301_CCNA_v2.0_Exam_Topics_PDF.pdf) topic list. V2.0 explicitly adds or changes depth around OSPFv3, secure file transfer, DNS diagnosis, Ansible command execution and AI-assisted operations. It does not list every older objective, such as the v1.1 WLAN GUI configuration task. Foundational knowledge remains useful, but revision priorities should follow the applicable list.
 
-Use this app's track selection and Blueprint map to locate lessons and practice. A chapter may provide supporting knowledge without a direct objective tag. Likewise, one tagged question covers only one aspect of an objective; it does not certify that the whole skill has been learned. The capstone combines several topics but does not exercise every blueprint item.
+Use this app's track selection and Blueprint map to find the lessons and practice for each objective. Some chapters teach background that no objective names directly. One tagged question tests one aspect of an objective, so answer several, and do the lab, before you rate yourself on it. The capstone combines many topics, but not all of them.
 
 ```diagram
 {"type":"sequence","title":"Fig 45.1 — From objective to evidence","actors":["Blueprint","Practice","Review"],"steps":[{"from":0,"to":1,"label":"Choose the verb and topic","note":"For example: configure an IPv4 ACL"},{"from":1,"to":2,"label":"Record a new attempt","note":"Configuration plus allowed and denied traffic tests","accent":true},{"from":2,"to":1,"label":"Change the scenario and repeat","note":"Different subnet, direction or service"}],"caption":"A repeatable result on a changed scenario is stronger evidence than recognizing an answer you have memorized."}
@@ -76,20 +76,20 @@ Use this app's track selection and Blueprint map to locate lessons and practice.
 
 ## Work through items deliberately
 
-Cisco's published introduction to performance-based items describes labs alongside multiple-choice and drag-and-drop formats, and states that candidates cannot return to a previous item after moving on. Read the current tutorial and the on-screen instructions before testing. The introduction's historical design estimate is not a guaranteed time allowance for each future lab. It does not establish a fixed lab order, universal partial-credit formula or exact number of questions.
+Cisco's introduction to performance-based items describes labs alongside multiple-choice and drag-and-drop items, and states that you cannot go back to an item once you move on. Cisco does not publish the number of items, the order of labs or how partial credit works, so plan without them. Read Cisco's current exam tutorial before the day.
 
-Practise making a decision before advancing. For a selected-response item, identify what is asked, note how many answers are required, and eliminate choices using the evidence. Do not spend the whole budget trying to infer undocumented scoring. If uncertain, choose the best-supported response consistent with the item instructions and move on.
+Because you cannot go back, decide before you advance. For a multiple-choice item, find what is actually asked, note how many answers it wants, and eliminate choices against the exhibit. If you are still unsure, pick the best-supported answer and move on; time spent on one item comes out of the rest.
 
-For a configuration task, read the requirements, topology and restrictions before changing anything. Confirm the device and mode, inspect relevant existing state, make the requested change, and verify its effect. A command can be syntactically accepted while producing the wrong behavior. Save when the instructions require persistence; this course does not assert an undocumented grading rule for running versus startup configuration.
+For a configuration task, read the requirements, topology and restrictions before changing anything. Check which device you are on and which mode, look at the existing state, make the change, then verify that it does what was asked: IOS accepts plenty of commands that produce the wrong behavior. Save the configuration when the task says to.
 
 ```ios R1
 R1# show ip interface brief
 R1# show ip route
 ```
 
-These are examples of useful inspection commands, not mandatory first commands for every task. If the problem is a switchport's VLAN, begin with the relevant switch evidence instead. Read the destination and prefix lengths before comparing the route attributes in this **authored, abbreviated** example:
+Start with the commands that show the state the task is about: these two for a routing task, `show vlan brief` and `show interfaces trunk` for a VLAN task. In this abbreviated routing table, read the destination and prefix length of each entry before you compare anything else:
 
-```output Representative R1 routing entries
+```output R1 routing entries
 S* 0.0.0.0/0 [1/0] via 203.0.113.1
 O  10.1.0.0/16 [110/20] via 10.9.9.1
 S  10.1.3.0/24 [1/0] via 10.9.9.2
@@ -99,7 +99,7 @@ C  10.9.9.0/24 is directly connected, GigabitEthernet0/0/0
 
 For ordinary destination-based forwarding, `/26` wins over `/24`, `/16` and the default for `10.1.3.77`. Administrative distance helps choose route sources for the same prefix; it does not let a less-specific static route override that installed `/26`. A forwarding decision also does not prove the remote host has a return path.
 
-Use **remaining time divided by remaining items** as a rough checkpoint when the interface supplies those values. For example, 60 minutes for 40 items averages 90 seconds each. That is a planning average, not an equal budget: an output question may take seconds and a lab several minutes. Reassess periodically and avoid a rigid “finish item 70 by minute 90” rule based on an invented exam length.
+Pace with **remaining time divided by remaining items** whenever the screen shows both. For example, 60 minutes for 40 items averages 90 seconds each. That is an average, not a per-item budget: a one-fact question takes seconds and a lab several minutes. Recalculate every so often instead of fixing targets in advance, since Cisco does not publish the item count.
 
 :::trap A correct answer for the wrong reason
 If you chose the `/26` because “OSPF beats static,” record a learning gap even though you selected the right next hop. A different prefix arrangement will expose that misunderstanding. During practice, explain why the closest competing choice fails.
@@ -109,7 +109,7 @@ If you chose the `/26` because “OSPF beats static,” record a learning gap ev
 
 Use a small **evidence ledger** for each objective. Record the task, date, result, help used and next action. “Read Chapter 21” describes activity. “Built an OSPF neighbor relationship, identified a passive-link fault, then verified the remote prefix” describes demonstrated work.
 
-A **failed** check was attempted and did not meet its success condition. An **unperformed** check has no observation yet; it must not be recorded as a success or diagnosed as a network failure. Keep simulator limitations visible too. That distinction lets you choose between remediation, another independent attempt and access to a supported lab environment.
+Record a **failed** check, one you attempted that did not meet its success condition, differently from an **unperformed** one, which you have not tried yet. Mark simulator limitations separately too. Each needs a different next step: a failure needs revision, an unperformed check needs an attempt, and a simulator limit needs different equipment or a paper exercise.
 
 | Level | Evidence for the objective's stated verb |
 |---|---|
@@ -118,19 +118,19 @@ A **failed** check was attempted and did not meet its success condition. An **un
 | 2 | Can complete a familiar variation independently and explain the result |
 | 3 | Can handle a changed scenario, verify it and explain plausible wrong alternatives |
 
-A descriptive objective does not require configuring a feature that its blueprint only asks you to explain. For example, compare hypervisors, VMs and containers through a deployment scenario. For a configuration objective, an explanation alone is insufficient: create the state and inspect it. For troubleshooting, begin with a symptom and show how the evidence narrows the fault.
+Match the evidence to the verb. A "describe" or "explain" objective needs an explanation, not a configuration: for example, compare hypervisors, VMs and containers for a given deployment. A "configure" objective needs the configuration built and its state inspected. A "troubleshoot" objective needs a symptom traced through evidence to its cause.
 
-You can summarize revision needs with a weighted score: `sum(domain weight × level / 3)`. For v2.0 levels `2, 2, 3, 2, 1`, the result is `(25×2 + 25×2 + 20×3 + 20×2 + 10×1)/3 = 70%`. This is a course planning measure, **not a calibrated probability of passing**. Keep the per-objective gaps visible; a strong domain average can conceal one unpractised required skill.
+You can summarize revision needs with a weighted score: `sum(domain weight × level / 3)`. For v2.0 levels `2, 2, 3, 2, 1`, the result is `(25×2 + 25×2 + 20×3 + 20×2 + 10×1)/3 = 70%`. This is a course planning measure, **not a probability of passing**. Keep the per-objective gaps in view; a good domain average can hide one required skill you have never practised.
 
-Prioritize by both importance and weakness. A simple planning measure is `domain weight × (3 − level)`. A 25%-weight domain at level 1 scores 50; a 10%-weight domain at level 2 scores 10. The ratio is five, not four. It suggests where effort may help, but does not prescribe exact hours or justify ignoring an entire lower-weight domain.
+To decide what to study first, combine weight and weakness: `domain weight × (3 − level)`. A 25%-weight domain at level 1 scores 50; a 10%-weight domain at level 2 scores 10, so the first deserves about five times the attention. Still give every domain some time.
 
-Separate first attempts from repeated attempts. Repeated practice is useful for fluency, while fresh scenarios help assess transfer. Review wrong answers and correct guesses, then wait before trying a changed example. A high score immediately after reading an explanation is weak evidence of durable recall.
+Keep first attempts separate from repeats. Repeating a task builds speed; a fresh scenario shows whether the skill transfers. Review wrong answers and lucky guesses, then wait a day or more before trying a changed example. A high score straight after reading the explanation measures short-term memory.
 
 ## Review rules with their conditions
 
 Build a compact personal reference from your actual errors. Keep the condition next to every number: “OSPF broadcast default hello/dead 10/40 seconds” is useful; “OSPF is 10/40” hides other network types and configurable intervals. Use the earlier chapter as the authority when a short flashcard needs explanation.
 
-The mixed checkpoint draws on the whole course, including skills that the IPv4 capstone did not exercise. The review links below lead back to their teaching owners. Complete a missing lesson or lab before counting a guessed answer as readiness; this chapter introduces a review process, not a new set of networking mechanisms.
+The mixed checkpoint draws on the whole course, including skills the IPv4 capstone did not use. Each review area below links to the chapter that teaches it. If you guessed an answer, go back to that lesson or lab before you count it.
 
 | Review area | Useful self-check | Course reference |
 |---|---|---|
@@ -147,11 +147,11 @@ The mixed checkpoint draws on the whole course, including skills that the IPv4 c
 
 For each missed rule, create one changed example. After misreading an ACL wildcard, calculate a different block and test its first and last matching addresses. After confusing a NAT selector with a filter, trace a packet that does not match the selector. After confusing association with useful wireless connectivity, identify which additional evidence would establish IP reachability.
 
-Avoid turning the final review into an unbounded list of obscure defaults. Concentrate on the values and mechanisms that support the published tasks. Be able to use command help during practice and to interpret output even when spacing, counters or interface names differ from a screenshot.
+Spend the final review on the values and mechanisms the published tasks use, not on obscure defaults. Practise with `?` command help, and read output whose spacing, counters and interface names differ from the examples you studied.
 
 ## Plan the final revision period
 
-The following two-week schedule is a suggested study arrangement, not a claim that fourteen days will repair any skill gap. Adjust it around your evidence ledger and available time. If major configuration objectives remain unpractised, allocate more preparation rather than repeatedly taking the same question bank.
+Use this two-week schedule as a template and adjust it to your evidence ledger and available time. If whole configuration objectives are still unpractised two weeks out, move the appointment rather than repeating the same question bank.
 
 | Days before the appointment | Main work | Record before moving on |
 |---|---|---|
@@ -162,15 +162,15 @@ The following two-week schedule is a suggested study arrangement, not a claim th
 | 3–2 | Complete another bounded rehearsal and the appointment checklist | Remaining gaps and a realistic next step |
 | 1 | Brief retrieval practice, logistics and rest | Ready equipment, identification and appointment details |
 
-Use a reasonable session length and stop to analyse repeated mistakes. Rushing through twenty nearly identical questions can reinforce a bad shortcut. One carefully explained failure and a successful changed example can be more valuable.
+Stop and analyse a mistake the second time you make it. Rushing through twenty near-identical questions reinforces whatever shortcut you are using, right or wrong; one failure you can explain, followed by a changed example you get right, teaches more.
 
-The guided lab below offers a small independent build, a verification checklist and a separate reference solution. Attempt the specification before reading the solution. Record elapsed time without treating this exercise's duration or point total as Cisco's grading scheme. The wireless, IPv6, automation and other tasks omitted from that topology still need their own evidence.
+The lab below is a small independent build with a verification checklist and a separate reference solution. Attempt the specification before you open the solution, and record how long it took. Its points are this course's, not Cisco's. Wireless, IPv6 and automation are not in that topology, so they need their own evidence.
 
 ## Exam day and next steps
 
-Review your appointment instructions before leaving or beginning check-in. For online delivery, Pearson currently asks candidates to start check-in 30 minutes early. Stay within the proctor's rules, and do not assume an unscheduled break is permitted. Raise delivery problems through the provided help channel; do not spend the remaining exam time silently troubleshooting the exam computer.
+Review your appointment instructions before leaving or beginning check-in. For online delivery, Pearson currently asks candidates to start check-in 30 minutes early. Follow the proctor's rules, and check the appointment instructions before you plan on any break. If the exam computer or connection misbehaves, report it through the help channel straight away instead of spending exam time on it.
 
-Cisco provides an exam score report with performance information. Use the official record rather than trying to reverse-engineer a passing score from domain percentages. If unsuccessful, identify the weakest objectives and repeat relevant work with new evidence. Cisco's current policy requires five calendar days of waiting, counted from the day after a failed associate attempt; a passed exam with the same number has a 180-day minimum retake interval.
+Cisco provides a score report showing your performance by domain. Use it to plan revision; it does not reveal a passing score. If unsuccessful, identify the weakest objectives and repeat relevant work with new evidence. Cisco's current policy requires five calendar days of waiting, counted from the day after a failed associate attempt; a passed exam with the same number has a 180-day minimum retake interval.
 
 CCNA is valid for three years. To recertify, do one of two things before it expires: pass the current CCNA exam or any higher-level Cisco certification exam, or earn 30 Continuing Education credits from approved training. Cisco does not grant extensions. The exams and activities that count are listed in the [current recertification policy](https://www.cisco.com/site/us/en/learn/training-certifications/certifications/recertification/index.html); check it before you book, then confirm the new expiry date in your Cisco account afterwards.
 

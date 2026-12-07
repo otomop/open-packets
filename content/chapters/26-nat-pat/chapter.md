@@ -5,7 +5,7 @@ title: NAT and PAT
 subtitle: Translate addresses, share an outside address, and verify both directions of a connection.
 part: services
 domain: services
-minutes: { lesson: 65, lab: 90 }
+minutes: { lesson: 65, lab: 45 }
 summary: Configure static, dynamic pool and overload translations, read address and port mappings, and separate translation evidence from routing and application failures.
 objectives:
   v1: ["4.1"]
@@ -67,6 +67,19 @@ Every packet through a NAT router involves two hosts, and each host can be known
 
 The outbound packet changes from `10.20.30.10 → 203.0.113.10` to `198.51.100.17 → 203.0.113.10`. The reply arrives as `203.0.113.10 → 198.51.100.17`; EDGE restores the destination to `10.20.30.10`. The ultimate destination remains the server, not the ISP router's next-hop address.
 
+Pin the four terms to that one exchange at the four points where you could capture it:
+
+| Where the packet is | Source address (term) | Destination address (term) |
+|---|---|---|
+| 1. Request, PC-A to EDGE (inside) | `10.20.30.10` inside local | `203.0.113.10` outside local |
+| 2. Request, EDGE to ISP (outside) | `198.51.100.17` inside global | `203.0.113.10` outside global |
+| 3. Reply, ISP to EDGE (outside) | `203.0.113.10` outside global | `198.51.100.17` inside global |
+| 4. Reply, EDGE to PC-A (inside) | `203.0.113.10` outside local | `10.20.30.10` inside local |
+
+Two rules fall out of the table. First, every address seen on the inside network is a local address and every address seen on the outside is a global address. Second, the terms follow the hosts, not the fields: in the reply, PC-A's address moves to the destination field but is still the inside local or inside global address. EDGE rewrites the source on the way out (point 1 to 2) and the destination on the way back (point 3 to 4).
+
+The outside local and outside global addresses differ only when the router also translates the outside host's address, for example when two merged networks use the same private range. CCNA questions with inside source NAT always show them as equal.
+
 The `198.51.100.0/24` and `203.0.113.0/24` ranges used here are reserved for documentation and stand in for public addresses.
 
 :::trap A viewpoint is not an address classification
@@ -101,6 +114,16 @@ Every form of NAT in this chapter needs the same three things. `ip nat inside` a
 
 The return route is the part most often forgotten. On the way out, EDGE routes the packet first and then translates its source. On the way back, EDGE translates the destination first and then routes toward the inside host. The reply arrives only if the upstream router has a route to `.17`, and its connected `198.51.100.0/30` does not contain `.17`. In the lab, a static route for `198.51.100.16/28` via EDGE provides it.
 
+Static NAT works in both directions, which is the reason to use it. Dynamic NAT and PAT create an entry only when an inside host sends first. A static entry already exists, so WEB can open a connection to `198.51.100.17` and EDGE translates the destination to `10.20.30.10` on the way in. Once traffic flows, IOS adds a row per conversation under the permanent mapping:
+
+```output EDGE# show ip nat translations (static NAT after PC-A pings WEB)
+Pro  Inside global      Inside local       Outside local      Outside global
+icmp 198.51.100.17:1    10.20.30.10:1      203.0.113.10:1     203.0.113.10:1   ← this conversation; ages out
+---  198.51.100.17      10.20.30.10        ---                ---              ← the static mapping; permanent
+```
+
+The `:1` after each address is the ICMP query identifier, which stands in for a port. The address part of the flow row is the same as the static row, because static NAT never changes which global address the host uses.
+
 **Static PAT** maps a TCP or UDP service instead of an entire address:
 
 ```ios EDGE
@@ -129,6 +152,35 @@ A packet that the ACL does not select is still forwarded if a route exists. It l
 
 PUBPOOL contains two addresses, `.20` and `.21`. Without overload, each inside host that is translating holds one pool address for itself, so two hosts can be translated at once. A third host gets no translation, and its packets are dropped until an entry times out or is cleared. `show ip nat statistics` shows this state as `total addresses 2, allocated 2 (100%)`.
 
+Walk through it with the lab's three PCs. PC-A pings WEB first. Its source `10.20.30.10` matches ACL 1, so EDGE takes the first free pool address and builds two rows: an address row that reserves `.20` for PC-A, and a flow row for the ping.
+
+```output EDGE# show ip nat translations (after PC-A and PC-B ping WEB)
+Pro  Inside global      Inside local       Outside local      Outside global
+icmp 198.51.100.20:1    10.20.30.10:1      203.0.113.10:1     203.0.113.10:1
+---  198.51.100.20      10.20.30.10        ---                ---              ← .20 now belongs to PC-A
+icmp 198.51.100.21:1    10.20.30.11:1      203.0.113.10:1     203.0.113.10:1
+---  198.51.100.21      10.20.30.11        ---                ---              ← .21 now belongs to PC-B
+```
+
+PC-B gets `.21` the same way. Each address row stays until it has been idle for the dynamic NAT timeout, and while it stays, every new conversation from that host reuses the same address. When PC-C sends, its source matches the ACL, so EDGE must translate it, but there is no free address. EDGE drops the packet. It does not send it untranslated, which is the difference from an ACL that fails to match. The pool's counters record the failure:
+
+```output EDGE# show ip nat statistics (excerpt)
+Total active translations: 4 (0 static, 4 dynamic; 2 extended)
+Outside interfaces:
+  GigabitEthernet0/0/1
+Inside interfaces:
+  GigabitEthernet0/0/0
+Hits: 12  Misses: 3
+Dynamic mappings:
+-- Inside Source
+[Id: 1] access-list 1 pool PUBPOOL refcount 2
+ pool PUBPOOL: netmask 255.255.255.240
+        start 198.51.100.20 end 198.51.100.21
+        type generic, total addresses 2, allocated 2 (100%), misses 1
+```
+
+Read it from the top. `Total active translations` counts every row; `extended` are the rows with ports or identifiers, so 4 rows with 2 extended means two address rows and two flow rows. The two interface lists are your check that `ip nat inside` and `ip nat outside` are on the interfaces you intended. `Hits` counts packets that found an existing entry and `Misses` counts packets that found none and needed a new one. The `Dynamic mappings` block names the ACL and pool each rule uses. Its last line is the capacity: `allocated 2 (100%)` says the pool is full, and the pool's own `misses 1` is PC-C's failed allocation. The fixes are a bigger pool, waiting for entries to age out, `clear ip nat translation *`, or adding `overload`.
+
 The `netmask` in the pool command only describes the subnet the pool addresses belong to. It does not create a route, so the upstream router still needs its own route to the pool.
 
 ## Share an interface or pool with PAT
@@ -151,7 +203,7 @@ EDGE(config)# end
 
 The first form uses whatever address the outside interface has. It suits a site with a single provider-assigned address and needs no extra return route, because the upstream router already knows the connected link. The second form shares the pool's addresses. Its only difference from plain dynamic NAT is the word `overload`: leave it out and you are back to one address per host.
 
-Consider this representative table after two clients connect to the same server:
+Here is the table after two clients connect to the same server:
 
 ```output EDGE# show ip nat translations (excerpt)
 Pro Inside global          Inside local           Outside local        Outside global
@@ -197,14 +249,16 @@ Pro Inside global      Inside local       Outside local      Outside global
 --- 198.51.100.17      10.20.30.10        ---                ---  ← address mapping; no remote flow is identified
 ```
 
-| Observation | What it establishes | Useful next check |
+Most NAT faults on the exam are one of four, and each leaves a different mark in the two show commands:
+
+| Fault | What you see | Fix |
 |---|---|---|
-| Expected inside interface absent | Classic NAT role missing from the displayed list | Actual ingress interface configuration |
-| No matching dynamic entry | No entry visible at this time | Fresh eligible traffic, path, selector and aging |
-| Translation exists; application fails | Mapping state exists | Reply path, filters, endpoint service and captures |
-| Pool fully allocated; new host cannot translate | Capacity is a supported explanation | Allocation changes or overload requirement |
-| Top-level Misses increases | Some lookups lacked an existing entry | New flow creation versus allocation/drop counters |
-| One-sided debug excerpt | Only that direction appears in the excerpt | Capture scope and actual reply evidence |
+| `ip nat inside` and `ip nat outside` swapped, or one missing | No new dynamic entries; `show ip nat statistics` lists the LAN interface under `Outside interfaces` or lists none | Put `ip nat inside` on the LAN interface and `ip nat outside` on the provider-facing one |
+| NAT ACL does not match the hosts | No entry for those hosts; packets leave with their private source and the reply has no route back | Correct the ACL's address and wildcard mask |
+| Pool exhausted without `overload` | `allocated 2 (100%)` and rising pool `misses`; existing hosts work and new ones fail | Enlarge the pool, add `overload`, or clear idle entries |
+| Upstream router has no route to the inside global address | Entries are created and outbound `Hits` rise, but the client gets no replies | Add a route on the upstream router for the translated block, pointing to EDGE |
+
+Work one case through. PC-A reaches WEB and PC-C cannot; PC-B is switched off. `show ip nat translations` has rows for PC-A only. The interface lists in `show ip nat statistics` are correct, and the pool shows `allocated 1 (50%)`, so there is a free address. That leaves the selector. `show access-lists 1` reads `permit 10.20.30.8, wildcard bits 0.0.0.3`. A wildcard of `0.0.0.3` leaves only the last two bits free, so the line matches `.8` to `.11`: PC-A (`.10`) is selected and PC-C (`.12`) is not. PC-C's packets leave untranslated, so ISP has no route for their reply. Correcting the ACL fixes it without touching the NAT rule. In the same situation with `allocated 2 (100%)`, the answer would have been the pool.
 
 `debug ip nat` prints a line for each packet as it is translated, which lets you watch both directions in a lab. Lines for the outbound packets with none for the replies point at the return path. Debugging loads the CPU, so turn it on for one test and off again with `undebug all`.
 
@@ -217,5 +271,7 @@ After repair, repeat the same client request, inspect its translated values, con
 - Static NAT is permanent and one-to-one: `ip nat inside source static LOCAL GLOBAL`.
 - Dynamic NAT is an ACL, a pool and a rule joining them. Each active host holds one address, so the pool can run out.
 - PAT adds `overload`, with a pool or with `interface`. Hosts share an address and are told apart by port.
-- The NAT ACL selects and does not filter: an unmatched packet leaves untranslated.
+- The NAT ACL selects and does not filter: an unmatched packet leaves untranslated. A matched packet that finds the pool full is dropped.
+- Pin the terms to a packet: on the inside both addresses are local, on the outside both are global, and the reply keeps the same terms with source and destination swapped.
+- In `show ip nat statistics`, check the inside and outside interface lists and the pool's `allocated` percentage and `misses`.
 - `show ip nat translations`, `show ip nat statistics` and `clear ip nat translation *`, which removes dynamic entries only.

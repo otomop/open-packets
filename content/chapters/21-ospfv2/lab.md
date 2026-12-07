@@ -2,14 +2,14 @@
 title: Build and troubleshoot a single-area IPv4 network
 environment: packet-tracer
 devices: ["3 x 2911 routers", "1 x 2960 switch", "2 x PC"]
-minutes: 95
+minutes: 45
 ---
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will build the lesson's three-router network from blank devices and watch OSPF do what the lesson described: elect a DR and BDR on the shared segment, form a point-to-point adjacency on the direct link, prefer the cost-11 path over the cost-26 path, and fail over when the shared link goes down. The addressing and OSPF settings are supplied. Your work is to predict each election and route, then check the prediction against what the routers show.
 
-Steps 1 to 5 build and verify. Step 6 shuts a link to force a failover, and Step 8 mismatches the timers on one link so that you can see what a rejected Hello looks like. The challenge adds a LAN that you plan yourself.
+The core lab, Steps 1–5, takes about 45 minutes: you build the network, watch the DR/BDR election and the point-to-point adjacency form, prove both client routes and their costs, test that a higher priority does not preempt, and save. The optional extension, Steps 6–9, adds about 50 minutes: you shut R1's shared link to force a failover and a new election, restore it, and mismatch the timers on the direct link so that you can see what a rejected Hello looks like. The challenge adds a LAN that you plan yourself.
 
 Use a new Packet Tracer file with **three 2911 routers**, **one 2960 switch**, and **two PCs**. The 2911 provides Gi0/0, Gi0/1, and Gi0/2. Use straight-through copper for router–switch links, and crossover or the auto-connect tool for router–router and PC–router links. On other platforms, map the interface names before typing. The results in this guide are representative; simulator wording and timing can differ.
 
@@ -281,11 +281,13 @@ R3# show ip ospf interface gigabitethernet0/0
 R3 now has priority 200 but is still a DROTHER. R1 is still DR and R2 still BDR. The election is non-preemptive: a higher priority matters only at the next election.
 :::
 
+This ends the core lab. Save each device with `copy running-config startup-config`, accepting the default filename, and save the Packet Tracer project file. The extension starts from this saved network.
+
 ```state
 {"status":"R3 priority 200 · no preempt","tone":"warn","focus":["R3"],"flows":[{"event":["R3"],"wait":1.2,"tags":{"R3":"Priority 0 → 200 · still DROTHER"}}],"roles":[{"node":"R1","peer":"SW","text":"DR","tone":"accent"},{"node":"R2","peer":"SW","text":"BDR","tone":"ok"},{"node":"R3","peer":"SW","text":"DROTHER"},{"node":"R1","peer":"R3","text":"P2P"},{"node":"R3","peer":"R1","text":"P2P"}],"chips":[{"node":"R1","text":"pri 100"},{"node":"R2","text":"pri 50"},{"node":"R3","text":"pri 0","until":0},{"node":"R3","text":"pri 200","tone":"warn","from":0}],"rows":[["R3 configured priority","200","warn"],["R3 role","Still DROTHER"],["R1 · R2","Still DR · BDR","ok"],["Proves","Election is non-preemptive"]]}
 ```
 
-## Step 6: Remove the preferred transit and observe failover
+## Step 6: Extension: Remove the preferred transit and observe failover
 
 Predict the new roles on the shared segment and both route costs before you shut anything.
 
@@ -318,7 +320,7 @@ Once the dead interval expires, R2 is promoted from BDR to DR and R3, now the on
 {"status":"Shared transit lost at R1","tone":"warn","focus":["R1","R2","R3"],"cut":[["R1","SW"]],"flows":[{"event":["R1","R2","R3"],"wait":1.2,"tags":{"R1":"Gi0/0 down · R3 still FULL/ - on Gi0/1","R2":"BDR → DR","R3":"DROTHER → BDR"}},{"path":["A","R1","R3","B"],"back":true,"label":"PC traffic after convergence","tags":{"R1":"LAN 30 via 10.0.13.2 · cost 26"},"backTags":{"R3":"LAN 10 via 10.0.13.1 · cost 26"}}],"roles":[{"node":"R2","peer":"SW","text":"BDR","tone":"ok","until":0},{"node":"R2","peer":"SW","text":"DR","tone":"accent","from":0},{"node":"R3","peer":"SW","text":"DROTHER","until":0},{"node":"R3","peer":"SW","text":"BDR","tone":"ok","from":0},{"node":"R1","peer":"R3","text":"P2P"},{"node":"R3","peer":"R1","text":"P2P"}],"chips":[{"node":"R1","text":"Gi0/0 shutdown","tone":"warn"}],"rows":[["Shared segment","R2 DR · R3 BDR"],["R1 → LAN 30","via 10.0.13.2, Gi0/1 · 25 + 1 = 26","warn"],["R3 → LAN 10","via 10.0.13.1 · 26","warn"],["PC traffic","May drop in convergence, then recovers","warn"]]}
 ```
 
-## Step 7: Restore transit and inspect the surviving election
+## Step 7: Extension: Restore transit and inspect the surviving election
 
 Restore R1 Gi0/0. Check both shared interface roles and client routes.
 
@@ -344,7 +346,7 @@ R2 is still DR and R3 still BDR. R1 returns as a DROTHER despite its priority of
 {"status":"R1 returns as DROTHER","tone":"ok","focus":["R1"],"wake":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"Gi0/0 up · rejoins as DROTHER"}},{"event":["R1","R3"],"tags":{"R1":"LAN 30 via 10.0.123.3 · cost 11","R3":"LAN 10 via 10.0.123.1 · cost 11"}}],"roles":[{"node":"R1","peer":"SW","text":"DROTHER","from":0},{"node":"R2","peer":"SW","text":"DR","tone":"accent"},{"node":"R3","peer":"SW","text":"BDR","tone":"ok"},{"node":"R1","peer":"R3","text":"P2P"},{"node":"R3","peer":"R1","text":"P2P"}],"rows":[["Shared roles","R2 DR · R3 BDR · R1 DROTHER"],["R1 → LAN 30","Cost 11 shared path again","ok"],["R3 → LAN 10","Cost 11 shared path again","ok"],["Returning R1","Does not reclaim DR"]]}
 ```
 
-## Step 8: Introduce a timer mismatch on the direct link
+## Step 8: Extension: Introduce a timer mismatch on the direct link
 
 `ip ospf hello-interval` and `ip ospf dead-interval` set the timers on one interface. Change both on R1 Gi0/1 only and leave R3 at its defaults. Wait for the adjacency to disappear, then compare both ends. The shared segment stays up.
 
@@ -372,7 +374,7 @@ Each router now ignores the other's Hellos, because the timers inside them do no
 {"status":"Direct timers mismatched","tone":"bad","focus":["R1","R3"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"Gi0/1 Hello 5 · dead 20"}},{"event":["R1","R3"],"tags":{"R1":"Direct adjacency disappears","R3":"Gi0/1 still Hello 10 · dead 40"}},{"path":["A","R1","SW","R3","B"],"back":true,"label":"Client ping can still succeed","tags":{"R1":"LAN 30 via 10.0.123.3 · cost 11"}}],"roles":[{"node":"R1","peer":"SW","text":"DROTHER"},{"node":"R2","peer":"SW","text":"DR","tone":"accent"},{"node":"R3","peer":"SW","text":"BDR","tone":"ok"},{"node":"R1","peer":"R3","text":"P2P","until":0},{"node":"R1","peer":"R3","text":"P2P · 5/20","tone":"bad","from":0},{"node":"R3","peer":"R1","text":"P2P","until":0},{"node":"R3","peer":"R1","text":"P2P · 10/40","from":0}],"rows":[["R1 Gi0/1","Hello 5 · dead 20","bad"],["R3 Gi0/1","Hello 10 · dead 40"],["Direct adjacency","Disappears","bad"],["Client pings","Can still succeed via shared","warn"]]}
 ```
 
-## Step 9: Restore the timers and save the working network
+## Step 9: Extension: Restore the timers and save the working network
 
 Remove the two timer overrides. Check that the direct neighbor returns and both client pings work, then save each device.
 

@@ -166,5 +166,21 @@
     "tags": [
       "verification"
     ]
+  },
+  {
+    "id": "inter-vlan-routing-c23",
+    "front": "SW1's trunk to R1 has native VLAN 10, but R1 expects VLAN 10 tagged on Gi0/0.10. What happens?",
+    "back": "SW1 sends VLAN 10 untagged, R1 puts those frames in its native subinterface, and VLAN 10 hosts cannot reach 192.168.10.1. Tagged VLANs still work. Match the native VLAN at both ends.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "inter-vlan-routing-c24",
+    "front": "`show ip interface brief` shows Vlan20 with Status up and Protocol down. What is wrong?",
+    "back": "The SVI is enabled but VLAN 20 is missing or has no up, forwarding port. Check `show vlan brief`; `no shutdown` will not help.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

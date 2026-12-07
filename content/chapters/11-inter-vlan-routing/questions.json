@@ -746,5 +746,31 @@
       "2": "SVIs are logical interfaces on a multilayer switch.",
       "3": "A loopback is not tied to a physical link."
     }
+  },
+  {
+    "id": "inter-vlan-routing-q33",
+    "type": "single",
+    "objectives": [
+      "v1:2.1.c",
+      "v2:2.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "On R1, Gi0/0.20 is up/up with address 192.168.20.1, and the 192.168.20.0/24 route is present, but no VLAN 20 host can ping it. `show interfaces gigabitethernet0/0.20` shows `Vlan ID 30`. What is the fix?",
+    "options": [
+      "Enter `no shutdown` on Gi0/0.20",
+      "Enter `ip routing` on R1",
+      "Enter `encapsulation dot1Q 20` on Gi0/0.20",
+      "Renumber the subinterface to Gi0/0.30"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The encapsulation command decides which tag a subinterface accepts. With VLAN ID 30, frames tagged 20 match no subinterface.",
+    "whyWrong": {
+      "0": "The subinterface is already up/up.",
+      "1": "Routers route IPv4 by default; this is a tagging fault.",
+      "3": "The subinterface number is only a label and does not select the VLAN."
+    }
   }
 ]

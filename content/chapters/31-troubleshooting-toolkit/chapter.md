@@ -39,11 +39,11 @@ This chapter is about choosing the tool that answers the question in front of yo
 ## Define the problem and preserve evidence
 
 :::facts
-- A successful ping demonstrates a completed ICMP exchange for that source, destination, size, and time. It does not test every application.
-- IOS `!` means an echo reply arrived; `.` means the wait expired; `U` reports destination-unreachable evidence. Read the response source and details before choosing a cause.
-- A router-originated test can use a different source and policy path from a client's traffic.
-- A traceroute `*` means no usable response arrived for that probe within the wait; it does not locate a definite forwarding failure.
-- Save current counters, relevant configuration, logs, and timestamps before clearing or changing them.
+- A successful ping proves ICMP reachability between those two addresses, not that an application works.
+- IOS ping prints `!` for a reply, `.` for a timeout and `U` for an ICMP destination unreachable from a router.
+- A ping from a router uses the router's own source address, so it tests a different return path from a client's traffic.
+- A traceroute `*` means no reply came back for that probe; a router that does not answer ICMP still forwards traffic.
+- Save counters, configuration, logs and timestamps before you clear or change anything.
 :::
 
 **Troubleshooting** is the process of testing explanations against evidence until you can restore and verify the intended service. Start by defining the symptom precisely. “The network is down” might mean one name fails, one application port is closed, a client has no address, or an entire building has lost power. Ask which users, addresses, protocols, and times are affected, what still works, and what changed. An observed change is a useful lead, not proof of responsibility.
@@ -97,14 +97,15 @@ Both pings take the same forward path. What differs is where the reply has to go
 
 If an image lacks the one-line form, enter `ping` alone at privileged EXEC, answer `y` to “Extended commands” and type the source address when asked. Accept the defaults for the other prompts.
 
-**MTU** testing compares sizes while holding other variables steady. In IPv4, setting **DF**, Don't Fragment, prevents routers from fragmenting that packet. A received fragmentation-needed message is positive evidence of a size constraint; large-probe silence alone could also be filtering or loss. On supporting IOS, `ping 10.0.20.10 repeat 5 size 1500 df-bit` requests a 1500-byte IP datagram. Windows `ping -n 4 -l 1472 -f 10.0.20.10` requests 1472 data bytes, making 1500 with ordinary headers.
+Ping also finds **MTU** problems, where small packets get through and large ones do not. The **MTU** (maximum transmission unit) is the largest IP packet a link carries, 1500 bytes on Ethernet. Set the **DF** (Don't Fragment) bit so that no router may split the packet, then vary the size. A router whose next link is too small drops the packet and returns ICMP destination unreachable, type 3 code 4, *fragmentation needed*; IOS shows it as `M`. On IOS, `ping 10.0.20.10 size 1500 df-bit` sends 1500-byte IP packets. On Windows, `ping -f -l 1472 10.0.20.10` sends 1472 bytes of data, which the 8-byte ICMP header and 20-byte IP header bring to 1500. If 1500 fails and 1400 works, a link on the path has a smaller MTU, often a tunnel.
+
 ## Interpret traceroute
 
-Ping tells you whether the far end answers; traceroute tells you which routers are on the way. It sends probes with **TTL** 1, then 2, then 3, and so on. Each router subtracts one from the TTL, and the router that brings it to zero discards the packet and returns ICMP **time exceeded**, type **11**, code **0**, which reveals that router's address. Conventional IOS traceroute uses UDP probes toward high destination ports beginning at **33434**; reaching a closed destination port normally yields ICMP destination unreachable, type **3**, code **3**. Windows `tracert` uses echo requests and expects an echo reply from the destination. Common Linux traceroute implementations support UDP, ICMP, and TCP methods; check the installed tool and selected options.
+Ping tells you whether the far end answers; traceroute tells you which routers are on the way. It sends probes with **TTL** 1, then 2, then 3, and so on. Each router subtracts one from the TTL, and the router that brings it to zero discards the packet and returns ICMP **time exceeded**, type **11**, code **0**, which reveals that router's address. Conventional IOS traceroute uses UDP probes toward high destination ports beginning at **33434**; reaching a closed destination port normally yields ICMP destination unreachable, type **3**, code **3**. Windows `tracert` uses ICMP echo requests and stops when the destination sends an echo reply. Linux `traceroute` uses UDP by default, like IOS.
 
-The responding address identifies the source of an ICMP response; it is not guaranteed to be the interface that received your probe. Each reported time is a round trip for that probe. It includes processing and the reply path, which can differ from the outward path. Different probes can also follow different equal-cost routes.
+Each line shows the address the router replied from, which is usually the interface that received the probe, and three round-trip times, one per probe. A round-trip time includes the reply's journey back, so a slow hop can be slow on the return path.
 
-```output Representative trace toward 203.0.113.10
+```output Trace toward 203.0.113.10
 1  10.0.99.2      1 ms  1 ms  2 ms
 2  * * *  ← no usable replies for these probes
 3  203.0.113.10   4 ms  4 ms  5 ms  ← later probes received destination replies
@@ -113,7 +114,7 @@ The responding address identifies the source of an ICMP response; it is not guar
 The stars at hop 2 do not mean a broken link, because hop 3 answered. That router forwards packets but does not send ICMP replies, or limits how many it sends. If every hop after a certain point is silent, the fault lies at or beyond the last router that answered, on either the forward or the return path.
 
 :::trap A received TTL is not a hop count
-A reply with TTL 126 has an unknown initial TTL unless you have independent evidence of the sender's setting. You cannot infer “two routers” merely by assuming it started at 128. Even a known difference describes that packet's return path, not necessarily the request path.
+A ping reply showing TTL 126 means two routers only if the sender started at 128. Windows starts at 128, Linux at 64 and IOS at 255, so you need to know the sender's operating system before you count hops, and the count describes the reply's path, not the request's.
 :::
 
 ## Interfaces, counters, MAC and ARP tables
@@ -141,7 +142,7 @@ The **MAC address table** on a switch maps a MAC address and VLAN to the port wh
 
 Counters tell you what is happening now; logs tell you when something changed. `show logging` shows where the device sends log messages, the severity threshold for each destination, and the messages held in its buffer. To find one kind of event, filter the output: `show logging | include LINK` prints only the lines containing `LINK`. Each message has the form `%FACILITY-SEVERITY-MNEMONIC: text`. Lower severity numbers are more severe: **0 emergency, 1 alert, 2 critical, 3 error, 4 warning, 5 notification, 6 informational, 7 debugging**. A threshold includes its own level and every more severe one, so `warnings` selects levels 0–4.
 
-```output Representative relevant log lines
+```output Log lines after a link failure
 Sep 20 10:15:01: %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down  ← link event, severity 3
 Sep 20 10:15:02: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/1, changed state to down  ← separate severity-5 event
 ```
@@ -152,19 +153,23 @@ These two messages arrive as a pair when a link drops: the interface went down (
 
 ## Reading packet captures
 
-A **packet capture** shows the packets that passed one point, so it settles what was actually sent. Note where it was taken and with what filter: a packet missing from one capture may have taken another path. Packet Tracer's Simulation mode shows simulated packets in the same way; on real equipment a capture comes from a switch mirror port or the router's own capture feature.
+A **packet capture** records the packets that passed one point in the network, so it shows what was actually sent rather than what should have been. Note where you captured and with what filter, because a capture sees only the traffic at that point. On real equipment you capture from a switch port mirrored with SPAN or with the router's own capture feature; in Packet Tracer, Simulation mode shows each packet the same way.
 
-In a capture, look for the reply to each request. For ARP, a host sending to another subnet should be asking for its gateway's MAC address, not the remote server's. For DHCP, find which of the four messages is missing: a Discover with no Offer points at the server or the relay. For DNS, NXDOMAIN means the name does not exist, SERVFAIL means the server could not complete the lookup, and no answer at all is a timeout.
+Read a capture by pairing each request with its reply, and look for the first request that has none:
 
-For TCP, distinguish a successful handshake, a reset, and unanswered requests. SYN/SYN-ACK/ACK establishes the connection; it does not prove HTTP or another application subsequently succeeds. A matching RST reports an active rejection/reset, possibly generated by the endpoint or an intermediary. Use a server-side capture and service status before asserting which device generated it. Repeated SYNs without replies leave both forward and return delivery uncertain.
+- **ARP:** a host sending to another subnet asks for its gateway's MAC address. If it asks for the remote server's address instead, its mask is wrong.
+- **DHCP:** the exchange is Discover, Offer, Request, Acknowledge. A Discover with no Offer points at the server, its pool or the relay (`ip helper-address`).
+- **DNS:** a response with NXDOMAIN means the name does not exist; SERVFAIL means the server could not complete the lookup; a query with no response at all means the client is asking an unreachable or wrong server.
 
-Wireshark labels such as *retransmission* and *duplicate ACK* usually point to packet loss, but an incomplete capture produces the same labels, so check a second capture point before you blame a link.
+For TCP, the handshake tells you how far the connection got. SYN, SYN-ACK, ACK means the connection opened and the server is listening on that port; if the application still fails, the problem is in the application. A SYN answered by **RST** means the server, or a firewall acting for it, refused the port: the path works and nothing is listening, or a filter rejects it. A SYN repeated with no answer at all means the SYN or its reply is being dropped, so check routing in both directions and any ACL.
+
+Wireshark marks *retransmission* and *duplicate ACK* when segments go missing. That points at packet loss on the path, so compare with the interface error and drop counters.
 
 ## Work through a complete diagnosis
 
-PC-A can ping `10.0.10.1` but cannot reach server `10.0.20.10`. R1's transit-source test succeeds; its `10.0.10.1` source test fails. First record those different sources. Then inspect R2's route lookup for `10.0.10.1` and `10.0.10.50`, its default route, and any more-specific entry.
+PC-A can ping its gateway `10.0.10.1` but cannot reach server `10.0.20.10`. On R1, the ping sourced from the transit address `10.0.99.1` succeeds and the ping sourced from `10.0.10.1` fails. The forward path is the same for both, so the difference is the reply: look at how R2 reaches `10.0.10.0/24`.
 
-Suppose R2 has only connected `10.0.99.0/30` and `10.0.20.0/24` routes, no default, and no policy routing. Now the route evidence establishes the missing return path. R1's successful ordinary ping was consistent with R2's connected transit route. Restore the intended route on R2:
+`show ip route 10.0.10.50` on R2 answers `% Subnet not in table`. R2 has only its connected `10.0.99.0/30` and `10.0.20.0/24` routes and no default route. It can answer R1's transit address because that subnet is connected, but it has nowhere to send replies to the client LAN. Add the missing route on R2:
 
 ```ios
 R2# configure terminal
@@ -173,7 +178,7 @@ R2(config)# end
 R2# show ip route 10.0.10.50
 ```
 
-Repeat the sourced test, then test from PC-A by address, exact name, and actual application. If the name returns a wrong address, that is an additional problem; a successful route repair should not hide it. Record the missing route, the evidence, the command applied, and the client verification. Save only the verified intended configuration.
+Repeat the sourced ping, then test from PC-A by address, by name and with the application itself. If the name now resolves to the wrong address, that is a second fault to fix separately. Record the missing route, the evidence, the command and the client test, then save the configuration.
 
 ## Exam focus
 

@@ -2,12 +2,14 @@
 title: Route IPv6 between two LANs and diagnose a scoped next-hop error
 environment: packet-tracer
 devices: ["2 × Cisco 2911 routers (R1, R2)", "2 × Catalyst 2960 switches (SW1, SW2)", "2 × PCs (PC-A, PC-B)"]
-minutes: 90
+minutes: 45
 ---
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will build every route type from the lesson on two routers joined by a primary and a backup link: network routes in both directions, floating backups, a host route and a default route. Along the way you will see three faults from the lesson for yourself: a missing return route, a failed primary link, and a link-local next hop paired with the wrong interface.
+
+The core lab, Steps 1–8, takes about 45 minutes: you enable IPv6 routing, add network routes in both directions, find the missing return route, add floating backups, fail the primary and restore it, then save. The optional extension, Steps 9–14, adds about 35 minutes: a host route with the wrong scoped next hop and its repair, a default route to a test loopback, and cleanup.
 
 Start a new Packet Tracer project. The layout is the one from the IPv4 static-routing chapter, but all the IPv6 configuration is given here. Before each step, predict which route the router will use, then compare your prediction with the output.
 
@@ -276,7 +278,9 @@ Once Gi0/0 is up on both routers, each reinstalls its distance-1 route. The back
 {"status":"Primary restored","tone":"ok","focus":["R1","R2"],"chips":[{"node":"R1","text":"Gi0/0 shut","tone":"bad","until":0}],"flows":[{"event":["R1","R2"],"wait":1.2,"tags":{"R1":"Gi0/0 up · distance 1 via fe80::2","R2":"Gi0/0 up · distance 1 via fe80::1"}},{"path":["PCA","SW1","R1","R2","SW2","PCB"],"via":[null,null,2,null,null],"back":true,"label":"PC-A pings PC-B","tags":{"R1":"2001:db8:20::/64 via fe80::2 Gi0/0"},"backTags":{"R2":"2001:db8:10::/64 via fe80::1 Gi0/0"}},{"path":["PCB","SW2","R2","R1","SW1","PCA"],"via":[null,null,2,null,null],"back":true,"label":"PC-B pings PC-A"}],"rows":[["Installed on both","Distance 1 via Gi0/0","ok"],["Floating routes","Still in running-config"],["Both PC pings","Succeed","ok"]]}
 ```
 
-## Step 9: Introduce a host route with the wrong scoped neighbor
+This completes the core lab. Save the routers with `copy running-config startup-config` on R1 and on R2, and save the project as `20-ipv6-static-baseline.pkt`. Steps 9–14 are the optional extension; they start from this baseline and return to it in Step 13.
+
+## Step 9: Extension: Introduce a host route with the wrong scoped neighbor
 
 This step adds a host route for PC-B that contains a deliberate mistake: it pairs R2's **primary** link-local address, `fe80::2`, with R1's **backup** interface, Gi0/1. IOS accepts the command. Before typing it, predict which route R1 will use for PC-B and which for R2's LAN address `2001:db8:20::1`, and whether distance 200 stops the /128 from being used.
 
@@ -299,7 +303,7 @@ In `show ipv6 neighbors`, `FE80::2` on Gi0/1 shows as `INCMP` or is missing. `FE
 {"status":"Wrong /128 next hop","tone":"bad","focus":["R1"],"chips":[{"node":"R2","text":"Gi0/1 is fe80::3"}],"flows":[{"path":["PCA","SW1","R1","R2"],"via":[null,null,3],"label":"PC-A pings 2001:db8:20::12","tags":{"R1":"/128 wins · fe80::2 on Gi0/1"},"stop":"R1","stopText":"Cannot resolve fe80::2 on Gi0/1"},{"path":["PCA","SW1","R1","R2"],"via":[null,null,2],"back":true,"label":"PC-A pings 2001:db8:20::1","tags":{"R1":"Not in the /128 · /64 via Gi0/0"}}],"rows":[["R1 → 2001:db8:20::12","/128 · distance 200 · Gi0/1 fe80::2","bad"],["R2 Gi0/1 link-local","fe80::3, not fe80::2"],["PC-A → PC-B","Fails: next hop unresolved","bad"],["PC-A → 2001:db8:20::1","Works via the /64 primary","ok"]]}
 ```
 
-## Step 10: Repair the host next hop and verify longest match
+## Step 10: Extension: Repair the host next hop and verify longest match
 
 ```ios R1
 R1# configure terminal
@@ -317,7 +321,7 @@ R1# show ipv6 route 2001:db8:20::12
 {"status":"Host route repaired","tone":"ok","focus":["R1"],"flows":[{"path":["PCA","SW1","R1","R2","SW2","PCB"],"via":[null,null,3,null,null],"label":"PC-A pings PC-B","tags":{"R1":"/128 · fe80::3 on Gi0/1"}},{"path":["PCB","SW2","R2","R1","SW1","PCA"],"via":[null,null,2,null,null],"tone":"reply","label":"Reply over the primary","tags":{"R2":"2001:db8:10::/64 via fe80::1 Gi0/0"}}],"rows":[["R1 → 2001:db8:20::12","/128 via fe80::3 Gi0/1","ok"],["Rest of LAN B","/64 via fe80::2 Gi0/0"],["Reply path","Primary: a valid asymmetry"]]}
 ```
 
-## Step 11: Add a real destination for a default route
+## Step 11: Extension: Add a real destination for a default route
 
 A default route needs a destination that no other route covers. Create one on R2 with a loopback, a virtual interface that is up whenever the router is:
 
@@ -339,7 +343,7 @@ R2 lists the loopback address as a /128. The PC ping fails: R1 has no route that
 {"status":"No route to the loopback","tone":"bad","focus":["R1","R2"],"chips":[{"node":"R2","text":"Lo0 2001:db8:99::8/128"}],"flows":[{"path":["PCA","SW1","R1"],"label":"PC-A pings 2001:db8:99::8","stop":"R1","stopText":"No covering route or default"}],"rows":[["R2 Loopback0","2001:db8:99::8/128 · local"],["R1 route to it","None, and no default","bad"],["PC-A → 2001:db8:99::8","Fails","bad"]]}
 ```
 
-## Step 12: Add and test the default route
+## Step 12: Extension: Add and test the default route
 
 ```ios R1
 R1# configure terminal
@@ -356,7 +360,7 @@ R1 lists `::/0 [1/0]` through `FE80::2` on Gi0/0. PC-A's ping to `2001:db8:99::8
 {"status":"Default reaches the loopback","tone":"ok","focus":["R1"],"chips":[{"node":"R2","text":"Lo0 2001:db8:99::8/128"}],"flows":[{"path":["PCA","SW1","R1","R2"],"via":[null,null,2],"back":true,"label":"PC-A pings 2001:db8:99::8","tags":{"R1":"::/0 via fe80::2 Gi0/0"},"backTags":{"R2":"2001:db8:10::/64 via fe80::1 Gi0/0"}}],"rows":[["R1 default","::/0 via fe80::2 Gi0/0","ok"],["PC-A → 2001:db8:99::8","Succeeds","ok"],["PC-B's address","Still the /128: longest match"]]}
 ```
 
-## Step 13: Remove temporary routes and the test loopback
+## Step 13: Extension: Remove temporary routes and the test loopback
 
 Clean up R1:
 
@@ -386,7 +390,7 @@ R1 keeps its primary and floating routes to LAN B, and R2 keeps its primary and 
 {"status":"Temporary routes removed","tone":"ok","focus":["R1","R2"],"chips":[{"node":"R2","text":"Lo0 2001:db8:99::8/128","until":0}],"flows":[{"event":["R1","R2"],"wait":1.2,"tags":{"R1":"/128 and ::/0 removed","R2":"Loopback0 removed"}},{"path":["PCA","SW1","R1","R2","SW2","PCB"],"via":[null,null,2,null,null],"back":true,"label":"PC-A pings PC-B","tags":{"R1":"2001:db8:20::/64 via fe80::2 Gi0/0"}}],"rows":[["R1","Primary + floating LAN B routes","ok"],["R2","Primary + floating LAN A routes","ok"],["Removed","/128, ::/0 and Loopback0"],["PC-to-PC ping","Succeeds","ok"]]}
 ```
 
-## Step 14: Save the verified baseline
+## Step 14: Extension: Save the verified baseline
 
 ```ios R1
 R1# copy running-config startup-config

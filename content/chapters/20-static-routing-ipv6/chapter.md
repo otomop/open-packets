@@ -5,7 +5,7 @@ title: Static routing (IPv6)
 subtitle: Select a remote IPv6 path and scope link-local next hops to the correct interface.
 part: routing
 domain: routing
-minutes: { lesson: 60, lab: 90 }
+minutes: { lesson: 60, lab: 45 }
 summary: Configure network, default, host and floating IPv6 routes. Verify forwarding, neighbor resolution, link-local scope and the return path with a controlled two-link lab.
 objectives:
   v1: ["3.3", "3.3.a", "3.3.b", "3.3.c", "3.3.d"]
@@ -79,6 +79,8 @@ Each addressed interface that is up adds two routes. A connected route (code `C`
 
 `ipv6 unicast-routing` also makes the router send Router Advertisements on its interfaces. That is how the SLAAC hosts from Chapter 19 learn their prefix and default gateway.
 
+The missing command has a recognisable pattern. Every PC can ping its own gateway, the router can ping its neighbors, and yet nothing crosses the router. SLAAC hosts also lose their default gateway, because no Router Advertisements arrive. When you see that pattern, run `show running-config | include unicast-routing` before you look at a single route.
+
 ## Choose an IPv6 route form
 
 `ipv6 route` takes a destination prefix and then says how to reach it: a next-hop address, an exit interface, or both.
@@ -91,6 +93,21 @@ Each addressed interface that is up adds two routes. A connected route (code `C`
 
 A **recursive** route names only a next-hop address. The router must look that address up in the routing table to find the exit interface, which is the recursion. R1 can use `2001:db8:12::2` because it has the connected route `2001:db8:12::/64` on Gi0/0. If that connected route disappears, the static route is removed from the table as well. IOS does not use a default route to resolve a recursive IPv6 next hop.
 
+Follow the two lookups for a packet to PC-B with only the recursive route configured:
+
+1. R1 looks up the destination `2001:db8:20::12`. The longest match is `2001:db8:20::/64`, whose next hop is `2001:db8:12::2`. The route names no interface, so R1 is not finished.
+2. R1 looks up `2001:db8:12::2`. It matches the connected `2001:db8:12::/64` on Gi0/0. Now R1 has an exit interface.
+3. R1 resolves `2001:db8:12::2` to R2's MAC address with Neighbor Discovery on Gi0/0 and sends the frame.
+
+The routing table shows the next hop exactly as you typed it, with no interface:
+
+```output R1# show ipv6 route static
+S   2001:DB8:20::/64 [1/0]
+     via 2001:DB8:12::2                ← recursive: the interface comes from a second lookup
+```
+
+The same destination through a fully specified route lists both parts, `via FE80::2, GigabitEthernet0/0`. When you read a static entry, the presence or absence of the interface tells you which form was configured.
+
 An **interface-only** route suits a point-to-point serial link, where only one device is at the other end. On Ethernet it causes trouble. With no next hop, R1 treats every address in the remote prefix as directly attached and sends a Neighbor Discovery request for PC-B itself onto the transit link. PC-B is behind R2 and never hears the request, so nothing answers. On Ethernet, always name the neighboring router as the next hop.
 
 A **fully specified** route gives both the exit interface and the next hop. It is the only form that works with a link-local next hop, and the next section explains why. The router still has to resolve the next hop's MAC address with Neighbor Discovery, so the route can be installed and still fail if no device on that link owns the address.
@@ -98,6 +115,8 @@ A **fully specified** route gives both the exit interface and the next hop. It i
 ## Scope a link-local next hop
 
 A link-local address is meaningful only on one link. Every link uses the same `fe80::/10` range, so `fe80::2` can exist on several of a router's links at once. Given `fe80::2` alone, IOS cannot tell which interface to send the packet out of. You must tell it.
+
+The recursive method from the previous section cannot help either. A global next hop such as `2001:db8:12::2` is found by a second lookup in the routing table. No routing table entry covers `fe80::/10` link by link (R1 has no connected route that says `fe80::/64` is on Gi0/0 rather than Gi0/1), so a second lookup has nothing to match. The exit interface in the command takes the place of that lookup.
 
 ```diagram
 {"type":"topology","title":"A link-local next hop includes its link","caption":"The two R2 interfaces deliberately use different link-local values in this lab so a wrong-interface error is visible.","nodes":[{"id":"r1","kind":"router","label":"R1","sub":"fe80::1 on each link","x":3,"y":3},{"id":"r2","kind":"router","label":"R2","sub":"Primary fe80::2; backup fe80::3","x":9,"y":3}],"links":[{"from":"r1","to":"r2","label":"2001:db8:12::/64; peer fe80::2","fromLabel":"Gi0/0","toLabel":"Gi0/0","accent":true},{"from":"r1","to":"r2","label":"2001:db8:13::/64; peer fe80::3","fromLabel":"Gi0/1","toLabel":"Gi0/1","style":"dashed"}],"trace":{"flows":[{"path":["r1","r2"],"via":[0],"label":"Packet for 2001:db8:20::/64","tags":{"r1":"2001:db8:20::/64 via fe80::2 Gi0/0","r2":"Destination not rewritten to fe80::2"}},{"path":["r1","r2"],"via":[1],"label":"A route pairing fe80::2 with Gi0/1","stop":"r1","stopText":"No fe80::2 on Gi0/1 · cannot deliver"}]}}
@@ -153,6 +172,8 @@ While the primary works, the distance-1 route is in the table and the distance-5
 
 Two routes to the same prefix with equal distances are both installed and share the traffic. That is load balancing, not a backup.
 
+The backup's distance has to be higher than whatever source supplies the primary. Here the primary is another static route at distance 1, so 5 works. When the primary is learned by a routing protocol, compare against that protocol's distance: OSPFv3 routes have distance 110, so a floating static backup for an OSPF-learned prefix needs a distance of at least 111. Give it 5 and the static route wins outright, and traffic leaves on the backup link while OSPF is healthy. This is the most common floating-route question on the exam.
+
 A floating route takes over only when the primary leaves the routing table, which normally means its exit interface went down. It does not test the path. If R2 fails behind a switch, R1's interface stays up, the primary stays installed and the traffic is lost.
 
 ## Follow the request and reply
@@ -187,6 +208,50 @@ S   2001:DB8:20::/64 [5/0]
 
 The brackets hold administrative distance and metric. A static route's metric is 0. This command shows only installed routes, so a floating route that is waiting does not appear. Use `show running-config` to see every configured route. To ask which single route the router would use for one destination, add the address: `show ipv6 route 2001:db8:20::12`.
 
+The full table is worth reading line by line once. This is R1 with both LAN routes working, before any host or default route is added:
+
+```output R1# show ipv6 route (excerpt)
+IPv6 Routing Table - default - 8 entries
+Codes: C - Connected, L - Local, S - Static, U - Per-user Static route
+       O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1, OE2 - OSPF ext 2
+C   2001:DB8:10::/64 [0/0]
+     via GigabitEthernet0/2, directly connected      ← PC-A's LAN
+L   2001:DB8:10::1/128 [0/0]
+     via GigabitEthernet0/2, receive                 ← R1's own address on it
+C   2001:DB8:12::/64 [0/0]
+     via GigabitEthernet0/0, directly connected
+L   2001:DB8:12::1/128 [0/0]
+     via GigabitEthernet0/0, receive
+C   2001:DB8:13::/64 [0/0]
+     via GigabitEthernet0/1, directly connected
+L   2001:DB8:13::1/128 [0/0]
+     via GigabitEthernet0/1, receive
+S   2001:DB8:20::/64 [1/0]
+     via FE80::2, GigabitEthernet0/0                 ← the static route
+L   FF00::/8 [0/0]
+     via Null0, receive                              ← multicast, always present
+```
+
+Read each entry in three parts. The code in the left column says where the route came from: `C` connected, `L` local, `S` static, `O` OSPF. The prefix and the bracket follow, with `[distance/metric]`; connected and local routes show `[0/0]`. The indented `via` line says how to forward: an interface for a connected route, `receive` for an address that belongs to the router itself, and a next hop for a static route. The header counts entries, and each interface with a global address contributes two of them, a `C` and an `L`. If you expect a static route and only `C` and `L` lines are present, the route is configured wrongly or not eligible.
+
+For one destination, the address form gives the decision directly:
+
+```output R1# show ipv6 route 2001:db8:20::12
+Routing entry for 2001:DB8:20::/64                   ← the prefix that matched
+  Known via "static", distance 1, metric 0
+  Route count is 1/1, share count 0
+  Routing paths:
+    FE80::2, GigabitEthernet0/0                      ← where the packet will go
+```
+
+Add the faulty host route from the lab and the first line changes to `Routing entry for 2001:DB8:20::12/128`, while `show ipv6 route 2001:db8:20::13` still reports the /64. This is the quickest way to prove which of several overlapping routes a destination uses.
+
+Troubleshooting splits into two questions: is the route in the table, and if it is, why does traffic still fail?
+
+**The route is configured but missing.** `show running-config | include ipv6 route` shows the command; `show ipv6 route static` does not show the route. IOS installs a static route only when it can use it, so check its conditions in order. Is the exit interface up/up in `show ipv6 interface brief`? For a recursive route, does a route other than the default cover the next-hop address? Is another source offering the same prefix with a lower distance? A floating route that is absent while the primary works is behaving correctly.
+
+**The route is installed but not used, or used and failing.** Start from the destination: `show ipv6 route 2001:db8:20::12` reveals a more specific prefix that is taking the traffic. Then check the next hop on its link: `show ipv6 neighbors` should show it as `REACH` or `STALE` on the named interface, and the peer's `show ipv6 interface brief` should list that address on the facing interface. Then check the far router's route onward and back. Finally, if the packets never reach the router at all, look at the PC's gateway: a host with a wrong gateway address never hands the router anything to route.
+
 | Observation | Next evidence to collect |
 |---|---|
 | Route command rejected | Prefix syntax, mode, and interface requirement for a link-local next hop |
@@ -205,6 +270,8 @@ The exam asks you to configure and verify four IPv6 static route types and to fi
 - Reject `ipv6 route 2001:db8:20::/64 fe80::2` on sight: a link-local next hop needs an exit interface.
 - Spot a link-local next hop paired with the wrong interface. The command is accepted and the route is installed, but traffic fails.
 - Read `[1/0]` and `[5/0]` as distance and metric, and explain why a floating route is missing from `show ipv6 route static`.
+- Tell the three forms apart in the table: `via 2001:DB8:12::2` alone is recursive, `via FE80::2, GigabitEthernet0/0` is fully specified.
+- Set a floating backup for an OSPF-learned prefix above 110.
 - Pick the forwarding route by longest prefix match first, and use distance only between routes to the same prefix.
 - Name `ipv6 unicast-routing` when the router answers pings but does not forward.
 - Check the return route whenever a router's ping works and a PC's ping fails.

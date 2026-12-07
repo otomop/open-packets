@@ -5,7 +5,7 @@ title: Client OS troubleshooting
 subtitle: Read the endpoint, test a specific path, and separate symptoms from causes.
 part: services
 domain: infra
-minutes: { lesson: 65, lab: 105 }
+minutes: { lesson: 65, lab: 45 }
 summary: Verify IP configuration on Windows, macOS and Linux, diagnose address, mask, gateway and DNS faults, and check wireless connection and security evidence without overclaiming what a ping or connection icon proves.
 objectives:
   v1: ["1.10"]
@@ -91,7 +91,7 @@ The neighbor cache (`arp -a`, `ip neigh`) lists the IP-to-MAC mappings the host 
 
 Plain `ipconfig` prints the address, mask and default gateway of each adapter. `ipconfig /all` adds the MAC address, whether DHCP is enabled, the DHCP server, the lease times and the DNS servers, so it is the command to start with. Find the adapter the user is actually connected through and ignore disconnected ones.
 
-Representative excerpt:
+An excerpt:
 
 ```output Windows: ipconfig /all
 Ethernet adapter Ethernet:
@@ -123,7 +123,7 @@ In `ifconfig en0`, a mask such as `0xffffff00` is hexadecimal. Each `f` represen
 
 `route -n get default` shows the default IPv4 route: its gateway and its interface. `netstat -rn` prints the whole routing table. `scutil --dns` lists every DNS resolver the Mac uses. A VPN often adds a resolver for one domain only, so the first server in the list does not answer every query.
 
-On Linux, `ip -br address` provides a compact interface/address view. `ip route` shows IPv4 routes. Representative excerpt:
+On Linux, `ip -br address` provides a compact interface/address view. `ip route` shows IPv4 routes:
 
 ```output Linux: ip -br address and ip route
 enp0s3  UP  10.1.20.59/24 fe80::a00:27ff:fe4e:66a1/64
@@ -141,13 +141,13 @@ When DHCP fails on Linux, the interface usually ends up with no IPv4 address at 
 
 Each wrong setting breaks a different set of destinations, so the pattern of what works and what fails points at the setting. Use a simple network to see why. PC-A is intended to be `192.168.40.100/24`, gateway `192.168.40.1`. A local server is `192.168.40.20`; a remote PC is `192.168.50.10/24` behind the router.
 
-| Suspected fault | Useful observation | Confirmation needed |
+| Fault | What you see | How to confirm it |
 |---|---|---|
-| No usable DHCP lease | Autoconfiguration/link-local or no expected IPv4 address | Manager status, DHCP requests/replies and server state |
-| Wrong gateway | Local tests work; intended routed test fails | Compare configured next hop with the actual router |
-| Wrong mask | Failure differs by destination subnet | Compute the client's on-link decision |
-| Wrong DNS choice | Numeric access works; direct DNS query fails | Server selected, query response and record correctness |
-| Duplicate address | Conflict indication or inconsistent neighbor evidence | Compare leases/static assignments and packet observations |
+| No DHCP lease | A 169.254 address on Windows, or no IPv4 address | Check the DHCP server, its pool and the relay for this VLAN |
+| Wrong gateway | Local hosts answer; every remote host fails | Compare the gateway setting with the router's actual address |
+| Wrong mask | Some remote subnets fail and others work | Work out which destinations the mask puts on-link |
+| Wrong DNS server | Addresses work; names fail | Query the correct server by name with `nslookup` |
+| Duplicate address | An address-conflict warning; connectivity comes and goes | Find the second device using the address in the ARP table or DHCP leases |
 
 Give PC-A the wrong gateway, `192.168.40.254`, an address nothing uses. A ping to the local server `192.168.40.20` still works, because PC-A sends on-link traffic directly. A ping to `192.168.50.10` fails: PC-A sends ARP requests for .254 and nobody answers, so the packet never leaves. The user will say “the website is down,” but the fault is the next hop, not DNS.
 
@@ -162,22 +162,22 @@ One IOS default can hide this fault. With **proxy ARP**, which is on by default 
 DNS faults come in three kinds, and `nslookup` tells them apart. A **timeout** means no server answered: the client is asking the wrong address, or the server or the path to it is down. **NXDOMAIN** means a server did answer and said the name does not exist. A **wrong answer** means the server is reachable but its record is wrong. To test one particular server, name it: `nslookup lab.example 192.168.40.20`.
 
 :::trap A failed ping does not name its cause
-A reply proves that ICMP echo worked between those two addresses. A timeout only says no reply came back. The request may never have left the client, a firewall may have dropped it, or the reply may have been lost on the way back. Check the client's route and ARP cache before you blame the far end.
+A timeout says only that no reply came back. The request may never have left the client, a firewall may have dropped it, or the reply may have been lost on the way back. Check the client's route and ARP cache before you blame the far end.
 :::
 
 ## Verify wireless connection and security settings
 
-A **wireless LAN (WLAN)** connects clients by radio through an **access point (AP)**. Its **service set identifier (SSID)** is the network name the client selects. A saved client **profile** holds that name and its connection/security settings; it is not proof of a current connection. **Association** establishes the client's 802.11 relationship with an AP. The required security exchange must also succeed before protected user data can pass.
+A **wireless LAN (WLAN)** connects clients by radio through an **access point (AP)**. Its **service set identifier (SSID)** is the network name the client selects. The client stores that name and its security settings in a saved **profile**; a saved profile is not a current connection. **Association** is the client joining an AP at the 802.11 level. On a secured WLAN the security exchange must then succeed before any user data passes.
 
 Three things in the client's profile must match the WLAN: the SSID, the security mode and the credential. SSIDs are case-sensitive and at most 32 octets long, so `CCNA-Lab` and `CCNA-LAB` are different networks.
 
-In **Personal** security, the client and WLAN use an agreed shared secret. **Enterprise** security uses individual user/device authentication through 802.1X and **EAP (Extensible Authentication Protocol)**, a framework for authentication methods. A **cipher** is the algorithm used to protect the data; selecting the right network name alone does not select compatible authentication and encryption settings. Chapters 36–38 develop the radio, infrastructure and security configuration. This section first teaches you to read the client's settings and failure stage.
+In **Personal** security, every client uses the same shared passphrase. **Enterprise** security authenticates each user or device individually through 802.1X and **EAP (Extensible Authentication Protocol)**, usually against a RADIUS server (chapter 33). The **cipher** is the algorithm that encrypts the data, AES in WPA2 and WPA3. The profile's security mode and cipher must match the WLAN's as well as its name. Chapters 36–38 configure the WLAN side; here you read the client.
 
-WPA2-Personal commonly uses an 8–63 ASCII-character passphrase, or a directly entered 64-hexadecimal-digit PSK where supported. WPA3-Personal uses **SAE (Simultaneous Authentication of Equals)**, a password-based authentication and key-establishment method, and Enterprise security uses 802.1X/EAP methods whose credentials may involve certificates, passwords or both.
+A WPA2-Personal passphrase is 8 to 63 ASCII characters, or the key can be entered directly as 64 hexadecimal digits. WPA3-Personal replaces the WPA2 key exchange with **SAE (Simultaneous Authentication of Equals)**, which resists offline guessing of the passphrase. Enterprise security uses 802.1X/EAP with certificates, usernames and passwords, or both.
 
 A wrong passphrase fails at a specific stage. In WPA2-Personal the client first associates with the AP, and only then do the two run the **four-way handshake** that proves both hold the same key and derives the encryption keys. With the wrong passphrase the association succeeds and the handshake fails. No data passes until the handshake completes, and that includes DHCP, so the client ends up with no lease.
 
-On Windows, `netsh wlan show interfaces` reports current connection information, including SSID and authentication/cipher details where available. `netsh wlan show profiles` lists saved profiles; `netsh wlan show profile name="CCNA-LAB"` shows a saved profile's security settings without displaying its key.
+On Windows, `netsh wlan show interfaces` shows the current connection: its state, SSID, authentication (such as WPA2-Personal), cipher (such as CCMP, the AES-based cipher) and signal. `netsh wlan show profiles` lists saved profiles; `netsh wlan show profile name="CCNA-LAB"` shows a saved profile's security settings without displaying its key.
 
 On macOS, hold Option and click the Wi-Fi icon in the menu bar to see the current SSID, security type, channel and signal, and to open Wireless Diagnostics. On Linux with NetworkManager, `nmcli device wifi list` shows nearby networks with their security, and `nmcli connection show` lists saved profiles. A profile's `802-11-wireless-security.key-mgmt` field gives its authentication method.
 
@@ -199,11 +199,11 @@ Ping tests reachability, not the service. On Windows PowerShell, `Test-NetConnec
 
 Change one setting at a time and repeat the test that failed. After you correct a DNS server address, query a name the client has not looked up before, or query the server directly, because a cached answer can make a broken resolver look healthy.
 
-If DHCP settings were wrong, repair the correct server/profile and renew through the operating system's supported method. On macOS, the selected network service's TCP/IP pane provides Renew DHCP Lease. On Linux, use its actual network manager; disconnecting and reconnecting a profile interrupts traffic and belongs in an isolated or approved maintenance context.
+If the DHCP settings were wrong, fix them on the server, then renew the client's lease: `ipconfig /renew` on Windows, Renew DHCP Lease in the service's TCP/IP pane on macOS, and on Linux with NetworkManager `nmcli connection up "<profile>"`. Renewing briefly interrupts the client's traffic.
 
 ## Exam focus
 
-For v1.1, read and verify client IP parameters on Windows, macOS and Linux. For v2.0, extend that work to wired/wireless reachability and wireless security settings. Be able to explain the next useful test and what its result would establish.
+For v1.1, read and verify client IP parameters on Windows, macOS and Linux. For v2.0, also verify wired and wireless reachability and the wireless security settings. Be able to name the next test and say what its result tells you.
 
 Expect exhibits of client output with a question about what is wrong or which command produced it. Know these cold:
 

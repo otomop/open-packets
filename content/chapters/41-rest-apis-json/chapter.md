@@ -48,9 +48,9 @@ A controller holds the inventory of every switch you manage, and a script can re
 - Basic encoding, bearer credentials and JSON formatting do not encrypt a connection. HTTPS uses TLS; certificate and hostname verification matter.
 :::
 
-A controller may expose inventory, interfaces, tasks and policies as **resources**. A script reads them using documented paths and data models. Structured output can be easier to process than CLI text, but it still needs interpretation. A field named “reachable” may reflect the last collection; a successful task submission may not mean a device was changed.
+A controller exposes inventory, interfaces, tasks and policies as **resources**, each at its own documented path. A script reads them as structured data instead of scraping CLI text. Structured data still needs reading with care: a field named `reachable` reports the controller's last poll, and an accepted task is not yet a changed device.
 
-Chapter 40 used a successful `GET` response to discuss controller inventory freshness. Now read the whole exchange: the requested operation, credentials, status and typed data. **CRUD** is shorthand for create, read, update and delete; the table below relates those operations to common HTTP methods without replacing an API's own contract.
+Chapter 40 used a successful `GET` response to discuss controller inventory freshness. Now read the whole exchange: the requested operation, credentials, status and typed data. **CRUD** is shorthand for create, read, update and delete, the four things a program does to stored data, and each maps to an HTTP method.
 
 The v1.1 objectives ask you to describe REST API characteristics and recognize the components of JSON. The v2.0 blueprint does not list them separately, but you need both to follow chapters 42 and 43.
 
@@ -65,13 +65,29 @@ The v1.1 objectives ask you to describe REST API characteristics and recognize t
 - **Layered system**: a proxy or load balancer can sit between client and server without the client knowing.
 - **Code on demand** (optional): the server may send code for the client to run.
 
-**Stateless** does not mean the server stores nothing. Servers retain resource data, credentials, authorization information and logs. A token can identify an access context without making a client rely on a prior “select device R1” command remembered in an interactive terminal session.
+Statelessness is the constraint you notice most, because it is the opposite of a CLI session. On a router you type `interface gigabitethernet0/1` and the next command applies to that interface, because the session remembers where you are. A REST server remembers nothing about your last request. Compare two requests sent one after the other:
 
-Cacheable does not mean reusable forever: the response's cache headers set how long it stays fresh. Real products also follow these six rules to different degrees, so the API's own documentation decides exact behavior.
+```text
+GET /api/devices/r1 HTTP/1.1
+Host: controller.example
+Authorization: Bearer fictional-training-token
+
+GET /api/devices/r1/interfaces HTTP/1.1
+Host: controller.example
+Authorization: Bearer fictional-training-token
+```
+
+The second request repeats the credential and names the device again; nothing carries over. **Stateless** does not mean the server stores nothing: it keeps the resource data, the accounts and its logs. It keeps no conversation with you, so any server behind a load balancer can answer any request.
+
+Under the **uniform interface**, `/api/devices` is the collection of all devices and `/api/devices/r1` is one member of it. The method says what to do: a RESTful design has no `/api/deleteDevice?id=r1`; you send `DELETE` to `/api/devices/r1`.
+
+**Cacheable** means the server labels each response, with headers such as `Cache-Control`, so a client or proxy knows whether it may reuse it and for how long.
 
 ## Requests: URIs, verbs and headers
 
-Consider `https://controller.example/api/devices?site=branch1`. The scheme is `https`, the authority identifies the server, `/api/devices` is the path and `site=branch1` is the query. A query's meaning is defined by the API; adding an undocumented filter does not guarantee filtering.
+Consider `https://controller.example/api/devices?site=branch1`. The scheme is `https`, the authority identifies the server, `/api/devices` is the path and `site=branch1` is the query, which filters or pages the result. The API's documentation lists the query parameters it understands.
+
+A request has four parts: a **request line** with the method, the path and the HTTP version; **headers**, one `Name: value` per line; a blank line; and an optional **body**. GET and DELETE normally have no body. POST, PUT and PATCH carry the data to write, usually as JSON.
 
 | Method | CRUD operation | Watch for |
 |---|---|---|
@@ -81,17 +97,36 @@ Consider `https://controller.example/api/devices?site=branch1`. The scheme is `h
 | PATCH | **Update**: change only the fields you send | The API defines the body format |
 | DELETE | **Delete**: remove the resource | A second DELETE may return `404` |
 
-A **safe** method does not request a state-changing action. Logging a GET or incrementing a request counter does not make GET unsafe: those incidental effects differ from the requested operation.
+Follow one device through its whole life to see the mapping at work:
 
-An **idempotent** method has the same intended state effect after repeated identical requests. GET, PUT and DELETE are idempotent by their HTTP semantics; POST and PATCH are not guaranteed to be. A second DELETE can return `404` after the first returned `204`, yet the intended result remains “resource absent.”
+| Request | Body sent | Typical response |
+|---|---|---|
+| `POST /api/devices` | `{"hostname": "R3", "enabled": true}` | `201 Created`, `Location: /api/devices/r3` |
+| `GET /api/devices/r3` | none | `200 OK` with the device as JSON |
+| `PATCH /api/devices/r3` | `{"enabled": false}` | `200 OK`; only `enabled` changed |
+| `PUT /api/devices/r3` | `{"hostname": "R3-BR1"}` | `200 OK`; the record is now only what was sent |
+| `DELETE /api/devices/r3` | none | `204 No Content` |
+| `GET /api/devices/r3` | none | `404 Not Found` |
 
-If a POST times out, the request may have succeeded and only the reply been lost. Blindly repeating it can duplicate a job or collide with an existing object. Read the API's status lookup, identifier or idempotency-key facilities. A method label does not remove the need to reconcile an uncertain outcome.
+POST went to the collection and the server chose the new ID, `r3`, returning it in the `Location` header. Every later request went to that item's URI. Note the PUT row: because PUT replaces the whole resource, the `enabled` field that was not sent is gone. Use PATCH when you mean "change this one field".
 
-For a JSON body, `Content-Type: application/json` identifies its media type. `Accept: application/json` says the client accepts that format in the response. Neither header grants access. A **schema** defines the expected structure, field types and constraints. It determines whether fields such as `enabled` must be boolean and whether a resource name is valid.
+A **safe** method only reads. GET is safe; the server logging your request does not change that. An **idempotent** method leaves the same result however many times you repeat it. GET, PUT and DELETE are idempotent; POST is not, because each POST can create another resource, and PATCH is not guaranteed to be. A second DELETE of `r3` returns `404` instead of `204`, but the device is gone either way, so the result is the same.
+
+That difference matters when a request times out. A timed-out PUT can simply be sent again. A timed-out POST may have succeeded with only the reply lost, so check with a GET whether the resource exists before you send it again, or you can create it twice.
+
+For a JSON body, `Content-Type: application/json` says what the body you are sending is. `Accept: application/json` says which format you want back. Neither header grants access. A **schema** in the API's documentation defines the expected structure, field types and limits, for example that `enabled` must be a boolean.
 
 ## Responses: status codes
 
-Read the status before trying to parse a success body. An error may have a different JSON structure or even an HTML body supplied by an intermediary.
+Every response starts with a **status line** such as `HTTP/1.1 201 Created`: the HTTP version, a three-digit code and a short reason phrase. Software acts on the code; the phrase is for people. The first digit is the **class**:
+
+- `1xx` informational: the request was received and is continuing. You rarely see these in API work.
+- `2xx` success: the server did what you asked.
+- `3xx` redirection: the resource is elsewhere. `301 Moved Permanently` gives the new URI in a `Location` header.
+- `4xx` client error: something in your request is wrong.
+- `5xx` server error: your request may be fine, but the server failed to handle it.
+
+Read the status before you parse the body. An error response has a different body from a success, often a small JSON object with a message, and sometimes an HTML page from a proxy.
 
 | Code/class | Meaning | Appropriate interpretation |
 |---|---|---|
@@ -105,7 +140,9 @@ Read the status before trying to parse a success body. An error may have a diffe
 
 The pair that exams and real faults turn on is 401 and 403. `401 Unauthorized` means the server does not know who you are: the credentials are missing, wrong or expired. Despite its name it is about authentication. `403 Forbidden` normally means the server knows who you are and the answer is no: the account lacks permission for this operation. You fix a 401 by authenticating again and a 403 by changing what the account is allowed to do.
 
-The first digit tells you where to look. `4xx` means the request was the problem: fix the URL, the credentials or the body before retrying. `5xx` means the server failed, and the same request may work later. A proxy between you and the controller can generate either kind, so record the status, the error body and any request identifier before changing several things at once.
+With the same controller: a typo such as `GET /api/devces` returns `404`. `DELETE /api/devices` on a collection that supports only GET and POST returns `405`. A POST with invalid JSON or a missing required field returns `400`. A POST for a hostname that already exists returns `409`. A script sending hundreds of requests a second gets `429`.
+
+The first digit tells you where to look. `4xx` means the request was the problem: fix the URL, the credentials or the body, because the same request sent again gets the same answer. The exception is `429`, which only asks you to slow down. `5xx` means the server failed, and the same request can work later.
 
 :::trap Accepted is not completed
 A `202` response can provide a task URL. Inspect that task according to the API contract until it reaches a terminal state. Then verify the required network result; an accepted job is not evidence that every device now has the intended configuration.
@@ -122,15 +159,28 @@ A `202` response can provide a task URL. Inspect that task according to the API 
 | Bearer credential | `Authorization: Bearer ...` | Possession grants the represented access; token format is not fixed |
 | OAuth 2.0 | Framework for obtaining access tokens | Grants, scopes and optional refresh behavior depend on the flow |
 
-Basic's encoding does not hide a password from someone who can read the header. Use authenticated HTTPS for real credentials. With curl, `--user username` can request a password interactively; embedding a password directly in a command risks shell-history or process-list exposure.
+**Basic** authentication joins the username and password with a colon and Base64-encodes the result. For the username `admin` and password `cisco`, the client encodes `admin:cisco` and sends:
 
-An **API key** is a long secret string issued to you once and sent with every request, usually in a header. A **bearer token** is similar but short-lived: you authenticate, receive a token, send it as `Authorization: Bearer ...` and fetch a new one when it expires. Whoever holds a key or token can use it, which is why both must travel over HTTPS.
+```text
+Authorization: Basic YWRtaW46Y2lzY28=
+```
 
-**OAuth 2.0** is the framework behind most token systems. Its purpose is delegation: an application obtains an access token with a limited scope from an authorization server, without ever seeing the user's password.
+Base64 is an encoding, not encryption: anyone who captures that header can decode it back to `admin:cisco` in one step. That is why Basic is only acceptable inside HTTPS. With curl, `--user admin` prompts for the password, which keeps it out of your shell history.
 
-Cisco's own APIs show both patterns. The Meraki dashboard API takes an API key. Catalyst Center has you send Basic credentials once to an authentication endpoint, then present the returned token in an `X-Auth-Token` header on every later request.
+An **API key** is a long secret string issued to you once and sent with every request, usually in a header the API names, such as `X-API-Key: 7f3c...`. It works until someone revokes it. A **bearer token** is short-lived: you authenticate once, receive a token, send it as `Authorization: Bearer <token>` on each request, and fetch a new one when it expires. Whoever holds a key or token can use it, with no further proof of identity, so both need the same protection as passwords and must travel over HTTPS.
 
-When curl reports a certificate failure, inspect trust, hostname, expiry and the system clock. Suppressing validation with `--insecure` removes an important identity check. A lab can use a trusted private CA or a deliberately pinned certificate with the correct name; the existence of a self-signed certificate does not require bypassing verification.
+**OAuth 2.0** is a framework for obtaining tokens, not a header format. Its purpose is delegation: an application gets limited access to a resource without ever seeing the user's password. The flow has four roles and runs in this order:
+
+1. The **client** application asks the **authorization server** for access with a **scope**, such as read-only inventory.
+2. The **resource owner**, a user or administrator, approves it, or the client proves its own identity with a client ID and secret.
+3. The authorization server issues an **access token** for that scope and lifetime, sometimes with a **refresh token** for renewing it.
+4. The client presents the access token to the **resource server**, the API, as a bearer token.
+
+A read-only token that attempts a DELETE gets `403`, not `401`: the token is valid, but its scope does not cover the action.
+
+Cisco's own APIs show the patterns. The Meraki dashboard API takes an API key. Catalyst Center has you send Basic credentials once to its authentication endpoint, `POST /dna/system/api/v1/auth/token`, which returns a JSON body such as `{"Token": "eyJ..."}`. You then present that token in an `X-Auth-Token` header on every later request until it expires.
+
+When curl reports a certificate failure, check the signing CA, the name in the certificate, its expiry date and your computer's clock. Do not fix it with `--insecure`, which turns off the check that you are talking to the real server; in a lab, trust the lab CA instead.
 
 ## JSON: the data encoding you must read
 
@@ -157,11 +207,51 @@ When curl reports a certificate failure, inspect trust, hostname, expiry and the
 
 Start outside and move inward. The top-level object has `response` and `next`. `response` is an array of two objects. In **zero-based indexing**, position `0` is the first item and `1` is the second. In the path `response[1].hostname`, select the second object from `response`, then its member named `hostname`: the result is `"R2"`. The first device's `ports` is a number; the second's is a string. The characters look similar, but an API schema may accept only one type.
 
-JSON has no comments, single-quoted strings or trailing commas. Booleans and null are lowercase. Strings use escapes for characters such as quotes, backslashes and newlines. A complete JSON document can be any single JSON value, not just an object or array.
+Real responses nest deeper. Here is one device record with an object and an array of objects inside it:
 
-Syntactic validity does not establish semantic validity. `{"enabled":"false"}` is valid JSON but may violate an API's boolean requirement. Missing `enabled`, `"enabled":null` and `"enabled":false` can mean three different things. Avoid relying on a programming language's conversion of strings to truth values.
+```json
+{
+  "hostname": "R1",
+  "uptimeDays": 41,
+  "reachable": true,
+  "location": {"site": "branch1", "rack": "A2"},
+  "interfaces": [
+    {"name": "Gi0/0", "ipv4": "192.0.2.1", "up": true},
+    {"name": "Gi0/1", "ipv4": null, "up": false}
+  ],
+  "tags": []
+}
+```
 
-Avoid duplicate keys in one object, because parsers handle them differently.
+Read it piece by piece:
+
+- The outer braces make the whole document one object with six key/value pairs, separated by commas.
+- `"hostname": "R1"` is a string. `"uptimeDays": 41` is a number: no quotes. `"reachable": true` is a boolean.
+- `location` is a nested object. `location.site` is `"branch1"`.
+- `interfaces` is an array of two objects. `interfaces[0].name` is `"Gi0/0"`; `interfaces[1].up` is `false`.
+- `interfaces[1].ipv4` is `null`: the key is present and deliberately has no value, which is different from the key being absent.
+- `tags` is an empty array, which is valid JSON and means "a list with no items".
+- The address `"192.0.2.1"` is a string. JSON has no IP-address type, so addresses, MAC addresses and interface names are always strings.
+
+Whitespace between tokens does not matter: the same document on one line is identical JSON. Indentation is only for people, unlike YAML.
+
+### Spotting invalid JSON
+
+JSON's rules are strict. Strings and keys use double quotes. Booleans and `null` are lowercase. Commas separate items but never follow the last one. There are no comments. Find the errors in this document before reading on:
+
+```text
+{
+  hostname: "R1",
+  'site': "branch1",
+  "reachable": True,
+  "ports": [1, 2, 3,],
+  "note": "core" // uplink
+}
+```
+
+There are five. `hostname` is an unquoted key. `'site'` uses single quotes. `True` is capitalized; JSON needs `true`. The array ends with a trailing comma after `3`. The `//` comment is not allowed. Other common errors are a missing comma between pairs and an unclosed brace or bracket.
+
+Valid syntax is the first check, not the last. `{"enabled": "false"}` is valid JSON, but `"false"` is a string, and an API whose schema needs a boolean rejects it with `400`. A missing `enabled`, `"enabled": null` and `"enabled": false` can mean three different things to an API. Also avoid repeating the same key in one object, because parsers disagree about which value wins.
 
 ## JSON, XML and YAML side by side
 
@@ -184,9 +274,9 @@ YAML shows nesting by indentation and starts each list item with `-`. [Chapter 4
 
 ## Reading the output
 
-This authored exchange illustrates an HTTP/1.1 representation. HTTP/2 and HTTP/3 encode messages differently; the methods, headers and status semantics remain meaningful.
+The exchanges below are written in HTTP/1.1 text form. HTTP/2 and HTTP/3 encode messages differently on the wire, but the methods, headers and status codes mean the same.
 
-```output Representative inventory exchange
+```output Inventory read
 GET /api/devices HTTP/1.1                         ← method and target
 Host: controller.example
 Authorization: Bearer fictional-training-token  ← credential representation, not evidence of OAuth
@@ -198,9 +288,29 @@ Content-Type: application/json                   ← representation format
 {"response":[{"id":"r1","enabled":true}],"next":null}  ← array inside an object
 ```
 
-Read in order: target and operation; authentication context; response status and headers; body structure and types; then what has actually been established. A `200` inventory response establishes a successful read of that resource, not that a later configuration request is permitted.
+Read in order: target and operation; credential; response status and headers; body structure and types. A `200` here proves the token may read inventory. It says nothing about whether the same token may write.
 
-With curl, `-i` includes **response** headers; it does not print the outgoing request line and headers. Verbose/debug traces can show outgoing details but may expose secrets. Keep the request description separate from captured response output and redact credentials before sharing diagnostic evidence.
+Now a write. The script creates a device and the controller answers:
+
+```output Create a device
+POST /api/devices HTTP/1.1                       ← create, sent to the collection
+Host: controller.example
+Authorization: Bearer fictional-training-token
+Content-Type: application/json                   ← the body below is JSON
+Accept: application/json
+
+{"hostname": "R3", "enabled": true}              ← request body
+
+HTTP/1.1 201 Created                             ← class 2xx, resource created
+Location: /api/devices/r3                        ← URI of the new resource
+Content-Type: application/json
+
+{"id": "r3", "hostname": "R3", "enabled": true}  ← server added the id
+```
+
+`Location` gives the address to use for every later GET, PATCH or DELETE of this device. Had the same POST come back `409 Conflict`, R3 would already exist; `400`, the body would be wrong, for example `"enabled": "yes"`; `401`, the token would have expired.
+
+With curl, `-i` prints the **response** headers above the body; it does not print the request you sent. `-v` shows both, including the `Authorization` header, so remove credentials before you share that output.
 
 ## Exam focus
 

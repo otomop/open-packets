@@ -545,5 +545,55 @@
       "1": "32 is CS4.",
       "3": "46 is EF."
     }
+  },
+  {
+    "id": "qos-q26",
+    "type": "single",
+    "objectives": [
+      "v1:4.7"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A phone marks its voice CoS 5 and DSCP EF. After a router forwards the packet onto another subnet, which marking is still in the packet?",
+    "options": [
+      "DSCP EF only",
+      "CoS 5 only",
+      "Both CoS 5 and DSCP EF",
+      "Neither marking"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "DSCP is in the IP header and travels with the packet. CoS is in the 802.1Q tag, which the router removes with the Ethernet header.",
+    "whyWrong": {
+      "1": "CoS is lost with the incoming frame's 802.1Q tag.",
+      "2": "The router builds a new frame, so CoS is not carried over unless it is written again.",
+      "3": "DSCP stays unless a device rewrites it."
+    }
+  },
+  {
+    "id": "qos-q27",
+    "type": "single",
+    "objectives": [
+      "v1:4.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "The average queue depth is between WRED's minimum and maximum thresholds for a marking. What happens to new packets with that marking?",
+    "options": [
+      "None of them are dropped until the queue is completely full",
+      "Some are dropped at random, more as the queue grows",
+      "Every one of them is dropped as soon as it arrives",
+      "They are moved into the priority queue to drain faster"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Between the thresholds WRED drops packets at random with a probability that rises as the queue grows. Below the minimum nothing is dropped; above the maximum every packet is.",
+    "whyWrong": {
+      "0": "That is the behavior below the minimum threshold.",
+      "2": "That is the behavior above the maximum threshold.",
+      "3": "WRED decides drops, not which queue a packet uses."
+    }
   }
 ]

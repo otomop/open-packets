@@ -49,21 +49,21 @@ You have been saving configurations with `copy running-config startup-config` si
 
 ## Why file management matters
 
-Before a change, record the device name, model, software release, current boot information and relevant operating state. Keep both the running configuration and the startup configuration if they differ. An unsaved working change may exist only in running-config; a previously saved recovery point may exist only in startup-config.
+Two habits make recovery possible. First, before any change, note what the device is: its name, model, software release and the image it booted, all from `show version`. Second, keep a copy of its configuration somewhere other than the device. If running-config and startup-config differ, keep both: the running copy holds changes nobody has saved yet, and the startup copy is the last state someone chose to keep.
 
-A **hash** is a fixed-length value calculated from bytes using a specified algorithm. It serves as a compact fingerprint for comparing files or keys; it does not encrypt the original content. A password verifier, introduced in Chapter 8, uses a password-hashing process for a different purpose: checking a submitted secret without storing that secret as readable text.
+A **hash** is a fixed-length value calculated from a file's bytes, such as an MD5 or SHA-512 value. Change one byte and the hash changes, so you will use hashes in this chapter to check that a file arrived intact. A hash is a fingerprint, not encryption: it cannot be turned back into the file. Chapter 8 used the same idea to store a password as a hash instead of readable text.
 
-A configuration backup can contain password hashes, shared secrets, community strings, addressing and management details. Encrypt it in transit and restrict access to the stored copy. Encryption during transfer does not automatically encrypt the resulting file on the server.
+A configuration backup holds password hashes, shared secrets, SNMP community strings and your addressing plan, so treat it as sensitive. Move it with an encrypted protocol and restrict who can read the stored copy. SCP encrypts the file only while it travels; the copy that lands on the server is plain text.
 
 :::facts
 - `running-config` is the active configuration.
 - `startup-config` is the saved configuration normally read during startup.
-- A named file such as `flash:R1-before.cfg` is a stored file, not automatically active.
+- A named file such as `flash:R1-before.cfg` is only a stored file. It does nothing until you copy it into running-config or startup-config.
 - `copy` reads a source and writes a destination. Read both before pressing Enter.
 - Copying software to storage does not activate it.
 :::
 
-Use filenames that identify the device and checkpoint, such as `R1-before-routing-change.cfg`. A date is useful when clocks are correct; a meaningful change label is useful even in a simulator with an inaccurate clock. Check the destination rather than relying on the router's success message alone. A restore plan should say what kind of file it is and how it will be used.
+Use filenames that identify the device and the checkpoint, such as `R1-before-routing-change.cfg`, and add a date when the device's clock is right. After a copy, list the destination and check that the file is there with a sensible size; the router's success message alone is not enough.
 
 ## Find the file and its storage
 
@@ -76,9 +76,9 @@ IOS names every place a file can live with a prefix that ends in a colon, much a
 | `flash:`, `flash0:` or `bootflash:` | Local persistent files | Use prefixes actually listed |
 | `tftp:`, `ftp:`, `scp:`, `sftp:` | Remote transfer access | A listed protocol is not a local disk |
 
-On some platforms `flash:` aliases another prefix. The asterisk in `show file systems` indicates the default file system. Use explicit prefixes in your work so a later default-directory change cannot redirect a file unexpectedly. A boot marker or a directory listing does not by itself prove which image is currently running; inspect `show version`.
+On some platforms two prefixes name the same storage; in the output below `flash:` is an alias of `flash0:`. The asterisk marks the default file system, the one a command uses when you leave the prefix out. Type the prefix every time so you always know where a file went. An image listed in flash is not necessarily the one the device is running: `show version` names the running image.
 
-Representative excerpt:
+A typical listing:
 
 ```output R1# show file systems
       Size(b)      Free(b)     Type  Flags  Prefixes
@@ -87,9 +87,9 @@ Representative excerpt:
             -             -  network    rw  tftp:           ← remote access, not disk capacity
 ```
 
-Here a 70,000,000-byte file fits in the reported 180,000,000 free bytes. That calculation says nothing about the RAM, platform compatibility or installation workspace needed to run the software. Read capacity values in bytes; decimal MB and binary MiB are different units.
+Here a 70,000,000-byte file fits in the 180,000,000 free bytes of flash. Free space is only the first check: the release notes also state how much RAM the software needs and which models it supports. The sizes are in bytes, so 180,000,000 is 180 MB.
 
-Older switches may store configuration in files such as `config.text`; newer IOS XE devices can use different arrangements. Other state, including VLAN databases, certificates and keys, may require its own documented backup method. A startup-config is not an exact disk image or a complete backup of every operational state.
+Not everything is in startup-config. A switch keeps its VLANs in the file `vlan.dat` in flash, and SSH keys and certificates are stored separately, so a full backup of a device includes those as well. Older Catalyst switches hold the startup configuration itself as the file `config.text` in flash.
 
 ## Read a copy operation from left to right
 
@@ -104,11 +104,11 @@ The basic form is `copy source destination`. Take the time to say the operation 
 | `copy flash:R1-before.cfg running-config` | Apply the file's commands as a merge |
 | `copy flash:R1-before.cfg startup-config` | Replace the saved startup file; active configuration remains as it was |
 
-An interactive copy may ask for host, username, source filename, destination filename and password. The default in square brackets is accepted with Enter. Wait for each prompt; do not paste the next router command while the copy is waiting for a filename.
+An interactive copy asks for whatever you left out: the server address, username, source filename, destination filename and password. The value in square brackets is the default, and Enter accepts it. Answer one prompt at a time, because a command pasted while the copy is waiting is taken as a filename.
 
 For example, `copy running-config tftp:` means the router is the client and sends a file to the server. The same router is also the client when `copy tftp: flash:` downloads a file. “Server” identifies the listening application, not whichever side currently sends the file's contents.
 
-A URL can specify protocol, user, server and path. For example, a supporting IOS XE SFTP client can read `sftp://ccnafile@10.29.0.100//home/ccnafile/ccna-files/probe.txt` and write `flash:probe-sftp.txt`. The doubled slash after the host explicitly introduces the absolute path in the documented IOS URL form. Use password prompting rather than embedding a real password in a URL or shared notes.
+A URL can specify protocol, user, server and path. For example, a supporting IOS XE SFTP client can read `sftp://ccnafile@10.29.0.100//home/ccnafile/ccna-files/probe.txt` and write `flash:probe-sftp.txt`. The second slash after the host starts an absolute path on the server. Let the router prompt for the password instead of writing it into the URL, where it would end up in your notes and logs.
 
 ## TFTP, FTP, SCP and SFTP
 
@@ -143,31 +143,31 @@ One compatibility problem is common. Since OpenSSH 9.0, the workstation `scp` pr
 
 ## Merge, replace and archive
 
-Copying into running-config submits configuration commands to the current configuration. This is a **merge**, not a request to make the device exactly equal to the source file. A file containing `hostname R1` changes the hostname. If it says nothing about an extra loopback that was added later, that interface can remain.
+Copying a file into running-config enters its commands one by one, as if you had typed them. This is a **merge**: the file's commands are added to what is already running, and everything the file does not mention is left alone. A file containing `hostname R1` changes the hostname. A loopback that was created after the backup was taken is not in the file, so it stays.
 
-Commands in a merged file can still replace values or remove configuration through explicit `no` commands. “Merge means nothing can be removed” is therefore wrong. A successful transfer also does not prove that every configuration command was accepted by the target software.
+A merge removes something only when the file contains a `no` command for it. A merge can also succeed in part: IOS rejects any line the running software does not accept and carries on with the rest, so read the messages printed during the copy.
 
-Copying into startup-config replaces the saved startup file without immediately applying it. A subsequent normal startup can read that file, subject to the device's boot and configuration-loading settings. Saving the current running configuration over it would overwrite the newly restored checkpoint. This lab observes the distinction without reloading.
+Copying a file into startup-config replaces the saved file and changes nothing that is running. The device reads it at the next reload. Until then, do not run `copy running-config startup-config`, or you overwrite the file you just restored. The lab shows the difference without a reload.
 
-On supporting platforms, `configure replace` compares the active configuration with a **complete** replacement configuration and applies differences, including removals. It is more than a file copy and can interrupt access. Validate platform compatibility, keep console recovery available, inspect errors and compare the resulting configuration. The feature has restrictions; it is not a universal transactional guarantee for every subsystem.
+`configure replace flash:R1-before.cfg` goes further than a merge. IOS compares the running configuration with the file and applies the differences, removals included, so the device ends up matching the file. The file must be a **complete** configuration, not a fragment. Because the command can remove settings your own session depends on, keep console access while you use it. Packet Tracer does not offer it.
 
-The `archive` feature can keep configuration snapshots at a configured path, optionally on saves or at intervals. It helps preserve checkpoints, but on-device archives still share the device's failure risks. Detailed rollback automation is outside this chapter.
+The `archive` feature saves numbered copies of the configuration to a path you choose, each time you save or at a set interval. Copies kept on the device are lost with the device, so point the archive at a server when you can. Rollback automation is outside this chapter.
 
-:::trap A backup can be correct while its restoration method is wrong
-If the intended outcome is to remove a temporary setting absent from a backup, merging that backup may leave the setting in place. Compare the active result with the intended state before claiming recovery.
+:::trap A correct backup, restored the wrong way
+Merging a backup does not remove a temporary setting that the backup never contained. Compare the running configuration with what you intended before you call the restore finished.
 :::
 
 ## Stage and verify software before activation
 
 An upgrade is three separate steps: choose the right image, copy it to the device and check that it arrived intact, and only then make it the image the device boots. The v2.0 objective covers the first two, for configuration files and software files alike. Copying an image to flash changes nothing about what the device is running.
 
-Before staging actual software, identify the exact device model, release, licensing and boot mode. Use Cisco's authorized download and release documentation, including memory requirements and supported upgrade paths. Keep a current working image and a recovery plan. Insufficient free space calls for a reviewed storage plan, not automatic deletion of the running image.
+Before you copy an image, identify the exact model, the current release and the boot mode, then read Cisco's release notes for the memory the new release needs and the upgrade paths it supports. Download images only from Cisco. Keep the working image on the device until the new one has booted successfully. If flash cannot hold both, decide what to remove before you start: deleting the running image leaves no way back if the copy fails.
 
-Transfer the approved file to a named local destination. Compare its size and a strong published hash, such as SHA-512 where supported. For example, `verify /sha512 flash:approved-image.bin` computes a value to compare against Cisco's trusted download metadata. `verify /md5` is available on many older images and is useful for transfer-error checks, but MD5 is not a modern authenticity guarantee. A hash copied from the same untrusted source as the file does not establish trustworthy origin.
+Copy the image to flash, then check it. Compare its size with the download page and compute its hash on the device: `verify /sha512 flash:approved-image.bin` prints a SHA-512 value to compare with the one Cisco publishes for that file. Older images offer only `verify /md5`. An MD5 match shows the file was not damaged in transfer, but MD5 is too weak to show that nobody tampered with it. Take the expected hash from Cisco's download page, not from the server the file came from.
 
-A mismatch means stop: check the expected filename and hash, the transfer destination and the stored bytes. Keep the device running its current software while investigating. Cisco's digital-signature/authenticity features provide additional checks on supporting platforms.
+If the values differ, stop. Check that you compared the right file with the right hash, then copy the file again. The device keeps running its current software in the meantime. Platforms that support digitally signed Cisco software also check the image's signature when it loads.
 
-Older IOS routers boot a single image file. `boot system flash:FILENAME` in global configuration names the image to load at the next reload; without it the router loads the first image it finds in flash. IOS XE install mode may boot a provisioning file such as `packages.conf` that references multiple package files; copying only that manifest is not a complete software backup. Bundle and install workflows differ. Read the running image information with `show version` and the supported boot display, such as `show boot` or `show bootvar`.
+Older IOS routers boot a single image file. `boot system flash:FILENAME` in global configuration names the image to load at the next reload; without it the router loads the first image it finds in flash. An IOS XE device in install mode boots `packages.conf` instead, a list that points to several package files, so copying that one file does not back up the software. `show version` names the running image, and `show boot` (`show bootvar` on some routers) shows what loads next.
 
 The **configuration register** on classic routers controls how the device starts. The normal value is `0x2102`. `0x2142` tells the router to ignore startup-config at boot. Password recovery uses it to get past a forgotten password, and it explains a router that comes up with an empty configuration although startup-config is intact. `show version` displays the current value on its last line.
 
@@ -175,11 +175,19 @@ Password recovery on a classic router follows from that. Interrupt startup with 
 
 ## Verify and troubleshoot transfers
 
-Diagnose the stage that actually failed. If IP connectivity is available but the file transfer times out, test the relevant service and inspect client/server logs. A successful ping proves that ICMP worked for that source, destination and time; it does not prove TCP 22, UDP transfer ports, permissions or free space.
+Find the stage that failed. A successful ping shows only that ICMP gets through. The transfer still needs its own port open (TCP 22 for SCP and SFTP, UDP 69 for TFTP, TCP 21 for FTP), a server process listening on it, permission to read or write the file, and enough free space at the destination.
 
-An SSH password rejection points toward the account and authentication policy. Successful SSH login followed by file permission denial points toward authorization, path or storage access. Successful FTP login followed by a stalled directory listing can implicate the separate data connection. A missing-file error calls for checking server-side path, case and permissions, not changing a routing protocol.
+The error tells you where to look:
 
-Verify the destination after every copy: correct filename, plausible size, readable content for text, and matching hash where possible. Protect backup contents in your notes. After applying a configuration, inspect the resulting configuration and operational behavior separately from transfer success.
+| What you see | Where the fault is |
+|---|---|
+| The transfer times out although ping works | The service port is blocked, or no server is listening |
+| The SSH password is rejected | The account or its password |
+| Login succeeds, then permission is denied | Authorization, the path or the file's permissions |
+| FTP login succeeds, then the listing or transfer hangs | The separate data connection is blocked |
+| No such file | The path, the filename's case or the server's root directory |
+
+After every copy, check the destination: the right filename, a plausible size, readable text for a configuration and a matching hash for an image. After applying a configuration, read the result with `show running-config` and test the feature. A clean transfer means the file arrived, not that the device now behaves as you intended.
 
 ## Exam focus
 

@@ -5,7 +5,7 @@ title: OSPFv2
 subtitle: Build a single-area IPv4 routing domain and explain every neighbor, election, and route.
 part: routing
 domain: routing
-minutes: { lesson: 75, lab: 95 }
+minutes: { lesson: 75, lab: 45 }
 summary: Learn how OSPF forms adjacencies, chooses a designated router, and adds interface costs. Configure area 0, verify both directions of a path, and isolate faults without resetting healthy neighbors.
 objectives:
   v1: ["3.4", "3.4.a", "3.4.b", "3.4.c", "3.4.d"]

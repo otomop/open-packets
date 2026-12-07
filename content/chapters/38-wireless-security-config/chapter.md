@@ -5,7 +5,7 @@ title: WLAN security
 subtitle: Select the security method, configure the WLAN and verify a real client connection.
 part: wireless
 domain: infra
-minutes: { lesson: 75, lab: 90 }
+minutes: { lesson: 75, lab: 50 }
 summary: Explain WPA, WPA2 and WPA3 without confusing encryption with authentication, configure WPA2-Personal through an AireOS-style GUI, translate the workflow to Catalyst 9800, and diagnose failures by their last successful stage.
 objectives:
   v1: ["5.9", "5.10", "2.9"]

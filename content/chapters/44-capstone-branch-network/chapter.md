@@ -39,7 +39,7 @@ You have built each of those pieces in its own chapter. This capstone joins them
 
 :::facts
 - This isolated IPv4 design uses staff VLAN **10**, guest VLAN **20**, management VLAN **99**, and an unused native VLAN **999**.
-- SW1 and SW2 form **LACP Port-channel1**. SW1 is the intended Rapid PVST+ root. One member failure should leave a working path, but need not be lossless.
+- SW1 and SW2 form **LACP Port-channel1**. SW1 is the Rapid PVST+ root. If one member link fails, traffic continues over the other, with a brief loss.
 - R1 provides the VLAN gateways and local DHCP pools. It forms one OSPF area **0** adjacency with R2.
 - R2 has the static default toward the simulated ISP and performs interface **PAT** for the two client subnets.
 - The guest ACL permits DHCP, ICMP echo replies to staff, and external access, while denying other packets toward the specified internal networks. It does **not** track sessions.
@@ -67,7 +67,7 @@ This chapter combines skills already practised separately. Before starting the b
 | Restrict guest traffic | Inbound extended ACL on R1's guest subinterface | Positive and negative tests with matching counter changes |
 | Manage and observe the branch | Local SSH, staff-only VTY access, NTP and syslog | Fresh login, rejected source, selected time source and received log |
 
-This is a learning design, not a complete production branch standard. It has a single router uplink, one WAN path and shared laboratory credentials. The EtherChannel protects one inter-switch link failure; it does not remove those other failure points. The exercise integrates selected objectives rather than replacing the separate IPv6, wireless, secure-file and automation labs.
+This is a teaching design. It has one router uplink, one WAN path and shared lab credentials, so the EtherChannel protects only the inter-switch link. IPv6, wireless, secure file transfer and automation stay in their own labs.
 
 The evidence discipline from chapter 43 still applies when no AI is involved: keep a measured result separate from a hypothesis, choose a test that distinguishes competing causes, and verify the intended behavior after a repair. Chapter 45 then asks you to transfer these habits to a changed design with less guidance.
 
@@ -85,7 +85,7 @@ The VLAN numbers and subnet numbers resemble each other for readability. They ar
 | R2–ISP | `203.0.113.0/24` | R2 `.1`, ISP `.2` |
 | External service | `198.51.100.0/24` | ISP `.1`, SRV-REMOTE `.10` |
 
-The external ranges are documentation space, not public Internet services. Keep the Packet Tracer project isolated. The two DHCP ranges each contain **205 candidate addresses** before existing leases, conflicts or other reservations. Excluding `.1–.49` does not promise that the next lease will be exactly `.50`; record the addresses actually assigned.
+The external ranges are documentation space, not public Internet services. Each DHCP pool has **205 addresses** to lease, `.50` to `.254`, after the exclusion of `.1–.49`. The server can hand out any free address in that range, so record the lease each client actually receives.
 
 ```diagram
 {"type":"topology","title":"Fig 44.1 — The integrated branch","caption":"Staff traffic crosses R1 for routing and R2 for external translation; the guest also depends on the inter-switch trunk.","nodes":[{"id":"S","kind":"pc","label":"PC-STAFF","sub":"VLAN 10","x":0.5,"y":1},{"id":"G","kind":"pc","label":"PC-GUEST","sub":"VLAN 20","x":0.5,"y":5},{"id":"SW1","kind":"switch","label":"SW1","sub":"Root · .99.11","x":2.7,"y":1},{"id":"SW2","kind":"switch","label":"SW2","sub":".99.12","x":2.7,"y":5},{"id":"R1","kind":"router","label":"R1","sub":"Gateways / DHCP","x":5,"y":3},{"id":"R2","kind":"router","label":"R2","sub":"HQ / PAT","x":7.3,"y":3},{"id":"HQ","kind":"server","label":"SRV-HQ","sub":"10.255.20.10","x":7.3,"y":5.5},{"id":"ISP","kind":"router","label":"ISP","x":9.5,"y":3},{"id":"WEB","kind":"server","label":"SRV-REMOTE","sub":"198.51.100.10","x":11.7,"y":3}],"links":[{"from":"S","to":"SW1"},{"from":"G","to":"SW2"},{"from":"SW1","to":"SW2","label":"Po1 · two members","accent":true},{"from":"SW1","to":"R1","label":"802.1Q"},{"from":"R1","to":"R2","label":"OSPF · /30"},{"from":"R2","to":"HQ"},{"from":"R2","to":"ISP","label":"PAT outside"},{"from":"ISP","to":"WEB"}],"trace":{"flows":[{"path":["G","SW2","SW1","R1","R2","ISP","WEB"],"back":true,"label":"Guest HTTP request","tags":{"SW2":"VLAN 20 · over the Po1 trunk","R1":"Gateway 10.10.20.1 · routes to R2","R2":"PAT · 10.10.20.x → 203.0.113.1"},"backTags":{"ISP":"dst 203.0.113.1 · connected","R2":"203.0.113.1 → 10.10.20.x · via R1"}}]}}
@@ -93,7 +93,7 @@ The external ranges are documentation space, not public Internet services. Keep 
 
 Trace both directions before configuration. Staff traffic to HQ keeps its source address; R2 needs a route back to the staff subnet. External traffic uses R2's `203.0.113.1` as its translated source; the ISP can return to that connected subnet. R2 then needs both the translation state and the inside route to deliver the reply.
 
-Router IDs `1.1.1.1` and `2.2.2.2` identify OSPF routers. They are not interface addresses in this design and need not answer a ping. Likewise, the `.0` and `.3` addresses of `10.255.12.0/30` are its network and broadcast addresses, not additional router addresses.
+Router IDs `1.1.1.1` and `2.2.2.2` only name the OSPF routers. No interface has those addresses, so they do not answer a ping. Likewise, the `.0` and `.3` addresses of `10.255.12.0/30` are its network and broadcast addresses, not additional router addresses.
 
 ## Establish the Layer 2 path
 
@@ -108,9 +108,9 @@ Read the flags on both switches: `SU` on the port-channel and `P` on each member
 
 Set SW1's priority to **24576** for the four VLANs and leave SW2 at the default **32768**; the lower value wins the root election. The switch adds the VLAN ID to the priority it displays, so VLAN 20 shows `24576 + 20 = 24596`. The `root primary` macro would also work: it sets 24576 when the current root has the default priority.
 
-PortFast and BPDU guard belong on the identified endpoint ports here. Do not enable them on the inter-switch channel. VLAN 999 has no routed address or host access port. Matching an unused native VLAN helps keep ordinary client traffic tagged, but is not a substitute for an explicit allowed list or access policy.
+PortFast and BPDU guard go on the two PC ports only, never on the inter-switch channel. VLAN 999 has no routed address and no access ports. Making an unused VLAN native on both ends means every client VLAN crosses the trunks tagged; the allowed list then controls which VLANs cross at all.
 
-The router-facing trunk cannot be verified as operational until R1's physical port is enabled and the link is up. Conversely, a router subinterface may remain up/up even when VLAN 20 has been removed from the switch's allowed list. Neither view alone proves that a guest frame can travel end to end.
+The router-facing trunk does not appear in `show interfaces trunk` until R1's physical port is enabled and the link is up. The reverse trap matters more for troubleshooting: R1's G0/0.20 stays up/up even when VLAN 20 is removed from the switch's allowed list, because a subinterface follows the physical link. Check both ends of the trunk before you trust either.
 
 ## Add gateways, DHCP and OSPF
 
@@ -123,19 +123,19 @@ R1(config-subif)# ip address 10.10.20.1 255.255.255.0
 R1(config-subif)# exit
 ```
 
-The DHCP pool's network must agree with that interface. Configure exclusions before requesting client leases, then check all delivered parameters. The DNS option points to the external server in this exercise. A valid lease can exist before the external route or PAT works; DHCP success does not certify web access.
+The DHCP pool's network must match that subinterface's subnet. Configure the exclusions before any client asks for a lease, then check every option the client receives: address, mask, gateway and DNS. The DNS option points to the external server. A client gets a valid lease as soon as R1 is configured, long before the external route or PAT exists, so a lease proves only the local VLAN path.
 
-R1 is the DHCP server on the client subnet, so no helper is needed. If a later variation moves DHCP to HQ, place the helper on the **client-facing subinterface**. The remote server must also have the correct pool, and routing and filtering must permit the relay exchange. A helper command alone cannot correct a missing server pool or return route.
+R1 is the DHCP server on the client subnet, so no helper is needed. If DHCP moved to HQ, `ip helper-address` would go on the **client-facing subinterface**, and the HQ server would need a pool for the branch subnet and a route back to it.
 
-For OSPF, make the R1–R2 link point-to-point at both ends. Enable the LAN networks in area 0 but leave those host-facing interfaces passive. `passive-interface default` followed by one `no passive-interface` exception makes that intent clear. Passive suppresses neighbor formation on the interface while the connected prefix can still be advertised through other active adjacencies.
+For OSPF, make the R1–R2 link point-to-point at both ends, which skips the DR/BDR election. Put the LAN networks in area 0 but make their interfaces passive: `passive-interface default` followed by one `no passive-interface` for the transit. A passive interface sends no hellos, so no neighbor forms on it, but its subnet is still advertised over the transit adjacency.
 
-Inspect the neighbor state and then the routing table. FULL means the neighbor relationship has completed database synchronization; it does not prove that a required LAN was included in OSPF or that a preferred competing route is absent. Compare advertised prefixes, route selection and the return path when a service remains unreachable.
+Check the neighbor first, then the routing table. FULL means the two routers have synchronized their databases. It does not mean every LAN you need was put into OSPF, so confirm each required prefix in `show ip route` on both routers.
 
 ## Connect the simulated external network
 
-R2 uses a default route to the ISP and announces it with `default-information originate`. Without `always`, this design depends on R2 retaining an eligible default route. The static route's presence does not prove that the upstream application is healthy: a reachable next hop can remain up while a service beyond it fails.
+R2 uses a static default route to the ISP and announces it into OSPF with `default-information originate`. Without the `always` keyword, R2 advertises the default only while it has one in its own routing table, so if the static route goes, R1 loses its default too.
 
-PAT combines inside/outside roles, a source selector and an overloaded mapping. In this conventional inside-source configuration, staff and guest sources crossing toward the outside interface are eligible. The management and transit subnets are intentionally absent from the selector. That selector is not attached as a packet filter: an unmatched source can leave untranslated if routing and other policy allow it.
+PAT needs three things: `ip nat inside` and `ip nat outside` on the right interfaces, an ACL that selects which sources to translate, and the `overload` mapping to one outside address. Here NAT-LANS selects the staff and guest subnets; management and transit are left out on purpose. The selector is not a filter. A packet it does not match is not dropped; it leaves R2 with its original private source and the ISP has no route back.
 
 ```ios R2
 R2(config)# ip nat inside source list NAT-LANS interface gigabitethernet0/1 overload
@@ -143,10 +143,10 @@ R2(config)# ip nat inside source list NAT-LANS interface gigabitethernet0/1 over
 
 The guided lab supplies the interfaces and ACL before this command. Verify with fresh client traffic, the page actually loading and `show ip nat translations`. An entry in the table shows that the outbound packet was translated; the page loading shows that the reply came back.
 
-A plain ping generated by R1 normally uses its egress transit address, `10.255.12.1`. That address is not translated by the lab's selector. A ping sourced from R1's staff gateway address exercises a different source match. Compare those tests deliberately; neither is a complete substitute for a test from the actual client with its own gateway, DNS and local policy.
+A plain ping from R1 uses its exit interface's address, `10.255.12.1`, as the source. NAT-LANS does not match it, so it leaves untranslated and fails. An extended ping sourced from `10.10.10.1` matches and succeeds. That is a useful router-side check of the selector, but the real test is still a client, which also exercises its gateway, DNS and the guest ACL.
 
 :::trap An empty translation table is a symptom
-No eligible traffic, an earlier ACL drop, a missing route, incorrect inside/outside roles or expired entries can all leave a table empty. Inspect the selected source and path before changing NAT. The lab's ISP lacks routes to branch private subnets by design; private addressing itself does not make a packet unroutable.
+An empty table can mean no traffic has arrived, an ACL dropped it earlier, a route is missing, the inside and outside roles are swapped, or the entries have aged out. Find which before you change the NAT configuration.
 :::
 
 ## Apply policy and management controls
@@ -155,11 +155,11 @@ The guest policy is defined in packet terms. Permit DHCP client-to-server traffi
 
 The ACL is stateless: it judges each packet alone and keeps no record of sessions. The echo-reply permit lets a staff ping to a guest complete, but replies to other staff-initiated traffic, such as a TCP connection to a guest, are still dropped by the deny that follows. The `established` keyword from the [ACL chapter](#/chapter/acls) would admit TCP replies by checking for the ACK or RST flag; the capstone keeps to the ICMP exception.
 
-Apply `GUEST-IN` inbound on R1's guest subinterface. A staff request travels outbound through that interface, while the guest response enters it. Compare those directions explicitly. Traffic between guests in the same VLAN need not traverse R1 at all and is outside this routed ACL's control.
+Apply `GUEST-IN` inbound on R1's guest subinterface. A staff ping to the guest leaves R1 outbound through that subinterface, which has no outbound list, and the guest's reply comes back inbound, where line 20 permits it. Traffic between two guests in VLAN 20 is switched and never reaches R1, so this ACL cannot control it.
 
-Protect management separately. The final guest permit would otherwise include the guest gateway's SSH service. A standard VTY access list permitting only `10.10.10.0/24`, together with `login local` and `transport input ssh`, restricts remote management by source and authentication. Keep the console open and prove a fresh staff login before declaring the change complete. The simulated ISP is not a managed branch device in this exercise.
+Protect management separately. GUEST-IN's final permit lets guest packets reach the guest gateway address `10.10.20.1`, including its SSH port. A standard access list permitting only `10.10.10.0/24`, applied to the VTY lines with `access-class`, together with `login local` and `transport input ssh`, limits logins to staff sources using SSH. Keep the console open and prove a fresh staff login before you close the session. The simulated ISP is not managed in this exercise.
 
-NTP and syslog add independent observations. Use the HQ server as an isolated time source, inspect synchronization and record the actual stratum. For syslog, generate a known harmless interface event and confirm receipt. A configured destination and severity threshold make a message eligible for forwarding; they do not guarantee transport or collection. Features unavailable on a particular simulator model must be recorded as unsupported, not counted as passed.
+NTP and syslog give you timestamps you can trust and a record of events. Use the HQ server as the time source and record the stratum each router reports. For syslog, create a harmless interface event and confirm SRV-HQ received it: a configured `logging host` only sends messages over UDP, and nothing confirms delivery except looking at the receiver. Record a feature the simulator does not support as unsupported, not as passed.
 
 ## Verify the design and isolate faults
 
@@ -175,11 +175,11 @@ Use the following checks after the build and after every recovery:
 | Staff SSH and guest SSH | Staff logs in; guest is denied | Every management plane is protected |
 | NTP and syslog | Selected time source and actual received event | Perfect time accuracy or guaranteed log delivery |
 
-Record actual addresses and counters rather than copying the example numbers. If a deny test fails, also run an allowed control test to distinguish filtering from a broken route. Take counter snapshots immediately before and after a new probe. An unchanged counter can mean an earlier ACL line matched, the packet used another path, or the platform did not update that counter as expected.
+Record your actual addresses and counters, not the example numbers. Pair every deny test with an allowed test from the same source: if the guest's external page loads but its ping to staff fails, the routing works and the ACL is doing the blocking. Read the ACL counters just before and just after each new probe. If the expected line's counter did not move, an earlier line matched the packet or it never reached R1.
 
-Save a working checkpoint, introduce one fault, observe it, and restore the intended state in a separate step. Removing VLAN 20 from the router trunk leaves staff service and the routed transit intact. Making the transit passive affects OSPF reachability while a directly connected ping may still work. Inserting an overly broad guest deny can leave DHCP functioning while blocking the guest gateway and external access.
+Save a working checkpoint, introduce one fault, observe it, and restore the intended state in a separate step. Removing VLAN 20 from the router trunk cuts off the guest while staff and OSPF keep working. Making the transit passive drops the OSPF neighbor and its routes while a ping across the connected /30 still works. An overly broad guest deny blocks the guest's gateway and the Internet while DHCP, matched by an earlier line, still works.
 
-Each of these symptoms has more than one possible cause, so confirm before you repair. A FULL neighbor with missing routes can mean a LAN was never enabled in OSPF, or that the two ends disagree on network type; compare `show ip ospf interface` on both routers. A client with no lease can have a VLAN, trunk, pool or ACL fault; trace the path one hop at a time.
+Each symptom has more than one possible cause, so confirm before you repair. A FULL neighbor with missing routes can mean a LAN was never put into OSPF, or that the two ends disagree on network type; compare `show ip ospf interface` on both routers. A client with no lease can have a VLAN, trunk, pool or ACL fault; trace the path one hop at a time.
 
 Finish with a concise handover: topology, addressing, tested requirements, observed limitations, fault causes and exact repairs. Rebuild from the specification later to check that the reasoning transfers. Use the individual chapter labs for the objectives this integrated network does not contain.
 

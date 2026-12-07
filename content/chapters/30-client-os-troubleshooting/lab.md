@@ -2,13 +2,13 @@
 title: Isolate client address, gateway, DNS and wireless faults
 environment: mixed
 devices: [R1, SW1, PC-A, PC-B, Server-A, WRT1, Laptop]
-minutes: 105
+minutes: 45
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-You will build a small LAN, record what a healthy client looks like, then break one client setting at a time (DNS server, gateway, mask, DHCP, Wi-Fi passphrase) and see which tests fail. Run the same tests each time, in the lesson's order: **settings → local host → gateway → remote address → DNS lookup → application**. Before each fault, write down which tests you expect to fail, then repair the fault in the next step.
+You will build a small LAN, record what a healthy client looks like, then break one client setting at a time and see which tests fail. Run the same tests each time, in the lesson's order: **settings → local host → gateway → remote address → DNS lookup → application**. Before each fault, write down which tests you expect to fail, then repair the fault in the next step.
 
-Every fault is made in Packet Tracer. The last step reads the settings of one real computer you have, without changing anything; you do not need all three operating systems. The wireless steps (12–14) are optional if your Packet Tracer version lacks the devices; Step 13 includes a worksheet to use instead.
+The core lab, Steps 1–9, takes about 45 minutes: you build the LAN, record a baseline, then break and repair the DNS server, the default gateway and the subnet mask, and finish with every test passing again. The optional extension, Steps 10–15, adds about 60 minutes: a DHCP failure that produces a 169.254 address, a Wi-Fi client with a wrong WPA2 passphrase, and a read-only look at the settings of one real computer you have. If your Packet Tracer version lacks the wireless devices, Step 13 includes a worksheet to use instead.
 
 ## Topology
 
@@ -177,14 +177,14 @@ The local .40.20 server remains within the client's perceived /16. The client in
 Return PC-A's mask to `255.255.255.0`. Repeat the remote ping and inspect a new simulation event if available.
 
 :::expected
-PC-A now recognizes .50.10 as outside its /24 and sends toward .40.1. The remote ping succeeds. Save a separate checkpoint `clients-recovered.pkt`.
+PC-A now recognizes .50.10 as outside its /24 and sends toward .40.1. The remote ping succeeds. Repeat the full Step 3 worksheet: every row matches the baseline again. Save a separate checkpoint `clients-recovered.pkt`. This completes the core lab; Steps 10–15 are the optional extension.
 :::
 
 ```state
 {"status":"Mask restored","tone":"ok","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["PCA"],"flows":[{"path":["PCA","SW1","R1","PCB"],"back":true,"label":"Ping 192.168.50.10","tags":{"PCA":".50.10 outside /24 · to .40.1","R1":"Connected .50.0/24 · out Gi0/1"}}],"chips":[{"node":"PCA","text":"Mask 255.255.255.0","tone":"ok"}],"rows":[["Mask","255.255.255.0","ok"],["PC-B .50.10","Via 192.168.40.1 · replies","ok"],["Saved","clients-recovered.pkt"]]}
 ```
 
-## Step 10: Observe a DHCP acquisition failure
+## Step 10: Extension: Observe a DHCP acquisition failure
 
 Predict why leaving a still-valid lease in place would be a poor test of fresh DHCP acquisition. First return PC-A to DHCP and verify it again receives the correct settings. Turn **Server-A's DHCP service Off**, leaving DNS and HTTP On. On this isolated PC-A only, discard the existing lease and request another:
 
@@ -203,7 +203,7 @@ PC-A cannot get a lease from the disabled server. After the request times out, P
 {"status":"Server-A DHCP Off","tone":"bad","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["SRV","PCA"],"chips":[{"node":"SRV","text":"DHCP Off · DNS, HTTP On","tone":"bad"}],"rows":[["PC-A before the test","DHCP · correct settings","ok"],["Server-A DHCP","Off","bad"],["DNS and HTTP","Still On"],["PC-A","Lease released · new one requested"]]}
 ```
 
-## Step 11: Restore DHCP without changing unrelated services
+## Step 11: Extension: Restore DHCP without changing unrelated services
 
 Turn Server-A's DHCP service On. Confirm the CLIENTS pool still contains .100–.149, gateway .40.1 and DNS .40.20. Renew on PC-A or click DHCP in its GUI. Repeat the baseline tests after a valid lease appears.
 
@@ -215,7 +215,7 @@ The client again obtains intended settings, resolves lab.example and reaches PC-
 {"status":"DHCP restored","tone":"ok","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["SRV","PCA"],"flows":[{"path":["PCA","SW1",["SRV","R1"]],"label":"PC-A requests a lease","tags":{"PCA":"Request a lease · broadcast"}},{"path":["SRV","SW1","PCA"],"tone":"reply","label":"Lease from CLIENTS","tags":{"SRV":"Pool CLIENTS · .100–.149","PCA":"GW .40.1 · DNS .40.20"}},{"path":["PCA","SW1","SRV"],"back":true,"label":"nslookup lab.example","tags":{"SRV":"lab.example → 192.168.40.20"}},{"path":["PCA","SW1","R1","PCB"],"back":true,"label":"Ping 192.168.50.10"}],"chips":[{"node":"SRV","text":"DHCP · DNS · HTTP On","tone":"ok"}],"rows":[["PC-A lease","In .100–.149 · may differ","ok"],["lab.example, PC-B","Resolves · reachable","ok"],["DNS and HTTP","Not restarted"]]}
 ```
 
-## Step 12: Build the optional wireless client path
+## Step 12: Extension: Build the wireless client path
 
 Add a WRT300N named WRT1. Connect **Ethernet 1, a LAN port**, to SW1 Fa0/4; leave its Internet/WAN port disconnected. Through WRT1's GUI:
 
@@ -235,7 +235,7 @@ The laptop joins the intended WLAN and obtains a .100–.149 address from Server
 {"status":"Laptop on CCNA-LAB","tone":"ok","focus":["WRT1","LAP"],"flows":[{"path":["LAP","WRT1","SW1",["PCA","SRV","R1"]],"label":"Laptop asks for a lease","tags":{"LAP":"Joined CCNA-LAB · DHCP","WRT1":"Bridges to SW1 · own DHCP off"}},{"path":["SRV","SW1","WRT1","LAP"],"tone":"reply","label":"Lease from Server-A","tags":{"SRV":"Pool CLIENTS · .100–.149","LAP":"GW .40.1 · DNS .40.20"}},{"path":["LAP","WRT1","SW1","R1","PCB"],"back":true,"label":"Ping 192.168.50.10","tags":{"LAP":"Off-link · to gateway .40.1"}}],"chips":[{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"}],"rows":[["WRT1","192.168.40.2/24 · DHCP disabled"],["Laptop lease","From Server-A · .100–.149","ok"],["Tests","Server, PC-B, lab.example","ok"]]}
 ```
 
-## Step 13: Observe a wireless credential fault
+## Step 13: Extension: Observe a wireless credential fault
 
 Predict whether a retained IP address alone can demonstrate a successful new protected connection. On the simulated laptop, disconnect from CCNA-LAB and change only its saved profile passphrase to `WrongStudyKey!`. Reconnect with that profile. Do not change the AP, DHCP pool or router.
 
@@ -249,7 +249,7 @@ The client should fail to establish usable protected access with the mismatched 
 {"status":"Laptop key mismatched","tone":"bad","focus":["LAP"],"chips":[{"node":"LAP","text":"Profile key WrongStudyKey!","tone":"bad"},{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"}],"rows":[["AP, DHCP pool, router","Unchanged"],["Laptop profile","Only the passphrase changed","bad"],["Test","Reconnect with the edited profile"]]}
 ```
 
-## Step 14: Repair wireless access and save the complete lab
+## Step 14: Extension: Repair wireless access and save the complete lab
 
 Correct the laptop's profile to `StudyNet2026!`, reconnect and request DHCP if needed. Retest the server, remote PC and name-based page. Confirm PC-A is also using correct DHCP settings. Save `clients-complete.pkt`. Save R1 separately:
 
@@ -267,7 +267,7 @@ Both clients have intended addresses and can use the lab services. WRT1's DHCP s
 {"status":"All faults repaired","tone":"ok","focus":["LAP","WRT1"],"flows":[{"path":["LAP","WRT1","SW1","R1","PCB"],"back":true,"label":"Laptop pings 192.168.50.10","tags":{"WRT1":"Key matches · bridged to SW1"}},{"path":["LAP","WRT1","SW1","SRV"],"back":true,"label":"Laptop opens http://lab.example","tags":{"SRV":"HTTP · server page"}}],"chips":[{"node":"LAP","text":"Profile key corrected","tone":"ok"},{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"},{"node":"R1","text":"Saved to startup-config","tone":"ok"}],"rows":[["Laptop","Server, PC-B, lab.example","ok"],["PC-A","Correct DHCP settings","ok"],["WRT1 DHCP","Still disabled"],["Saved","clients-complete.pkt · R1 startup","ok"]]}
 ```
 
-## Step 15: Inspect the operating systems without creating real faults
+## Step 15: Extension: Inspect the operating systems without creating real faults
 
 Choose one actual OS environment you have. For the other two, interpret this chapter's representative Windows/macOS/Linux outputs and record the commands you would use to obtain the missing route or resolver evidence. Do not install three operating systems to complete this exercise. These are **read-only inspections**: do not release a working lease, alter DNS, disconnect Wi-Fi or disable security on a personal/work machine. Its addresses will not match the simulator unless it is intentionally part of that isolated network. For an unavailable OS, interpret the chapter's representative output and mark direct practice pending.
 

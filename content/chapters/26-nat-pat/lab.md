@@ -2,11 +2,15 @@
 title: Compare three NAT modes and repair their forwarding paths
 environment: mixed
 devices: ["2 × ISR 4331 routers (EDGE, ISP)", "1 × Catalyst 2960 (SW1)", "3 × PC (PC-A, PC-B, PC-C)", "1 × Server-PT (WEB)"]
-minutes: 90
+minutes: 45
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build this in a new Packet Tracer project with unconfigured devices, and answer no to the initial configuration dialog. You will make one LAN reach a server through static NAT, a two-address dynamic pool, interface PAT and pool PAT in turn, and then find a wrong NAT ACL. The 4331 routers use the three-part interface names you will meet on IOS XE. Outputs shown are representative. If your Packet Tracer version rejects one of the NAT forms, work that step from its expected observations and mark it as not executed.
+Build this in a new Packet Tracer project with unconfigured devices, and answer no to the initial configuration dialog. You will make one LAN reach a server through static NAT, a two-address dynamic pool, interface PAT and pool PAT in turn, and then find a wrong NAT ACL.
+
+The core lab, Steps 1–7, takes about 45 minutes: you see why private sources need translation, configure static NAT and its return route, exhaust a two-address dynamic pool, and recover with interface PAT, then save. The optional extension, Steps 8–12, adds about 40 minutes: pool PAT, a wrong NAT ACL and its repair, entry aging and clearing, and a final saved baseline.
+
+The 4331 routers use the three-part interface names you will meet on IOS XE. Outputs shown are representative. If your Packet Tracer version rejects one of the NAT forms, work that step from its expected observations and mark it as not executed.
 
 ## Topology
 
@@ -229,7 +233,9 @@ Outbound inside: `10.20.30.11:51000 → 203.0.113.10:80`. Outbound outside: `198
 {"status":"Three clients share .1","tone":"ok","focus":["EDGE"],"flows":[{"path":["A","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-A pings 203.0.113.10","tags":{"EDGE":"10.20.30.10 → 198.51.100.1"}},{"path":["B","SW","EDGE","ISP","WEB"],"back":true,"with":true,"wait":1.5,"tone":"alt","label":"PC-B pings 203.0.113.10","tags":{"EDGE":"10.20.30.11 → 198.51.100.1"}},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"with":true,"wait":1.5,"label":"PC-C pings 203.0.113.10","tags":{"EDGE":"10.20.30.12 → 198.51.100.1"}}],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"list 1 Gi0/0/1 overload"},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["Inside global, all three","198.51.100.1","ok"],["Flow mappings","Separate · ports or ICMP IDs","ok"],["Worksheet mapping","10.20.30.11:51000 ↔ 198.51.100.1:1025"],["Worksheet flow","PC-B TCP to WEB 203.0.113.10:80"]]}
 ```
 
-## Step 8: Use overload with the pool
+This completes the core lab: three clients share one address through interface PAT. Save SW1, EDGE and ISP with `copy running-config startup-config` and save the project as `nat-baseline.pkt`. Steps 8–12 are the optional extension; Step 12 returns EDGE to this same interface-overload rule.
+
+## Step 8: Extension: Use overload with the pool
 
 Stop traffic, then replace interface overload with pool overload:
 
@@ -251,7 +257,7 @@ The global addresses come from `.20–.21`, and sharing permits three clients to
 {"status":"Two addresses, three clients","tone":"ok","focus":["EDGE","ISP"],"flows":[{"path":["A","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-A request to 203.0.113.10","tags":{"EDGE":"10.20.30.10 → .20–.21 · shared"},"backTags":{"ISP":"Pool /28 route → EDGE"}},{"path":["B","SW","EDGE","ISP","WEB"],"back":true,"with":true,"tone":"alt","label":"PC-B request to 203.0.113.10","tags":{"EDGE":"10.20.30.11 → .20–.21 · shared"},"wait":1.5},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-C request to 203.0.113.10","tags":{"EDGE":"10.20.30.12 → .20–.21 · shared"},"with":true,"wait":1.5}],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"list 1 pool PUBPOOL overload"},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["Global addresses","From .20–.21","ok"],["Three clients","Share two addresses","ok"],["ISP /28 route","Still required for the pool","ok"],["Against Step 6","Same range · overload added"]]}
 ```
 
-## Step 9: Introduce a wrong source selector
+## Step 9: Extension: Introduce a wrong source selector
 
 Before installing the fault, compare client source 10.20.30.12 with the proposed selector 10.20.3.0/24. Predict translation and return-path results separately. Only ACL 1, used solely by the NAT rule, is changed in this isolated lab. Stop traffic and clear its old dynamic state first so a retained translation cannot hide the new selector.
 
@@ -274,7 +280,7 @@ From PC-C, send a fresh ping to WEB and inspect translations. Compare the source
 {"status":"Selector misses 10.20.30.12","tone":"bad","focus":["EDGE"],"flows":[{"event":["EDGE"],"wait":1.2,"tags":{"EDGE":"ACL 1 now permits 10.20.3.0/24"}},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-C pings 203.0.113.10","tags":{"EDGE":"No ACL match · sent untranslated"},"backStop":"ISP","backStopText":"No route to 10.20.30.12"}],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"ACL 1 10.20.30.0/24","until":0},{"node":"EDGE","text":"ACL 1 10.20.3.0/24","tone":"bad","from":0},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["PC-C source","10.20.30.12"],["ACL 1 selector","10.20.3.0/24 · no match","bad"],["New translation","None for PC-C","bad"],["Reply","No return path on ISP","bad"]]}
 ```
 
-## Step 10: Restore the selector and verify
+## Step 10: Extension: Restore the selector and verify
 
 Choose the narrow configuration correction using the client source and selector before opening the recovery commands below. The existing pool and ISP route remain valid.
 
@@ -296,7 +302,7 @@ The selector matches `10.20.30.12`; its global address is in PUBPOOL, and the te
 {"status":"Selector repaired","tone":"ok","focus":["EDGE"],"flows":[{"event":["EDGE"],"wait":1.2,"tags":{"EDGE":"ACL 1 back to 10.20.30.0/24"}},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-C pings 203.0.113.10","tags":{"EDGE":"10.20.30.12 → PUBPOOL address"},"backTags":{"ISP":"Pool /28 route → EDGE"}},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-C opens http://203.0.113.10","with":true,"wait":1.5,"tone":"alt","backTags":{"WEB":"HTTP page returned"}}],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"ACL 1 10.20.3.0/24","tone":"bad","until":0},{"node":"EDGE","text":"ACL 1 10.20.30.0/24","tone":"ok","from":0},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["Selector","Matches 10.20.30.12","ok"],["PC-C inside global","In PUBPOOL","ok"],["All three clients","Confirmed","ok"],["NAT rule","Unchanged"]]}
 ```
 
-## Step 11: Observe aging and deliberate clearing
+## Step 11: Extension: Observe aging and deliberate clearing
 
 Stop test traffic and record the dynamic table at two different times. On images supporting it, use `show ip nat translations verbose` to inspect lifetimes. If Packet Tracer omits this form, use the ordinary table and the worksheet below; simulator timing is not a certification of IOS XE defaults. Finally clear the dynamic table in this isolated project:
 
@@ -314,7 +320,7 @@ Idle dynamic entries age out on their own. After the clear, the table is empty a
 {"status":"Dynamic state cleared","focus":["EDGE"],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"list 1 pool PUBPOOL overload"},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["Idle dynamic entries","Can age out"],["After clear","Dynamic entries gone · config kept"],["Worksheet","45 s left, 20 s later ≈ 25 s"]]}
 ```
 
-## Step 12: Save a verified interface-overload baseline
+## Step 12: Extension: Save a verified interface-overload baseline
 
 Keep test traffic stopped after Step 11 while replacing the rule. If you restarted it, stop it again and inspect/clear the isolated dynamic state before removing an in-use mapping.
 

@@ -158,5 +158,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "qos-c33",
+    "front": "A voice packet marked CoS 5 and DSCP EF is routed by R1. Which marking survives?",
+    "back": "DSCP EF, because it is in the IP header. CoS is in the 802.1Q tag, which is removed with the Ethernet header at the routed hop.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "qos-c34",
+    "front": "What does WRED do below its minimum threshold, between the thresholds and above the maximum threshold?",
+    "back": "Below the minimum: no drops. Between: a rising share of packets is dropped at random. Above the maximum: every new packet with that marking is dropped.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "qos-c35",
+    "front": "Why is a late voice packet as bad as a lost one?",
+    "back": "The receiving phone's jitter buffer plays packets at a fixed time. A packet that arrives after its playout time is discarded, and RTP over UDP never resends it.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

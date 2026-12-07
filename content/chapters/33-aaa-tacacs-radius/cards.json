@@ -175,5 +175,21 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "aaa-tacacs-radius-c27",
+    "front": "What do `aaa authorization commands 15` and `aaa accounting commands 15` do, and which protocol supports them?",
+    "back": "Authorization asks the server before each privilege-15 command runs; accounting records each one with the user who typed it. Only TACACS+ supports them.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "aaa-tacacs-radius-c28",
+    "front": "In `show tacacs`, what does a rising Socket Timeouts or Failed Connect Attempts counter mean?",
+    "back": "The router cannot reach the server on TCP 49. Check routing, ACLs and the source address before suspecting the user's password.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

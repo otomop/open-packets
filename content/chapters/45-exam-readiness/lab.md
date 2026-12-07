@@ -54,7 +54,7 @@ Read this specification independently of chapter 44. Here VLAN 10 USERS is the p
 Place and cable the six devices from the tables. Set PC-B and SRV using Desktop → IP Configuration; enable Services → HTTP on SRV. Decline router setup dialogs. Save an untouched project as `readiness-start.pkt`, then Save As `readiness-attempt.pkt`. Write the intended addressing, policy direction and expected tests in your notebook. Start the timer only after cabling and the specification are clear. Do not read Steps 5–8 until the independent attempt is finished.
 
 :::expected
-The workspace and requirements are complete. Router links can remain down until their interfaces are enabled. You have not counted configuration performed while reading the reference as an independent result.
+All six devices are placed and cabled, PC-B and SRV are addressed, and both project files are saved. The router links show red until you enable the router interfaces in Step 2. Your notebook holds the plan you will test against.
 :::
 
 ```state
@@ -66,7 +66,7 @@ The workspace and requirements are complete. Router links can remain down until 
 Work in an order you can verify: VLANs/access/trunk, gateway interfaces and DHCP, transit/server addressing, OSPF, SSH, then the HTTP ACL. Use IOS `?` if needed and record any external help. Name each device with `hostname`; icon labels alone do not change the CLI prompt. On PC-A select DHCP after R1 is ready and record its actual address. Stop the attempt at your chosen time limit, preserving unfinished work rather than copying the reference to improve the score.
 
 :::expected
-A completed build meets the written behavior; an incomplete build produces a precise list of remaining tasks. A lease can be any available candidate in 10.220.10.50–254. No score is earned merely for entering a command that was rejected.
+Each prompt shows its hostname, and PC-A has a lease somewhere in 10.220.10.50–254 with gateway 10.220.10.1. If time ran out, you have a list of exactly which parts of the specification are unfinished. A command IOS rejected with `% Invalid input` is not configured; check the running configuration, not your typing history.
 :::
 
 ```state
@@ -89,10 +89,10 @@ Run these checks, taking notes about their limits:
 | R1 SSH from PC-B | Rejected by the VTY source restriction |
 | Telnet from PC-A | Not accepted |
 
-Use `show spanning-tree interface fastethernet0/1 detail` on SW1, plus its running configuration, to inspect PortFast; do not depend on an `Edge` text filter that may show nothing on this image. Compare current counters before and after new probes.
+Use `show spanning-tree interface fastethernet0/1 detail` on SW1, plus its running configuration, to confirm PortFast. Read the ACL counters before and after each new probe.
 
 :::expected
-Allowed controls and denied probes agree with the policy. A blocked web test alone could be a stopped server, bad route or filter; the allowed test and specific counter provide the missing context. A neighbor at FULL does not replace verification of the required routes.
+Every row of the table matches. PC-A's ping and HTTP to SRV succeed. PC-B's ping succeeds and its HTTP fails, and the deny line's counter in `show access-lists NO-WEB-V20` rises by the new request. Those two PC-B results together prove the filter: the ping shows the route and server are fine, so the failed page is the ACL. Both routers list each other as FULL, and `show ip route` on R2 lists both client /24s while R1 lists 10.220.30.0/24.
 :::
 
 ```state
@@ -117,7 +117,7 @@ Give one point per demonstrated check below, using your first-attempt state:
 Record elapsed time separately. Classify each miss as a concept, syntax, verification or platform-support issue. Compare with the reference only after preserving this record.
 
 :::expected
-The maximum is 16 local evidence points; it is not a Cisco score or a booking threshold. Unperformed and unsupported checks are marked as such, not passed. Select one concrete revision exercise for each missed skill.
+You have a score out of 16, an elapsed time, and a cause for each miss. Checks you did not perform or the simulator could not show are marked as such, not counted. Each missed skill has one concrete revision exercise next to it. The score is this course's measure, not a Cisco score.
 :::
 
 ```state
@@ -196,7 +196,7 @@ R1# show ip interface brief
 
 On PC-A select DHCP, then check `ipconfig /all` and R1's `show ip dhcp binding`. From each client ping its own gateway.
 
-Both gateway subinterfaces have the correct tag/address and the parent is up. The pool permits 205 candidate addresses before leases/conflicts. Read the assigned address; no requirement forces .50 to be allocated first.
+Both subinterfaces are up/up with the right tag and address, and the parent G0/0/0 is up. The pool has 205 addresses to lease, .50 to .254. PC-A's lease is whichever free address R1 picked from that range, and the same address appears in `show ip dhcp binding`. Both clients' gateway pings reply.
 :::
 
 ```state
@@ -245,7 +245,7 @@ R2# show ip route ospf
 
 Run `show ip route` on both routers. From each client test the server before the ACL is applied.
 
-The default broadcast network type is consistent at both ends. With two routers, the established adjacency can display FULL/DR or FULL/BDR according to the actual election; either can be correct. Costs depend on configured interface/reference bandwidth. R2 needs return routes to both client prefixes, and SRV needs its correct gateway.
+Both ends use the default broadcast network type, so the routers elect a DR and BDR on the /30. `show ip ospf neighbor` shows the peer as `FULL/DR` on one router and `FULL/BDR` on the other; which is which depends on which router's OSPF process came up first and, if they started together, on the higher router ID. Either result is correct. R1 lists `O 10.220.30.0/24 via 10.255.12.2` and R2 lists both client /24s via 10.255.12.1. Both clients reach SRV, which uses 10.220.30.1 as its gateway.
 :::
 
 ```state
@@ -290,7 +290,7 @@ R1# show access-lists
 
 Inspect `show line` and apply the same login/transport/access-class settings to any additional VTY lines the image exposes. From PC-A run `ssh -l admin 10.220.10.1`, authenticate, verify the prompt and exit; from PC-B try `ssh -l admin 10.220.20.1`. Repeat Step 3's application tests.
 
-PC-A can manage R1 and PC-B cannot. The interface ACL blocks only the specified TCP destination service; it does not block ICMP, HTTPS or every application someone might call “web.” Do not claim broader isolation than the configured policy. This PT exercise verifies login behavior; real SSH server-key verification is taught in Chapter 29.
+PC-A's SSH session reaches the `R1#` prompt and PC-B's attempt is refused. `show access-lists` shows the deny line's matches rising with PC-B's HTTP attempts. The ACL blocks only TCP port 80 from VLAN 20 to SRV: PC-B's pings, and HTTPS on port 443 if SRV offered it, still pass. On real equipment you would also check the SSH host key, as taught in Chapter 29.
 :::
 
 ```state
@@ -314,7 +314,7 @@ R1(dhcp-config)# end
 Renew PC-A's lease by release/renew or its IP Configuration GUI. Inspect the resulting gateway before testing a ping to `10.220.10.1` and HTTP to SRV. Confirm no device uses .2. Do not repair until you have recorded the new host parameters.
 
 :::expected
-PC-A retains a valid subnet address but receives the wrong gateway. It can reach the real on-link gateway address directly, while off-subnet access fails in this design. The DHCP server can successfully lease a wrong option; a binding does not certify usable client configuration.
+`ipconfig /all` shows a valid 10.220.10.x address and gateway 10.220.10.2. The ping to 10.220.10.1 still replies, because it is on PC-A's own subnet and needs no gateway. HTTP to SRV fails: PC-A sends off-subnet traffic to .2, and no device answers its ARP. R1's binding table looks normal, because DHCP delivered exactly what the pool says.
 :::
 
 ```state
@@ -334,7 +334,7 @@ R1(dhcp-config)# end
 Renew again and confirm the actual gateway is now .1. Repeat numeric HTTP, SSH and the PC-B restriction tests.
 
 :::expected
-Updating the pool is followed by a client option refresh. The original connectivity returns without changing OSPF or relaxing the ACL. The deliberately wrong .2 is inside the excluded DHCP range and is unassigned in this fresh topology.
+After the renewal, `ipconfig /all` shows gateway 10.220.10.1, PC-A's HTTP and SSH work again, and PC-B is still denied both. The fix touched only the pool: OSPF and the ACL are unchanged. The client needed the renewal because it keeps the options it was given until it asks again.
 :::
 
 ```state
@@ -346,10 +346,10 @@ Updating the pool is followed by a client option refresh. The original connectiv
 On SW1, R1 and R2, issue `copy running-config startup-config` one device at a time and accept its destination prompt. Save `readiness-repaired.pkt`. Keep the first-attempt score and later corrected result separate. Make the next attempt in a fresh project after a delay, using the changed challenge below. Do not erase the only verified copy.
 
 :::expected
-Your record shows the original gaps, the observed fault and the verified recovery. Successful completion covers this bounded topology; record independent evidence for the wireless, IPv6, automation and other objectives it omits.
+All three devices have saved their configuration, and your record holds the first-attempt score, the fault you observed and the verified repair, kept apart.
 :::
 
-Reconcile the result with your selected blueprint. This build does not assess IPv6 routing/OSPFv3, EtherChannel failover, wireless GUI/security, DNS diagnosis, NAT, VPN interpretation, secure file transfer, device AAA server integration or automation/AI decisions. NTP, syslog, SNMP and QoS also need their own evidence where your track calls for them. Use the relevant earlier labs and the mixed checkpoint to find gaps; do not extrapolate these 16 local checks into whole-exam readiness.
+Then check the result against your blueprint. This build does not cover IPv6 routing and OSPFv3, EtherChannel failover, wireless, DNS diagnosis, NAT, VPNs, secure file transfer, AAA servers or automation and AI. NTP, syslog, SNMP and QoS need their own evidence too where your track lists them. Use the earlier labs and the mixed checkpoint for those; 16 checks on one topology measure this topology.
 
 ```state
 {"status":"Repaired build saved","tone":"ok","focus":["SW1","R1","R2"],"chips":[{"node":"SW1","text":"startup-config saved","tone":"ok"},{"node":"R1","text":"startup-config saved","tone":"ok"},{"node":"R2","text":"startup-config saved","tone":"ok"}],"rows":[["SW1 · R1 · R2","copy running-config startup-config","ok"],["File","readiness-repaired.pkt","ok"],["Scores","First attempt and repair kept apart"],["Next attempt","Fresh project · changed challenge"]]}

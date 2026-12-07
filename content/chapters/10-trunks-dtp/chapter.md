@@ -49,19 +49,19 @@ Follow a VLAN 20 frame from an ordinary PC. It enters SW1 without a VLAN tag. SW
 {"type":"topology","title":"Fig 10.1 — Two separate VLANs share one cable","caption":"PC-A reaches PC-C within VLAN 10; PC-B reaches PC-D within VLAN 20. The trunk does not connect VLAN 10 to VLAN 20.","nodes":[{"id":"a","kind":"pc","label":"PC-A","sub":"VLAN 10","x":1,"y":1},{"id":"b","kind":"pc","label":"PC-B","sub":"VLAN 20","x":1,"y":5},{"id":"s1","kind":"switch","label":"SW1","x":4,"y":3},{"id":"s2","kind":"switch","label":"SW2","x":8,"y":3},{"id":"c","kind":"pc","label":"PC-C","sub":"VLAN 10","x":11,"y":1},{"id":"d","kind":"pc","label":"PC-D","sub":"VLAN 20","x":11,"y":5}],"links":[{"from":"a","to":"s1","label":"access 10"},{"from":"b","to":"s1","label":"access 20"},{"from":"s1","to":"s2","label":"802.1Q: 10,20,99","accent":true},{"from":"s2","to":"c","label":"access 10"},{"from":"s2","to":"d","label":"access 20"}],"trace":{"flows":[{"path":["a","s1","s2","c"],"label":"PC-A to PC-C within VLAN 10"},{"path":["b","s1","s2","d"],"with":true,"tone":"alt","label":"A VLAN 20 frame, PC-B to PC-D","tags":{"s1":"Access VLAN 20 → tagged on trunk","s2":"Reads VLAN 20 · untagged out"}}]}}
 ```
 
-VLAN-aware equipment can also send and receive tags. A router subinterface, an AP carrying locally switched client VLANs, or a virtual host may terminate a trunk. Conversely, a connection to a switch is not automatically a trunk. Select the port behavior from the traffic the peer must carry, then configure the peer to agree.
+Switches are not the only devices that understand tags. A router with subinterfaces, an AP carrying locally switched client VLANs, and a virtual host can all terminate a trunk. Choose access or trunk from the traffic the peer must carry: one VLAN untagged means access, several VLANs means trunk.
 
 ## The 802.1Q tag
 
-The tag sits after the source MAC address and before the original EtherType field. It preserves the Ethernet source and destination addresses. Adding or removing the tag changes the frame contents, so the transmitter calculates the appropriate frame check sequence. An ordinary Ethernet frame with a 1,500-byte payload is 1,518 bytes from destination MAC through FCS; adding one tag makes that 1,522 bytes. This count excludes the preamble and start delimiter. Do not confuse the extra Layer 2 bytes with a larger IP payload.
+The tag sits after the source MAC address and before the original EtherType field. It preserves the Ethernet source and destination addresses. Adding or removing the tag changes the frame contents, so the switch recalculates the frame check sequence. An ordinary Ethernet frame with a 1,500-byte payload is 1,518 bytes from destination MAC through FCS; adding one tag makes that 1,522 bytes, not counting the preamble and start delimiter. The IP payload stays 1,500 bytes; only the Layer 2 header grew.
 
 ```diagram
 {"type":"bits","title":"Fig 10.2 — The four-byte 802.1Q tag","caption":"The VID carries VLAN identification. Priority and drop-eligibility fields serve different purposes.","fields":[{"label":"TPID","bits":16,"note":"0x8100"},{"label":"PCP","bits":3,"note":"priority 0–7"},{"label":"DEI","bits":1,"note":"drop eligibility"},{"label":"VID","bits":12,"note":"VLAN identifier","highlight":true}]}
 ```
 
-The **tag protocol identifier**, or TPID, identifies the 802.1Q tag. The **priority code point** is a three-bit priority value; it does not choose a VLAN or guarantee that a packet receives priority throughout a network. The **drop eligible indicator** supports traffic treatment under congestion. The **VLAN identifier**, or VID, determines the tagged VLAN. Older documentation may call the one-bit field CFI; DEI is the terminology used here.
+The **tag protocol identifier**, or TPID, identifies the 802.1Q tag. The **priority code point** is a three-bit Layer 2 priority value used by QoS; it has nothing to do with VLAN choice. The **drop eligible indicator** marks frames that can be dropped first under congestion. The **VLAN identifier**, or VID, determines the tagged VLAN. Older documentation may call the one-bit field CFI; DEI is the terminology used here.
 
-Twelve bits provide 4,096 numeric values. VID 0 is used for priority tagging without identifying a VLAN, and 4095 is reserved. That leaves identifiers 1 through 4094. A particular switch may support fewer active VLANs than that, and Cisco reserves 1002–1005 for legacy uses, so the labs stay with ordinary numbers such as 10, 20, 30 and 99.
+Twelve bits provide 4,096 numeric values. VID 0 is used for priority tagging without identifying a VLAN, and 4095 is reserved. That leaves identifiers 1 through 4094. Cisco reserves 1002–1005 for legacy uses, so the labs stay with ordinary numbers such as 10, 20, 30 and 99.
 
 ## Native VLAN and untagged traffic
 
@@ -86,9 +86,9 @@ Each end sets its own native VLAN and nothing forces them to match. A trunk with
 
 The **allowed list** is set separately on each trunk port and limits which VLANs may cross it. By default a trunk allows all VLANs, 1–4094. Listing only the VLANs you need keeps unwanted broadcasts off the link and makes the design easy to review. A VLAN crosses the trunk only if both ends allow it and the VLAN exists on both switches.
 
-The difference between replacing and modifying a list matters. If the current list is `10,20,99`, the command `switchport trunk allowed vlan 30` replaces it with just 30. The command `switchport trunk allowed vlan add 30` preserves the existing list and adds 30. Likewise, `remove 20` removes only VLAN 20. The `all` keyword restores permission for all supported VLANs; it is not the intended restricted list for this lab. Before changing a live trunk, record its current list and identify which users and management sessions rely on it.
+The difference between replacing and modifying a list matters. If the current list is `10,20,99`, the command `switchport trunk allowed vlan 30` replaces it with just 30. The command `switchport trunk allowed vlan add 30` preserves the existing list and adds 30. Likewise, `remove 20` removes only VLAN 20. The `all` keyword restores the default of every VLAN. Forgetting `add` on a live trunk is a classic outage: every VLAN except the one you typed stops crossing the link, including the one your SSH session uses.
 
-A configured VLAN can still be unable to forward. Think through three questions in order: is it allowed, is it active locally, and is this port forwarding it? Spanning tree may hold a redundant path out of forwarding to prevent a loop; you will learn those decisions in chapter 14. For now, recognize that physical link state and VLAN forwarding state are separate.
+An allowed VLAN still might not forward. Ask three questions in order: is it allowed, is it active locally, and is this port forwarding it? Spanning tree blocks a VLAN on a redundant path to prevent a loop (chapter 14), so a link can be up while one VLAN on it is blocked.
 
 Removing VLAN 1 from the allowed list stops user data in VLAN 1, but the switch still sends its own link-control protocols, such as CDP and DTP, on that trunk. The allowed list filters user traffic; it does not turn those protocols off.
 
@@ -110,15 +110,15 @@ SW1# show interfaces trunk
 SW1# show interfaces gigabitethernet0/1 switchport
 ```
 
-The mode command establishes the local trunk configuration. The native and allowed commands define its VLAN behavior. `switchport nonegotiate` suppresses DTP messages; it does not disable 802.1Q tagging. `no shutdown` removes an administrative shutdown, but cannot fix a cable or power problem.
+The mode command establishes the local trunk configuration. The native and allowed commands define its VLAN behavior. `switchport nonegotiate` suppresses DTP messages; 802.1Q tagging carries on.
 
 A Catalyst 2960 uses 802.1Q without an encapsulation-selection command. Some older interfaces that support a choice of trunk encapsulations require `switchport trunk encapsulation dot1q` before accepting static trunk mode. The other choice on those interfaces is ISL, Cisco's older proprietary trunk encapsulation. Current switches support only 802.1Q.
 
 ## Trunks to APs and virtual hosts
 
-An **SSID** is the service set identifier: the name used to identify a wireless network. **WLAN** means wireless LAN. An AP does not require a trunk merely because it advertises several SSIDs. With centrally switched wireless traffic, client traffic may be tunneled to a controller while the AP's wired connection uses one access VLAN. With local switching, the AP can place client frames directly into local wired VLANs. If several such VLANs share its uplink, that uplink needs compatible tagging.
+An **SSID** is the service set identifier: the name of a wireless network. **WLAN** means wireless LAN. The number of SSIDs does not decide the switch port; where client traffic leaves the AP does. In a centrally switched design the AP tunnels client traffic to a wireless LAN controller (WLC), so its wired port carries only the tunnel and sits in one access VLAN. In a locally switched design (FlexConnect local switching) the AP puts each WLAN's client frames straight onto a wired VLAN, so its uplink carries several VLANs and must be a trunk.
 
-For a concrete local-switching design, assume the AP's management traffic is untagged in VLAN 100, staff clients are tagged 110, and guest clients are tagged 120. Configure the AP's native VLAN and WLAN-to-VLAN mappings to agree with those requirements. The switch-side template is:
+Take a locally switching AP whose management traffic is untagged in VLAN 100, with staff clients tagged 110 and guest clients tagged 120. The AP's native VLAN and WLAN-to-VLAN mappings say the same thing on its side. The switch port is:
 
 ```ios SW-EDGE
 SW-EDGE# configure terminal
@@ -131,11 +131,11 @@ SW-EDGE(config-if)# switchport nonegotiate
 SW-EDGE(config-if)# end
 ```
 
-This template assumes those VLANs have been created and the port has suitable connectivity and power. It is not a complete wireless installation. If the AP instead tags management traffic, adjust the design accordingly; copying the untagged template would create a mismatch.
+Native VLAN 100 matches the AP sending management untagged. If the AP tags its management traffic instead, the switch must carry VLAN 100 tagged, so choose a different native VLAN on both sides.
 
-A **virtual host** runs virtual machines through a hypervisor. A virtual switch can associate a VM's virtual network adapter with a VLAN and carry multiple VLANs over the host's physical uplink. For example, assume the host explicitly tags management VLAN 100 and VM VLANs 110 and 120. Use a static trunk allowing `100,110,120`, with an agreed unused native VLAN such as 999. Do not make VLAN 100 native on the switch while the host expects its returning management frames tagged. A host serving only one untagged network may instead use an access port.
+A **virtual host** runs virtual machines through a hypervisor. Its virtual switch places each VM's virtual adapter in a VLAN and tags those VLANs onto the host's physical uplink, exactly as a switch tags onto a trunk. Suppose the host tags management VLAN 100 and VM VLANs 110 and 120. Configure a static trunk allowing `100,110,120` with an unused native VLAN such as 999. If you made VLAN 100 native, the switch would send management frames to the host untagged, and the host, expecting tag 100, would drop them. A host with only one untagged network uses an access port.
 
-The same question applies to a firewall or other network appliance: does this particular interface expect one untagged network or several tagged logical interfaces? Match its documented interface configuration. Port aggregation, loop-protection features and complete appliance policy belong to later chapters; attaching several cables without understanding their forwarding design is not an extension of this single-link exercise.
+Firewalls and other appliances follow the same rule. An interface configured with tagged subinterfaces needs a trunk; an interface with one untagged address needs an access port. Bundling several cables to one device is EtherChannel, covered in chapter 13.
 
 ## Recognize DTP negotiation
 
@@ -160,9 +160,9 @@ Two results are worth memorizing. Auto with auto stays an access link, because n
 
 ## Verify and troubleshoot
 
-Start with `show interfaces trunk`, then inspect a specific port with `show interfaces gigabitethernet0/1 switchport`. The first lists operational trunk information; the second helps compare configured and operational modes. If a configured trunk is absent from the first command, check the physical connection, administrative state and the detailed port output.
+Start with `show interfaces trunk`, then inspect a specific port with `show interfaces gigabitethernet0/1 switchport`. The first lists only ports that are operationally trunking; the second shows `Administrative Mode` beside `Operational Mode`, so you can see a port configured as a trunk that is not trunking. If a configured trunk is missing from `show interfaces trunk`, the port is down or negotiated to access: check the cable, `shutdown`, and the DTP modes at both ends.
 
-The following is a representative, abbreviated IOS-style example. Formatting, ranges and available fields vary by model and simulator release.
+Here SW1 allows VLAN 30 but has not created it:
 
 ```output SW1# show interfaces trunk
 Port        Mode         Encapsulation  Status        Native vlan
@@ -178,11 +178,11 @@ Port        Vlans in spanning tree forwarding state and not pruned
 Gi0/1       10,20,99  ← These VLANs are forwarding on this local trunk
 ```
 
-VLAN 30 is allowed but absent from the active list. Inspect `show vlan brief` before changing the trunk list: VLAN 30 may be absent or inactive locally. The output does not tell you which condition exists on SW2. If a VLAN is active but missing from the forwarding list, inspect its spanning-tree state and any applicable pruning configuration; do not assume the cable is broken.
+VLAN 30 is allowed but missing from the active list, so it does not exist (or is shut down) on SW1. `show vlan brief` confirms it, and the fix is `vlan 30`, not a change to the trunk. This output describes SW1 only; run the same command on SW2. A VLAN that is active but missing from the last list is blocked by spanning tree or pruned on this port; the cable is fine.
 
-Use endpoint tests to finish the diagnosis. If same-VLAN communication works locally but fails across the trunk, compare that VLAN's membership and forwarding along the link. If same-VLAN communication works across the trunk but communication to another VLAN fails, remember that no routing has been configured yet. A trunk extending VLANs is not an IP gateway.
+Finish with endpoint tests. If two hosts in the same VLAN talk on one switch but not across the trunk, compare that VLAN's lists at both ends. If same-VLAN traffic crosses the trunk but traffic to another VLAN fails, that is expected: nothing routes yet. A trunk carries VLANs; it is not a gateway.
 
-**Pruning** means suppressing a VLAN's traffic on a trunk where it is not needed; it is another reason permission and effective forwarding can differ. You do not need to configure pruning here. To compare two ends, keep only VLANs present in both effective forwarding lists. If SW1 forwards `10,20,99` and SW2 forwards `20,30,99`, their common eligible set is `20,99`. Host addressing and access membership still need separate verification.
+**Pruning** stops a VLAN's flooded traffic on a trunk that leads to no ports in that VLAN; it is the other reason a VLAN can be allowed but not forwarded. You do not configure it here. A VLAN works across the link only if it appears in the last list on both ends. If SW1 forwards `10,20,99` and SW2 forwards `20,30,99`, only `20,99` cross.
 
 ## Exam focus
 

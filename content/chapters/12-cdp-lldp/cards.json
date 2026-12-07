@@ -140,5 +140,21 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "cdp-lldp-c26",
+    "front": "With default CDP timers, what range does Holdtme normally show, and what does a lower value mean?",
+    "back": "About 180 down to 120: each 60-second advertisement resets it to 180. Below 120 means at least one advertisement was missed.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "cdp-lldp-c27",
+    "front": "How do neighbor tables confirm one cable in a diagram?",
+    "back": "The link appears from both ends with the ports swapped: SW1 Gi0/1 to SW2 Gi0/2 on SW1, and SW2 Gi0/2 to SW1 Gi0/1 on SW2.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

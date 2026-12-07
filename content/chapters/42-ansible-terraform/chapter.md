@@ -68,11 +68,11 @@ This chapter builds on desired state and drift from [chapter 40](#/chapter/netwo
 - **Idempotence** means repeating an operation with the same intended state does not introduce further changes once that state is satisfied.
 :::
 
-Consider ten routers that should use one approved NTP server. A technician could configure each router individually, then check each association. Automation can apply the same reviewed setting to an inventory group and collect results in one run. It reduces repeated typing and makes the requested change available for review. It does not remove the need to confirm reachability, authentication, time synchronization, or whether the chosen server was correct.
+Consider ten routers that should use one approved NTP server. A technician could configure each router individually, then check each association. Automation applies the same reviewed setting to an inventory group and collects the results in one run. You type the change once, a colleague can review the file, and every router gets the same line. You still check afterwards that each router has synchronized to the server.
 
 **Configuration drift** is a difference between actual configuration and the intended baseline. An emergency manual change can create drift without being a mistake: perhaps it temporarily restores service. Before enforcing the baseline again, understand why the difference exists. Otherwise automation can efficiently undo a necessary repair.
 
-**Infrastructure as code**, or IaC, expresses infrastructure definitions in files that can be reviewed and versioned. A useful change record includes the approved intent, relevant file revision, target list, execution result, and operational verification. Keeping a playbook in a repository creates a review opportunity; it does not automatically create an approval process or prove that a device accepted every command.
+**Infrastructure as code**, or IaC, expresses infrastructure definitions in files that can be reviewed and versioned. Kept in a version-control repository, the files show who changed what and when, and a change can be reviewed before it runs. A good change record names the approved intent, the file revision, the targets, the run result and the verification test.
 
 ## Comparing Ansible and Terraform
 
@@ -88,9 +88,9 @@ The two tools start from different jobs. **Ansible** configures things that alre
 
 Ansible is **agentless** and **push based**. Agentless means nothing is installed on the managed device: Ansible logs in over SSH as an administrator would. Push means the control node starts the work when you run a playbook. The device does not check in by itself, and nothing is enforced between runs unless a separate scheduler runs the playbook again.
 
-A playbook is an ordered procedure, but individual modules can express a desired state. “Ensure this description exists” differs from “send this arbitrary command every time.” Whether repetition is safe depends on the module, its arguments, the platform, and the commands. A read-only collection task and a configuration task should not be treated as interchangeable.
+A playbook is an ordered procedure, but many modules express a desired state. `ios_config` with `ntp server 10.42.0.10` means "make sure this line exists": it sends the line only when it is missing. `ios_command` means "run these commands now", every time. That difference decides whether running a playbook twice is harmless.
 
-Terraform is **declarative**: the files describe desired objects and their relationships. A provider translates resource operations into the target system's supported interface. Provider coverage matters; installing Terraform does not give every IOS command a corresponding resource. Terraform and Ansible can be used together, provided their ownership is clear. Having both tools continually enforce different values for the same setting causes repeated reversals.
+Terraform is **declarative**: the files describe the objects that should exist, and Terraform works out the steps. A provider translates those objects into calls to the platform's API, so Terraform manages only what its provider supports. The two tools are often used together, Terraform to build infrastructure and Ansible to configure it. Give each setting one owner: if both tools enforce different values for the same setting, each run undoes the other.
 
 Puppet and Chef are older configuration management tools. Unlike Ansible, each installs an agent on the managed device, and the agent pulls its configuration from a server. The current blueprints name only Ansible and Terraform.
 
@@ -100,7 +100,7 @@ The **control node** holds Ansible, its Python runtime, the necessary collection
 
 The lab installs Ansible in a Python **virtual environment**, a directory containing an isolated set of Python packages and the runtime links used to execute them. This is different from chapter 39's virtual machine: it does not supply a separate operating-system kernel. Activating it selects that environment's commands for the current terminal.
 
-The **managed node** is the router or switch. The lab uses a reachable IOS XE device, an SSH login, and a limited account that can execute the selected `show` commands. Packet Tracer's simulated SSH service is not a normal SSH server exposed to Ansible on your computer. A local playbook can teach YAML and variables, but changing a router playbook to `localhost` does not make IOS commands work on Linux.
+The **managed node** is the router or switch. The lab's optional extension uses a reachable IOS XE device, an SSH login, and a limited account that can run the selected `show` commands. Packet Tracer devices cannot be Ansible targets: their simulated SSH is not reachable from a control node on your computer.
 
 The inventory below deliberately contains one host. `r1` is an inventory alias, while `ansible_host` gives its reachable address.
 
@@ -124,7 +124,7 @@ all:
 
 `network_cli` expects a network CLI session rather than a general-purpose shell. `ansible_network_os` selects the appropriate platform behavior. The explicit `libssh` setting matches the installed `ansible-pylibssh` dependency. The lab prepares `known_hosts` before running Ansible, so the persistent background connection does not need an interactive first-use trust decision.
 
-Authentication and privilege are separate. The account can log in successfully and still lack authorization for a particular command. For tasks that legitimately need privileged EXEC, IOS supports `ansible_become: true` with `ansible_become_method: enable` and the appropriate enable credential. Our collection task does not require configuration access, so it does not enable escalation. An account already at the needed privilege may not need a separate enable transition.
+Authentication and privilege are separate. The account can log in successfully and still lack authorization for a particular command. For tasks that legitimately need privileged EXEC, IOS supports `ansible_become: true` with `ansible_become_method: enable` and the appropriate enable credential. Our collection task does not need configuration access, so it leaves escalation off. An account created with `privilege 15` starts in privileged EXEC and needs no enable step.
 
 Group variables apply to members of a group; host variables can provide individual addresses or exceptions. Keep the first exercise small enough that you can explain every inherited setting. A wrong group membership can target an unintended router even when the playbook itself is correct.
 
@@ -154,7 +154,7 @@ Save this complete example as `collect.yml` beside `inventory.yml`:
 
 Indentation defines structure. `tasks` belongs to the play; the two task entries align below it. `commands` belongs to `ios_command`. `register` belongs to that task and gives the returned result a name. It is not a command sent to IOS.
 
-Ansible can also substitute a variable into a quoted string using **Jinja templating**. With `site: BR-01`, the value `"Collecting from {{ site }}"` becomes `"Collecting from BR-01"`. The control node evaluates the expression before sending the task to its target. The lab uses this small pattern before connecting to any router; it does not require you to write a program or template a full configuration.
+Ansible can also substitute a variable into a quoted string using **Jinja templating**. With `site: BR-01`, the value `"Collecting from {{ site }}"` becomes `"Collecting from BR-01"`. The control node evaluates the expression before it sends anything to the device.
 
 `stdout` is a list containing one output string per command. Lists start at index zero: `result.stdout[0]` contains the version output and `result.stdout[1]` contains the interface output. `stdout_lines` contains corresponding lists of lines, convenient for display. It is still text grouped into lines, not a parsed database of interface objects.
 
@@ -182,11 +182,11 @@ Use `ios_command` for operational EXEC commands, `ios_config` for supported conf
 
 ## Scope, credentials, and repeatable changes
 
-Before execution, review both the target set and the task list. `--limit r1` narrows eligible hosts; it cannot make a destructive command harmless. `--syntax-check` cannot determine whether an interface identifier exists on your model. A password prompt avoids putting the password directly in an inventory, but collected output can still contain sensitive information.
+Before a run, review two things: which hosts it targets and what the tasks send. `--limit r1` reduces the targets to one router; the tasks are unchanged. `--syntax-check` checks the YAML and the playbook structure; it does not know whether `GigabitEthernet0/0/0` exists on your router. `--ask-pass` keeps the password out of the inventory file.
 
 For example, if a play selects `branch_routers` containing `r1` and `r2`, `--limit r1` keeps only `r1`. A limit of `r3`, which belongs only to `core_routers`, selects no host for that play. The limit intersects the play's selection; it does not add an otherwise ineligible host. Check this with `--list-hosts` before execution.
 
-**Ansible Vault** encrypts variables or files at rest. A play must load the encrypted variables, and the run must obtain the Vault password, for example through `--ask-vault-pass`. The Vault password decrypts stored data; it is not necessarily the SSH password. Vault does not stop a task from printing a decrypted value. Avoid unnecessary credential collection and review logs before sharing them.
+**Ansible Vault** encrypts variable files, so a password stored in a repository is not readable there. The run supplies the Vault password, for example with `--ask-vault-pass`, and Ansible decrypts the values in memory. The Vault password unlocks the file; it is a different secret from the SSH password inside it. Vault protects the file, not the output: a `debug` task that prints a decrypted variable shows it in clear text.
 
 For optional configuration study, this task expresses one intended line:
 
@@ -198,14 +198,14 @@ For optional configuration study, this task expresses one intended line:
     save_when: changed
 ```
 
-With ordinary line matching and no custom change conditions, the module compares the requested configuration with the running configuration. If it sends a missing line, it reports a change. A subsequent unchanged run can report no change. This does **not** prove NTP synchronization; operational verification remains necessary. `save_when: changed` saves when this task changed configuration. `save_when: modified` has a different meaning: save when running and startup configurations differ, which can include changes outside this task.
+The module compares the requested line with the running configuration. If the line is missing, it sends it and reports `changed`. On the next run the line is present, so it sends nothing and reports `ok`: that is idempotence. A configured line is not a synchronized clock; check `show ntp associations` for that. `save_when: changed` saves to startup-config only when this task changed something. `save_when: modified` saves whenever running and startup configurations differ, including changes someone else made by hand.
 
 For a setting inside an interface section, `parents` identifies the section, while `lines` describes its contents. Use the full stored syntax, such as `parents: interface GigabitEthernet0/0/0`, rather than an interactive abbreviation. IOS accepting `int gi0/0/0` does not mean a textual configuration comparison can find that abbreviated section in running configuration. If every unchanged run reports a change, compare these strings and check for other writers or custom change conditions.
 
-Check mode, `--check`, depends on module support. Diff mode, `--diff`, can show proposed configuration differences for supporting modules. Neither is a substitute for reading the tasks or testing on the documented platform. Some tasks can explicitly run outside check mode; output may expose sensitive lines.
+`--check` runs the playbook as a dry run: modules that support check mode report what they would change without changing it. `--diff` shows the configuration lines a supporting module would add or remove. Both are previews; read the tasks too.
 
-:::trap Reported change is not a complete safety test
-An EXEC command can alter a device without entering configuration mode. `reload` and counter-clearing commands are examples. The ordinary `ios_command` result is not a reliable declaration that every supplied command was harmless. Approve the actual commands and permissions; do not infer read-only behavior solely from `changed=0`.
+:::trap changed=0 does not mean read-only
+`ios_command` always reports `ok`, never `changed`, whatever commands you give it. An EXEC command such as `clear counters` or `reload` alters the device without entering configuration mode, and the recap still says `changed=0`. Approve the command list itself.
 :::
 
 ## Terraform configuration, providers, and state
@@ -240,17 +240,17 @@ output "intended_site" {
 }
 ```
 
-In a new, initialized directory, the plan proposes one addition. After applying it, another unchanged plan proposes no changes. Editing the input's site value produces an in-place update for this resource. These observations teach the workflow without cloud credentials, charges, or live network changes. Real providers decide which attributes can be updated and which require replacement.
+In a new, initialized directory, the first plan proposes one addition. After you apply it, the same plan run again reports no changes: Terraform's form of idempotence. Editing the site value produces an in-place update. This teaches the whole cycle with no cloud account and no live device. With a real provider, the provider decides which attribute changes are updates and which force a replacement.
 
-A plan marks creation with `+`, update with `~`, and destruction with `-`. `-/+` indicates destruction followed by replacement; another ordering can apply with create-before-destroy behavior. Read both the summary and the resource details. A one-resource replacement can still interrupt an important service.
+A plan marks creation with `+`, an in-place update with `~` and destruction with `-`. `-/+` means destroy and then create a replacement; `+/-` means create the replacement first, then destroy the old object. Read the resource details as well as the summary line: one replacement of an important object is an outage.
 
 `terraform apply` without a saved plan normally asks for confirmation after showing its plan. Applying a saved plan file does not ask again; reviewing and choosing that file is the approval step. Generate a new plan after changing the intended configuration rather than assuming an older saved plan includes your edit.
 
 ## Interpreting results and finding failures
 
-The following is representative output from the two-task collection play, not a recording from a device:
+The two-task collection play ends like this:
 
-```output Representative Ansible result
+```output Ansible result
 ok: [r1]  ← the collection task completed
 "result.stdout_lines[1]": [
   "Interface              IP-Address     OK? Method Status Protocol",
@@ -260,13 +260,13 @@ PLAY RECAP
 r1 : ok=2 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0  ← collection and display tasks succeeded
 ```
 
-The recap is per host. `changed` is a subset of successful tasks, so adding `ok` and `changed` does not give a task count. Default failure behavior stops further ordinary tasks for the failed host; explicit error-handling features can alter this.
+The recap is per host. `changed` is a subset of `ok`, so `ok=2 changed=0` means two tasks succeeded and neither changed anything. When a task fails on a host, Ansible stops running further tasks on that host and carries on with the others.
 
-Read the accompanying error message before diagnosing a failure. `UNREACHABLE` identifies a connection problem as classified by Ansible. `FAILED` is broader: a network connection plugin can surface authentication or connection errors as task failures. Therefore `failed=1` alone does not prove that login succeeded. In contrast, a returned IOS invalid-command message shows that the device processed the attempted command.
+Read the error message before you diagnose. `UNREACHABLE` means Ansible could not connect. With `network_cli`, a wrong password or a refused SSH session often appears as `FAILED` instead, so `failed=1` alone does not tell you whether the login worked. An IOS `% Invalid input detected` in the message does: the router received the command, so the connection and login were fine and the command is wrong.
 
-Work through layers: selected inventory host, address and route, SSH service, host identity, credentials, privilege, platform plugin, then command syntax. If manual SSH works but Ansible fails, compare the account, address, backend, known-host file, and inventory variables. Increasing verbosity can help, but protect the resulting logs. Do not repair a host-key mismatch by globally disabling checking.
+Work up the layers: inventory host, address and route, SSH service, host key, credentials, privilege, platform setting, then command syntax. If manual SSH from the same control node works but Ansible fails, compare the account, address, `known_hosts` entry and inventory variables. `-vvv` shows more detail and can also show sensitive data, so review it before sharing. Never fix a host-key mismatch by turning host-key checking off; find out why the key changed.
 
-For Terraform, distinguish configuration, state, and actual platform evidence. A successful apply records completed operations, but service reachability may require a separate test. A later plan can identify drift, subject to what the provider reads and manages. “No changes” concerns that configuration and state context; it does not certify every part of the network.
+For Terraform, a successful apply means the provider completed its operations; test the service separately. A later `terraform plan` detects drift in the objects Terraform manages, and "No changes" means only that those objects match the configuration.
 
 ## Exam focus
 

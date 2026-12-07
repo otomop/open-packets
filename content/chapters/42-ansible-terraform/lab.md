@@ -6,7 +6,7 @@ minutes: 40
 ---
 Practice revised November 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **Steps 1–6 are the core and take about 40 minutes with no device:** you read an inventory and a playbook, predict what a first and a second run change, diagnose a task that never stops reporting changes, and read a Terraform plan. **Steps 7–8 are an optional extension** of about an hour: run a playbook against a real IOS XE router and run the Terraform cycle locally. Packet Tracer cannot be an Ansible target, so the extension needs real equipment or Cisco Modeling Labs.
 
-Write each prediction down before you open its answer. The exhibits show realistic output; your own runs in the extension will differ in spacing and version details.
+Write each prediction down before you open its answer. Your own runs in the extension will match the exhibits apart from spacing, IDs and version details.
 
 ## Topology
 
@@ -152,7 +152,7 @@ Nobody touches the routers. You run the same command again. Predict both recap l
 :::expected
 Both hosts report `ok=3 changed=0`, and the first task shows `ok: [r1]` and `ok: [r2]`. That is idempotence: once the intended state is in place, repeating the run changes nothing. Neither router saves again.
 
-`changed=0` does not prove NTP works. Only the `show ntp associations` output, read in the registered result, says whether the router has reached the server.
+`changed=0` says the line is configured, not that NTP works. The `show ntp associations` output in the registered result shows whether each router has synchronized to the server.
 :::
 
 ```state
@@ -365,7 +365,7 @@ ansible-playbook -i inventory.yml collect.yml --limit r1 --ask-pass
 ```
 
 :::expected
-The host list is `r1` only. Each run ends `ok=2 changed=0 unreachable=0 failed=0` and displays the interface table with `GigabitEthernet0/0/0` at `10.42.0.2` up/up. Compare it with what you see on the console. `changed=0` here means `ios_command` never reports a change; it does not prove the commands were harmless, so approve the command list itself. Do not disable host-key checking to get past a connection error.
+The host list is `r1` only. Each run ends `ok=2 changed=0 unreachable=0 failed=0` and displays the interface table with `GigabitEthernet0/0/0` at `10.42.0.2` up/up, the same table you see on the console. Both runs look identical because `ios_command` never reports a change, whatever the commands do. If the connection fails, fix the address, account or `known_hosts` entry; leave host-key checking on.
 :::
 
 ## Step 8: Extension: Run the Terraform cycle locally

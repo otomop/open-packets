@@ -74,7 +74,7 @@ R1# show ip route
 Set PC-A and SRV1's addresses, masks, gateways, and PC-A's DNS value from the topology table using Desktop → IP Configuration. Leave SRV1's DNS value empty unless the GUI requires it; SRV1 is not using name resolution for this exercise.
 
 :::expected
-Both R1 interfaces should become `up/up` and their /24 connected routes should appear. SW1's used ports belong to VLAN 10. PortFast is applied only to PC-A's access port. Wait for switch forwarding and retry a first ping if ARP resolution consumed the initial attempt.
+Both R1 interfaces are `up/up` and the routing table shows two connected /24 routes. SW1's two used ports are in VLAN 10, and PortFast is on PC-A's port only. If the first ping loses its first reply, that was ARP resolving the next hop; ping again.
 :::
 
 ```state
@@ -102,7 +102,7 @@ nslookup app.ai.test
 Then open PC-A's Web Browser and visit `http://192.168.20.20` and `http://app.ai.test`. Do not query `check.ai.test` yet. Save the working Packet Tracer file as `ai-review-baseline.pkt`.
 
 :::expected
-The client has the planned /24 address, gateway, and DNS server. The name query returns `192.168.20.20`, and both browser tests reach the server's HTTP page. Record actual results, not just “all green.” A successful ping alone would not establish the two application results.
+`ipconfig /all` shows the planned /24 address, gateway and DNS server. Both pings reply. `nslookup` returns `192.168.20.20` for `app.ai.test`, and the browser loads the server's page by address and by name. Write down each result separately: the ping proves IP reachability, the query proves name resolution, and the two page loads prove the web service.
 :::
 
 ```state
@@ -124,7 +124,7 @@ nslookup check.ai.test
 Open `http://192.168.20.20` again. Keep the fault present while completing Steps 4–6.
 
 :::expected
-The configured resolver is now the unassigned `.99` address. IP reachability and direct-IP HTTP should still work, but the fresh DNS query through that resolver receives no valid answer and should time out. Exact error wording varies. A previously resolved browser name might remain cached; use the fresh query as evidence rather than assuming every cached application request must fail.
+`ipconfig /all` shows DNS server `192.168.20.99`, an address no device owns. The ping to `192.168.20.20` replies and the page still loads by address, because neither uses DNS. `nslookup check.ai.test` times out: the query goes to `.99` and nothing answers. That is why the step uses a name PC-A has never looked up. A name resolved before the fault, such as `app.ai.test`, can still work from the client's cache, so it is not a fair test.
 :::
 
 ```state
@@ -212,10 +212,10 @@ nslookup check.ai.test
 ping 192.168.20.20
 ```
 
-Then open `http://check.ai.test`. Keep console/GUI access so you can inspect settings directly if verification fails.
+Then open `http://check.ai.test`.
 
 :::expected
-The resolver setting is correct, the fresh query returns `192.168.20.20`, and the browser reaches the application by name. If the query still fails, inspect the actual setting and server service/record before making another change. Returning to the pre-change value is possible, but because that value is a known fault it would restore the fault; a rollback mechanism is not automatically a working configuration.
+`ipconfig /all` shows DNS server `192.168.20.20`, `nslookup check.ai.test` returns `192.168.20.20`, and the browser loads `http://check.ai.test`. The original failing test now passes, so the repair is verified. Your recorded pre-change value, `.99`, is the rollback, and here rolling back would bring the fault back; a rollback restores the previous state, not a working one.
 
 Record the original symptom, the incorrect value, the single correction, and the actual name-access result. Save the corrected exercise as a separate file so the working baseline is retained.
 :::
@@ -271,7 +271,7 @@ SW1# copy running-config startup-config
 Enter each command on its named device and accept the default destination filename. Save the Packet Tracer file after confirming the corrected client setting.
 
 :::expected
-The note names the client DNS value as the fault and records the query/application results. It does not claim the whole network was exhaustively tested. The rejected router-name-server change is documented as affecting the wrong resolver context. No broad agent action, secret removal command, interface reset, or router reload was needed.
+The note names PC-A's DNS server setting as the fault, `.99` changed to `.20` as the fix, and the passing query and page load as the evidence. It records the rejected `ip name-server` proposal because it changes R1's own resolver, not PC-A's. The whole repair was one client setting: no router change, interface reset or reload.
 :::
 
 ### Evidence to keep
