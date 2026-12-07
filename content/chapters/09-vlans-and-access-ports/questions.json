@@ -965,5 +965,37 @@
       "2": "Ports whose VLAN is deleted do not fall back to VLAN 1, at the deletion or afterwards.",
       "3": "The ports were never shut down. They were waiting only for their VLAN to exist."
     }
+  },
+  {
+    "id": "vlans-and-access-ports-q43",
+    "type": "match",
+    "objectives": [
+      "v1:2.1",
+      "v2:2.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Match each VLAN ID to its description on a Catalyst switch.",
+    "items": [
+      "1",
+      "10",
+      "1002",
+      "2000",
+      "4094"
+    ],
+    "options": [
+      "The default VLAN",
+      "Normal range, free to use",
+      "Legacy reserved VLAN",
+      "Extended range"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3,
+      3
+    ],
+    "explanation": "VLAN `1` is the default VLAN: every port starts in it, and it cannot be deleted or renamed. The normal range is `1–1005`, and within it `1002–1005` are legacy VLANs that exist by default and cannot be deleted, which leaves IDs such as `10` free for your own use. The extended range is `1006–4094`, so `2000` and `4094` both belong to it."
   }
 ]

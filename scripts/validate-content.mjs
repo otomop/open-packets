@@ -211,6 +211,7 @@ for (const c of course.chapters) {
       if (Array.isArray(q.items) && q.answer?.length !== q.items.length) err(`${w}: a matching question needs one answer per item`);
       if ((q.options ?? []).some((o) => typeof o !== "string" || !o.trim())) err(`${w}: matching options must be non-empty text`);
       if (q.whyWrong !== undefined) err(`${w}: a matching question has no whyWrong; put the reasoning in the explanation`);
+      if ((q.options ?? []).some((o) => typeof o === "string" && o.length > 26)) err(`${w}: a matching option is cut off in the menu past 26 characters`);
       if ((q.options ?? []).some((o) => /[`*_]/.test(o))) err(`${w}: matching options are shown in a menu and must be plain text`);
       if (Array.isArray(q.options) && new Set(q.options).size !== q.options.length) err(`${w}: matching options must be distinct`);
     } else if (q.items !== undefined) err(`${w}: only a matching question has items`);

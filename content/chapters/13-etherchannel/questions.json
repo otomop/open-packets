@@ -972,5 +972,38 @@
       "2": "No LACP runs on either switch here.",
       "3": "A static bundle facing unbundled ports is a loop risk, which is what the guard reacts to."
     }
+  },
+  {
+    "id": "etherchannel-q42",
+    "type": "match",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Match each `channel-group` mode to what it does.",
+    "items": [
+      "`active`",
+      "`passive`",
+      "`desirable`",
+      "`auto`",
+      "`on`"
+    ],
+    "options": [
+      "LACP, starts negotiation",
+      "LACP, only answers",
+      "PAgP, starts negotiation",
+      "PAgP, only answers",
+      "No negotiation at all"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "explanation": "LACP is the IEEE protocol: `active` starts the negotiation and `passive` only answers, so two passive ends never form a bundle. PAgP is Cisco proprietary: `desirable` starts and `auto` only answers. `on` forces the bundle with no protocol and no checking, so both ends must be `on`."
   }
 ]

@@ -889,5 +889,36 @@
       "2": "A wrong default-router would come with a leased address from the pool, not 169.254.x.x and no gateway.",
       "3": "Err-disabled ports pass no traffic, so the two PCs could not ping each other."
     }
+  },
+  {
+    "id": "dhcp-q38",
+    "type": "match",
+    "objectives": [
+      "v1:4.3",
+      "v1:4.6",
+      "v2:1.7"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A client with no address gets a lease from a DHCP server. Put the four messages in the order they are sent.",
+    "items": [
+      "Request",
+      "Acknowledge",
+      "Discover",
+      "Offer"
+    ],
+    "options": [
+      "1st",
+      "2nd",
+      "3rd",
+      "4th"
+    ],
+    "answer": [
+      2,
+      3,
+      0,
+      1
+    ],
+    "explanation": "The order is Discover, Offer, Request, Acknowledge, or DORA. The client broadcasts a Discover to find a server. A server answers with an Offer of an address. The client sends a Request for the offered address, and the server confirms the lease with an Acknowledge."
   }
 ]

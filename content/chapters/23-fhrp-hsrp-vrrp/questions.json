@@ -840,5 +840,32 @@
       "2": "That would be the result without preempt. R2 has it, and its priority for group 20 is higher.",
       "3": "For group 10, R2 returns at 90 against R1's 110, so it cannot preempt there."
     }
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-q35",
+    "type": "match",
+    "objectives": [
+      "v1:3.5",
+      "v2:3.4"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Match each description to the first-hop redundancy protocol.",
+    "items": [
+      "Cisco proprietary; one Active router and one Standby router for a group",
+      "Open standard; one Master router and Backup routers",
+      "Cisco proprietary; several routers forward for one group at the same time"
+    ],
+    "options": [
+      "HSRP",
+      "VRRP",
+      "GLBP"
+    ],
+    "answer": [
+      0,
+      1,
+      2
+    ],
+    "explanation": "HSRP is Cisco's protocol and names its routers Active and Standby. VRRP is the open standard, with a Master and Backups. In both, the routers that are not forwarding stay idle for that group. GLBP, also Cisco proprietary, lets several routers forward for one group at once."
   }
 ]

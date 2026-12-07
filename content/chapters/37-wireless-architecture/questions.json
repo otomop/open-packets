@@ -1088,5 +1088,36 @@
       "2": "FlexConnect lets you choose central or local switching for each WLAN. Only GUEST is locally switched here.",
       "3": "The trunk needs only the VLANs whose frames appear on that cable: management and the locally switched WLANs."
     }
+  },
+  {
+    "id": "wireless-architecture-q47",
+    "type": "match",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Match each description to the AP mode.",
+    "items": [
+      "Serves clients and tunnels their data to the WLC",
+      "Switches client traffic locally at a branch and keeps working if the WLC is unreachable",
+      "Serves no clients; acts as a dedicated sensor for rogue devices and location",
+      "Captures 802.11 frames on one channel and sends them to an analyzer"
+    ],
+    "options": [
+      "Local",
+      "FlexConnect",
+      "Monitor",
+      "Sniffer",
+      "Bridge"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "explanation": "Local is the default mode: the AP serves clients and sends their data to the controller in the CAPWAP tunnel. FlexConnect is for a branch, where the AP can switch traffic locally and survive losing the WLC. Monitor and Sniffer serve no clients: a monitor AP watches for rogues and supports location, and a sniffer AP captures frames for an analyzer such as Wireshark. Bridge mode links networks over a wireless backhaul."
   }
 ]

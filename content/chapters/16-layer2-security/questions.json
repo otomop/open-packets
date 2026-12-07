@@ -1004,5 +1004,32 @@
       "1": "BPDU guard reacts to received BPDUs, not to broadcast levels.",
       "3": "That port-security mode reacts to unauthorized MAC addresses, not to broadcast levels."
     }
+  },
+  {
+    "id": "layer2-security-q37",
+    "type": "match",
+    "objectives": [
+      "v1:5.7",
+      "v2:4.7.e"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A frame from an address that is not allowed arrives on a port-security port. Match each result to the violation mode.",
+    "items": [
+      "The frame is dropped, and nothing is logged or counted",
+      "The frame is dropped, a syslog message is sent and the violation counter rises",
+      "The port goes to err-disabled, and allowed traffic stops too"
+    ],
+    "options": [
+      "protect",
+      "restrict",
+      "shutdown"
+    ],
+    "answer": [
+      0,
+      1,
+      2
+    ],
+    "explanation": "All three modes drop the violating frame. `protect` does only that, silently. `restrict` also logs the violation, sends an SNMP trap and increments the counter, while allowed traffic keeps flowing. `shutdown`, the default, err-disables the port, so all traffic stops until the port is recovered."
   }
 ]

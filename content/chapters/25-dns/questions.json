@@ -890,5 +890,42 @@
       "2": "That server is authoritative for `example.com` only. It holds nothing about `another-example.com`.",
       "3": "The cache holds the A record for `www.example.com`, not for this name."
     }
+  },
+  {
+    "id": "dns-q39",
+    "type": "match",
+    "objectives": [
+      "v1:4.3",
+      "v2:4.4"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Match each description to the DNS record type.",
+    "items": [
+      "An IPv4 address for a name",
+      "An IPv6 address for a name",
+      "An alias that points to another name",
+      "The mail exchanger for a domain",
+      "The name that belongs to an address, for a reverse lookup",
+      "An authoritative name server for a zone, as listed in a referral"
+    ],
+    "options": [
+      "A",
+      "AAAA",
+      "CNAME",
+      "MX",
+      "PTR",
+      "NS",
+      "SOA"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "explanation": "A and AAAA records map a name to an IPv4 or an IPv6 address. A CNAME makes one name an alias of another. An MX record names a domain's mail exchanger and its preference. A PTR record maps an address back to a name, and an NS record names a server that is authoritative for the zone. Each zone also has one SOA record, with its primary server, serial number and timers."
   }
 ]

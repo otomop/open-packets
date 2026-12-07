@@ -963,5 +963,33 @@
       "2": "That gives up one uplink for VLAN 10 and leaves the mismatch in place for every other VLAN.",
       "3": "BPDU guard reacts to received BPDUs. The fault here is a bundling mismatch."
     }
+  },
+  {
+    "id": "virtualization-q42",
+    "type": "match",
+    "objectives": [
+      "v1:1.2.f"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Match each situation to the cloud service model.",
+    "items": [
+      "You rent virtual machines and install your own operating system",
+      "You deploy your code on a runtime that the provider manages",
+      "Your staff use hosted email through a browser",
+      "The provider patches the operating system, and you patch only your application"
+    ],
+    "options": [
+      "IaaS",
+      "PaaS",
+      "SaaS"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      1
+    ],
+    "explanation": "The models differ in how far up the provider's responsibility reaches. With IaaS the provider stops at the hypervisor, and the guest operating system is yours. With PaaS the provider also runs the operating system and runtime, and you bring the application. With SaaS the provider runs the whole application, and you manage only users, settings and data."
   }
 ]

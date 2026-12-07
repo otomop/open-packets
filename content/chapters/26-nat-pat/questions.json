@@ -985,5 +985,35 @@
       "2": "PC-D's port is free, so it is kept. A port is replaced only when it is already in use on that address.",
       "3": "Port 1024 is in use by `10.20.30.11`. Port 600 is free, so PC-D keeps it and does not take the first port of its range, 512."
     }
+  },
+  {
+    "id": "nat-pat-q39",
+    "type": "match",
+    "objectives": [
+      "v1:4.1",
+      "v2:4.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A router translates PC `10.20.30.10` to `198.51.100.17`. The PC talks to a server at `203.0.113.10`, which is not translated. Match each NAT term to its address.",
+    "items": [
+      "Inside local",
+      "Inside global",
+      "Outside local",
+      "Outside global"
+    ],
+    "options": [
+      "10.20.30.10",
+      "198.51.100.17",
+      "203.0.113.10",
+      "198.51.100.1"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      2
+    ],
+    "explanation": "Inside or outside says which host is meant, and local or global says from which side it is seen. The inside local address is the PC's own, `10.20.30.10`, and the inside global address is the PC as the outside sees it, `198.51.100.17`. The server is the outside host. Nothing translates its address, so its outside local and outside global addresses are both `203.0.113.10`."
   }
 ]

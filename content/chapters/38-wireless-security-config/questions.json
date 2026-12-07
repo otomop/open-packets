@@ -888,5 +888,34 @@
       "2": "CAPWAP runs between the AP and the controller, not to the RADIUS server.",
       "3": "The handshake runs between the client and the wireless infrastructure after the server has accepted the login."
     }
+  },
+  {
+    "id": "wireless-security-config-q34",
+    "type": "match",
+    "objectives": [
+      "v1:5.9",
+      "v2:1.5.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Match each statement to the Wi-Fi security generation it describes.",
+    "items": [
+      "Introduced TKIP, which is built on RC4",
+      "Uses AES-CCMP with a PSK or 802.1X; the usual CCNA configuration choice",
+      "Replaces the PSK exchange with SAE",
+      "Requires protected management frames (PMF)"
+    ],
+    "options": [
+      "WPA",
+      "WPA2",
+      "WPA3"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      2
+    ],
+    "explanation": "WPA was a stopgap that kept RC4 and added TKIP. WPA2 moved to AES-CCMP, with a pre-shared key for Personal or 802.1X for Enterprise. WPA3-Personal replaces the PSK exchange with SAE, and every WPA3 connection requires PMF."
   }
 ]

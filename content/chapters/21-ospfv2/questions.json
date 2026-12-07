@@ -1198,5 +1198,38 @@
       "2": "OSPF compares total cost and not hop count. The direct path costs 26.",
       "3": "The cost of R4's LAN interface counts too, so each path is 21."
     }
+  },
+  {
+    "id": "ospfv2-q44",
+    "type": "match",
+    "objectives": [
+      "v1:3.4",
+      "v2:3.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Two OSPF routers on a point-to-point link start in Down and become fully adjacent. Put the neighbor states that follow in order.",
+    "items": [
+      "Full",
+      "Init",
+      "Loading",
+      "2-Way",
+      "ExStart and Exchange"
+    ],
+    "options": [
+      "1st",
+      "2nd",
+      "3rd",
+      "4th",
+      "5th"
+    ],
+    "answer": [
+      4,
+      0,
+      3,
+      1,
+      2
+    ],
+    "explanation": "After Down comes Init: a Hello has arrived, but it does not yet list this router's own router ID. In 2-Way each router has seen itself in the other's Hello. In ExStart and Exchange the routers negotiate and describe their databases to each other. In Loading they request the link-state information they lack, and Full means the databases match."
   }
 ]
