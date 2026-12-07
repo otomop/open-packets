@@ -48,7 +48,7 @@ There is no account and no server. Your progress is saved in your browser, and y
 | **Practice** | Exam-style questions with an explanation for every option. Questions you miss come back until you get them right | 1,508 questions |
 | **Exam simulation** | 60 questions in 120 minutes, weighted by exam domain, with no feedback until the end, then the chapters to revisit | Both exam versions |
 | **Placement test** | One question per chapter for people who already work with networks. It ends with two lists: chapters to study, and chapters to check and skim | One per chapter |
-| **Flashcards** | Spaced repetition: grade each card and it returns when you are about to forget it | 1,222 cards |
+| **Flashcards** | Spaced repetition: grade each card and it returns when you are about to forget it | 1,234 cards |
 | **Command drill** | Type the IOS command for a task, with the prompt and mode shown | 254 drills |
 | **Tickets** | Troubleshooting scenarios: read the evidence, then name the cause | 94 tickets |
 | **Subnetting trainer** | Generated IPv4 and IPv6 problems with a worked walkthrough for each | Unlimited |

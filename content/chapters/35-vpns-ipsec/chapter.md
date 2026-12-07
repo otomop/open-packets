@@ -5,7 +5,7 @@ title: VPNs & IPsec
 subtitle: Understand which endpoints are protected, how peers establish trust, and what VPN evidence can prove.
 part: security
 domain: services
-minutes: { lesson: 65, lab: 60 }
+minutes: { lesson: 70, lab: 60 }
 summary: Describe site-to-site and remote-access IPsec, compare ESP and AH, distinguish tunnel and transport modes, explain IKEv2 and NAT traversal, and separate successful negotiation from working application traffic.
 objectives:
   v1: ["5.5"]
@@ -88,6 +88,12 @@ Remote access is not always IPsec. Cisco Secure Client (formerly AnyConnect) can
 | Transport to the gateway | UDP 500/4500, ESP | TCP 443 (DTLS on UDP 443 optional) | TCP 443 |
 | What the user reaches | Any permitted IP application | Any permitted IP application | Only applications the gateway publishes in its web portal |
 
+**Try it.** Choose the VPN for each need. (a) Forty staff at a branch must reach headquarters servers all day, and nothing may be installed on their PCs. (b) An engineer works from hotels and needs SSH to the switches. (c) A contractor on a PC the company does not manage needs only the timesheet web application. (d) The security team must be able to inspect all web traffic from laptops that are connected remotely.
+
+:::solution
+(a) A site-to-site IPsec VPN between the branch gateway and the headquarters gateway. The PCs send to their default gateway as usual. (b) A remote-access VPN with client software, over IPsec or TLS, with the engineer authenticating to the gateway. SSH is an ordinary IP application, so it needs a full client and not a web portal. (c) A clientless TLS VPN: a browser session to the gateway on TCP 443 that publishes that one application. (d) Full tunneling, so that everything the laptop sends goes through the VPN gateway. With split tunneling the web traffic would leave by the local connection, unseen.
+:::
+
 ```diagram
 { "type": "topology", "title": "Identify the VPN endpoints", "caption": "The branch path is gateway to gateway. The remote user's device is itself an endpoint. Plaintext can exist beyond the IPsec termination unless another layer protects it.", "nodes": [ { "id": "P", "kind": "pc", "label": "Branch PC", "x": 1, "y": 1 }, { "id": "B", "kind": "router", "label": "R-BR", "sub": "198.51.100.1", "x": 3, "y": 1 }, { "id": "I", "kind": "cloud", "label": "Internet", "x": 6, "y": 3 }, { "id": "H", "kind": "router", "label": "R-HQ", "sub": "203.0.113.1", "x": 9, "y": 1 }, { "id": "S", "kind": "server", "label": "HQ server", "x": 11, "y": 1 }, { "id": "L", "kind": "laptop", "label": "Remote user", "sub": "VPN client", "x": 3, "y": 5 } ], "links": [ { "from": "P", "to": "B" }, { "from": "B", "to": "I", "label": "site-to-site IPsec", "accent": true }, { "from": "I", "to": "H", "accent": true }, { "from": "H", "to": "S" }, { "from": "L", "to": "I", "label": "remote-access IPsec", "style": "dashed" } ],"trace":{"flows":[{"path":["P","B","I","H","S"],"label":"Branch PC to HQ server","tags":{"P":"Sends via its default gateway","B":"Encrypts · outer to 203.0.113.1","I":"Routes on the outer destination","H":"Decrypts · inner packet to server","S":"Readable on LAN unless app encrypts"}}],"chips":[{"node":"B","text":"Site-to-site endpoint"},{"node":"H","text":"Site-to-site endpoint"},{"node":"L","text":"Remote-access endpoint"}]} }
 ```
@@ -141,6 +147,12 @@ ESP has a NAT problem of its own. PAT tells conversations apart by TCP or UDP po
 An ACL line `permit udp any any eq 50` does not pass ESP. ESP is IP protocol 50, written `permit esp` in an ACL, and it has no port number at all. A firewall in front of a VPN gateway must allow UDP 500 for IKE, plus ESP when there is no NAT on the path or UDP 4500 when NAT-T is in use.
 :::
 
+**Try it.** (a) An attacker records a valid ESP packet and sends it again an hour later. Which service stops it, and how? (b) From the algorithm table, name one algorithm that gives confidentiality and one that gives integrity. (c) A firewall in front of a gateway allows UDP 500 and UDP 4500 and nothing else. There is no NAT between the peers. What works and what fails? (d) Why can AH not cross a NAT device?
+
+:::solution
+(a) Anti-replay. The packet carries a sequence number that the receiver has already seen or that is older than its receive window, so it is dropped. (b) AES for confidentiality and an HMAC with SHA-256 or SHA-384 for integrity. AES-GCM supplies both at once. (c) IKE negotiates on UDP 500, so the SAs form. With no NAT detected the peers send ESP as IP protocol 50, which the firewall drops, so no user data crosses. The firewall also needs to permit ESP. (d) AH's integrity check covers the addresses in the outer IP header. NAT rewrites an address, so the check fails at the receiver.
+:::
+
 ## Tunnel mode and transport mode
 
 The two modes differ in how much of the original packet is protected and whose addresses the transit network sees.
@@ -167,6 +179,12 @@ Original IP (IPsec endpoint A -> B) | ESP header | encrypted {transport + data +
 ```
 
 AH can use either mode too, but the mode never adds encryption: AH in tunnel mode still sends a readable packet.
+
+**Try it.** PC `10.1.1.10` sends to server `10.2.2.20` through ESP in tunnel mode between `198.51.100.1` and `203.0.113.1`. (a) Which source and destination addresses does an Internet router see? (b) Can that router tell which headquarters host is being contacted? (c) What can it still learn? (d) What would it see instead if two hosts with public addresses protected their own conversation in transport mode?
+
+:::solution
+(a) `198.51.100.1` and `203.0.113.1`, the two gateways. (b) No. The original IP header, with `10.2.2.20` in it, is inside the encrypted part. (c) That the two gateways are exchanging ESP, how much and when, and the SPI and sequence number of each packet. (d) The hosts' own addresses, because transport mode keeps the original IP header in front of ESP. The transport header and the data are still encrypted, so the ports and the content stay hidden.
+:::
 
 ## IKE and security associations
 
@@ -258,6 +276,12 @@ If both counters rise on both routers, the tunnel is carrying traffic in both di
 When IKE itself fails, the usual causes are proposals with no algorithms in common, a mismatched pre-shared key, a wrong peer address, or a filter blocking UDP 500. Packet Tracer does not support the IKEv2 commands, so the lab builds the same tunnel with IKEv1 and verifies it with `show crypto isakmp sa` and `show crypto ipsec sa`.
 
 On the exam you will not troubleshoot a live tunnel, but this order of checks is also the best way to remember what each part of the framework does, and that is what the exam asks you to describe.
+
+**Try it.** Say what each observation on R-BR means and what you would do next. (a) You enter `ping 10.2.2.20` at R-BR's own prompt; it fails, and `#pkts encaps` does not move. (b) During a ping from PC-BR, encaps and decaps both rise by four, yet large file downloads stall. (c) `show crypto ikev2 sa` is empty, and nobody at the branch has sent anything to headquarters today. (d) The IKE SA never reaches `READY`; R-BR proposes `AES-CBC-256` and R-HQ proposes `AES-CBC-128`.
+
+:::solution
+(a) The ping left from the WAN address `198.51.100.1`, which the crypto ACL does not match, so it was never encrypted. Test from PC-BR, or use `ping 10.2.2.20 source 10.1.1.1`. (b) The tunnel works in both directions. Small packets fit and full-size ones, with the extra headers, exceed the path MTU. This is a packet-size problem, not a negotiation problem. (c) Nothing is wrong yet. A policy-based tunnel is built when traffic first matches the crypto ACL, so send traffic from the LAN and look again. (d) The proposals have no algorithm in common, so IKE fails. Make the key length the same on both gateways.
+:::
 
 ## Exam focus
 

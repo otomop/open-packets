@@ -166,5 +166,37 @@
     "tags": [
       "compare"
     ]
+  },
+  {
+    "id": "components-and-topologies-c36",
+    "front": "How many links does a full mesh of n sites need, and how many does hub-and-spoke need?",
+    "back": "Full mesh: n(n − 1) / 2, so 6 for four sites, 15 for six and 55 for eleven. Hub-and-spoke: n − 1, one per branch.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "components-and-topologies-c37",
+    "front": "What does hub-and-spoke give up for its low link count?",
+    "back": "The hub is a single point of failure for traffic between branches, and branch-to-branch traffic takes a detour through it.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "components-and-topologies-c38",
+    "front": "How many links does a spine-leaf fabric have, and what does a new leaf add?",
+    "back": "Leaves × spines, because every leaf connects to every spine. A new leaf adds one link to each spine.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "components-and-topologies-c39",
+    "front": "When do you choose a Layer 2 switch, a Layer 3 switch or a router?",
+    "back": "Layer 2 switch: connect endpoints in one area. Layer 3 switch: route between local networks at port speed. Router: connect a site to a provider, with WAN interfaces, NAT and VPNs.",
+    "tags": [
+      "compare"
+    ]
   }
 ]

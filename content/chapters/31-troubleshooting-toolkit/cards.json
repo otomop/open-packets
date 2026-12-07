@@ -174,5 +174,29 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "troubleshooting-toolkit-c37",
+    "front": "A ping with the DF bit set fails at 1500 bytes and works at 1400. What does that show?",
+    "back": "A link on the path has an MTU below 1500 bytes, often a tunnel. Small packets pass and full-size ones do not.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "troubleshooting-toolkit-c38",
+    "front": "In a capture, a host sends ARP requests for a remote server instead of its gateway. What is wrong?",
+    "back": "Its subnet mask. The host believes the server is on its own subnet, so it never uses the gateway.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "troubleshooting-toolkit-c39",
+    "front": "A ping reply arrives with TTL 61. How do you turn that into a hop count?",
+    "back": "Subtract it from the sender's starting TTL: 64 for Linux, 128 for Windows, 255 for IOS. From Linux, 64 − 61 = 3 routers on the reply's path.",
+    "tags": [
+      "number"
+    ]
   }
 ]

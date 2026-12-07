@@ -206,5 +206,29 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "wireless-security-config-c33",
+    "front": "A client on a PSK WLAN stays in `8021X_REQD`. What do you check?",
+    "back": "The four-way handshake has not finished. Compare the passphrase on the client with the one on the WLAN, then the cipher and key-management settings.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "wireless-security-config-c34",
+    "front": "An Enterprise account was disabled, but its user is still online. Why?",
+    "back": "Disabling the account stops the next authentication. The current session continues until it is cleared or its session timeout forces a new login.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "wireless-security-config-c35",
+    "front": "Why does a client with the wrong passphrase still show as associated?",
+    "back": "Association checks no credential. The failure comes in the four-way handshake, where the MIC on message 2 does not match.",
+    "tags": [
+      "concept"
+    ]
   }
 ]

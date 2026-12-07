@@ -5,7 +5,7 @@ title: WLAN security
 subtitle: Select the security method, configure the WLAN and verify a real client connection.
 part: wireless
 domain: infra
-minutes: { lesson: 75, lab: 60 }
+minutes: { lesson: 80, lab: 60 }
 summary: Explain WPA, WPA2 and WPA3 without confusing encryption with authentication, configure WPA2-Personal through an AireOS-style GUI, translate the workflow to Catalyst 9800, and diagnose failures by their last successful stage.
 objectives:
   v1: ["5.9", "5.10", "2.9"]
@@ -121,6 +121,12 @@ EAP is only a framework. The **EAP method** decides which credentials are used:
 
 With PEAP and EAP-TLS the client must validate the server's certificate. If you turn validation off to clear a connection error, the client will offer its credentials to any server that answers.
 
+**Try it.** (a) In a controller-based Enterprise WLAN, give the 802.1X role of the laptop's Wi-Fi software, of the WLC and of the RADIUS server. (b) A company wants users to log in with a password, with a certificate on the server only. Which EAP method fits? (c) Which method needs a certificate on every client? (d) A laptop set to the wrong passphrase on a Personal WLAN shows as associated. Which step fails, and has the passphrase itself crossed the air?
+
+:::solution
+(a) Supplicant, authenticator and authentication server, in that order. (b) PEAP: the server's certificate builds a TLS tunnel and the password is checked inside it. (c) EAP-TLS, which is why it needs a PKI to issue client certificates. (d) The four-way handshake fails at message 2, where the MIC computed from the wrong key does not match. Association checks no credential, which is why it succeeded. The passphrase is never sent: each side only proves that it holds the key derived from it.
+:::
+
 ## Compare WEP, WPA, WPA2 and WPA3
 
 Each generation exists because the one before it was broken or aging. For the exam, attach three things to each name: its cipher, its integrity check and its authentication choices.
@@ -187,6 +193,12 @@ Read the last row carefully: OWE is a separate Wi-Fi Alliance certification that
 “WPA2,” “AES” and “PSK” describe different parts of the configuration: security generation, cipher and key-management choice. The correct cipher with the wrong key-management method still fails to meet a WPA2-Personal requirement.
 :::
 
+**Try it.** (a) A WLAN's security page shows WPA2, AES and 802.1X. Is it Personal or Enterprise, and which word told you? (b) An old barcode scanner supports only TKIP. Which generation is that, and what does enabling it cost? (c) A café wants its guests' traffic encrypted without giving out a password. Which mechanism fits, and what does it not provide? (d) An attacker records a join on a WPA2-Personal WLAN and another on a WPA3-Personal WLAN. Which one can be attacked offline? (e) Forged deauthentication frames keep knocking clients off. What stops them, and where is it required?
+
+:::solution
+(a) Enterprise. Only the key management, 802.1X, says so; WPA2 and AES are the same in Personal mode. (b) WPA. Enabling WPA with TKIP on the WLAN lets clients join with an obsolete cipher, so the better answer is to replace the scanner or give it a separate, restricted WLAN. (c) OWE, sold as Enhanced Open. It encrypts each client's frames but authenticates nobody, so it does not prove the network is the café's. (d) The WPA2 one: a captured four-way handshake can be tested against a list of passphrases offline. With SAE every guess needs a live exchange. (e) Protected Management Frames. PMF is optional in WPA2 and required in WPA3.
+:::
+
 ## Choose Personal or Enterprise
 
 The choice comes down to who holds the credential. In Personal mode everyone shares one secret. In Enterprise mode each user or device has its own.
@@ -203,6 +215,12 @@ Enterprise mode needs a RADIUS server and, for PEAP or EAP-TLS, certificates. In
 | Accept terms before guest access | WebAuth plus a separately chosen radio-security design |
 
 Keep the secrets in their own fields. The **RADIUS shared secret** is configured on the WLC and the RADIUS server and protects the messages between those two devices. It is not a user's password, the WLAN PSK or the controller administrator password.
+
+**Try it.** Choose Personal or Enterprise, or explain the result. (a) A twelve-person office with no server. (b) A company of 600, where people join and leave every month. (c) A contractor who knew the passphrase of a WPA2-Personal WLAN has left. What has to change? (d) On an Enterprise WLAN an account was disabled ten minutes ago, and its user is still online. Why?
+
+:::solution
+(a) Personal. One shared passphrase is manageable at that size and needs no RADIUS server. (b) Enterprise. Each person has a credential that can be disabled alone, and the RADIUS logs record who connected. (c) The passphrase, on the WLAN and on every legitimate device, because the contractor still knows the old one. That cost is the argument for Enterprise mode. (d) Disabling an account stops the next authentication, not the current session. The user stays connected until the session is cleared or its session timeout forces a new login.
+:::
 
 ## Configure the WLAN through the GUI
 
@@ -332,6 +350,12 @@ Interface / VLAN             users / 20    ← inspect this specific client VLAN
 AireOS `show wlan summary`, `show wlan 2` and `show client detail` support this investigation. Catalyst 9800 uses commands such as `show wlan summary` and `show wireless client mac-address 000c.294a.1b7e detail`. Use the simulator's client/WLAN GUI when CLI is unavailable.
 
 `RUN` is not the end of the test. Check the client's address, mask and gateway, then ping the gateway and a known server. One trap is real: a client can still display yesterday's address while today's handshake is failing, so reconnect and renew the lease before you conclude that security or DHCP works.
+
+**Try it.** For each client, say which stage to examine. (a) Policy Manager State `8021X_REQD` on a PSK WLAN. (b) `DHCP_REQD`, with interface `users` and VLAN 20. (c) `WEBAUTH_REQD`. (d) `RUN` with a correct address, but no web page opens. (e) A new AireOS WLAN was created and enabled without opening the Layer 2 page, and every client with the right passphrase fails.
+
+:::solution
+(a) The four-way handshake: compare the passphrase on the client with the one on the WLAN, then the cipher and key-management settings. (b) Addressing: the `users` interface, VLAN 20 on the trunk to the controller, and the DHCP server for that VLAN. The passphrase is already proved. (c) The portal: the user has not logged in, or the client cannot reach the portal page or DNS. (d) Nothing on the WLAN. Check the gateway, DNS, any ACL and the destination, as for a wired client. (e) A new AireOS WLAN defaults to 802.1X key management, so it is waiting for a RADIUS login. On the Layer 2 page, untick 802.1X and enable PSK.
+:::
 
 ## Exam focus
 

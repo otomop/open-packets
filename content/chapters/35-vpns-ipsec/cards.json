@@ -201,5 +201,21 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "vpns-ipsec-c35",
+    "front": "A ping from the gateway's own prompt does not use a policy-based tunnel. Why?",
+    "back": "It is sourced from the WAN address, which the crypto ACL does not match. Test from a LAN host, or use `ping` with `source` set to the LAN address.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "vpns-ipsec-c36",
+    "front": "What must a firewall in front of a VPN gateway allow?",
+    "back": "UDP 500 for IKE, plus ESP (IP protocol 50) when there is no NAT on the path, or UDP 4500 when NAT-T is in use.",
+    "tags": [
+      "number"
+    ]
   }
 ]

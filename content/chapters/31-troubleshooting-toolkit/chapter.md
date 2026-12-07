@@ -5,7 +5,7 @@ title: Troubleshooting toolkit
 subtitle: Use tests, tables, logs, and captures to distinguish evidence from a diagnosis.
 part: services
 domain: switching
-minutes: { lesson: 80, lab: 45 }
+minutes: { lesson: 85, lab: 45 }
 summary: Investigate a two-way network path, compare ordinary and sourced tests, interpret interface and capture evidence, and verify a repair from the affected client.
 objectives:
   v1: ["1.4", "4.5"]
@@ -113,6 +113,12 @@ If an image lacks the one-line form, enter `ping` alone at privileged EXEC, answ
 
 Ping also finds **MTU** problems, where small packets get through and large ones do not. The **MTU** (maximum transmission unit) is the largest IP packet a link carries, 1500 bytes on Ethernet. Set the **DF** (Don't Fragment) bit so that no router may split the packet, then vary the size. A router whose next link is too small drops the packet and returns ICMP destination unreachable, type 3 code 4, *fragmentation needed*; IOS shows it as `M`. On IOS, `ping 10.0.20.10 size 1500 df-bit` sends 1500-byte IP packets. On Windows, `ping -f -l 1472 10.0.20.10` sends 1472 bytes of data, which the 8-byte ICMP header and 20-byte IP header bring to 1500. If 1500 fails and 1400 works, a link on the path has a smaller MTU, often a tunnel.
 
+**Try it.** R1 pings server `10.0.20.10`. Say what each result means and what you would do next. (a) `.!!!!`, and `!!!!!` when repeated. (b) `U.U.U`. (c) `!!!!!` when sourced from `10.0.99.1`, and `.....` when sourced from `10.0.10.1`. (d) `!!!!!` from PC-A itself, yet the server's web page does not open. (e) `ping 10.0.20.10 size 1500 df-bit` fails and size 1400 succeeds.
+
+:::solution
+(a) Nothing is wrong. The first probe was lost while a device on the path used ARP. (b) A router on the path answered "destination unreachable": it has no route, or a filter rejected the packet and said so. Read the routing table on the routers toward the server. (c) The forward path works, because both pings use it. The replies to `10.0.10.1` are lost, so R2 has no route back to `10.0.10.0/24`. (d) The IP path is proved in both directions. Move up: the name the browser used, the TCP port and the web service itself. (e) A link on the path has an MTU below 1500 bytes, often a tunnel. Small packets pass and full-size ones do not.
+:::
+
 ## Interpret traceroute
 
 Ping tells you whether the far end answers; traceroute tells you which routers are on the way. It sends probes with **TTL** 1, then 2, then 3, and so on. Each router subtracts one from the TTL, and the router that brings it to zero discards the packet and returns ICMP **time exceeded**, type **11**, code **0**, which reveals that router's address. Conventional IOS traceroute uses UDP probes toward high destination ports beginning at **33434**; reaching a closed destination port normally yields ICMP destination unreachable, type **3**, code **3**. Windows `tracert` uses ICMP echo requests and stops when the destination sends an echo reply. Linux `traceroute` uses UDP by default, like IOS.
@@ -146,6 +152,12 @@ Like ping, a traceroute started on a router tests the path from the router's own
 A ping reply showing TTL 126 means two routers only if the sender started at 128. Windows starts at 128, Linux at 64 and IOS at 255, so you need to know the sender's operating system before you count hops, and the count describes the reply's path, not the request's.
 :::
 
+**Try it.** (a) A trace shows hop 1, then `* * *` at hop 2, then the destination at hop 3. Is hop 2 broken? (b) A trace shows hop 1 and then `* * *` on every line. Where is the fault, and when does the trace stop? (c) One hop prints `!A` in place of a time. What happened there? (d) A ping reply from a Linux server arrives with TTL 61. How many routers did the reply cross?
+
+:::solution
+(a) No. Hop 3 answered, so hop 2 forwarded the probes. That router does not send ICMP time exceeded, or limits how often it does. (b) At the hop 1 router or beyond it, on the forward or the return path; the trace alone cannot say which. It runs on to 30 hops unless you stop it with Ctrl+Shift+6 on IOS or Ctrl+C on Windows. (c) A filter on that router, usually an ACL, rejected the probe and reported it as administratively prohibited. (d) Three. Linux starts at 64, and `64 − 61 = 3`. That describes the reply's path only.
+:::
+
 ## Interfaces, counters, MAC and ARP tables
 
 Start with the two status words that `show ip interface brief` and `show interfaces` print for every interface. The first is the line status (Layer 1) and the second is the line protocol (Layer 2).
@@ -166,6 +178,12 @@ An interface that is up/up can still lose traffic, and the counters in `show int
 A **duplex mismatch** usually arises when one end is hard-set to full duplex with autonegotiation off and the other end is left on auto. The auto end can sense the speed but receives no duplex information, so at 10 or 100 Mb/s it falls back to half duplex. The link stays up/up and performs badly: the half-duplex end counts collisions and late collisions, and the full-duplex end counts CRC errors and runts. A **speed mismatch** usually takes the link down/down instead. Fix either by configuring both ends the same way: both auto, or both the same fixed `speed` and `duplex`. Then check that the counters have stopped rising.
 
 The **MAC address table** on a switch maps a MAC address and VLAN to the port where the switch saw that address as a source. The **ARP table** on a router or host maps an IPv4 address to a MAC address. Use them together to find where a host is attached: read its MAC address from the router's `show arp`, then look that address up in `show mac address-table` on the switch. An entry in the wrong VLAN or on an unexpected port is your finding. Dynamic MAC entries age out after 300 seconds without traffic by default, so a missing entry may only mean the host has been quiet; ping it and look again. An ARP entry shown as `Incomplete` means the router sent a request and has had no reply.
+
+**Try it.** Name the likely cause and the next step. (a) Gi0/1 is `administratively down/down`. (b) Gi0/1 is `down/down`. (c) Gi0/1 is `up/up`, its CRC count rose from 120 to 145 in one minute, and the switch at the other end counts late collisions. (d) A switch port is `err-disabled`. (e) You know only that a misbehaving host has the address `10.0.10.50`. Which two commands find its switch port?
+
+:::solution
+(a) `shutdown` is configured. Enter `no shutdown`. (b) No signal from the other end: the cable, a peer that is off or shut down, or a speed mismatch. (c) A duplex mismatch. This end runs full duplex and receives damaged frames; the other end fell back to half duplex and sees late collisions. Set both ends to autonegotiate, or both to the same fixed values. (d) A protection feature such as port security shut the port. Find and remove the cause first, then re-enable the port. (e) `show arp` on the router gives the MAC address for `10.0.10.50`, and `show mac address-table` on the switch gives the port where that address was learned.
+:::
 
 ## Logs and device operations
 
@@ -193,6 +211,12 @@ Read a capture by pairing each request with its reply, and look for the first re
 For TCP, the handshake tells you how far the connection got. SYN, SYN-ACK, ACK means the connection opened and the server is listening on that port; if the application still fails, the problem is in the application. A SYN answered by **RST** means the server, or a firewall acting for it, refused the port: the path works and nothing is listening, or a filter rejects it. A SYN repeated with no answer at all means the SYN or its reply is being dropped, so check routing in both directions and any ACL.
 
 Wireshark marks *retransmission* and *duplicate ACK* when segments go missing. That points at packet loss on the path, so compare with the interface error and drop counters.
+
+**Try it.** A capture on PC-A's port shows each of these. Say what it tells you. (a) PC-A sends ARP requests for `10.0.20.10`, the remote server, and never for its gateway. (b) A DHCP Discover is repeated and no Offer follows. (c) A DNS response carries NXDOMAIN. (d) A TCP SYN to port 443 is answered at once by RST. (e) A TCP SYN to port 443 is repeated three times with no answer.
+
+:::solution
+(a) PC-A believes the server is on its own subnet, so its mask is wrong. A correct host would ask for the gateway's MAC address. (b) The request reaches nothing that can answer: check the DHCP server, its pool, and the relay (`ip helper-address`) on the gateway. (c) The DNS server answered, and the name does not exist. Check the spelling and the domain before blaming the network. (d) The path works in both directions. Nothing is listening on that port, or a firewall refused it. (e) The SYN or its reply is being dropped silently. Check routing in both directions, then any ACL on the path.
+:::
 
 ## Work through a complete diagnosis
 
