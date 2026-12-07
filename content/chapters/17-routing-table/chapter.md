@@ -146,7 +146,7 @@ Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
        + - replicated route, % - next hop override
 ```
 
-Connected and local routes need no configuration beyond the interface itself. IOS creates them when two conditions hold: the interface has an IPv4 address, and its status is up/up (Chapter 2 introduced the two status columns of `show ip interface brief`). The `C` route uses the address and mask to work out the subnet: `192.0.2.1` with mask `255.255.255.0` gives `192.0.2.0/24`. The `L` route keeps the full address with a /32 mask.
+Connected and local routes need no configuration beyond the interface itself. IOS creates them when two conditions hold: the interface has an IPv4 address, and its status is up/up (Start here introduced the two status columns of `show ip interface brief`). The `C` route uses the address and mask to work out the subnet: `192.0.2.1` with mask `255.255.255.0` gives `192.0.2.0/24`. The `L` route keeps the full address with a /32 mask.
 
 For an up/up interface configured as `192.0.2.1/24`, IOS installs two routes:
 

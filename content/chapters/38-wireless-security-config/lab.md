@@ -139,7 +139,7 @@ R1# show ip dhcp binding
 
 Note AP1's address and MAC. On the controller open Wireless → Access Points → All APs and look for AP1. The AP and controller share a subnet, so the AP finds the controller by local broadcast and needs no DHCP option 43 (chapter 37). The join can take a minute or two.
 
-In Controller → Interfaces → management, set Primary DHCP Server to `10.0.10.1`. With DHCP proxy (chapter 37) the controller forwards client DHCP requests to this address. Leave the controller's internal DHCP server off; R1 is the only DHCP server in this lab.
+In Controller → Interfaces → management, set Primary DHCP Server to `10.0.10.1`. The controller forwards client DHCP requests to this address. Chapter 37 called this job DHCP relay; the controller's own name for it is DHCP proxy. Leave the controller's internal DHCP server off; R1 is the only DHCP server in this lab.
 
 :::expected
 AP1 holds a lease in `10.0.10.21–254` and appears in the controller's AP list. The management interface points to DHCP server `10.0.10.1`. The lease alone does not prove the join; the AP list does.
