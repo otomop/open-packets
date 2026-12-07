@@ -1,7 +1,7 @@
 ---
 title: Build data and voice VLANs, identify assignment faults, and verify power requirements
 environment: mixed
-devices: ["1 × Catalyst 2960-24TT (SW1)", "3 × PC-PT (PC-A, PC-B, PC-C)", "1 × Printer-PT", "1 × Cisco 7960 IP phone with its external power adapter", "optional PoE observation: Catalyst 3650-24PS (SW2)"]
+devices: ["1 × Catalyst 2960-24TT (SW1)", "3 × PC-PT (PC-A, PC-B, PC-C)", "1 × Printer-PT", "1 × Cisco 7960 IP phone with its external power adapter", "optional PoE observation: Catalyst 3560-24PS (SW2)"]
 minutes: 50
 ---
 You will split one switch into the lesson's user, printer and voice VLANs, then cause the two faults that catch people out: a VLAN that has been deleted, and a port that is connected but in the wrong VLAN. Build the switching part as a new Packet Tracer project. The PoE budget in Step 9 is a paper exercise. There is no router or call server, so traffic between VLANs fails by design and the phone does not register.
@@ -28,7 +28,7 @@ Use copper straight-through cables for every connection. On PC-A, PC-B and PC-C,
 
 Place the devices and connect the cables. The 2960-24TT in this lab does not supply PoE. Open the phone's Physical tab and drag its power adapter onto the power socket. A phone without power passes no traffic to PC-A, which looks like a VLAN fault but is not one.
 
-Name the switch through its CLI. Decline an initial setup dialog if one appears.
+Name the switch through its CLI. A 2960 does not ask the initial-configuration question.
 
 ```ios SW1
 Switch> enable
@@ -224,14 +224,14 @@ Use this supplied evidence as a paper exercise. A PoE+ switch has a usable alloc
 
 Predict the remaining budget before the additional request, whether the request fits, and a suitable correction that does not underpower an existing device.
 
-If your Packet Tracer version supports PoE reporting on a 3650-24PS, you may add SW2 and a compatible powered endpoint to a separate lab segment. Use a supported port such as Gi1/0/1 and inspect:
+SW1 cannot show you a PoE budget: the 2960-24TT has no PoE, so Packet Tracer rejects `power inline` and `show power inline` on it. To see real PoE reporting, you may add a Catalyst 3560-24PS as SW2 in a separate lab segment. It asks the initial-configuration question when it starts; answer `no`. Then inspect:
 
 ```ios SW2
 SW2> enable
 SW2# show power inline
 ```
 
-Its figures will not match the paper example. If the command is unavailable, the paper exercise is enough.
+It lists the switch's 370 W budget and a per-port table; its per-port figures will not match the paper example.
 
 :::solution
 Phones reserve 63 W and the ten APs reserve 300 W, leaving `370 − 63 − 300 = 7 W`. The additional 30 W allocation does not fit. The fix is to connect the new AP to another PoE switch with enough budget, or to add power-supply capacity to this one. Capping the port at 7 W would make the numbers fit and leave the AP underpowered.
@@ -281,7 +281,7 @@ Before the challenge, check that you can explain each of these from what you saw
 - **Active VLAN, but a moved PC cannot reach its peers:** compare documented membership, switchport output and freshly learned source MAC addresses.
 - **PC data works through the phone:** this establishes the data path, not phone registration or voice addressing.
 - **Different VLANs cannot communicate here:** expected; no Layer 3 forwarding path was configured.
-- **PoE command unavailable:** check the model and image. A non-PoE 2960-24TT cannot supply power through configuration.
+- **PoE command rejected:** check the model. The 2960-24TT has no PoE and rejects `power inline` and `show power inline`; a 3560-24PS or 3650-24PS supplies PoE.
 - **Power denied:** inspect the actual administrative setting, device requirement, per-port capability and remaining shared allocation before choosing a correction.
 
 ## Challenge

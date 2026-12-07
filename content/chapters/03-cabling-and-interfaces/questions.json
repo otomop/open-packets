@@ -570,7 +570,8 @@
     "type": "single",
     "objectives": [
       "v1:1.4",
-      "v2:1.1"
+      "v2:1.1",
+      "v1:1.3.b"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -693,6 +694,58 @@
       "1": "100BASE-TX uses two pairs, and a straight-through cable has all four.",
       "2": "Duplex settings have nothing to do with VLAN membership.",
       "3": "Straight-through cables carry 100 Mbps between unlike ports every day."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q25",
+    "type": "single",
+    "objectives": [
+      "v1:1.3.b",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Four PCs connect to a hub, and the hub connects to one switch port. Two other PCs each connect to their own switch port at full duplex. Which statement about collisions is correct?",
+    "options": [
+      "Every PC has its own collision domain because the switch splits them",
+      "All six PCs share one collision domain because they are in one VLAN",
+      "The four hub PCs can collide with each other; the two direct PCs cannot",
+      "The hub PCs run full duplex because their switch port is full duplex"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A hub repeats signals to all its ports, so the four PCs behind it share one medium and one collision domain. Each directly connected PC has a point-to-point, full-duplex link to its own switch port, so nothing else can collide with it.",
+    "whyWrong": {
+      "0": "The switch ends a collision domain at its port, but the hub PCs still share the medium behind that port.",
+      "1": "A VLAN is a broadcast domain; switch ports split collision domains.",
+      "3": "A hub segment is shared media and runs half duplex, whatever the switch port can do."
+    }
+  },
+  {
+    "id": "cabling-and-interfaces-q26",
+    "type": "single",
+    "objectives": [
+      "v1:1.3.b",
+      "v2:1.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "PC-1 sits on an old half-duplex hub segment and shows a few collisions at busy times. PC-2 has its own full-duplex switch port and also shows collisions. Which collision count points to a fault?",
+    "options": [
+      "The collisions on PC-1's hub segment",
+      "The collisions on PC-2's full-duplex link",
+      "Both, because collisions are never normal",
+      "Neither, because collisions are always normal"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "On shared half-duplex media, devices take turns and CSMA/CD detects and retries collisions, so some are normal. A point-to-point full-duplex link has a separate path in each direction, so collisions there point to a fault such as a duplex mismatch.",
+    "whyWrong": {
+      "0": "Some collisions are normal on a half-duplex shared segment, where CSMA/CD handles them.",
+      "2": "Collisions are part of normal operation on shared half-duplex Ethernet.",
+      "3": "A correctly working full-duplex link has no collisions."
     }
   }
 ]

@@ -8,7 +8,7 @@ The core lab, Steps 1–6, takes about 45 minutes: you build router-on-a-stick i
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Open device CLI tabs for console access. Answer `no` to an initial configuration dialog if offered. Interface names below match the selected Packet Tracer models; inspect yours before cabling. Command support, output formatting and state transitions can vary by simulator release. A 2960 is used as a Layer 2 switch here; the SVI-routing portion specifically requires a multilayer model.
+Open device CLI tabs for console access. The 2960 does not ask the initial-configuration question; the 2911 does, and so does the 3650 in Part B: answer `no`. Interface names below match the selected Packet Tracer models; inspect yours before cabling. Command support, output formatting and state transitions can vary by simulator release. A 2960 is used as a Layer 2 switch here; the SVI-routing portion specifically requires a multilayer model.
 
 ## Topology
 
@@ -181,7 +181,7 @@ R1# show ip route
 ```
 
 :::expected
-The encapsulation again matches VLAN 20. If `show running-config` shows that Gi0/0.20 lost its `ip address` line when the encapsulation changed, enter the address from the address table again. Repeat all four pings from step 3; they should succeed after any needed resolution. Confirm that VLAN 10 was not altered. The repair changes the actual VLAN mapping, not the subinterface's name.
+The encapsulation again matches VLAN 20, and `show running-config` shows that Gi0/0.20 kept its `ip address` line through both encapsulation changes. Repeat all four pings from step 3; they should succeed after any needed resolution. Confirm that VLAN 10 was not altered. The repair changes the actual VLAN mapping, not the subinterface's name.
 :::
 
 ```state
@@ -214,7 +214,7 @@ Part A is a separate, working file with correct tags and successful tests. This 
 
 ## Step 7: Extension: Build Part B with SVIs but no forwarding
 
-Create a **new** file containing a 3650 multilayer switch named DSW1, two fresh PCs, and a fresh 2911 router named R2. For now leave R2 uncabled. On a 3650 model that requires a power supply in the Physical tab, install the available compatible power supply and power it on before using the CLI.
+Create a **new** file containing a 3650 multilayer switch named DSW1, two fresh PCs, and a fresh 2911 router named R2. For now leave R2 uncabled. The 3650 arrives with no power supply, so its CLI only shows "Device must be powered on." On its Physical tab, drag an AC-POWER-SUPPLY module into one of the two empty bays at the right of the rear view. The switch boots in about 20 seconds and asks the initial-configuration question; answer `no`.
 
 ```diagram
 {"type":"topology","title":"Lab 11B — Route two VLANs with SVIs","caption":"PC-A and PC-B use DSW1's SVIs as gateways, and R2 connects to DSW1 Gi1/0/24 in step 11.","nodes":[{"id":"a","kind":"pc","label":"PC-A","sub":"192.168.10.11/24","x":1,"y":1},{"id":"b","kind":"pc","label":"PC-B","sub":"192.168.20.12/24","x":1,"y":5},{"id":"d","kind":"l3switch","label":"DSW1 · 3650","sub":"SVIs .10.1 and .20.1","x":5,"y":3},{"id":"r","kind":"router","label":"R2 · 2911","sub":"10.0.12.1/30","x":10,"y":3}],"links":[{"from":"a","to":"d","toLabel":"Gi1/0/1","label":"VLAN 10"},{"from":"b","to":"d","toLabel":"Gi1/0/2","label":"VLAN 20"},{"from":"d","to":"r","fromLabel":"Gi1/0/24","toLabel":"Gi0/0","label":"routed link"}]}

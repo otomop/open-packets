@@ -51,10 +51,10 @@ R1# dir flash:
 R1# show version
 ```
 
-If your Packet Tracer version rejects `show file systems`, use `dir flash:` and `dir nvram:` to see the two local file systems, and take `flash:` as the default. Record three things: the prefix marked `*` as the default file system, the free bytes in `flash:`, and the image filename and configuration register that `show version` reports.
+Record three things: the prefix marked `*` as the default file system, the free bytes in `flash:`, and the image filename and configuration register that `show version` reports.
 
 :::expected
-`flash:` is a disk with read-write flags, `nvram:` holds startup-config, and `tftp:` and `ftp:` appear as network prefixes with no size. `dir flash:` lists one `c2900-universalk9…bin` image. `show version` names the same file under "System image file is" and ends with `Configuration register is 0x2102`.
+Packet Tracer lists `flash0:`, `flash:` and `nvram:`: `flash:` is a disk with read-write flags and `nvram:` holds startup-config. Real IOS also lists network prefixes such as `tftp:` and `ftp:` with no size. `dir flash:` lists one `c2900-universalk9…bin` image. `show version` names the same file under "System image file is" and ends with `Configuration register is 0x2102`.
 :::
 
 ```state

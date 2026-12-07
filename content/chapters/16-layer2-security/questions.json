@@ -975,5 +975,34 @@
       "2": "The maximum is 1 and PC-A fills it, so the new address is a violation, not a secure entry.",
       "3": "The violating address is 00aa.0000.0002, not PC-A's."
     }
+  },
+  {
+    "id": "layer2-security-q36",
+    "type": "single",
+    "objectives": [
+      "v2:4.7.c"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "cli",
+      "title": "SW1 Fa0/2 configuration",
+      "text": "interface FastEthernet0/2\n storm-control broadcast level 1.00 0.50"
+    },
+    "prompt": "Policy says that when a broadcast storm reaches Fa0/2's rising threshold, the whole port must be taken out of service rather than only having broadcasts dropped. Which command meets the policy?",
+    "options": [
+      "storm-control action trap",
+      "spanning-tree bpduguard enable",
+      "storm-control action shutdown",
+      "switchport port-security violation shutdown"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "By default storm control only drops the excess traffic class. storm-control action shutdown err-disables the port when the storm is detected.",
+    "whyWrong": {
+      "0": "The trap action sends an SNMP trap; it does not take the port out of service.",
+      "1": "BPDU guard reacts to received BPDUs, not to broadcast levels.",
+      "3": "That port-security mode reacts to unauthorized MAC addresses, not to broadcast levels."
+    }
   }
 ]

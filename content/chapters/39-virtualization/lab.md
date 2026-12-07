@@ -7,7 +7,7 @@ minutes: 40
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Packet Tracer has no hypervisor, so in steps 1 to 5 a second 2960 stands in for a host's virtual switch. Its access ports are the virtual ports, the two PCs behind it are the VMs, and its Gi0/1 is the host's physical uplink. The tagging and MAC learning you see on SW1 are what a real virtualized host produces. The core lab, Steps 1–5, takes about 40 minutes in Packet Tracer: you build the host uplink, break one VLAN and restore it, and save a verified baseline. The optional extension, Steps 6–9, adds about 30 minutes: it builds two VRFs on one router and needs a full IOS image, such as IOSv in Cisco Modeling Labs (CML). Without one, read those steps as a paper exercise and work from the outputs shown.
+Packet Tracer has no hypervisor, so in steps 1 to 5 a second 2960 stands in for a host's virtual switch. Its access ports are the virtual ports, the two PCs behind it are the VMs, and its Gi0/1 is the host's physical uplink. The tagging and MAC learning you see on SW1 are what a real virtualized host produces. The core lab, Steps 1–5, takes about 40 minutes in Packet Tracer: you build the host uplink, break one VLAN and restore it, and save a verified baseline. The optional extension, Steps 6–9, adds about 30 minutes: it builds two VRFs on one router. Packet Tracer cannot run these steps, because its routers have no VRF commands; they need a full IOS image, such as IOSv in Cisco Modeling Labs (CML). Without one, read those steps as a worked example and work from the outputs shown.
 
 ## Topology
 
@@ -178,7 +178,7 @@ Both VLANs pass again, and both switches keep their configuration after a reload
 
 ## Step 6: Extension: Set up two VRFs on a supported image
 
-Steps 6 to 9 are the optional extension. The exam asks you to explain VRFs, and these steps let you see the behaviour for yourself. Start a new CML lab with one IOSv router and open its console. It needs no cables, PCs or external connector. If you have no CML, or your image rejects `vrf definition`, read on and work from the outputs shown. A Packet Tracer router is not a substitute.
+Packet Tracer cannot run Steps 6 to 9: its routers reject `vrf definition`, `show vrf` and the other VRF commands. Run them on an IOSv router in CML, or read them and their expected output as a worked example. The exam asks you to explain VRFs, and these steps let you see the behaviour for yourself. Start a new CML lab with one IOSv router and open its console. It needs no cables, PCs or external connector. If you have no CML, or your image rejects `vrf definition`, read on and work from the outputs shown.
 
 The configuration creates VRFs BLUE and RED, then gives a loopback in each of them the same address. Loopback0 stays in the global table for comparison. Each `vrf forwarding` line comes before its `ip address` line, because assigning a VRF removes an address that is already there.
 
@@ -280,7 +280,7 @@ Loopback10 is back in BLUE with its /32, and both VRF pings succeed. Press Enter
 - Only one VLAN works: compare the allowed list at both ends of the trunk.
 - Gi0/1 is not trunking: confirm `switchport mode trunk` at both ends and wait for spanning tree.
 - A plain ping fails but `ping vrf` works: the address is in a VRF and the plain ping used the global table. No route needs changing.
-- IOS rejects `vrf definition`: note the platform and version, then continue on paper.
+- The router rejects `vrf definition`: Packet Tracer has no VRF support, so move to CML or continue on paper. On another image, note the platform and version.
 
 ### Evidence to keep
 

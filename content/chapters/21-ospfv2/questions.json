@@ -495,7 +495,9 @@
     "type": "single",
     "objectives": [
       "v1:3.4.a",
-      "v2:3.3.a"
+      "v2:3.3.a",
+      "v1:3.4.d",
+      "v2:3.3.d"
     ],
     "difficulty": 2,
     "prompt": "You configure a new router-id on a router that has OSPF neighbors, but show ip ospf still shows the old RID. What should you do?",
@@ -1051,6 +1053,58 @@
       "0": "A DROTHER is Full with the DR; this is normal.",
       "1": "A DROTHER is Full with the BDR; this is normal.",
       "2": "Two DROTHERs stay at 2-Way with each other; this is normal."
+    }
+  },
+  {
+    "id": "ospfv2-q41",
+    "type": "single",
+    "objectives": [
+      "v1:3.4.b",
+      "v2:3.3.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 and R3 are the only routers on an Ethernet /30 link. Both interfaces have ip ospf network point-to-point, and the adjacency is healthy. Which entry does R1's show ip ospf neighbor show for R3?",
+    "options": [
+      "3.3.3.3  FULL/DR",
+      "3.3.3.3  2WAY/DROTHER",
+      "3.3.3.3  FULL/  -",
+      "3.3.3.3  FULL/BDR"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A point-to-point network type elects no DR or BDR, so a healthy neighbor shows FULL with a dash in place of a role.",
+    "whyWrong": {
+      "0": "No DR is elected on a point-to-point network type.",
+      "1": "2-Way is normal only between two DROTHERs on a broadcast segment; two point-to-point neighbors go to Full.",
+      "3": "No BDR is elected on a point-to-point network type."
+    }
+  },
+  {
+    "id": "ospfv2-q42",
+    "type": "single",
+    "objectives": [
+      "v1:3.4.b",
+      "v2:3.3.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An engineer enters ip ospf network point-to-point on both ends of an Ethernet link that joins exactly two routers. Which result is expected?",
+    "options": [
+      "The link stops using Ethernet frames and uses HDLC",
+      "The Hello and dead timers change to 30 and 120 seconds",
+      "Hellos go to 224.0.0.6 instead of 224.0.0.5",
+      "No DR or BDR is elected, and the timers stay 10 and 40"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The network type changes only how OSPF treats the link. There is no DR or BDR election and no election wait, Hellos still go to 224.0.0.5, and the timers stay at 10 and 40 seconds.",
+    "whyWrong": {
+      "0": "The frames are still Ethernet; only OSPF's treatment of the link changes.",
+      "1": "On a point-to-point interface the timers stay at 10 and 40 seconds.",
+      "2": "Point-to-point Hellos still go to 224.0.0.5, the all-OSPF-routers address."
     }
   }
 ]

@@ -30,7 +30,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.1.e",
+      "v1:3.1.f"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -56,7 +58,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 1,
     "exhibit": {
@@ -138,7 +142,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 1,
     "exhibit": {
@@ -168,7 +174,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -194,7 +202,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -224,7 +234,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -254,7 +266,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.a",
+      "v2:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -280,7 +294,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.c",
+      "v2:3.2.c"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -306,7 +322,9 @@
     "type": "multi",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -336,7 +354,10 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.c",
+      "v2:3.2.c",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -392,7 +413,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -479,7 +502,8 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "prompt": "Which installed route carries a packet to 2001:db8:44:ab3d::8?",
@@ -509,7 +533,10 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.c",
+      "v2:3.2.c",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "prompt": "The temporary /128 is removed. Which route now matches that destination?",
@@ -539,7 +566,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -569,7 +598,11 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.c",
+      "v2:3.2.c",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "prompt": "Why does the standby path already carry traffic for 2001:db8:18::25?",
@@ -599,7 +632,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "prompt": "The configured static does not install. What should you check first?",
@@ -629,7 +664,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "prompt": "What does the redundant design lack?",
@@ -659,7 +696,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "prompt": "What follows from this failed remote ping?",
@@ -689,7 +728,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 3,
     "prompt": "The endpoint ping fails but the explicitly sourced router ping works. Which return route is missing?",
@@ -719,7 +760,10 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.c",
+      "v2:3.2.c",
+      "v1:3.2.a"
     ],
     "difficulty": 3,
     "prompt": "The selected /128 host route has a next hop that cannot be resolved. What happens to packets for that host?",
@@ -801,7 +845,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -827,7 +873,8 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.1.e"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -853,7 +900,8 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -879,7 +927,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -905,7 +955,11 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d",
+      "v1:3.3.a",
+      "v2:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": null,

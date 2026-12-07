@@ -10,7 +10,7 @@ Use a new Packet Tracer file and devices with default configurations. You will e
 
 The core lab, Steps 1–4, takes about 45 minutes: you build the baseline, apply a numbered standard ACL, replace it with a named extended ACL, insert an exception by sequence number and verify each with `show access-lists` and `show ip interface`. The optional extension, Steps 5–8, adds about 40 minutes: a return-traffic filter and the limit of `established`, an `access-class` on the VTY lines, and a missing-return-rule fault with its repair.
 
-The expected results were written from the design, not captured from a run, so counters and failure messages may differ in your version. Where a step inserts or deletes a numbered entry, a replacement-list alternative is given in case your image does not support sequence editing.
+The expected results were written from the design, not captured from a run, so counters and failure messages may differ in your version. Packet Tracer accepts sequence numbers in named ACLs, so you can insert and delete numbered entries as shown.
 
 ## Topology
 
@@ -123,8 +123,6 @@ R1# show ip interface gigabitethernet0/1
 
 :::
 
-If the image rejects explicit entry numbers, enter the three ACEs without them in the displayed order, then inspect their assigned numbers. For the following exercise use the complete replacement fallback if insertion is also unavailable.
-
 From PC-A, reload HTTP on WEB, ping WEB, and ping FILES. From PC-B, ping FILES. Predict the first matching entry before each test.
 
 :::solution Check the packet worksheet after attempting it
@@ -149,28 +147,13 @@ R1(config-ext-nacl)# end
 R1# show access-lists CLIENTS-IN
 ```
 
-If insertion is unsupported, build CLIENTS-V2 without sequence numbers, in order: the HTTP permit, the PC-A echo permit, the deny to WEB, and the final permit. The following is the complete fallback; use it only instead of insertion, and use CLIENTS-V2 wherever later instructions refer to the active client list.
-
-```ios R1
-R1# configure terminal
-R1(config)# ip access-list extended CLIENTS-V2
-R1(config-ext-nacl)# permit tcp 10.100.10.0 0.0.0.255 host 10.100.20.20 eq 80
-R1(config-ext-nacl)# permit icmp host 10.100.10.10 host 10.100.20.20 echo
-R1(config-ext-nacl)# deny ip 10.100.10.0 0.0.0.255 host 10.100.20.20
-R1(config-ext-nacl)# permit ip any any
-R1(config-ext-nacl)# exit
-R1(config)# interface gigabitethernet0/0
-R1(config-if)# ip access-group CLIENTS-V2 in
-R1(config-if)# end
-```
-
-Ping WEB from each PC. On supported IOS, optionally run `ip access-list resequence CLIENTS-IN 100 10` in global configuration and inspect the resulting sequence order. It changes numbering, not the intended policy. If rejected, keep the existing numbers; subsequent steps do not depend on them. Do not assume resequencing preserves counter values on every image.
+Ping WEB from each PC. On real IOS, `ip access-list resequence CLIENTS-IN 100 10` in global configuration renumbers the entries from 100 in steps of 10; it changes numbering, not the policy. Packet Tracer does not have the command, so keep the existing numbers; later steps do not depend on them.
 
 :::expected
 PC-A's echo matches its exception before the deny and succeeds. PC-B's echo still reaches the deny. The HTTP policy is unchanged. An exception below the deny would have no effect.
 :::
 
-This ends the core lab. Run `show ip interface gigabitethernet0/0` once more and confirm the inbound access list is the active client list. If you stop here, save with `copy running-config startup-config` and save the project as `acl-core.pkt`.
+This ends the core lab. Run `show ip interface gigabitethernet0/0` once more and confirm the inbound access list is CLIENTS-IN. If you stop here, save with `copy running-config startup-config` and save the project as `acl-core.pkt`.
 
 ```state
 {"status":"Exception 15 before deny 20","tone":"ok","focus":["R"],"flows":[{"event":["R"],"wait":1.2,"tags":{"R":"Insert 15 before deny 20"}},{"path":["A","S1","R","S2","W"],"back":true,"label":"PC-A pings WEB","tags":{"R":"Permit 15 · echo from host .10"}},{"path":["B","S1","R"],"label":"PC-B pings WEB","stop":"R","stopText":"Misses 15 · deny 20"}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"}],"chips":[{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["PC-A echo to WEB","Permit 15 · succeeds","ok"],["PC-B echo to WEB","Still deny 20"],["HTTP policy","Unchanged","ok"],["Exception below deny 20","Would have no effect"]]}
@@ -195,7 +178,7 @@ R1(config-if)# end
 R1# show access-lists SERVERS-IN
 ```
 
-If explicit sequence syntax was unavailable earlier, omit the numbers here and inspect the assigned numbers. From PC-A, test HTTP and ping to WEB again. From WEB's Desktop → Command Prompt, ping `10.100.10.10`. Then explain the result for an invented TCP packet from WEB to PC-A with ACK set, even though no matching client connection exists.
+From PC-A, test HTTP and ping to WEB again. From WEB's Desktop → Command Prompt, ping `10.100.10.10`. Then explain the result for an invented TCP packet from WEB to PC-A with ACK set, even though no matching client connection exists.
 
 :::solution Compare the return-packet predictions
 PC-A's HTTP responses and echo replies are permitted. WEB's own echo requests are denied. The invented ACK packet would match the TCP permit: that is the important limitation. The observed application behavior is consistent with normal replies, but the ACL has no connection table.
@@ -207,16 +190,13 @@ PC-A's HTTP responses and echo replies are permitted. WEB's own echo requests ar
 
 ## Step 6: Extension: Restrict incoming SSH management to PC-A
 
-Create the SSH service first. These credentials are for this isolated exercise. Use the local CLI tab throughout. When the RSA command asks for a modulus, enter `2048`, then continue with the next block. If your image cannot create that key, complete the VTY policy as a configuration review and use a supported IOS image for live SSH; do not silently substitute an insecure production setting.
+Create the SSH service first. These credentials are for this isolated exercise. Use the local CLI tab throughout. Packet Tracer needs the `general-keys` keyword in the one-line RSA command; current IOS also accepts `crypto key generate rsa modulus 2048`.
 
 ```ios R1
 R1# configure terminal
 R1(config)# ip domain-name ccna.test
 R1(config)# username labadmin secret LabAdmin34!
-R1(config)# crypto key generate rsa
-```
-
-```ios R1
+R1(config)# crypto key generate rsa general-keys modulus 2048
 R1(config)# ip ssh version 2
 R1(config)# ip access-list standard VTY-ADMINS
 R1(config-std-nacl)# permit host 10.100.10.10
@@ -231,7 +211,7 @@ R1# show running-config
 R1# show ip ssh
 ```
 
-The 0–4 range is the baseline used here. If the running configuration also has `line vty 5 15`, enter that range and apply the same three line commands; every available VTY must have the restriction. If your version rejects `show line`, the running configuration shows the same VTY ranges. If it rejects a named list in `access-class`, build the same rule as a numbered list, `access-list 15 permit host 10.100.10.10`, and apply it with `access-class 15 in`; the result is the same.
+The 0–4 range is the baseline used here, and it is every VTY line a 2911 has in Packet Tracer: `show line` lists five. If the running configuration also has `line vty 5 15`, enter that range and apply the same three line commands; every available VTY must have the restriction.
 
 From PC-A, run `ssh -l labadmin 10.100.10.1`, enter `LabAdmin34!`, then `exit`. Repeat from PC-B. Also repeat PC-B's ping to FILES to distinguish management control from transit filtering.
 
@@ -255,7 +235,7 @@ R1(config-ext-nacl)# end
 R1# show access-lists SERVERS-IN
 ```
 
-If sequence deletion is unsupported, remove the exact permit with `no permit tcp 10.100.20.0 0.0.0.255 10.100.10.0 0.0.0.255 established` inside the named ACL and verify the result. Now open PC-B's browser for the first time and request `http://10.100.20.20`. From PC-A, ping WEB. Read both ACLs before making a repair. In Simulation mode, include TCP/HTTP if needed to confirm that a fresh HTTP connection was attempted rather than relying on a cached page.
+Now open PC-B's browser for the first time and request `http://10.100.20.20`. From PC-A, ping WEB. Read both ACLs before making a repair. In Simulation mode, include TCP/HTTP if needed to confirm that a fresh HTTP connection was attempted rather than relying on a cached page.
 
 :::expected
 The HTTP request is allowed into R1 by the client list, but WEB's TCP response reaches the explicit deny in SERVERS-IN. The connection fails. PC-A's ICMP ping still succeeds because echo-reply remains permitted. A working ping therefore does not prove the web application's return traffic is allowed. Stop and record this fault state before Step 8.
@@ -267,7 +247,7 @@ The HTTP request is allowed into R1 by the client list, but WEB's TCP response r
 
 ## Step 8: Extension: Restore the rule, retest and save
 
-On an image supporting sequence insertion, restore the missing permit before the deny:
+Restore the missing permit with its sequence number so it sits before the deny. Do not append the restored permit below the existing deny.
 
 ```ios R1
 R1# configure terminal
@@ -276,21 +256,7 @@ R1(config-ext-nacl)# 10 permit tcp 10.100.20.0 0.0.0.255 10.100.10.0 0.0.0.255 e
 R1(config-ext-nacl)# end
 ```
 
-If insertion is unsupported, create SERVERS-V2 with the TCP permit, echo-reply permit and deny in that order, then replace the G0/1 inbound attachment. Do not append the restored permit below the existing deny.
-
-```ios R1
-R1# configure terminal
-R1(config)# ip access-list extended SERVERS-V2
-R1(config-ext-nacl)# permit tcp 10.100.20.0 0.0.0.255 10.100.10.0 0.0.0.255 established
-R1(config-ext-nacl)# permit icmp 10.100.20.0 0.0.0.255 10.100.10.0 0.0.0.255 echo-reply
-R1(config-ext-nacl)# deny ip any any
-R1(config-ext-nacl)# exit
-R1(config)# interface gigabitethernet0/1
-R1(config-if)# ip access-group SERVERS-V2 in
-R1(config-if)# end
-```
-
-Use only the recovery appropriate to your image. Retry PC-B's HTTP request, both PCs' pings to FILES, PC-A's ping to WEB, and PC-B's ping to WEB. Repeat fresh SSH from PC-A and a denied attempt from PC-B. Confirm both interface attachments and every VTY range, then save:
+Retry PC-B's HTTP request, both PCs' pings to FILES, PC-A's ping to WEB, and PC-B's ping to WEB. Repeat fresh SSH from PC-A and a denied attempt from PC-B. Confirm both interface attachments and every VTY range, then save:
 
 ```ios R1
 R1# show ip interface gigabitethernet0/0
@@ -323,7 +289,7 @@ HTTP works again. Both clients reach FILES. PC-A can ping WEB; PC-B cannot. The 
 - If an exception has no effect, locate the first matching entry. An earlier deny can prevent a later permit from being considered.
 - If an ACL counter does not change, check its attachment, direction, the actual packet fields, and earlier rules. Counters alone do not prove the route or application is healthy.
 - If SSH fails for PC-A, confirm SSH is enabled, local authentication is configured, the username is correct, the VTY source matches, and the interface list permits traffic to R1.
-- If a command is unsupported, use the stated replacement-list or paper fallback. Do not erase the live ACL in an attempt to reproduce a screenshot.
+- If a command is rejected, read where the caret points and compare the line with the block. Do not erase the live ACL in an attempt to reproduce a screenshot.
 
 ## Challenge
 

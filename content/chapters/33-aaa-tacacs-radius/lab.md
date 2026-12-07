@@ -4,7 +4,7 @@ environment: mixed
 devices: ["1 × 2911 router (R1)", "1 × 2960 switch (SW1)", "1 × PC-PT (Admin-PC)", "1 × Server-PT (AAA)", "Modern IOS/IOS XE syntax worksheet"]
 minutes: 45
 ---
-You will give R1 a local account and a console login that never depends on a server, then make its SSH logins use a central AAA server: first with TACACS+, then, in a second copy of the project, with RADIUS. **Steps 1–7 are the core and take about 45 minutes in Packet Tracer 8.x:** local SSH, explicit AAA lists, and a TACACS+ client tested against the Server-PT AAA service, ending with a restored and saved working copy. **Steps 8–12 are an optional 40-minute extension:** the same tests with RADIUS (Steps 8–11) and a translation to current IOS named-server syntax (Step 12). For each protocol you test the three outcomes the lesson describes: the server accepts the login, the server rejects it (no fallback), and the server does not answer (fallback to local). Packet Tracer uses the older `tacacs-server host` and `radius-server host` commands, so the last step translates the configuration to the named-server syntax of current IOS. The expected results were written from the IOS documentation, not captured from a run; where your version behaves differently, record what you see.
+You will give R1 a local account and a console login that never depends on a server, then make its SSH logins use a central AAA server: first with TACACS+, then, in a second copy of the project, with RADIUS. **Steps 1–7 are the core and take about 45 minutes in Packet Tracer:** local SSH, explicit AAA lists, and a TACACS+ client tested against the Server-PT AAA service, ending with a restored and saved working copy. **Steps 8–12 are an optional 40-minute extension:** the same tests with RADIUS (Steps 8–11) and a translation to current IOS named-server syntax (Step 12). For each protocol you test the three outcomes the lesson describes: the server accepts the login, the server rejects it (no fallback), and the server does not answer (fallback to local). Packet Tracer uses the older `tacacs-server host` and `radius-server host` commands, so the last step translates the configuration to the named-server syntax of current IOS. The expected results were written from the IOS documentation, not captured from a run; where your version behaves differently, record what you see.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -95,7 +95,7 @@ R1# show running-config
 R1# show ip ssh
 ```
 
-If the RSA one-line form is unsupported, use `crypto key generate rsa` in global configuration and answer 2048 at its modulus prompt. Inspect the complete VTY configuration. If the image also has `line vty 5 15`, apply `login local`, `transport input ssh`, and `exec-timeout 5 0` to that existing range in line configuration mode too.
+Inspect the complete VTY configuration. A 2911 in Packet Tracer has only `line vty 0 4`. If the image also has `line vty 5 15`, apply `login local`, `transport input ssh`, and `exec-timeout 5 0` to that existing range in line configuration mode too.
 
 From Admin-PC Command Prompt run:
 
@@ -131,6 +131,8 @@ R1(config-line)# login authentication VTY-AUTH
 R1(config-line)# transport input ssh
 R1(config-line)# end
 ```
+
+Once `aaa new-model` is on, a line refuses `login local` ("AAA is enabled. Command not supported. Use an aaa authentication methodlist"), so every line binding from here on uses `login authentication` and a list name.
 
 If an additional VTY range was found, bind it to the same named list now:
 
@@ -168,7 +170,7 @@ First fill in the prediction column below for a VTY list that tries the central 
 
 On AAA → Services → AAA, set Service On. Add a network client named R1 with Client IP `10.0.0.1`, Secret `Lab-Tacacs-Key-2026!`, and TACACS/TACACS+ server type as named by the GUI. Add central user `morgan` with password `Lab-Morgan-2026!`. Do not add `recovery` to the central service. Inspect the resulting client/user rows before configuring R1.
 
-The following uses classic IOS server syntax, commonly available in simulator images:
+The following uses classic IOS server syntax, which is the form Packet Tracer accepts:
 
 ```ios R1
 R1# configure terminal
@@ -178,7 +180,7 @@ R1(config)# end
 R1# show running-config
 ```
 
-If your Packet Tracer version rejects only the inline `key`, enter the server and the key as two commands: `tacacs-server host 10.0.0.100`, then `tacacs-server key Lab-Tacacs-Key-2026!`. If the classic server command is rejected altogether but named TACACS+ objects are available, use the complete TACACS+ translation in Step 12 and substitute group `MGMT-TAC` in this list. Do not configure both alternatives. If the image has no usable server-client syntax, keep the local baseline and perform the central tests as a paper exercise with the lesson's documented method results.
+Current IOS and IOS XE define the server as a named `tacacs server` object inside an `aaa group server tacacs+` group. Packet Tracer has neither command; Step 12 shows that form on paper.
 
 :::expected
 The VTY list now selects the one defined TACACS+ server before local. The default and CONSOLE lists remain local-only. R1 is the server's client at .1; .50 is the SSH user endpoint and would be the wrong client IP for the AAA server entry.
@@ -204,7 +206,7 @@ Morgan's intended authentication succeeds. An explicit central FAIL rejects the 
 
 ## Step 6: Observe TACACS+ service unavailability
 
-Close remote test sessions. On AAA → Services → AAA, set Service Off. Start a fresh recovery SSH login. Then try Morgan, who does not exist locally. From the console inspect supported `show aaa servers` or `show tacacs` output; use Simulation to inspect the request path if available. A disabled TCP service might refuse a connection promptly or produce a timeout; do not require a fixed delay.
+Close remote test sessions. On AAA → Services → AAA, set Service Off. Start a fresh recovery SSH login. Then try Morgan, who does not exist locally. On real IOS, `show aaa servers` and `show tacacs` report the server state and counters; Packet Tracer has neither command, so use Simulation mode to watch the request leave R1 and get no answer. A disabled TCP service might refuse a connection promptly or produce a timeout; do not require a fixed delay.
 
 :::expected
 When the TACACS+ group cannot complete authentication and returns ERROR, the local method can accept recovery. Morgan fails because the local database contains no Morgan account. A delay alone is not proof of this branch; correlate the controlled service state, selected list, and available evidence. Keep the service Off only for this step.
@@ -216,7 +218,7 @@ When the TACACS+ group cannot complete authentication and returns ERROR, the loc
 
 ## Step 7: Restore TACACS+ service and save its working copy
 
-Turn the AAA service On. Verify a new successful Morgan login and a new console recovery login while preserving a tested active session during the console check. Confirm `VTY-AUTH group tacacs+ local` or the chosen named-group equivalent and CONSOLE local. If a debug was used on supported software, stop it:
+Turn the AAA service On. Verify a new successful Morgan login and a new console recovery login while preserving a tested active session during the console check. Confirm `VTY-AUTH group tacacs+ local` and CONSOLE local. If a debug was used on supported software, stop it:
 
 ```ios R1
 R1# undebug all
@@ -240,13 +242,13 @@ Predict whether changing from TACACS+ to RADIUS changes the FAIL-versus-ERROR ru
 
 Open `aaa-local-baseline.pkt`, then Save As `aaa-radius-work.pkt`. This avoids mixing two protocol exercises. Configure AAA → Services → AAA with Service On, client R1 at .1, RADIUS type, key `Lab-Radius-Key-2026!`, and central user Morgan with the table's password.
 
-Inspect the server's displayed or documented RADIUS port. If configurable, select standard authentication 1812 and accounting 1813. If the simulator fixes the authentication port at 1645, use the explicit legacy pair 1645/1646 in the alternative below and record it. Do not assume every Packet Tracer release has the same GUI or port defaults. If no reliable port setting/evidence is available, use the standard pair as a paper configuration and do not claim a successful central test.
+Inspect the server's displayed or documented RADIUS port. If configurable, select standard authentication port 1812. If the simulator fixes the authentication port at 1645, use the legacy alternative below and record it. Do not assume every Packet Tracer release has the same GUI or port defaults. If no reliable port setting/evidence is available, use the standard port as a paper configuration and do not claim a successful central test.
 
-For a service at 1812/1813:
+For a service at 1812:
 
 ```ios R1
 R1# configure terminal
-R1(config)# radius-server host 10.0.0.100 auth-port 1812 acct-port 1813 key Lab-Radius-Key-2026!
+R1(config)# radius-server host 10.0.0.100 auth-port 1812 key Lab-Radius-Key-2026!
 R1(config)# aaa authentication login VTY-AUTH group radius local
 R1(config)# end
 ```
@@ -255,24 +257,24 @@ For the documented/observed legacy 1645 service, use this block instead:
 
 ```ios R1
 R1# configure terminal
-R1(config)# radius-server host 10.0.0.100 auth-port 1645 acct-port 1646 key Lab-Radius-Key-2026!
+R1(config)# radius-server host 10.0.0.100 auth-port 1645 key Lab-Radius-Key-2026!
 R1(config)# aaa authentication login VTY-AUTH group radius local
 R1(config)# end
 ```
 
-Choose exactly one. If the classic form is unsupported, use Step 12's named RADIUS block with the verified port pair and group `MGMT-RAD` instead. Accounting is not enabled merely by defining its destination port.
+Choose exactly one. On real IOS the same command also takes the accounting port, as in `radius-server host 10.0.0.100 auth-port 1812 acct-port 1813 key …`; Packet Tracer accepts only `auth-port` and `key` after the address. Accounting is not enabled merely by defining its destination port.
 
 :::expected
 R1's server address, client source, shared key, and selected authentication port match the service. VTY-AUTH uses RADIUS before local; CONSOLE remains local-only. The standard and legacy examples differ in explicit port values, not in fallback policy.
 :::
 
 ```state
-{"status":"RADIUS copy configured","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: radius → local"},{"node":"A","text":"Service On · RADIUS client .1","tone":"ok"}],"rows":[["Copy","aaa-radius-work.pkt, from baseline"],["Auth/acct ports","1812/1813, or verified 1645/1646"],["VTY-AUTH","group radius, then local"],["CONSOLE","Still local only"]]}
+{"status":"RADIUS copy configured","focus":["R","A"],"chips":[{"node":"R","text":"VTY-AUTH: radius → local"},{"node":"A","text":"Service On · RADIUS client .1","tone":"ok"}],"rows":[["Copy","aaa-radius-work.pkt, from baseline"],["Auth port","1812, or verified 1645"],["VTY-AUTH","group radius, then local"],["CONSOLE","Still local only"]]}
 ```
 
 ## Step 9: Extension: Verify RADIUS success and rejection
 
-Repeat fresh Morgan authentication, then a wrong Morgan password. Test local-only recovery while central service is On and inspect the actual result. Use `show radius statistics` or `show aaa servers` where supported; otherwise use the controlled accounts, service configuration, and Simulation evidence with a stated limit. A direct `test aaa` command, if available, does not replace the SSH binding test.
+Repeat fresh Morgan authentication, then a wrong Morgan password. Test local-only recovery while central service is On and inspect the actual result. On real IOS, `show radius statistics` and `show aaa servers` count the requests and replies. Packet Tracer has neither command, so your evidence is the controlled accounts, the service configuration and what Simulation mode shows. A direct `test aaa` command, if available, does not replace the SSH binding test.
 
 :::expected
 A valid central account can authenticate. An Access-Reject is a completed denial and does not allow local fallback. An Access-Challenge continues authentication rather than meaning either success or server failure. No per-command authorization or accounting outcome is asserted by these login-only tests.
@@ -308,7 +310,7 @@ RADIUS service is restored, its configured authentication port is documented, an
 
 ## Step 12: Extension: Translate both clients to named server objects
 
-Complete a paper configuration from the requirements below before opening the solution. On supporting IOS/IOS XE software, you may then apply one translation to a fresh copy of the local baseline and repeat the fresh-session checks. Do not paste it over existing classic server definitions. If you reached this step because the earlier classic form was unsupported, use the solution directly as the supplied setup for that branch, then return to its tests.
+Packet Tracer cannot run this step: it has no `tacacs server` or `aaa group server` command, and its `radius server` object takes only `address` and `key`. Write the configuration on paper from the requirements below, then read the solution as a worked example for current IOS and IOS XE. On real equipment you may apply one translation to a fresh copy of the local baseline and repeat the fresh-session checks; do not paste it over existing classic server definitions.
 
 | Configuration component | TACACS+ copy | RADIUS copy |
 |---|---|---|
@@ -318,7 +320,7 @@ Complete a paper configuration from the requirements below before opening the so
 | Named group containing the object | MGMT-TAC | MGMT-RAD |
 | Login list | VTY-AUTH: selected group, then local | VTY-AUTH: selected group, then local |
 | Existing VTY binding | login authentication VTY-AUTH | login authentication VTY-AUTH |
-| RADIUS ports | Not applicable | Verified server pair from Step 8 |
+| RADIUS ports | Not applicable | 1812/1813, or 1645/1646 if Step 8 found the legacy port |
 
 Write the object, group membership, method list, and line-binding relationship. Explain why an object can exist without a login ever using it, and why defining an accounting destination does not prove that accounting records are being sent.
 
@@ -351,9 +353,9 @@ R1(config)# aaa authentication login VTY-AUTH group MGMT-RAD local
 R1(config)# end
 ```
 
-Use the RADIUS server's actual verified pair: the shown block uses 1812/1813; replace it with 1645/1646 only for the verified legacy service. TAC1 belongs to MGMT-TAC, and RAD1 belongs to MGMT-RAD. The line selects VTY-AUTH, that list selects the named group, and the group contains the server. A missing group member or a different line binding breaks that selection chain even if the object is correctly defined.
+Use the RADIUS server's actual port pair: the shown block uses 1812/1813; replace it with 1645/1646 only for a legacy service. TAC1 belongs to MGMT-TAC, and RAD1 belongs to MGMT-RAD. The line selects VTY-AUTH, that list selects the named group, and the group contains the server. A missing group member or a different line binding breaks that selection chain even if the object is correctly defined.
 
-CONSOLE remains local-only. These blocks configure login authentication, not EXEC/command authorization or accounting policy. On a supporting image, verify new successful, rejected, and unavailable-server logins through the selected VTY list; restore service afterward. A paper translation is not a measured successful login.
+CONSOLE remains local-only. These blocks configure login authentication, not EXEC/command authorization or accounting policy. On real IOS or IOS XE, verify new successful, rejected, and unavailable-server logins through the selected VTY list; restore service afterward. A paper translation is not a measured successful login.
 :::
 
 ### Evidence to keep

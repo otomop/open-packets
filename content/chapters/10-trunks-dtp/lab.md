@@ -6,7 +6,7 @@ minutes: 45
 ---
 Build two working VLANs across one trunk. Then remove one allowed VLAN and introduce a native mismatch, recording each fault before restoring it. The core lab, Steps 1–8, takes about 45 minutes: you build the trunk, prove the baseline, break and repair the allowed list and the native VLAN, and save the working configuration at the end of Step 8. The optional extension, Steps 9–10, adds about 15 minutes: you apply trunk settings to a disconnected AP port and save the final configuration.
 
-Use a fresh Packet Tracer file and the devices' CLI tabs, which provide console access independent of the trunk. If the initial configuration dialog appears, answer `no` and press Enter. These instructions use the Packet Tracer 2960 model's `FastEthernet0/1`, `FastEthernet0/2` and `GigabitEthernet0/1` interfaces. Inspect the selected model before wiring. If your display differs from the output shown, rely on the stated configuration and connectivity checks.
+Use a fresh Packet Tracer file and the devices' CLI tabs, which provide console access independent of the trunk. A 2960 does not ask the initial-configuration question. These instructions use the Packet Tracer 2960 model's `FastEthernet0/1`, `FastEthernet0/2` and `GigabitEthernet0/1` interfaces. Inspect the selected model before wiring. If your display differs from the output shown, rely on the stated configuration and connectivity checks.
 
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.

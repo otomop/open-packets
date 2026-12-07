@@ -620,5 +620,31 @@
       "1": "Policy defines which groups may communicate.",
       "2": "Provision discovers devices and pushes configuration and software."
     }
+  },
+  {
+    "id": "network-management-and-sdn-q29",
+    "type": "single",
+    "objectives": [
+      "v1:6.2",
+      "v2:5.3"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A company must stop guest users reaching the finance subnet across 40 access switches. How does the work differ between a traditional network and a controller-based one?",
+    "options": [
+      "Traditional: one central policy. Controller-based: the same ACL typed on each switch.",
+      "Traditional: configuration on each switch. Controller-based: intent defined once and pushed to all.",
+      "Traditional: one ACL on the core only. Controller-based: the controller filters the traffic itself.",
+      "Both need the same lines typed on each switch; only the controller adds a GUI."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "In a traditional network, policy is written line by line in each device's configuration. A controller takes the policy once as network-wide intent, translates it into device configuration and pushes it to every switch. The switches still forward the traffic.",
+    "whyWrong": {
+      "0": "This reverses the two models; traditional networks have no central policy service.",
+      "2": "User traffic does not pass through the controller; the network devices forward it.",
+      "3": "A controller generates and pushes the configuration, so nobody types the lines 40 times."
+    }
   }
 ]

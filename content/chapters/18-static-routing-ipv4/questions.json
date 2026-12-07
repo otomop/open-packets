@@ -4,7 +4,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.a",
+      "v2:3.2.a"
     ],
     "difficulty": 1,
     "exhibit": {
@@ -34,7 +36,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -60,7 +64,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 1,
     "exhibit": {
@@ -142,7 +148,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.c",
+      "v2:3.2.c"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -168,7 +176,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -198,7 +208,9 @@
     "type": "multi",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -224,7 +236,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -254,7 +268,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.a",
+      "v2:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -280,7 +296,10 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -310,7 +329,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -366,7 +387,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -392,7 +415,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -418,7 +443,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -448,7 +475,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -478,7 +507,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -508,7 +539,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -538,7 +571,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -568,7 +603,11 @@
     "type": "multi",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -600,7 +639,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 3,
     "exhibit": {
@@ -630,7 +671,9 @@
     "type": "multi",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 3,
     "exhibit": {
@@ -662,7 +705,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 3,
     "exhibit": {
@@ -722,7 +767,8 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.1.e"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -748,7 +794,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.c",
+      "v2:3.2.c"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -774,7 +822,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -800,7 +850,8 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.1.e"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -826,7 +877,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -852,7 +905,9 @@
     "type": "single",
     "objectives": [
       "v1:3.3",
-      "v2:3.2"
+      "v2:3.2",
+      "v1:3.3.b",
+      "v2:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": null,

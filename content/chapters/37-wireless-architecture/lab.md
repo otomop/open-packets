@@ -1,7 +1,7 @@
 ---
 title: Build the wired foundation for a controller WLAN
 environment: mixed
-devices: ["1 × 2911 router", "1 × 2960 switch", "1 × WLC-3504 where available", "1 × LAP-PT", "2 × PC-PT", "1 × Server-PT"]
+devices: ["1 × 2911 router", "1 × 2960-24TT switch", "1 × WLC-3504 where available", "1 × LAP-PT", "2 × PC-PT", "1 × Server-PT"]
 minutes: 50
 ---
 
@@ -37,7 +37,7 @@ Add Server-PT WEB20 on SW1 Fa0/4 with a copper straight-through cable. There is 
 
 ## Step 1: Place, power and cable the devices
 
-Place the named models, cable the listed interfaces and name the PCs ADMIN and TEST20. Open AP1's Physical tab and fit its power adapter. The 2960 in Packet Tracer is not a PoE switch, so the AP gets no power from its Ethernet cable.
+Place the named models, cable the listed interfaces and name the PCs ADMIN and TEST20. Open AP1's Physical tab and fit its power adapter. The 2960-24TT has no PoE, so the AP gets no power from its Ethernet cable.
 
 On both PCs and WEB20, use Desktop → IP Configuration to enter each static address, `255.255.255.0` mask and gateway from the table. Leave DNS blank. On WEB20 select Services → HTTP → On; use its disposable local page as the service target. Keep the controller disconnected from any real network.
 
@@ -215,11 +215,13 @@ From TEST20 ping `192.168.20.5`. Then inspect SW1:
 
 ```ios SW1
 SW1# show interfaces trunk
-SW1# show mac address-table dynamic vlan 20
+SW1# show mac address-table dynamic
 ```
 
+On real IOS you can add `vlan 20` to that command to list only VLAN 20; Packet Tracer does not accept the `vlan` keyword here, so read the VLAN 20 rows of the full table.
+
 :::expected
-Fa0/24 is trunking with native VLAN 10 and allows VLANs 10 and 20. The ping succeeds and SW1 learns the controller's MAC address in VLAN 20 on Fa0/24, so one cable carries untagged management and tagged `users` traffic. That is why the controller port is a trunk while the AP port is not. If your version does not answer the ping, record that; chapter 38 tests a real wireless client. If SW1 rejects the `dynamic vlan 20` form, run `show mac address-table` and read the VLAN 20 rows.
+Fa0/24 is trunking with native VLAN 10 and allows VLANs 10 and 20. The ping succeeds and SW1 learns the controller's MAC address in VLAN 20 on Fa0/24, so one cable carries untagged management and tagged `users` traffic. That is why the controller port is a trunk while the AP port is not. If your version does not answer the ping, record that; chapter 38 tests a real wireless client.
 :::
 
 ```state
@@ -317,16 +319,16 @@ Compare this with Fa0/1. AP1 needs only an access port because its clients' traf
 
 ## Step 12: Extension: Check power and supported aggregation
 
-This step is also written, because the Packet Tracer 2960 has no PoE and the lab has no two-port AP. Answer both parts.
+This step is also written, because the lab's 2960-24TT has no PoE (Packet Tracer rejects `power inline` and `show power inline` on it) and the lab has no two-port AP. Answer both parts.
 
-**Part A.** A Meraki MR53 connects both of its Ethernet ports to a PoE switch on Gi1/0/1–2. The AP bundles them with LACP in passive mode, sends management untagged in VLAN 10 and bridges clients tagged in VLAN 20. Write the switch configuration and the three commands you would use to check power, the bundle and the trunk.
+**Part A.** A Meraki MR53 connects both of its Ethernet ports to a PoE switch, a Catalyst 3650-24PS that takes SW1's place, on Gi1/0/1–2. The AP bundles them with LACP in passive mode, sends management untagged in VLAN 10 and bridges clients tagged in VLAN 20. Write the switch configuration and the three commands you would use to check power, the bundle and the trunk.
 
 **Part B.** WLC1 gets a second cable to SW1 Fa0/23, and LAG is enabled on the controller. Which `channel-group` mode must SW1 use on Fa0/23–24, and why?
 
 :::solution
 **Part A.** The AP is passive, so the switch must be `active`; two passive ends never start LACP. The member ports and Port-channel1 need the same trunk mode, native VLAN and allowed list:
 
-```ios SW1 — supported hardware worksheet only
+```ios SW1 — worksheet for a Catalyst 3650-24PS, not the lab's 2960-24TT
 SW1# configure terminal
 SW1(config)# interface range gigabitethernet1/0/1 - 2
 SW1(config-if-range)# switchport mode trunk
@@ -345,7 +347,7 @@ SW1# show etherchannel summary
 SW1# show interfaces trunk
 ```
 
-`show power inline` shows each port's allocation. Compare it with what the AP needs, because an AP can be powered and still be short of the power for full radio operation. `show etherchannel summary` should show both members bundled in a Layer 2 port channel.
+Packet Tracer accepts `power inline auto` and `show power inline` on a 3650-24PS or 3560-24PS, so you can try them there; a 3650 needs a power supply added on its Physical tab first. `show power inline` shows each port's allocation. Compare it with what the AP needs, because an AP can be powered and still be short of the power for full radio operation. `show etherchannel summary` should show both members bundled in a Layer 2 port channel.
 
 **Part B.** `channel-group 1 mode on`. An AireOS LAG is a static bundle that runs neither LACP nor PAgP, so `active` or `desirable` on the switch would never form the channel. Fa0/23 and the port channel need the same trunk settings that Fa0/24 received in Step 2.
 :::

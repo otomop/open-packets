@@ -286,7 +286,7 @@ Retain your first prompt before reading the sample; annotate its role, classific
 
 If direct-IP HTTP fails in Step 2, first fix the baseline: interface state, VLAN membership, client/server masks and gateways, and the HTTP service. Do not proceed with two faults and assume the assistant should infer which was intended.
 
-If `nslookup` is unavailable, inspect the configured DNS address and use Simulation mode filtered to DNS to see the destination of a fresh query. A worksheet can also use the explicitly stated observations. Simulator wording and packet timing are not recall targets.
+To see where a query goes, inspect the configured DNS address and use Simulation mode filtered to DNS. A worksheet can also use the explicitly stated observations. Simulator wording and packet timing are not recall targets.
 
 If the wrong DNS address seems ineffective, distinguish a new query from cached application behavior. Use the unused record and record what actually happened. If DNS resolves correctly but HTTP fails, investigate the application service separately; resolution alone does not establish HTTP availability.
 

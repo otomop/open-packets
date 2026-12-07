@@ -10,6 +10,7 @@ const warnings = [];
 const err = (m) => errors.push(m);
 const warn = (m) => warnings.push(m);
 
+const MIN_QUESTIONS_PER_OBJECTIVE = 4;
 const v1Ids = new Set(course.blueprint.v1.map((o) => o.id));
 const v2Ids = new Set(course.blueprint.v2.map((o) => o.id));
 const partIds = new Set(course.parts.map((p) => p.id));
@@ -253,6 +254,16 @@ for (const track of ["v1", "v2"]) {
   const covered = new Set(course.chapters.flatMap((c) => c.objectives[track]));
   const missing = set.filter((o) => !covered.has(o.id)).map((o) => o.id);
   if (missing.length) warn(`${track}: objectives not yet mapped to any chapter: ${missing.join(", ")}`);
+
+  // The Blueprint map counts a question toward an objective when it is tagged with that id or one of its
+  // sub-objectives. An objective with too few can never be shown as practised.
+  const tagged = new Map();
+  for (const c of course.chapters) for (const q of c.questions) for (const tag of q.objectives ?? []) {
+    if (tag.startsWith(track + ":")) tagged.set(tag.slice(track.length + 1), (tagged.get(tag.slice(track.length + 1)) ?? 0) + 1);
+  }
+  const count = (id) => [...tagged].reduce((n, [k, v]) => (k === id || k.startsWith(id + ".") ? n + v : n), 0);
+  const thin = set.filter((o) => count(o.id) < MIN_QUESTIONS_PER_OBJECTIVE).map((o) => `${o.id} (${count(o.id)})`);
+  if (thin.length) warn(`${track}: objectives with fewer than ${MIN_QUESTIONS_PER_OBJECTIVE} questions: ${thin.join(", ")}`);
 }
 
 // Glossary: unique, sorted terms, each pointing at a chapter that exists.

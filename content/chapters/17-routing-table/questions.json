@@ -5,7 +5,9 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.e",
+      "v1:3.1.f"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -32,7 +34,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.g"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -59,7 +62,10 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.a",
+      "v1:3.1.b",
+      "v1:3.1.c"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -86,7 +92,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.e"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -115,7 +122,10 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.d",
+      "v1:3.1.f",
+      "v1:3.2.c"
     ],
     "difficulty": 1,
     "exhibit": {
@@ -173,7 +183,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.a"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -200,7 +211,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.d"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -227,7 +239,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -258,7 +271,9 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.e",
+      "v1:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -287,7 +302,11 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.e",
+      "v1:3.2.b",
+      "v1:3.3.d",
+      "v2:3.2.d"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -318,7 +337,10 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.b",
+      "v1:3.1.c",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -349,7 +371,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.e"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -380,7 +403,9 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.e",
+      "v1:3.2.b"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -407,7 +432,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -467,7 +493,9 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.a",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -498,7 +526,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -529,7 +558,9 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.g",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -587,7 +618,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.d"
     ],
     "difficulty": 2,
     "exhibit": {
@@ -651,7 +683,9 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.2.a",
+      "v1:3.2.b"
     ],
     "difficulty": 3,
     "exhibit": {
@@ -684,7 +718,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.2.a"
     ],
     "difficulty": 3,
     "exhibit": {
@@ -746,7 +781,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.2.c"
     ],
     "difficulty": 3,
     "exhibit": {
@@ -777,7 +813,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.e"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -804,7 +841,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.e"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -831,7 +869,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.2.a"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -858,7 +897,9 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.a",
+      "v1:3.1.g"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -885,7 +926,10 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.b",
+      "v1:3.1.c",
+      "v1:3.2.a"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -912,7 +956,8 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.d"
     ],
     "difficulty": 2,
     "exhibit": null,
@@ -939,7 +984,9 @@
     "objectives": [
       "v1:3.1",
       "v1:3.2",
-      "v2:3.1"
+      "v2:3.1",
+      "v1:3.1.e",
+      "v1:3.2.b"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -958,6 +1005,123 @@
       "1": "OSPF's AD of 110 loses to a static route left at its default AD of 1.",
       "2": "ECMP applies only to equal-metric paths within one source.",
       "3": "IOS resolves the conflict by AD and installs the winner."
+    }
+  },
+  {
+    "id": "routing-table-q36",
+    "type": "single",
+    "objectives": [
+      "v1:3.1.b",
+      "v1:3.1.c",
+      "v2:3.1"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "cli",
+      "title": "R1# show ip route (excerpt)",
+      "text": "Gateway of last resort is not set\n\n     172.16.0.0/16 is variably subnetted, 3 subnets, 3 masks\nO       172.16.8.0/22 [110/20] via 10.0.12.2, 00:02:11, GigabitEthernet0/0\nO       172.16.12.0/24 [110/30] via 10.0.13.2, 00:02:11, GigabitEthernet0/1\nS       172.16.13.0/25 [1/0] via 10.0.14.2"
+    },
+    "prompt": "R1 receives a packet for 172.16.11.200. Where does it send the packet?",
+    "options": [
+      "To 10.0.13.2",
+      "Nowhere; it drops the packet",
+      "To 10.0.12.2",
+      "To 10.0.14.2"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A /22 has a block size of 4 in the third octet, so 172.16.8.0/22 covers 172.16.8.0 to 172.16.11.255. 172.16.11.200 is inside it and outside the other two prefixes, so the next hop is 10.0.12.2.",
+    "whyWrong": {
+      "0": "The /24 covers only 172.16.12.0 to 172.16.12.255.",
+      "1": "The /22 covers 172.16.8.0 to 172.16.11.255, so a route matches.",
+      "3": "The /25 covers only 172.16.13.0 to 172.16.13.127."
+    }
+  },
+  {
+    "id": "routing-table-q37",
+    "type": "single",
+    "objectives": [
+      "v1:3.1.b",
+      "v1:3.1.c",
+      "v1:3.1.g",
+      "v2:3.1"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "R1# show ip route (excerpt)",
+      "text": "Gateway of last resort is not set\n\n     10.0.0.0/8 is variably subnetted, 3 subnets, 3 masks\nC       10.0.12.0/30 is directly connected, GigabitEthernet0/0\nL       10.0.12.1/32 is directly connected, GigabitEthernet0/0\nO       10.40.0.0/16 [110/30] via 10.0.12.2, 00:03:40, GigabitEthernet0/0"
+    },
+    "prompt": "R1 receives a packet for 10.77.1.1. What does R1 do with it?",
+    "options": [
+      "It forwards it to 10.0.12.2 using the 10.0.0.0/8 line",
+      "It drops it, because no route matches and no default is set",
+      "It forwards it to 10.0.12.2 using the OSPF /16",
+      "It sends it out Gi0/0 using the connected /30"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The 10.0.0.0/8 line is only a heading, so no /8 route exists. None of the three routes contains 10.77.1.1, and the gateway of last resort is not set, so R1 drops the packet.",
+    "whyWrong": {
+      "0": "The 10.0.0.0/8 line is a heading for the subnets below it, not a route.",
+      "2": "10.40.0.0/16 covers only addresses that begin 10.40.",
+      "3": "The /30 covers only 10.0.12.0 to 10.0.12.3."
+    }
+  },
+  {
+    "id": "routing-table-q38",
+    "type": "single",
+    "objectives": [
+      "v1:3.1.f",
+      "v1:3.2.c",
+      "v2:3.1"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "R1's OSPF process learns 10.60.0.0/16 at total cost 20 through 10.0.12.2 and at total cost 30 through 10.0.13.2. No other source offers the prefix. What does show ip route list for it?",
+    "options": [
+      "Both paths, [110/20] via 10.0.12.2 and [110/30] via 10.0.13.2",
+      "[110/50] via 10.0.12.2, the sum of both path costs",
+      "[110/30] via 10.0.13.2, because the higher cost is preferred",
+      "[110/20] via 10.0.12.2 only; the cost-30 path is not installed"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Within one protocol the lowest metric wins. OSPF installs only the cost-20 path, shown as [110/20]; the cost-30 path stays in OSPF's database as a fallback.",
+    "whyWrong": {
+      "0": "Only paths with the same best metric are installed together.",
+      "1": "Each path has its own cost; the costs of different paths are not added.",
+      "2": "A lower metric is better."
+    }
+  },
+  {
+    "id": "routing-table-q39",
+    "type": "single",
+    "objectives": [
+      "v1:3.1.f",
+      "v1:3.2.c",
+      "v2:3.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "OSPF on R1 uses the default reference bandwidth and finds two paths to 10.70.0.0/16. Path A's outgoing interfaces are three FastEthernet links; path B's only outgoing interface is one 10 Mbps Ethernet link, and the cost of the destination network itself is not counted. Which entry does R1 install?",
+    "options": [
+      "O 10.70.0.0/16 [110/3] through path A",
+      "O 10.70.0.0/16 [110/10] through path B",
+      "O 10.70.0.0/16 [110/1] through path B",
+      "Both paths, because each reaches the prefix"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "OSPF adds the cost of each outgoing interface. Three FastEthernet links cost 1 each, a total of 3; one 10 Mbps link costs 10. The lower metric wins, so path A is installed with [110/3].",
+    "whyWrong": {
+      "1": "Cost 10 is higher than path A's total cost of 3.",
+      "2": "The OSPF metric is a cost, not a hop count of 1.",
+      "3": "Only paths with equal metrics are installed together, and 3 and 10 differ."
     }
   }
 ]

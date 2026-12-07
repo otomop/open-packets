@@ -75,7 +75,7 @@ R2(config-router)# end
 ```
 
 :::expected
-Both used physical interfaces are up/up. OSPF becomes FULL over the point-to-point link; no DR/BDR election is required on that link. The LANs are advertised but do not send OSPF hellos. If the point-to-point command is unavailable, use broadcast at both ends and interpret its DR/BDR role instead; record the variation.
+Both used physical interfaces are up/up. OSPF becomes FULL over the point-to-point link; no DR/BDR election is required on that link. The LANs are advertised but do not send OSPF hellos.
 :::
 
 ```state
@@ -89,8 +89,10 @@ Before reading the tables, predict R1's next hop for PC-B and R2's return next h
 ```ios R1
 R1# show ip ospf neighbor
 R1# show ip route ospf
-R1# show ip cef 10.2.2.10
+R1# show ip route 10.2.2.10
 ```
+
+On real IOS you would also run `show ip cef 10.2.2.10` to read the forwarding (FIB) entry the data plane uses; Packet Tracer does not have it, so the route lookup stands in.
 
 ```ios R2
 R2# show ip ospf neighbor
@@ -98,7 +100,7 @@ R2# show ip route ospf
 ```
 
 :::expected
-R1 has a route to 10.2.2.0/24 via 10.0.12.2; R2 has the return route to 10.1.1.0/24 via 10.0.12.1. With the default reference bandwidth and these Gigabit interfaces, the expected OSPF path cost to the remote LAN is 2. The FULL adjacency concerns database synchronization, not proof of every application path. If PT lacks the CEF view, read the route and record that direct FIB inspection is unavailable.
+R1 has a route to 10.2.2.0/24 via 10.0.12.2; R2 has the return route to 10.1.1.0/24 via 10.0.12.1. With the default reference bandwidth and these Gigabit interfaces, the expected OSPF path cost to the remote LAN is 2. The FULL adjacency concerns database synchronization, not proof of every application path. `show ip route 10.2.2.10` shows the same next hop that the forwarding table uses.
 :::
 
 ```state
@@ -125,13 +127,13 @@ The PCs can communicate in both directions. Routers forward transit ICMP using i
 
 ## Step 4: Establish an SSH management checkpoint
 
-On R2's console, generate keys only on this new isolated device. If prompted for a modulus, choose 2048:
+On R2's console, generate keys only on this new isolated device:
 
 ```ios R2
 R2# configure terminal
 R2(config)# ip domain name ccna.example
 R2(config)# username observer privilege 15 secret Lab-Observer-2026!
-R2(config)# crypto key generate rsa modulus 2048
+R2(config)# crypto key generate rsa general-keys modulus 2048
 R2(config)# ip ssh version 2
 R2(config)# line vty 0 4
 R2(config-line)# login local
@@ -140,7 +142,7 @@ R2(config-line)# end
 R2# show ip ssh
 ```
 
-If the model exposes VTY 5–15, apply the same `login local` and `transport input ssh` settings to that range too. Inspect `show running-config` to determine the available ranges. If the one-line RSA command is rejected, enter `crypto key generate rsa` and answer its modulus prompt. If your Packet Tracer version rejects `ip domain name`, enter the older form `ip domain-name ccna.example` and then repeat the RSA command; both forms set the domain the key needs.
+If the model exposes VTY 5–15, apply the same `login local` and `transport input ssh` settings to that range too. Inspect `show running-config` to determine the available ranges. Current IOS and IOS XE also accept `crypto key generate rsa modulus 2048`; Packet Tracer needs the `general-keys` keyword, and the resulting keys are the same.
 
 From PC-A:
 
@@ -212,10 +214,10 @@ This completes the core. If you stop here, run `copy running-config startup-conf
 On paper, the approved description for R2 Gi0/1 is exactly `Branch-B LAN`. Read:
 
 ```ios R2
-R2# show running-config interface gigabitethernet0/1
+R2# show running-config
 ```
 
-If PT rejects that form, read the full running configuration and find the interface. Identify the smallest change needed. This is what an automation tool does on every run: compare desired state with observed state and change only the difference.
+Find the `interface GigabitEthernet0/1` section. On real IOS, `show running-config interface gigabitethernet0/1` shows just that section; Packet Tracer does not have it. Identify the smallest change needed. This is what an automation tool does on every run: compare desired state with observed state and change only the difference.
 
 :::expected
 The fresh interface has no description, so it differs from approved intent. Existing addresses, OSPF and interface state already match the required network; changing them would be unnecessary.
@@ -232,10 +234,10 @@ R2# configure terminal
 R2(config)# interface gigabitethernet0/1
 R2(config-if)# description Branch-B LAN
 R2(config-if)# end
-R2# show interfaces description
+R2# show running-config
 ```
 
-Use the full running configuration if the description summary is unavailable. Explain what a second comparison should report.
+Read the description under `interface GigabitEthernet0/1`. On real IOS, `show interfaces description` lists every interface's description in one table; Packet Tracer does not have it. Explain what a second comparison should report.
 
 :::expected
 The description matches, so a second comparison reports no difference. Entering the same description again changes nothing: that is idempotence.
@@ -318,7 +320,7 @@ R2# show ip ospf neighbor
 
 Preserve sequence 15 permitting PC-A and sequence 20 denying other sources; verify the list remains attached to every usable VTY range. Before the change PC-B can attempt `ssh -l observer 10.2.2.1` with the supplied account, then exit. Afterward a **new** PC-B attempt must be denied, while PC-A's new SSH attempt succeeds. Test PC-A → PC-B and PC-B → PC-A pings, OSPF state and the exact new description. These establish different parts of acceptance; one result cannot replace the others.
 
-If a simulator omits named-ACL sequence deletion, stop before editing and record the proposed ordered entries as a worksheet. Do not improvise a broader policy replacement. The required final list is PC-A permit then deny any; no IP, OSPF or transit-interface policy change is needed. Live verification remains unexecuted for that unsupported variation.
+The required final list is PC-A permit then deny any; no IP, OSPF or transit-interface policy change is needed.
 
 The management workflow can be cloud-based, controller-based, automation-based and infrastructure as code simultaneously. The pipeline/application talks to the controller northbound; the controller talks to managed devices southbound. The device CLI used in this lab is device-based administration. A job result records the tool's outcome; fresh device state and all intended service tests establish whether the change is complete.
 

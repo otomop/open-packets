@@ -65,14 +65,14 @@ The independent challenge at the end is a separate exercise outside the 300 minu
 | SW1 / SW2 VLAN 99 | `10.10.99.11/24` / `10.10.99.12/24` | `ip default-gateway 10.10.99.1` |
 | PC-STAFF / PC-GUEST | DHCP from R1 | candidate leases `.50–.254`; DNS `198.51.100.10` |
 
-These are isolated teaching addresses, not Internet endpoints. The simulated ISP has no route to private branch networks. Use the actual DHCP leases in all client tests. Device outputs below show what to expect. Record your installed Packet Tracer version and any feature it does not support.
+These are isolated teaching addresses, not Internet endpoints. The simulated ISP has no route to private branch networks. Use the actual DHCP leases in all client tests. Device outputs below show what to expect. Every step of this lab runs in Packet Tracer; the few places where its command set differs from real IOS are pointed out where they occur.
 
 
 ## Step 1 — Inventory, cable and prepare the external service
 
-Create a new Packet Tracer project named `capstone-build.pkt`. Place the nine devices and connect them using the cable/address tables. Decline the routers' initial setup dialog. Renaming an icon does not set its IOS hostname; the command blocks do that separately.
+Create a new Packet Tracer project named `capstone-build.pkt`. Place the nine devices and connect them using the cable/address tables. When you choose a port from a device's cable menu, read the name: ports already in use are left out of the menu, so the list shifts. Each 2911 opens with `Would you like to enter the initial configuration dialog?`; answer `no`. The 2960s do not ask. Renaming an icon does not set its IOS hostname; the command blocks do that separately.
 
-On SRV-HQ, Desktop → IP Configuration: address `10.255.20.10`, mask `255.255.255.0`, gateway `10.255.20.1`. Enable Services → NTP and SYSLOG. Use its time only as this isolated lab's reference; it is not a trusted Internet clock. On SRV-REMOTE set `198.51.100.10/24`, gateway `198.51.100.1`, DNS `198.51.100.10`. Enable HTTP and DNS; add the A record `portal.capstone.test` → `198.51.100.10`.
+On SRV-HQ, Desktop → IP Configuration: address `10.255.20.10`, mask `255.255.255.0`, gateway `10.255.20.1`. In its Services tab check that NTP and SYSLOG are On; both are on by default. Use its time only as this isolated lab's reference; it is not a trusted Internet clock. On SRV-REMOTE set `198.51.100.10/24`, gateway `198.51.100.1`, DNS `198.51.100.10`. HTTP is on by default. DNS is off: in Services → DNS select On, enter the name `portal.capstone.test` and the address `198.51.100.10`, and click Add to create the A record.
 
 ```ios ISP
 Router> enable
@@ -165,6 +165,8 @@ Before entering commands, predict which switch should become root, whether two p
 
 Use LACP active at both ends with matching trunk properties. The newly created port-channel inherits compatible member settings; confirm the logical interface and both members after configuration.
 
+While only one switch has the new settings, the consoles log `%CDP-4-NATIVE_VLAN_MISMATCH`, spanning-tree `PVID` inconsistency messages and `LACP currently not enabled on the remote port`. That is the half-configured link reporting itself. The messages stop, and the blocked ports are released, as soon as SW2 has the same settings.
+
 ```ios SW1
 SW1# configure terminal
 SW1(config)# interface range fastethernet0/23 - 24
@@ -206,7 +208,7 @@ SW2# ping 10.10.99.11
 ```
 
 :::expected
-Both switches show `Po1(SU)` with Fa0/23 and Fa0/24 flagged `(P)`: a Layer 2 channel in use with both members bundled. Po1 carries 10,20,99,999 with native 999. SW1 is root, and SW2's `show spanning-tree vlan 20` shows the root priority as 24596, which is 24576 plus the VLAN ID. Both VLAN 99 SVIs are up/up and SW2's ping to 10.10.99.11 replies. The router uplink comes up in Step 4.
+Both switches show `Po1(SU)` with Fa0/23 and Fa0/24 flagged `(P)`: a Layer 2 channel in use with both members bundled. Po1 carries 10,20,99,999 with native 999. SW1 is root, and SW2's `show spanning-tree vlan 20` shows the root priority as 24596, which is 24576 plus the VLAN ID. Both VLAN 99 SVIs are up/up and SW2's ping to 10.10.99.11 replies. The first one or two echoes of a first ping can time out (`..!!!`) while ARP resolves; that is normal here and in every later step. The router uplink comes up in Step 4.
 :::
 
 ```state
@@ -316,7 +318,7 @@ R2# show ip route ospf
 On R1 also run `show ip ospf neighbor`, `show ip route` and `ping 10.255.12.2`. From staff ping `10.255.20.10`. Check SRV-HQ's gateway if the return test fails.
 
 :::expected
-`show ip ospf neighbor` shows the peer in state `FULL/  -` on each router: point-to-point links elect no DR or BDR. If your Packet Tracer version rejects `ip ospf network point-to-point`, leave the link as broadcast at both ends; the neighbors then show `FULL/DR` and `FULL/BDR`, and everything after this step works the same. R2's `show ip route ospf` lists the three branch /24s. R1 learns 10.255.20.0/24 and an `O*E2` default through 10.255.12.2. Staff's ping to 10.255.20.10 replies. A staff ping to 198.51.100.10 still fails at this point: the request reaches the server, but the ISP has no route back to 10.10.10.0/24 until PAT replaces that source address in Step 6.
+`show ip ospf neighbor` shows the peer in state `FULL/  -` on each router: point-to-point links elect no DR or BDR. R2's `show ip route ospf` lists the three branch /24s. R1 learns 10.255.20.0/24 and an `O*E2` default through 10.255.12.2. Staff's ping to 10.255.20.10 replies. A staff ping to 198.51.100.10 still fails at this point: the request reaches the server, but the ISP has no route back to 10.10.10.0/24 until PAT replaces that source address in Step 6.
 :::
 
 ```state
@@ -345,7 +347,7 @@ R2# show ip nat statistics
 
 From both PCs browse `http://198.51.100.10`, then `http://portal.capstone.test`. While generating traffic, inspect R2's `show ip nat translations` and `show ip nat statistics`.
 
-For an additional source comparison, run `ping 198.51.100.10` from R1. Then run `ping` alone: accept IP, enter target `198.51.100.10`, accept count/size/timeout, answer `y` to Extended commands, supply source `10.10.10.1`, and accept the remaining defaults. A release that accepts an inline source form can use that instead.
+For an additional source comparison, run `ping 198.51.100.10` from R1. Then run `ping` alone: accept IP, enter target `198.51.100.10`, accept count/size/timeout, answer `y` to Extended commands, supply source `10.10.10.1` at `Source address or interface:`, and accept the remaining defaults. The router confirms with `Packet sent with a source address of 10.10.10.1`. Real IOS also has the one-line form `ping 198.51.100.10 source 10.10.10.1`; Packet Tracer's `ping` takes no `source` keyword, so use the dialog.
 
 :::expected
 Both clients load the page by address and by name. `show ip nat translations` lists entries with inside global 203.0.113.1 and each client's own lease as inside local, each with its own port number. R1's plain ping, sourced from 10.255.12.1, fails: NAT-LANS does not match it, so it leaves untranslated and the ISP has no route back. The extended ping from 10.10.10.1 matches NAT-LANS, is translated and gets replies. Leave NAT-LANS as it is; the transit address is excluded by design.
@@ -381,7 +383,7 @@ R1# show access-lists GUEST-IN
 Using actual leases, test guest→staff ping (deny), staff→guest ping (allow), guest→10.10.99.11 and 10.255.20.10 ping (deny), guest→10.10.20.1 ping and external HTTP (allow). Renew guest DHCP with `ipconfig /release` and `ipconfig /renew`, or reselect DHCP in its IP Configuration GUI. Compare ACL counters before and after each new test.
 
 :::expected
-`show ip interface gigabitethernet0/0.20` shows `Inbound access list is GUEST-IN`. Guest pings to staff, 10.10.99.11 and 10.255.20.10 fail, and the counters on lines 40, 50 and 60 rise. The staff ping to the guest succeeds, with each reply counted on line 20. The guest renews its lease (line 10), pings its gateway and loads the external page (line 70). A denied ping shows as a timeout or as `Destination host unreachable`; both mean the ACL dropped it. Line 20 admits echo replies only, so a staff-initiated TCP session to the guest would still fail at line 40.
+`show ip interface gigabitethernet0/0.20` shows `Inbound access list is GUEST-IN`. Guest pings to staff, 10.10.99.11 and 10.255.20.10 fail, and the counters on lines 40, 50 and 60 rise. The staff ping to the guest succeeds, with each reply counted on line 20. The guest renews its lease (line 10), pings its gateway and loads the external page (line 70). A denied ping shows as `Reply from 10.10.20.1: Destination host unreachable`: R1 dropped the packet and told the sender so. On real equipment it can also show as a plain timeout; both mean the ACL dropped it. Packet Tracer's `show access-lists` prints the entries in order with their match counts but without the sequence numbers, so read the six lines from the top as 10, 20, 40, 50, 60 and 70. Line 20 admits echo replies only, so a staff-initiated TCP session to the guest would still fail at line 40.
 :::
 
 End of sitting 2. Save the project as `capstone-sitting2.pkt`; open it to resume at Step 8.
@@ -392,7 +394,7 @@ End of sitting 2. Save the project as `capstone-sitting2.pkt`; open it to resume
 
 ## Step 8 — Restrict management and verify fresh sessions
 
-Configure R1, R2, SW1 and SW2; ISP is excluded. Inspect `show line` and the VTY configuration. The router examples cover lines 0–4; if the image exposes additional VTY lines, apply the same four line settings to those as well. Keep the console session as your recovery path. If your Packet Tracer version rejects a named list in `access-class`, build the same rule on each device as `access-list 15 permit 10.10.10.0 0.0.0.255` and apply `access-class 15 in`; read MGMT-SOURCES as list 15 from then on.
+Configure R1, R2, SW1 and SW2; ISP is excluded. On the routers, `show line` lists the lines: a 2911 in Packet Tracer has five VTY lines, 0–4, which is the range the router blocks configure. The 2960 has no `show line` in Packet Tracer; `show running-config | begin line con` shows `line vty 0 4` and `line vty 5 15`, so the switch blocks configure all sixteen with `line vty 0 15`. On other equipment, apply the same four line settings to every VTY line that exists. Keep the console session as your recovery path. A console left idle for ten minutes drops back to the `>` prompt; from this step on, getting back in takes `enable` and the enable secret you set here. If you mistype a word at the `>` or `#` prompt, the device tries to resolve it as a host name and appears to hang: press Ctrl+Shift+6 to abort the lookup.
 
 On **R1**, keep its console open. Use these fictional credentials only in this isolated project:
 
@@ -407,7 +409,7 @@ R1(config-std-nacl)# exit
 R1(config)# crypto key generate rsa
 ```
 
-Answer the key-size prompt with **2048** and wait for completion. On a supporting image the equivalent inline command is `crypto key generate rsa modulus 2048`; do not regenerate an existing intended key on a reused device.
+Answer `How many bits in the modulus [512]:` with **2048** and wait for `[OK]`. The one-line form Packet Tracer accepts is `crypto key generate rsa general-keys modulus 2048`; real IOS also takes `crypto key generate rsa modulus 2048`. Do not regenerate an existing intended key on a reused device.
 
 ```ios R1
 R1(config)# ip ssh version 2
@@ -434,7 +436,7 @@ R2(config-std-nacl)# exit
 R2(config)# crypto key generate rsa
 ```
 
-Answer the key-size prompt with **2048** and wait for completion. On a supporting image the equivalent inline command is `crypto key generate rsa modulus 2048`; do not regenerate an existing intended key on a reused device.
+Answer `How many bits in the modulus [512]:` with **2048** and wait for `[OK]`. The one-line form Packet Tracer accepts is `crypto key generate rsa general-keys modulus 2048`; real IOS also takes `crypto key generate rsa modulus 2048`. Do not regenerate an existing intended key on a reused device.
 
 ```ios R2
 R2(config)# ip ssh version 2
@@ -461,7 +463,7 @@ SW1(config-std-nacl)# exit
 SW1(config)# crypto key generate rsa
 ```
 
-Answer the key-size prompt with **2048** and wait for completion. On a supporting image the equivalent inline command is `crypto key generate rsa modulus 2048`; do not regenerate an existing intended key on a reused device.
+Answer `How many bits in the modulus [512]:` with **2048** and wait for `[OK]`. The one-line form Packet Tracer accepts is `crypto key generate rsa general-keys modulus 2048`; real IOS also takes `crypto key generate rsa modulus 2048`. Do not regenerate an existing intended key on a reused device.
 
 ```ios SW1
 SW1(config)# ip ssh version 2
@@ -488,7 +490,7 @@ SW2(config-std-nacl)# exit
 SW2(config)# crypto key generate rsa
 ```
 
-Answer the key-size prompt with **2048** and wait for completion. On a supporting image the equivalent inline command is `crypto key generate rsa modulus 2048`; do not regenerate an existing intended key on a reused device.
+Answer `How many bits in the modulus [512]:` with **2048** and wait for `[OK]`. The one-line form Packet Tracer accepts is `crypto key generate rsa general-keys modulus 2048`; real IOS also takes `crypto key generate rsa modulus 2048`. Do not regenerate an existing intended key on a reused device.
 
 ```ios SW2
 SW2(config)# ip ssh version 2
@@ -505,7 +507,7 @@ SW2# show running-config
 From staff use `ssh -l admin 10.10.10.1`, then independently test `10.255.12.2`, `10.10.99.11` and `10.10.99.12`. Enter the lab password, check the device prompt and exit each session. From guest test SSH to its own gateway `10.10.20.1`, which is reachable by ping, and to `10.10.99.11`. From staff confirm Telnet is refused.
 
 :::expected
-All four staff SSH sessions ask for the password and end at the device's `#` prompt. Guest SSH to 10.10.20.1 passes GUEST-IN line 70 and is then refused by MGMT-SOURCES on the VTY lines. Guest SSH to 10.10.99.11 never gets that far: GUEST-IN line 50 drops it. Staff Telnet is refused because the lines accept SSH only. The two lists do different jobs: the interface ACL filters traffic through R1, and the VTY access-class filters logins to the device itself. On real equipment you would also check the host key fingerprint, as in Chapter 29.
+All four staff SSH sessions ask for the password and end at the device's `#` prompt; `exit` returns `[Connection to … closed by foreign host]`. Guest SSH to 10.10.20.1 passes GUEST-IN line 70 and is then refused by MGMT-SOURCES on the VTY lines: `% Connection refused by remote host`. Guest SSH to 10.10.99.11 never gets that far: GUEST-IN line 50 drops it, and the PC reports `% Connection timed out; remote host not responding`. A refusal means a device answered; a timeout means something on the path dropped the packet. Staff Telnet is refused because the lines accept SSH only: Packet Tracer prints `Open` and closes the connection at once. The two lists do different jobs: the interface ACL filters traffic through R1, and the VTY access-class filters logins to the device itself. On real equipment you would also check the host key fingerprint, as in Chapter 29.
 :::
 
 ```state
@@ -519,7 +521,6 @@ Configure syslog on the managed devices:
 ```ios R1
 R1# configure terminal
 R1(config)# logging host 10.255.20.10
-R1(config)# logging trap informational
 R1(config)# service timestamps log datetime msec
 R1(config)# end
 R1# show logging
@@ -528,7 +529,6 @@ R1# show logging
 ```ios R2
 R2# configure terminal
 R2(config)# logging host 10.255.20.10
-R2(config)# logging trap informational
 R2(config)# service timestamps log datetime msec
 R2(config)# end
 R2# show logging
@@ -537,7 +537,6 @@ R2# show logging
 ```ios SW1
 SW1# configure terminal
 SW1(config)# logging host 10.255.20.10
-SW1(config)# logging trap informational
 SW1(config)# service timestamps log datetime msec
 SW1(config)# end
 SW1# show logging
@@ -546,13 +545,12 @@ SW1# show logging
 ```ios SW2
 SW2# configure terminal
 SW2(config)# logging host 10.255.20.10
-SW2(config)# logging trap informational
 SW2(config)# service timestamps log datetime msec
 SW2(config)# end
 SW2# show logging
 ```
 
-If a device rejects `logging trap informational` or the `msec` keyword, leave that line out: informational is the default trap level, and `service timestamps log datetime` without `msec` still stamps each message.
+Each device answers `logging host` with `%SYS-6-LOGGINGHOST_STARTSTOP: Logging to host 10.255.20.10 port 514 started`. On real IOS you would normally add `logging trap informational` to state the threshold: severities 0 to 6 are sent and debugging, severity 7, is not. Informational is already the IOS default. Packet Tracer does not accept that command (its `logging trap` offers only `debugging`), and it sends the severity 5 and 6 messages this step needs without it.
 
 Configure NTP on **R1** and **R2** separately:
 
@@ -572,7 +570,7 @@ R2# show ntp associations
 R2# show ntp status
 ```
 
-Synchronization takes a few poll intervals. If a router stays unsynchronized, check that NTP is on in SRV-HQ's Services tab and that the router can ping 10.255.20.10; do not configure `ntp master` on the router to hide the failure. Switch NTP is optional: configure `ntp server 10.255.20.10` on SW1 and SW2 if the image accepts it, and record it as unsupported if not.
+Synchronization takes a few minutes. At first `show ntp status` reports `Clock is unsynchronized, stratum 16`; go on to the syslog event below and come back. If a router stays unsynchronized, check that NTP is on in SRV-HQ's Services tab and that the router can ping 10.255.20.10; do not configure `ntp master` on the router to hide the failure. Switch NTP is optional: the 2960 takes the same `ntp server 10.255.20.10` command.
 
 Generate a controlled event on R1 by creating a loopback interface with no IP address, then administratively shutting it:
 
@@ -590,11 +588,11 @@ R1(config-if)# end
 Inspect SRV-HQ → Services → SYSLOG for the device, interface and severity of the new event.
 
 :::expected
-`show ntp associations` marks 10.255.20.10 with `*` as the selected source, and `show ntp status` reports `Clock is synchronized` with a stratum one higher than the server's. Record the stratum you see. SRV-HQ's SYSLOG list shows R1's `%LINK-5-CHANGED` message for Loopback44 being administratively down: severity 5, inside the informational (6) threshold, so it is forwarded. If the message never arrives, record syslog as not demonstrated; an empty receiver is not a pass.
+`show ntp associations` marks 10.255.20.10 with `*` as the selected source, and `show ntp status` reports `Clock is synchronized` with a stratum one higher than the server's (stratum 2 under Packet Tracer's stratum 1 server). Once the clock is synchronized, new log lines carry the real date instead of `*Mar 01`. SRV-HQ's SYSLOG list shows R1's `%LINK-5-CHANGED` message for Loopback44 being administratively down: severity 5, inside the informational (6) threshold, so it is forwarded. The HostName column holds the sender's address, 10.255.12.1 for R1, and Packet Tracer shows interface messages as `...` until you double-click the Message cell. If the message never arrives, record syslog as not demonstrated; an empty receiver is not a pass.
 :::
 
 ```state
-{"status":"Time source and log event","tone":"ok","focus":["R1","R2","HQ"],"flows":[{"path":["R1","R2","HQ"],"back":true,"label":"R1 NTP with 10.255.20.10","backTags":{"R1":"Selected source 10.255.20.10"}},{"path":["R2","HQ"],"back":true,"with":true,"tone":"alt","label":"R2 NTP with 10.255.20.10","backTags":{"R2":"Selected source 10.255.20.10"}},{"event":["R1"],"tags":{"R1":"Loopback44 up, then shut"}},{"path":["R1","R2","HQ"],"label":"R1 syslog message for the event","tags":{"R1":"trap informational · sev 0–6","HQ":"Event logged · device, severity"}}],"roles":[{"node":"SW1","peer":"SW2","text":"Desg FWD"},{"node":"SW2","peer":"SW1","text":"Root FWD"},{"node":"R2","peer":"R1","text":"inside"},{"node":"R2","peer":"ISP","text":"outside"}],"chips":[{"node":"R1","text":"GUEST-IN in · G0/0.20","tone":"ok"},{"node":"HQ","text":"NTP · SYSLOG On","tone":"ok"},{"node":"WEB","text":"HTTP · DNS On","tone":"ok"}],"rows":[["R1, R2 NTP","Source 10.255.20.10 · actual stratum","ok"],["Syslog","R1, R2, SW1, SW2 → 10.255.20.10"],["Trap level","informational · severity 0–6"],["Switch NTP","Optional · record if unsupported","dim"]]}
+{"status":"Time source and log event","tone":"ok","focus":["R1","R2","HQ"],"flows":[{"path":["R1","R2","HQ"],"back":true,"label":"R1 NTP with 10.255.20.10","backTags":{"R1":"Selected source 10.255.20.10"}},{"path":["R2","HQ"],"back":true,"with":true,"tone":"alt","label":"R2 NTP with 10.255.20.10","backTags":{"R2":"Selected source 10.255.20.10"}},{"event":["R1"],"tags":{"R1":"Loopback44 up, then shut"}},{"path":["R1","R2","HQ"],"label":"R1 syslog message for the event","tags":{"R1":"%LINK-5-CHANGED · severity 5","HQ":"Event logged · sender, message"}}],"roles":[{"node":"SW1","peer":"SW2","text":"Desg FWD"},{"node":"SW2","peer":"SW1","text":"Root FWD"},{"node":"R2","peer":"R1","text":"inside"},{"node":"R2","peer":"ISP","text":"outside"}],"chips":[{"node":"R1","text":"GUEST-IN in · G0/0.20","tone":"ok"},{"node":"HQ","text":"NTP · SYSLOG On","tone":"ok"},{"node":"WEB","text":"HTTP · DNS On","tone":"ok"}],"rows":[["R1, R2 NTP","Source 10.255.20.10 · actual stratum","ok"],["Syslog","R1, R2, SW1, SW2 → 10.255.20.10"],["Logged event","%LINK-5-CHANGED · severity 5"],["Switch NTP","Optional · same command","dim"]]}
 ```
 
 ## Step 10 — Remove the temporary interface and preserve the baseline
@@ -675,7 +673,7 @@ SW1# show interfaces trunk
 From guest try its gateway ping and renew DHCP. From staff verify external HTTP still works. On R1 inspect `show ip interface brief` and `show ip ospf neighbor`.
 
 :::expected
-SW1's `show interfaces trunk` lists 10,99,999 as allowed on Gi0/1 while Po1 still allows VLAN 20. The guest's gateway ping and DHCP renewal fail; staff browsing and the OSPF neighbor are unaffected. R1's G0/0.20 still shows up/up, because a subinterface follows the physical link, which is still up. That combination, router up/up but VLAN missing from one trunk, points straight at the trunk's allowed list.
+SW1's `show interfaces trunk` lists 10,99,999 as allowed on Gi0/1 while Po1 still allows VLAN 20. The guest's gateway ping and DHCP renewal fail; staff browsing and the OSPF neighbor are unaffected. R1's G0/0.20 still shows up/up, because a subinterface follows the physical link, which is still up. That combination, router up/up but VLAN missing from one trunk, points straight at the trunk's allowed list. The guest PC reports `Request timed out` and `DHCP request failed`. For a few seconds after the change, `show interfaces trunk` can list `none` as forwarding on both trunks while spanning tree settles; repeat the command before you judge it.
 :::
 
 ```state
@@ -696,7 +694,7 @@ SW1# show spanning-tree vlan 20
 Wait until the VLAN's path is forwarding, renew the guest lease and record its current address. Retest gateway, external HTTP and the guest policy.
 
 :::expected
-Gi0/1 lists VLAN 20 again as allowed, active and forwarding. The guest renews its lease, reaches its gateway and loads the external page, and its denied tests are still denied. Wait for `show spanning-tree vlan 20` to show Gi0/1 forwarding before you test. Allow up to 30 seconds: R1 is not a switch and sends no BPDUs, so this port gets no rapid handshake and waits out its timers.
+Gi0/1 lists VLAN 20 again as allowed, active and forwarding. The guest renews its lease, reaches its gateway and loads the external page, and its denied tests are still denied. Wait for `show spanning-tree vlan 20` to show Gi0/1 forwarding before you test. Allow up to 30 seconds: R1 is not a switch and sends no BPDUs, so this port gets no rapid handshake and waits out its timers. Packet Tracer usually shows it forwarding within a few seconds.
 :::
 
 ```state
@@ -719,7 +717,7 @@ R1# ping 10.255.12.2
 Check both routers as the change converges. From staff compare HQ/external access with a local VLAN gateway ping.
 
 :::expected
-`show ip protocols` lists GigabitEthernet0/1 as passive. R1 drops the neighbor at once, because it stops sending and processing hellos on that interface; R2 drops it when its 40-second dead timer expires. R1's routing table loses the `O` route to 10.255.20.0/24 and the `O*E2` default. R1 still pings 10.255.12.2, because that subnet is connected. Staff reaches its own gateway but not HQ or the external server.
+`show ip protocols` lists GigabitEthernet0/1 as passive. R1 drops the neighbor at once, because it stops sending and processing hellos on that interface; R2 drops it when its 40-second dead timer expires, and logs `Neighbor Down: Dead timer expired`. R1's routing table loses the `O` route to 10.255.20.0/24 and the `O*E2` default; if both are still listed, repeat `show ip route` after a few seconds. R1 still pings 10.255.12.2, because that subnet is connected. Staff reaches its own gateway but not HQ or the external server.
 :::
 
 ```state
@@ -777,7 +775,7 @@ R1(config-ext-nacl)# end
 R1# show access-lists GUEST-IN
 ```
 
-If your Packet Tracer version rejects `no 35`, remove the entry by its full text instead: type `no` followed by the line exactly as `show access-lists GUEST-IN` prints it, without the sequence number.
+`no 35` removes exactly one entry by its sequence number. The older way, `no` followed by the full text of the line, also works, but one slip in that text can remove nothing or the wrong entry.
 
 Repeat allowed and denied tests from Step 7, plus the guest-gateway SSH denial from Step 8.
 

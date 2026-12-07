@@ -107,7 +107,7 @@ Complete two rows: the query's source and destination endpoints, and the reply's
 :::expected
 The query goes to server UDP port 53 and the reply comes from port 53 back to the client's source port. Nothing precedes the query: UDP has no handshake, so there is no SYN, SYN/ACK or ACK. The DNS reply is application data, not a UDP acknowledgment.
 
-If `nslookup` is unavailable in your release, browse to the new name instead and inspect the DNS events. If the port fields are not shown, work this on paper: PC-A sends UDP from `192.168.40.10:53000` to `192.168.40.20:53`. The reply is from `192.168.40.20:53` to `192.168.40.10:53000`, with no opening.
+If the port fields are not shown, work this on paper: PC-A sends UDP from `192.168.40.10:53000` to `192.168.40.20:53`. The reply is from `192.168.40.20:53` to `192.168.40.10:53000`, with no opening.
 :::
 
 ```state

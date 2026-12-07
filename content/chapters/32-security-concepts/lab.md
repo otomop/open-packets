@@ -4,7 +4,7 @@ environment: mixed
 devices: ["Required: paper policy worksheet", "Optional: 1 × 2911 router (R1)", "Optional: 1 × 2960 switch (SW1)", "Optional: 2 × PC-PT (Admin-PC, Test-PC)"]
 minutes: 35
 ---
-This chapter is about concepts, so the required lab is a 35-minute paper exercise: you apply the lesson's vocabulary to three short cases (an exposed backup, a weak password policy, and a security program with a login block). Steps 4–9 are an optional 45-minute device extension in which you watch `login block-for` put a router into quiet mode. Its expected results were written from the IOS documentation, not captured from a run; if your Packet Tracer version lacks the feature, use the paper evidence in Step 3.
+This chapter is about concepts, so the required lab is a 35-minute paper exercise: you apply the lesson's vocabulary to three short cases (an exposed backup, a weak password policy, and a security program with a login block). Steps 4–9 are an optional 45-minute device extension in which you watch `login block-for` put a router into quiet mode. Packet Tracer accepts `login block-for` and `show login`; the expected results follow the IOS documentation, so the exact messages you see may differ.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -112,7 +112,7 @@ SW1(config-if-range)# no shutdown
 SW1(config-if-range)# end
 ```
 
-If this image rejects the combined interface range, apply the same three interface commands separately to Fa0/1, Fa0/2, and Fa0/24. Wait for forwarding, then ping 10.0.0.1 from both PCs.
+Wait for forwarding, then ping 10.0.0.1 from both PCs.
 
 :::expected
 R1 Gi0/0 is up/up at .1/24 and both PC pings work. A successful ping tests addressing and ICMP reachability; it does not yet prove that remote management is configured.
@@ -126,7 +126,7 @@ R1 Gi0/0 is up/up at .1/24 and both PC pings work. A successful ping tests addre
 
 The commands below repeat the local SSH setup from chapter 8, with one addition: `security passwords min-length 15` makes IOS reject any new password shorter than 15 characters. Predict what a successful ping, a successful fresh SSH login, and a successful fresh console login each demonstrate before running them.
 
-Keep the console open. Configure length, local secrets, and SSH. If `security passwords min-length 15` is unsupported, record the missing enforcement and continue with the supplied longer lab secrets. This fallback does not claim enforcement. Use the basic `secret` form for simulator compatibility; inspect the actual resulting storage type and record if the image provides only a legacy hash.
+Keep the console open. Configure length, local secrets, and SSH. Packet Tracer enforces the minimum: a shorter secret is refused with "% Password too short - must be at least 15 characters." Both lab secrets below are longer than 15 characters. Use the basic `secret` form for simulator compatibility; inspect the actual resulting storage type and record if the image provides only a legacy hash.
 
 ```ios R1
 R1# configure terminal
@@ -149,7 +149,7 @@ R1# show running-config
 R1# show ip ssh
 ```
 
-If the RSA one-line form is rejected, enter `crypto key generate rsa` from global configuration and supply 2048 at the modulus prompt. Inspect the full running configuration. If a `line vty 5 15` block exists, apply its controls too:
+Inspect the full running configuration. A 2911 in Packet Tracer has only `line vty 0 4`, so skip the next block there. If a `line vty 5 15` block exists, as it does on many real routers, apply its controls too:
 
 ```ios R1
 R1# configure terminal
@@ -193,23 +193,25 @@ A fresh SSH login succeeds and reports privilege 15. Console reauthentication al
 
 ## Step 6: Optional — configure remote-login observation
 
-Enable the login block from the console. `login on-failure log` and `login on-success log` write a syslog message for each failed and successful login, and `logging buffered` keeps those messages where `show logging` can display them. If `login block-for` or `show login` is absent, perform Steps 6–8 as a paper state exercise using the stated configuration and outcomes; do not repeatedly attempt to trigger an unsupported feature. If only login event logging is absent, use `show login` plus the controlled session results and record the logging limitation.
+Enable the login block from the console. `login on-failure log` and `login on-success log` write a syslog message for each failed and successful login, and `logging buffered` keeps those messages where `show logging` can display them.
 
 ```ios R1
 R1# configure terminal
 R1(config)# login block-for 120 attempts 3 within 60
 R1(config)# login on-failure log
 R1(config)# login on-success log
-R1(config)# logging buffered 16384 informational
+R1(config)# logging buffered 16384
 R1(config)# banner motd #Authorized lab access only. Activity may be logged.#
 R1(config)# end
 R1# show login
 ```
 
+On current IOS you would usually add a level, as in `logging buffered 16384 informational`; Packet Tracer accepts only the buffer size.
+
 Before testing, predict the effect on a new valid remote login and on console access. Record the configured threshold, watch window, block interval, and whether a quiet-mode exception is shown. Save the working state to a separate project file `security-before-test.pkt` before inducing failures.
 
 :::expected
-On a supporting image, login monitoring is enabled with the intended values and starts in normal mode. The banner communicates policy but does not enforce authentication. Existing console access remains available during the later remote block on the documented IOS feature.
+Login monitoring is enabled with the intended values and starts in normal mode. The banner communicates policy but does not enforce authentication. Existing console access remains available during the later remote block on the documented IOS feature.
 :::
 
 ```state
@@ -241,10 +243,10 @@ R1(config)# end
 R1# show login
 ```
 
-Reapply the Step 6 `login block-for 120 attempts 3 within 60` command only after normal access is verified and the selected image supports the exercise. Do not change an otherwise correct password to repair quiet mode.
+Reapply the Step 6 `login block-for 120 attempts 3 within 60` command only after normal access is verified. Do not change an otherwise correct password to repair quiet mode.
 
 :::expected
-Normal mode permits the valid SSH login again. Your notes distinguish waiting for the defined interval from removal of the experimental feature. No wrong credential was promoted to a valid one. Record whether the final configuration retains the supported block or uses the documented paper fallback.
+Normal mode permits the valid SSH login again. Your notes distinguish waiting for the defined interval from removal of the experimental feature. No wrong credential was promoted to a valid one. Record whether the final configuration retains the login block or you removed it.
 :::
 
 ```state
@@ -278,7 +280,7 @@ The configuration matches the intended local lab design and no induced lockout r
 - Do not infer credential theft or attacker identity from an unexplained login source. Preserve the observation and investigate attribution separately.
 - In the optional lab, an SSH failure before a password prompt requires reachability, SSH status, keys, and VTY transport checks before an authentication diagnosis.
 - A previously open console session does not prove future console authentication. Retest it while another verified access path remains open.
-- If `login block-for` or `show login` is unsupported, stop the induced attempts and use Step 3's evidence. Do not invent an observed quiet interval.
+- If Quiet-Mode does not appear after the bounded attempts, stop the induced attempts and use Step 3's evidence. Do not invent an observed quiet interval.
 
 ## Challenge
 

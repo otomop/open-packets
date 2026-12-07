@@ -10,7 +10,7 @@ You will build the lesson's design: clients on one subnet, a DHCP server on anot
 
 The core lab, Steps 1–5, takes about 45 minutes: you build both subnets and the server, see a Discover stop at a router with no relay, then lease addresses to a PC and to a router through the relay. The optional extension, Steps 6–10, adds about 40 minutes: the misplaced helper address, pool exhaustion, the repair and a final save.
 
-Start with new devices and use each device's CLI tab. Answer `no` if the initial configuration dialog appears. Packet Tracer does not support every IOS DHCP command. Where a step uses one it may reject, the step says so and tells you what to check instead.
+Start with new devices and use each device's CLI tab. Answer `no` if the initial configuration dialog appears. Packet Tracer does not accept the pool command `lease` or `show ip dhcp server statistics`. The steps where real IOS would use them say what to check instead.
 
 ## Topology
 
@@ -43,7 +43,7 @@ The pool starts with only three addresses so that a fourth client exhausts it in
 
 ## Step 1: Build the two subnets
 
-Cable the devices, then put each switch port in its access VLAN. `service dhcp` on R1 is already the default; entering it makes the starting state explicit. If Packet Tracer rejects it, carry on.
+Cable the devices, then put each switch port in its access VLAN. `service dhcp` on R1 is already the default; entering it makes the starting state explicit.
 
 ```ios SW1
 Switch> enable
@@ -120,7 +120,7 @@ R1's two interfaces and R2 Gi0/0 are up/up. SW1's ports are in VLAN 10 and SW2's
 
 ## Step 2: Configure the server, small pool, and return route
 
-R2 is the server, but it is not attached to the client subnet. Before entering the commands, work out two things: how many addresses the two exclusions leave in `10.10.10.0/24`, and which address R2 must be able to reach to answer a relayed client. If Packet Tracer rejects `lease 0 8 0`, skip that line; the pool then uses its default lease and nothing else in the lab changes.
+R2 is the server, but it is not attached to the client subnet. Before entering the commands, work out two things: how many addresses the two exclusions leave in `10.10.10.0/24`, and which address R2 must be able to reach to answer a relayed client.
 
 ```ios R2
 R2# configure terminal
@@ -132,7 +132,6 @@ R2(dhcp-config)# network 10.10.10.0 255.255.255.0
 R2(dhcp-config)# default-router 10.10.10.1
 R2(dhcp-config)# dns-server 10.10.20.53
 R2(dhcp-config)# domain-name dhcp.example
-R2(dhcp-config)# lease 0 8 0
 R2(dhcp-config)# exit
 R2(config)# ip route 10.10.10.0 255.255.255.0 10.10.20.1
 R2(config)# end
@@ -141,6 +140,8 @@ R2# show ip dhcp binding
 R2# show ip route
 R2# ping 10.10.10.1
 ```
+
+On real IOS you would also enter `lease 0 8 0` in the pool for an eight-hour lease. Packet Tracer does not accept `lease`, so the pool keeps its default lease.
 
 On R1 verify server reachability:
 
@@ -161,7 +162,7 @@ A /24 has 254 host addresses. The exclusions remove 49 and 202 of them, which le
 
 R1 has no helper address yet. Predict what happens to PC-A's Discover when it reaches R1.
 
-On PC-A, open Desktop → IP Configuration and select DHCP. To watch the Discover, switch to Simulation mode, filter for DHCP, and step through the events; then return to Realtime. Run the commands below on R1 and R2. `show ip dhcp server statistics` is missing from some Packet Tracer versions; skip it if it is rejected.
+On PC-A, open Desktop → IP Configuration and select DHCP. To watch the Discover, switch to Simulation mode, filter for DHCP, and step through the events; then return to Realtime. Run the commands below on R1 and R2. On real IOS, `show ip dhcp server statistics` would also show whether R2 received any DHCP messages; Packet Tracer does not have it, so the empty binding table and `show ip dhcp pool` are your evidence.
 
 ```ios R1
 R1# show ip interface gigabitethernet0/0
@@ -170,7 +171,7 @@ R1# show running-config
 
 ```ios R2
 R2# show ip dhcp binding
-R2# show ip dhcp server statistics
+R2# show ip dhcp pool
 ```
 
 :::expected
@@ -196,7 +197,6 @@ Retry DHCP on PC-A: select Static, then DHCP again, to start a new request. Read
 ```ios R2
 R2# show ip dhcp binding
 R2# show ip dhcp pool
-R2# show ip dhcp server statistics
 ```
 
 :::expected
@@ -209,7 +209,7 @@ R1 now reports `Helper address is 10.10.20.2`. PC-A receives an address from .50
 
 ## Step 5: Obtain the second lease on an IOS client
 
-R3 Gi0/0 is already cabled to SW1 Fa0/2. Make it a DHCP client. First calculate when T1 and T2 fall in an eight-hour lease; you do not need to wait for them.
+R3 Gi0/0 is already cabled to SW1 Fa0/2. Make it a DHCP client. First calculate when T1 and T2 fall in an eight-hour lease, the real-IOS setting from Step 2; you do not need to wait for them.
 
 ```ios R3
 Router> enable
@@ -231,7 +231,7 @@ R2# show ip dhcp pool
 ```
 
 :::expected
-R3 Gi0/0 receives a second address from the range, shown with `DHCP` in the Method column, and the ping to R1 succeeds. `show ip route` lists a default route through 10.10.10.1 with distance 254, written `[254/0]`. Some Packet Tracer versions leave this route out or print it differently; in that case record what you see and rely on the leased address and the ping. If Packet Tracer rejects `show dhcp lease`, use the interface address and R2's binding instead. R2 now has two bindings. Save the project.
+R3 Gi0/0 receives a second address from the range, shown with `DHCP` in the Method column, and the ping to R1 succeeds. `show ip route` lists a default route through 10.10.10.1 with distance 254, written `[254/0]`. Some Packet Tracer versions leave this route out or print it differently; in that case record what you see and rely on the leased address and the ping. `show dhcp lease` lists the lease R3 holds. R2 now has two bindings. Save the project.
 :::
 
 :::solution Timer check
@@ -241,7 +241,7 @@ Eight hours × 0.5 puts T1 at four hours, and eight hours × 0.875 puts T2 at se
 This completes the core lab. Save each device with `copy running-config startup-config` as well as the project file, so the extension starts from this working baseline.
 
 ```state
-{"status":"R3 leases a second address","tone":"ok","focus":["R3"],"absent":["PCB","PCC"],"wake":["R3"],"flows":[{"path":["R3","SW1","R1","SW2","R2"],"back":true,"label":"R3's DHCPDISCOVER, then OFFER","tags":{"R1":"Relayed · giaddr 10.10.10.1"},"backTags":{"R2":"Offers a second .50–.52 address"}},{"path":["R3","SW1","R1","SW2","R2"],"back":true,"label":"R3's DHCPREQUEST, then ACK"},{"path":["R3","SW1","R1"],"back":true,"label":"R3 pings 10.10.10.1"}],"chips":[{"node":"R3","text":"Gi0/0 · ip address dhcp","until":2},{"node":"R3","text":"Leased from .50–.52","tone":"ok","from":2},{"node":"PC","text":"Leased"},{"node":"R1","text":"Gi0/0 helper 10.10.20.2","tone":"ok"},{"node":"R2","text":"USERS · 1 of 3 bound","until":2},{"node":"R2","text":"USERS · 2 of 3 bound","tone":"ok","from":2}],"rows":[["R3 Gi0/0","Second distinct address in .50–.52","ok"],["R3 ping 10.10.10.1","Reaches R1's gateway","ok"],["Lease","8 hours"],["R2 bindings","PC-A and R3"]]}
+{"status":"R3 leases a second address","tone":"ok","focus":["R3"],"absent":["PCB","PCC"],"wake":["R3"],"flows":[{"path":["R3","SW1","R1","SW2","R2"],"back":true,"label":"R3's DHCPDISCOVER, then OFFER","tags":{"R1":"Relayed · giaddr 10.10.10.1"},"backTags":{"R2":"Offers a second .50–.52 address"}},{"path":["R3","SW1","R1","SW2","R2"],"back":true,"label":"R3's DHCPREQUEST, then ACK"},{"path":["R3","SW1","R1"],"back":true,"label":"R3 pings 10.10.10.1"}],"chips":[{"node":"R3","text":"Gi0/0 · ip address dhcp","until":2},{"node":"R3","text":"Leased from .50–.52","tone":"ok","from":2},{"node":"PC","text":"Leased"},{"node":"R1","text":"Gi0/0 helper 10.10.20.2","tone":"ok"},{"node":"R2","text":"USERS · 1 of 3 bound","until":2},{"node":"R2","text":"USERS · 2 of 3 bound","tone":"ok","from":2}],"rows":[["R3 Gi0/0","Second distinct address in .50–.52","ok"],["R3 ping 10.10.10.1","Reaches R1's gateway","ok"],["Lease","Default · 8 hours on real IOS"],["R2 bindings","PC-A and R3"]]}
 ```
 
 ## Step 6: Extension: Move the helper to the wrong interface and observe a fresh client
@@ -306,7 +306,6 @@ The relay now works, but the pool has three addresses and three clients. Predict
 R2# show ip dhcp pool
 R2# show ip dhcp binding
 R2# show ip dhcp conflict
-R2# show ip dhcp server statistics
 ```
 
 :::expected
@@ -365,7 +364,7 @@ The helper address is on R1 Gi0/0 only, the pool covers .50–.254, four clients
 
 Use Save As for a separate challenge copy. Add a Catalyst 2960-24TT named SW3 and a fresh PC-PT named PC-D behind unused R1 Gi0/2. Connect R1 Gi0/2 to SW3 Gi0/1 and PC-D FastEthernet0 to SW3 Fa0/1 using straight-through copper. Create VLAN 30 on SW3 and put both connected ports in that access VLAN.
 
-Design and implement the remaining configuration. The new gateway is 10.10.30.1/24; only .50–.59 may be allocated in this subnet. Use an eight-hour lease and the existing DNS1 service at 10.10.20.53. Preserve USERS and the original clients.
+Design and implement the remaining configuration. The new gateway is 10.10.30.1/24; only .50–.59 may be allocated in this subnet. Use the existing DNS1 service at 10.10.20.53. Write the eight-hour lease command in your plan even though Packet Tracer does not accept it. Preserve USERS and the original clients.
 
 Before PC-D requests a lease, write down its available range, the giaddr you expect in its relayed request, and the route R2 will need. Afterwards, confirm PC-D's settings and its binding on R2, and load the web page by address and by name. Check that an original client can still load the page.
 
@@ -410,7 +409,6 @@ R2(config)# ip dhcp pool GREEN
 R2(dhcp-config)# network 10.10.30.0 255.255.255.0
 R2(dhcp-config)# default-router 10.10.30.1
 R2(dhcp-config)# dns-server 10.10.20.53
-R2(dhcp-config)# lease 0 8 0
 R2(dhcp-config)# exit
 R2(config)# ip route 10.10.30.0 255.255.255.0 10.10.20.1
 R2(config)# end
@@ -418,6 +416,8 @@ R2# show ip dhcp pool
 R2# show ip dhcp binding
 R2# show ip route 10.10.30.1
 ```
+
+On real IOS the pool would also hold `lease 0 8 0`; Packet Tracer does not accept it, so GREEN keeps the default lease.
 
 On PC-D choose Desktop → IP Configuration → DHCP. Exclusions remove 49 + 195 = 244 of 254 host addresses, leaving ten candidates .50–.59. The client should receive /24, gateway 10.10.30.1 and DNS 10.10.20.53. The relayed request's expected giaddr is 10.10.30.1.
 

@@ -31,7 +31,7 @@ All devices are fresh lab devices. Switch ports are access ports, with no trunks
 
 ## Step 1: Build the complete baseline
 
-Cable the listed ports. Set PC-A and SRV under Desktop → IP Configuration. Open each Cisco CLI, decline the initial setup dialog if offered, and configure the following. The two logging lines on each router timestamp log messages and keep them in a memory buffer, so that `show logging` has something to show after a fault. If your version rejects one, carry on without it.
+Cable the listed ports. Set PC-A and SRV under Desktop → IP Configuration. Open each Cisco CLI, decline the initial setup dialog if offered, and configure the following. The two logging lines on each router timestamp log messages and keep them in a memory buffer, so that `show logging` has something to show after a fault. On current IOS you can add a level after the buffer size, such as `logging buffered 16384 informational`; Packet Tracer accepts only the size.
 
 ```ios R1
 Router> enable
@@ -46,7 +46,7 @@ R1(config-if)# no shutdown
 R1(config-if)# exit
 R1(config)# ip route 10.0.20.0 255.255.255.0 10.0.99.2
 R1(config)# service timestamps log datetime msec
-R1(config)# logging buffered 16384 informational
+R1(config)# logging buffered 16384
 R1(config)# end
 ```
 
@@ -63,7 +63,7 @@ R2(config-if)# no shutdown
 R2(config-if)# exit
 R2(config)# ip route 10.0.10.0 255.255.255.0 10.0.99.1
 R2(config)# service timestamps log datetime msec
-R2(config)# logging buffered 16384 informational
+R2(config)# logging buffered 16384
 R2(config)# end
 ```
 
@@ -121,15 +121,15 @@ nslookup app.lab.example
 tracert 10.0.20.10
 ```
 
-If PC `nslookup` is absent, use a fresh name-based ping and inspect the DNS PDU in Simulation. On R1, compare two source addresses. If one-line `source` syntax is unavailable, enter `ping`, supply the target, choose extended commands `y`, and enter the required source; accept unrelated defaults. Use that same alternative throughout the lab.
+On R1, compare two source addresses with the extended ping: type `ping` and press Enter, give target `10.0.20.10`, answer `y` at "Extended commands", enter the source at "Source address or interface" and accept the other defaults. Run it once with source `10.0.99.1` and once with `10.0.10.1`. Use the same method for every sourced ping in this lab. On real IOS you can also type `ping 10.0.20.10 source 10.0.99.1` on one line; Packet Tracer does not accept that form.
 
 ```ios R1
 R1# show ip interface brief
 R1# show ip route
 R1# show arp
 R1# show cdp neighbors
-R1# ping 10.0.20.10 source 10.0.99.1
-R1# ping 10.0.20.10 source 10.0.10.1
+R1# ping
+R1# ping
 R1# copy running-config startup-config
 ```
 
@@ -171,11 +171,11 @@ R2# show ip route
 ```
 
 ```ios R1
-R1# ping 10.0.20.10 source 10.0.99.1
-R1# ping 10.0.20.10 source 10.0.10.1
+R1# ping
+R1# ping
 ```
 
-Repeat PC-A's server-address ping and trace. In Simulation mode, clear old events, filter ICMP and ARP, generate one test, and inspect the forward request and return attempt. If the simulator does not expose a particular drop reason, record the available route and PDU evidence instead.
+Use the extended ping from Step 2 to `10.0.20.10`, first with source `10.0.99.1`, then with source `10.0.10.1`. Repeat PC-A's server-address ping and trace. In Simulation mode, clear old events, filter ICMP and ARP, generate one test, and inspect the forward request and return attempt. If the simulator does not expose a particular drop reason, record the available route and PDU evidence instead.
 
 :::expected
 The transit-source ping works because R2 knows 10.0.99.0/30. The LAN-source and PC tests fail because R2 now lacks a route to 10.0.10.0/24 and has no default. A trace may lose later responses even while forward probes progress. The route table establishes the cause here; source-test failure alone would also be compatible with source-based filtering.
@@ -195,10 +195,10 @@ R2# show ip route 10.0.10.50
 ```
 
 ```ios R1
-R1# ping 10.0.20.10 source 10.0.10.1
+R1# ping
 ```
 
-Return Simulation to Realtime after observation. Repeat PC-A's ping and HTTP-by-name test. Write the cause and recovery evidence before continuing.
+Use the extended ping to `10.0.20.10` with source `10.0.10.1`. Return Simulation to Realtime after observation. Repeat PC-A's ping and HTTP-by-name test. Write the cause and recovery evidence before continuing.
 
 :::expected
 R2 selects the static return route through 10.0.99.1; the LAN-source ping and client HTTP work. The earlier failure is resolved before another fault is introduced.
@@ -250,10 +250,10 @@ R2# show ip interface brief
 
 ```ios R1
 R1# show ip route
-R1# ping 10.0.20.10 source 10.0.10.1
+R1# ping
 ```
 
-Repeat the client's server ping and HTTP test after convergence. This ends the core lab. If you stop here, save R1 and R2 with `copy running-config startup-config` and save the project as `toolkit-core.pkt`.
+Use the extended ping to `10.0.20.10` with source `10.0.10.1`. Repeat the client's server ping and HTTP test after convergence. This ends the core lab. If you stop here, save R1 and R2 with `copy running-config startup-config` and save the project as `toolkit-core.pkt`.
 
 :::expected
 The transit becomes up/up, the intended routes are installed, and both sourced and client tests work. Record restoration separately from the earlier fault evidence.
@@ -319,7 +319,7 @@ PC-A's new source frames appear in VLAN 10 on Fa0/1, and the intended service wo
 
 Predict whether the direct-IP HTTP test, the new DNS answer, and the name-based HTTP test should agree. Choose a check that distinguishes a wrong received answer from a DNS timeout before changing the record.
 
-On SRV → Services → DNS, edit only `app.lab.example` to `10.0.20.99`, the unused address. Keep `fresh.lab.example` unchanged. From PC-A, explicitly query `app.lab.example` with `nslookup` if supported and compare the answer with a ping to `10.0.20.10`. Inspect the DNS response in Simulation. If the client uses cached data or lacks the direct-query tool, add a new fault-test name `wrong.lab.example` → .20.99 and query that new name.
+On SRV → Services → DNS, edit only `app.lab.example` to `10.0.20.99`, the unused address. Keep `fresh.lab.example` unchanged. From PC-A, explicitly query `app.lab.example` with `nslookup` and compare the answer with a ping to `10.0.20.10`. Inspect the DNS response in Simulation. If the client uses cached data or lacks the direct-query tool, add a new fault-test name `wrong.lab.example` → .20.99 and query that new name.
 
 :::expected
 The controlled IP-address service remains reachable. The fresh/direct DNS result points to unused .20.99, so a name-based connection cannot reach the intended server. This is a received positive answer containing wrong design data, distinct from NXDOMAIN or silence. Record what was actually queried and returned.
@@ -394,7 +394,7 @@ For each of the four faults, keep the prediction and the observation before the 
 
 - If the first baseline fails, inspect exact masks, both host gateways, switch membership, and both static routes before injecting any fault.
 - A failed ping with stars or periods does not identify a unique failure; compare source, route lookup, current link state, and capture point.
-- If pipe filters or `show running-config interface` are unsupported, use the complete `show running-config` and locate the intended interface manually.
+- Packet Tracer does not accept `show running-config interface …`, which real IOS uses to show one interface. Use `show ip interface brief`, or the complete `show running-config`, and locate the intended interface manually.
 - Empty logs can reflect destination configuration, buffer history, or simulator limits. Use current configuration/state and record the missing evidence.
 - A missing DNS event can mean cached resolution, a different test name, an incorrect resolver, or capture filtering; inspect these before blaming the server.
 

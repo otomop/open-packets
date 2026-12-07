@@ -9,7 +9,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 You will build the lesson's two-gateway LAN, watch HSRP elect R1, and then break things on purpose: first R1's LAN interface, then its uplink. At each stage you read `show standby` on both routers and check whether PC-A still reaches the server. The skill being practised is reading gateway roles, so the configuration is given to you in full.
 
-The core lab, Steps 1–6, takes about 45 minutes: you build the group, read the virtual identity, fail R1's LAN interface and watch R1 preempt back. The optional extension, Steps 7–12, adds about 30 minutes: uplink tracking and HSRP version 2, which depend on what your Packet Tracer image accepts, then VRRP status read on paper, because Packet Tracer does not include VRRP, and a final save. The challenge is also done on paper.
+The core lab, Steps 1–6, takes about 45 minutes: you build the group, read the virtual identity, fail R1's LAN interface and watch R1 preempt back. The optional extension, Steps 7–12, adds about 30 minutes: uplink tracking and HSRP version 2, then VRRP status read on paper, because Packet Tracer does not include VRRP, and a final save. The challenge is also done on paper.
 
 Use blank devices and a new file. The 2911 has the three GigabitEthernet ports named below. Use straight-through copper between the switch and the routers and PC; use crossover or auto-connect for the router-to-router and server-to-router links. In CML or on hardware, map your image's interface names before typing. The expected outputs were written for this lab, not captured from a device, so spacing may differ.
 
@@ -310,43 +310,37 @@ This completes the core lab. Confirm that PC-A reaches the server once more; the
 
 ## Step 7: Extension: Add uplink tracking
 
-Tracking lets R1 give up the gateway when its uplink fails. The syntax depends on the image, so enter `standby 1 track ?` in interface mode on R1 first. If the help lists interface names, which is the older form that Packet Tracer uses, enter this block:
+Tracking lets R1 give up the gateway when its uplink fails. Packet Tracer uses the older form that names the tracked interface and always lowers the priority by the default 10. That only brings R1 down to 100, a tie with R2, and a tie does not cause preemption, so R2's priority goes up to 105. R1's 110 still wins while the uplink is up, and 110 − 10 = 100 loses to 105 when it is down.
 
 ```ios R1
 R1# configure terminal
 R1(config)# interface gigabitethernet0/0
-R1(config-if)# standby 1 track gigabitethernet0/1 20
+R1(config-if)# standby 1 track gigabitethernet0/1
 R1(config-if)# end
 R1# show standby
 ```
 
-If your image rejects the trailing `20`, enter the command without it. The decrement is then the default 10, which only brings R1 down to 100: a tie with R2, and a tie does not cause preemption. In that case also enter `standby 1 priority 105` on R2 Gi0/0. R1's 110 still wins while the uplink is up, and 110 − 10 = 100 loses to 105 when it is down.
-
-If the help offers an object number instead, as on current IOS and IOS XE, use this alternative. Do not configure both forms:
-
-```ios R1
-R1# configure terminal
-R1(config)# track 1 interface gigabitethernet0/1 line-protocol
-R1(config-track)# exit
-R1(config)# interface gigabitethernet0/0
-R1(config-if)# standby 1 track 1 decrement 20
-R1(config-if)# end
-R1# show standby
+```ios R2
+R2# configure terminal
+R2(config)# interface gigabitethernet0/0
+R2(config-if)# standby 1 priority 105
+R2(config-if)# end
+R2# show standby brief
 ```
 
-If your image has neither form, leave the configuration unchanged and read Steps 8–9 as a paper exercise.
+Current IOS and IOS XE use a tracked object with a chosen decrement: `track 1 interface gigabitethernet0/1 line-protocol`, then `standby 1 track 1 decrement 20` on the LAN interface. Packet Tracer has neither `track` nor a decrement value after `standby 1 track`.
 
 :::expected
-While the uplink is up, `show standby` on R1 still reports priority 110 and lists the tracked interface or object as Up. R2 already has preempt, which it needs in Step 8 to take the role from a router that is still alive on the LAN.
+While the uplink is up, `show standby` on R1 still reports priority 110 and lists the tracked interface as Up. R2 shows priority 105 and stays Standby, because R1's 110 is higher. R2 already has preempt, which it needs in Step 8 to take the role from a router that is still alive on the LAN.
 :::
 
 ```state
-{"status":"Uplink tracking added","focus":["R1"],"chips":[{"node":"R1","text":"ACTIVE · 110 · track Up","tone":"accent"},{"node":"R2","text":"STANDBY · 100 · P"}],"rows":[["R1 tracks","Gi0/1 · decrement 20"],["R1 priority","110 current · 110 configured"],["Track state","Up","ok"],["R2 preempt","Already configured"]]}
+{"status":"Uplink tracking added","focus":["R1","R2"],"chips":[{"node":"R1","text":"ACTIVE · 110 · track Up","tone":"accent"},{"node":"R2","text":"STANDBY · 105 · P"}],"rows":[["R1 tracks","Gi0/1 · default decrement 10"],["R1 priority","110 current · 110 configured"],["R2 priority","100 → 105"],["Track state","Up","ok"],["R2 preempt","Already configured"]]}
 ```
 
 ## Step 8: Extension: Fail the uplink while the gateway stays on the LAN
 
-Before the fault, work out 110 − 20, compare the result with R2's priority, and decide which router needs preempt for the roles to change. Then shut only Gi0/1 on R1 and leave Gi0/0 up. Inspect both HSRP peers and R3, and repeat the server ping.
+Before the fault, work out 110 − 10, compare the result with R2's priority, and decide which router needs preempt for the roles to change. Then shut only Gi0/1 on R1 and leave Gi0/0 up. Inspect both HSRP peers and R3, and repeat the server ping.
 
 ```ios R1
 R1# configure terminal
@@ -366,16 +360,16 @@ R3# show ip route 192.168.10.0
 
 
 :::expected
-The track state goes Down and R1's priority becomes 110 − 20 = 90 (100, against R2's 105, if you used the default decrement). R2 preempts and becomes Active. R3 reaches the client LAN through R2 at cost 21 and the server ping works again. Without tracking, R1 would have stayed Active with no route to the server. Without preempt on R2, the lower priority alone would have changed nothing.
+The track state goes Down and R1's priority becomes 110 − 10 = 100, below R2's 105. R2 preempts and becomes Active. R3 reaches the client LAN through R2 at cost 21 and the server ping works again. Without tracking, R1 would have stayed Active with no route to the server. Without preempt on R2, the lower priority alone would have changed nothing.
 :::
 
 ```state
-{"status":"Uplink down · R2 preempts","tone":"warn","focus":["R1","R2"],"cut":[["R1","R3"]],"flows":[{"event":["R1","R2","R3"],"wait":1.2,"tags":{"R1":"Track Down · 110 − 20 = 90","R2":"100 > 90 · preempts → Active","R3":"192.168.10.0/24 via R2 · cost 21"}},{"path":["PC","SW","R2","R3","S"],"back":true,"label":"Remote ping after OSPF converges","tags":{"SW":"dst 0000.0c07.ac01 → Fa0/2","R2":"Active · route 203.0.113.0/24"},"backTags":{"R3":"Return via R2 · cost 21"}}],"chips":[{"node":"R1","text":"ACTIVE · 110","tone":"accent","until":0},{"node":"R1","text":"STANDBY · 90 (configured 110)","tone":"warn","from":0},{"node":"R2","text":"STANDBY · 100","until":0},{"node":"R2","text":"ACTIVE · 100","tone":"accent","from":0}],"rows":[["R1 priority","90 current · 110 configured","warn"],["R2","100 · preempts → Active"],["R3 → 192.168.10.0/24","Via R2 · cost 21"],["R1 Gi0/0","Still up on the LAN"]]}
+{"status":"Uplink down · R2 preempts","tone":"warn","focus":["R1","R2"],"cut":[["R1","R3"]],"flows":[{"event":["R1","R2","R3"],"wait":1.2,"tags":{"R1":"Track Down · 110 − 10 = 100","R2":"105 > 100 · preempts → Active","R3":"192.168.10.0/24 via R2 · cost 21"}},{"path":["PC","SW","R2","R3","S"],"back":true,"label":"Remote ping after OSPF converges","tags":{"SW":"dst 0000.0c07.ac01 → Fa0/2","R2":"Active · route 203.0.113.0/24"},"backTags":{"R3":"Return via R2 · cost 21"}}],"chips":[{"node":"R1","text":"ACTIVE · 110","tone":"accent","until":0},{"node":"R1","text":"STANDBY · 100 (configured 110)","tone":"warn","from":0},{"node":"R2","text":"STANDBY · 105","until":0},{"node":"R2","text":"ACTIVE · 105","tone":"accent","from":0}],"rows":[["R1 priority","100 current · 110 configured","warn"],["R2","105 · preempts → Active"],["R3 → 192.168.10.0/24","Via R2 · cost 21"],["R1 Gi0/0","Still up on the LAN"]]}
 ```
 
 ## Step 9: Extension: Restore the uplink and verify recovery
 
-Restore the interface you shut in Step 8. If you are working on paper, write down the transition you expect instead.
+Restore the interface you shut in Step 8.
 
 ```ios R1
 R1# configure terminal
@@ -396,12 +390,12 @@ The track state returns to Up, R1's priority returns to 110, and R1 preempts and
 :::
 
 ```state
-{"status":"Uplink back · R1 Active","tone":"ok","focus":["R1"],"flows":[{"event":["R1","R2","R3"],"wait":1.2,"tags":{"R1":"Track Up · 110 · preempts","R2":"Active → Standby","R3":"OSPF Full · via R1 · cost 11"}},{"path":["PC","SW","R1","R3","S"],"back":true,"label":"Remote ping","tags":{"SW":"dst 0000.0c07.ac01 → Fa0/1","R1":"Active · route 203.0.113.0/24"}}],"chips":[{"node":"R1","text":"STANDBY · 90 (configured 110)","tone":"warn","until":0},{"node":"R1","text":"ACTIVE · 110","tone":"accent","from":0},{"node":"R2","text":"ACTIVE · 100","tone":"accent","until":0},{"node":"R2","text":"STANDBY · 100","from":0}],"rows":[["Track","Up · decrement still 20","ok"],["R1 priority","110 again · can preempt","ok"],["OSPF","Full again","ok"],["Remote ping","Works","ok"]]}
+{"status":"Uplink back · R1 Active","tone":"ok","focus":["R1"],"flows":[{"event":["R1","R2","R3"],"wait":1.2,"tags":{"R1":"Track Up · 110 · preempts","R2":"Active → Standby","R3":"OSPF Full · via R1 · cost 11"}},{"path":["PC","SW","R1","R3","S"],"back":true,"label":"Remote ping","tags":{"SW":"dst 0000.0c07.ac01 → Fa0/1","R1":"Active · route 203.0.113.0/24"}}],"chips":[{"node":"R1","text":"STANDBY · 100 (configured 110)","tone":"warn","until":0},{"node":"R1","text":"ACTIVE · 110","tone":"accent","from":0},{"node":"R2","text":"ACTIVE · 105","tone":"accent","until":0},{"node":"R2","text":"STANDBY · 105","from":0}],"rows":[["Track","Up · decrement still 10","ok"],["R1 priority","110 again · can preempt","ok"],["OSPF","Full again","ok"],["Remote ping","Works","ok"]]}
 ```
 
 ## Step 10: Extension: Compare HSRP versions
 
-Change both LAN interfaces to HSRP version 2 and check the group again. While only one router has been changed, the two cannot hear each other and both become Active, so finish both before you test. If your image lacks `standby version 2`, work out the new virtual MAC on paper instead.
+Change both LAN interfaces to HSRP version 2 and check the group again. While only one router has been changed, the two cannot hear each other and both become Active, so finish both before you test.
 
 ```ios R1
 R1# configure terminal
@@ -478,11 +472,11 @@ SW1# copy running-config startup-config
 
 
 :::expected
-The saved lab has no interface left shut down. Note whether you finished on HSRPv1 or HSRPv2 and which tracking syntax your image accepted.
+The saved lab has no interface left shut down. Note whether you finished on HSRPv1 or HSRPv2, and that R2 now has priority 105.
 :::
 
 ```state
-{"status":"Restored and saved","tone":"ok","focus":["R1","R2","R3","SW"],"flows":[{"path":["PC","SW","R1","R3","S"],"back":true,"label":"PC-A pings 203.0.113.10","tags":{"SW":"Virtual MAC → Fa0/1"}}],"chips":[{"node":"R1","text":"ACTIVE · 110","tone":"accent"},{"node":"R2","text":"STANDBY · 100"}],"rows":[["R1 Gi0/0 · Gi0/1","Both up","ok"],["HSRP peers","Same version","ok"],["PC-A → Server","Replies","ok"],["Saved","All four devices · project file","ok"]]}
+{"status":"Restored and saved","tone":"ok","focus":["R1","R2","R3","SW"],"flows":[{"path":["PC","SW","R1","R3","S"],"back":true,"label":"PC-A pings 203.0.113.10","tags":{"SW":"Virtual MAC → Fa0/1"}}],"chips":[{"node":"R1","text":"ACTIVE · 110","tone":"accent"},{"node":"R2","text":"STANDBY · 105"}],"rows":[["R1 Gi0/0 · Gi0/1","Both up","ok"],["HSRP peers","Same version","ok"],["PC-A → Server","Replies","ok"],["Saved","All four devices · project file","ok"]]}
 ```
 
 ## Troubleshooting
@@ -492,7 +486,7 @@ The saved lab has no interface left shut down. Note whether you finished on HSRP
 - R1's uplink fails but the roles do not change: check R1's current priority and track state, the decrement, and preempt on R2.
 - R1 recovers but stays Standby: check that R1 has preempt and that its current priority is back to 110.
 - PC-A loses service only when R1 fails: its gateway is probably R1's real address .2 instead of the virtual .1.
-- A command is rejected: use the alternative given in that step, or treat the step as a paper exercise.
+- A command is rejected: check that you are in the mode the prompt shows, then compare the line with the block. `standby 1 track` takes only an interface name in Packet Tracer, with no decrement value.
 
 ## Challenge
 

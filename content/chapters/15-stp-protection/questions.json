@@ -466,7 +466,9 @@
     "type": "single",
     "objectives": [
       "v1:2.5.d",
-      "v2:2.5.d"
+      "v2:2.5.d",
+      "v1:2.5.c",
+      "v2:2.5.c"
     ],
     "difficulty": 2,
     "exhibit": {

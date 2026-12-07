@@ -143,7 +143,7 @@ The detailed interface output identifies .129/26 and .193/27. In the full runnin
 C        192.168.44.128/26 is directly connected, GigabitEthernet0/0  ← LAN-A
 C        192.168.44.192/27 is directly connected, GigabitEthernet0/1  ← LAN-B
 ```
-Additional local /32 routes may appear. If your image omits a detailed command, use the running configuration for the mask and the routing table for the resulting subnet.
+Additional local /32 routes may appear.
 :::
 
 ```state

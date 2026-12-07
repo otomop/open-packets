@@ -44,7 +44,7 @@ ipconfig /all
 
 The switch commands below are setup that Chapter 09 teaches properly; for now, type them as given. `interface range` selects several ports at once, and the two `switchport` commands make them ordinary host (access) ports in VLAN 1. `show interfaces status` then lists each port's link state and VLAN, and `show vlan brief` lists the ports in each VLAN.
 
-On S1, decline an initial setup dialog if offered, enter the CLI, and configure the host ports explicitly:
+On S1, open the CLI (a 2960 does not ask the initial-configuration question), and configure the host ports explicitly:
 
 ```ios S1
 Switch> enable
@@ -164,10 +164,10 @@ A already knows B's MAC, so it can send an ICMP frame addressed to that unicast 
 
 ## Step 6: Explain aging from source evidence
 
-Display the aging timer, if your Packet Tracer release supports the command:
+On real IOS you would display the aging timer with `show mac address-table aging-time` (300 seconds by default); Packet Tracer does not have it. Instead, list only the dynamic rows, the ones that age:
 
 ```ios S1
-S1# show mac address-table aging-time
+S1# show mac address-table dynamic
 ```
 
 Waiting five minutes proves little, so work the timeline below on paper. Complete the last row before reading the answer.
@@ -348,7 +348,7 @@ ping 192.168.90.30
 ```
 
 :::expected
-S1 now believes B is on Fa0/1. A frame from A to B arrives on Fa0/1 with a destination mapped to that same port, so S1 filters it instead of forwarding it toward S2. The ping from A to B fails while the ping from A to C still works. Clearing dynamic entries does not help because the entry is static. If your Packet Tracer release rejects the static command, work the diagnosis on paper from the command shown.
+S1 now believes B is on Fa0/1. A frame from A to B arrives on Fa0/1 with a destination mapped to that same port, so S1 filters it instead of forwarding it toward S2. The ping from A to B fails while the ping from A to C still works. Clearing dynamic entries does not help because the entry is static.
 :::
 
 ```state

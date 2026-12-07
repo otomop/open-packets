@@ -230,7 +230,7 @@ R-BR# show crypto map
 R-BR# show access-lists VPN-SELECT
 ```
 
-Run the first two commands on R-HQ as well. If you have no live VPN, use the supplied output below, which summarizes those commands on both routers for the Step 4 configuration with no NAT on the path. Before opening the answer, write down what each of these proves on its own: the IKE status, each counter, and the ping result.
+Run the first two commands on R-HQ as well. These commands are for the real IOS XE routers only; Packet Tracer does not accept `show crypto map`. If you have no live VPN, use the supplied output below, which summarizes those commands on both routers for the Step 4 configuration with no NAT on the path. Before opening the answer, write down what each of these proves on its own: the IKE status, each counter, and the ping result.
 
 ```output Evidence for one controlled test interval
 R-BR IKEv2: local 198.51.100.1/500, remote 203.0.113.1/500, READY

@@ -6,11 +6,11 @@ minutes: 45
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build this in a new Packet Tracer project with unconfigured devices, and answer no to the initial configuration dialog. You will make one LAN reach a server through static NAT, a two-address dynamic pool, interface PAT and pool PAT in turn, and then find a wrong NAT ACL.
+Build this in a new Packet Tracer project with unconfigured devices. Both 4331 routers open with the initial configuration dialog: answer no. The 2960 switch does not ask. You will make one LAN reach a server through static NAT, a two-address dynamic pool, interface PAT and pool PAT in turn, and then find a wrong NAT ACL.
 
 The core lab, Steps 1–7, takes about 45 minutes: you see why private sources need translation, configure static NAT and its return route, exhaust a two-address dynamic pool, and recover with interface PAT, then save. The optional extension, Steps 8–12, adds about 40 minutes: pool PAT, a wrong NAT ACL and its repair, entry aging and clearing, and a final saved baseline.
 
-The 4331 routers use the three-part interface names you will meet on IOS XE. If your Packet Tracer version rejects one of the NAT forms, work that step from its expected observations and mark it as not executed.
+The 4331 routers use the three-part interface names you will meet on IOS XE: GigabitEthernet0/0/0, 0/0/1 and 0/0/2, all administratively down until you enable them. Packet Tracer accepts the interface-overload rule and the static TCP mapping used here. If it rejects one of the other NAT forms, work that step from its expected observations and mark it as not executed.
 
 ## Topology
 
@@ -356,7 +356,7 @@ To finish, write one line for each mode: the static mapping for PC-A, the two-ad
 
 ## Challenge
 
-In a separate saved challenge copy, add INSIDE-WEB (Server-PT) to SW1 Fa0/4 with a straight-through cable. Set `10.20.30.50/24`, gateway `10.20.30.1`, and enable HTTP. Configure Fa0/4 as an enabled access port in VLAN 1. Keep the three PCs' interface PAT and publish INSIDE-WEB's TCP port 80 as `198.51.100.17:80`. First prove the inside server's HTTP service locally from PC-A. Before entering a mapping, write the outside request and inside-delivered destination tuples, and identify the ISP route that includes .17. Test from WEB's browser, then verify all three PCs still reach the original WEB page. Explain why the new mapping is not a complete security policy. If static TCP translation is unavailable, retain the live guided baseline and submit the exact commands plus predicted two-way tuples and verification plan as a clearly unexecuted worksheet.
+In a separate saved challenge copy, add INSIDE-WEB (Server-PT) to SW1 Fa0/4 with a straight-through cable. Set `10.20.30.50/24`, gateway `10.20.30.1`, and enable HTTP. Configure Fa0/4 as an enabled access port in VLAN 1. Keep the three PCs' interface PAT and publish INSIDE-WEB's TCP port 80 as `198.51.100.17:80`. First prove the inside server's HTTP service locally from PC-A. Before entering a mapping, write the outside request and inside-delivered destination tuples, and identify the ISP route that includes .17. Test from WEB's browser, then verify all three PCs still reach the original WEB page. Explain why the new mapping is not a complete security policy.
 
 :::solution
 On SW1, enter interface Fa0/4, set `switchport mode access`, `switchport access vlan 1`, and `no shutdown`. Add this mapping on EDGE:

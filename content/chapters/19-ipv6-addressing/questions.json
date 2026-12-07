@@ -900,5 +900,107 @@
       "2": "DAD targets the solicited-node group, not every node on the link.",
       "3": "The tentative address cannot be used as a source until DAD succeeds."
     }
+  },
+  {
+    "id": "ipv6-addressing-q37",
+    "type": "single",
+    "objectives": [
+      "v1:1.9.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "DNS servers in two cities are both configured with the anycast address 2001:db8:53::53. A client in the first city sends a query to that address. What happens?",
+    "options": [
+      "Both servers receive a copy, as with a multicast group",
+      "Duplicate Address Detection disables the address on one server",
+      "The client must first join a group starting ff02 to receive replies",
+      "Routing delivers the query to one server, normally the nearest one"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "An anycast address is one unicast address assigned to several devices. Each packet goes to only one of them, normally the nearest in routing terms.",
+    "whyWrong": {
+      "0": "Multicast delivers to every group member; anycast delivers to one.",
+      "1": "The servers are on different links, and anycast deliberately reuses the address in several places.",
+      "2": "Anycast uses unicast ranges and needs no multicast group."
+    }
+  },
+  {
+    "id": "ipv6-addressing-q38",
+    "type": "single",
+    "objectives": [
+      "v1:1.9.b"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "An engineer sees 2001:db8:53::53 in a configuration. How can they tell from the digits alone whether it is anycast?",
+    "options": [
+      "Anycast addresses always begin with ff",
+      "They cannot; anycast uses the unicast ranges",
+      "Anycast addresses always begin with fe80",
+      "Anycast addresses always end with ::1"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Anycast has no prefix of its own. It is an ordinary unicast address that is assigned to more than one device, so the digits look like any other unicast address.",
+    "whyWrong": {
+      "0": "Addresses beginning ff are multicast.",
+      "2": "Addresses beginning fe80 are link-local unicast.",
+      "3": "::1 is the loopback address, not an anycast marker."
+    }
+  },
+  {
+    "id": "ipv6-addressing-q39",
+    "type": "single",
+    "objectives": [
+      "v1:1.9.b",
+      "v2:1.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An addressing plan for 2001:db8:acad:5::/64 starts host addresses at 2001:db8:acad:5::1 and never uses 2001:db8:acad:5::. Why?",
+    "options": [
+      "The all-zeros address is the broadcast address for the subnet",
+      "The all-zeros address is the link-local address of the gateway",
+      "The all-zeros interface ID is the subnet-router anycast address",
+      "An address ending in :: is not valid IPv6 notation"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The interface ID of all zeros is reserved as the subnet-router anycast address, so plans start at ::1. IPv6 has no broadcast address.",
+    "whyWrong": {
+      "0": "IPv6 has no broadcast address.",
+      "1": "Link-local addresses begin fe80, not the subnet's global prefix.",
+      "3": "A trailing :: is valid notation; it compresses the final zero groups."
+    }
+  },
+  {
+    "id": "ipv6-addressing-q40",
+    "type": "single",
+    "objectives": [
+      "v1:1.9.a",
+      "v2:1.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 Gi0/1 has FE80::1, FD00:AA:1:1::1 and 2001:DB8:ACAD:1::1. A host on another subnet, two routers away inside the same lab network, pings each address. Which one can it not reach, and why?",
+    "options": [
+      "FE80::1, because routers never forward link-local traffic",
+      "FD00:AA:1:1::1, because unique local addresses are never routed",
+      "2001:DB8:ACAD:1::1, because global addresses are only for the Internet",
+      "None, because all three addresses are routed inside the network"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A link-local address is valid on one link only, and routers never forward it to another link. A unique local address is routed inside an organization, and a global unicast address is routable too.",
+    "whyWrong": {
+      "1": "Unique local addresses are private, but they are routed inside the organization.",
+      "2": "Global unicast addresses are routed inside a network as well as on the Internet.",
+      "3": "The link-local address cannot be reached from another link."
+    }
   }
 ]

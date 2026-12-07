@@ -557,5 +557,619 @@
       "2": "Spine-leaf is a data-center design for server-to-server traffic, and access switches are not spines.",
       "3": "Hub-and-spoke is a WAN arrangement between distant sites, not a campus design within one site."
     }
+  },
+  {
+    "id": "components-and-topologies-q27",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A new Layer 2 switch has no IP address configured. PC-A (192.0.2.10/24) and PC-B (192.0.2.11/24) connect to it in the same VLAN. What happens when PC-A pings PC-B?",
+    "options": [
+      "The ping fails until the switch gets a management IP address.",
+      "The ping fails until both PCs are given a default gateway.",
+      "The ping succeeds because the switch forwards frames by MAC address.",
+      "The ping succeeds because the switch routes between the two PCs."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A Layer 2 switch forwards Ethernet frames using MAC addresses and needs no IP address to do so. A management address only lets an administrator reach the switch itself.",
+    "whyWrong": {
+      "0": "A management address is for reaching the switch, not for switching frames between other devices.",
+      "1": "Both PCs are in the same IP network, so they do not use a gateway to reach each other.",
+      "3": "Hosts in the same network are not routed; the switch forwards their frames within the VLAN."
+    }
+  },
+  {
+    "id": "components-and-topologies-q28",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A security sensor receives only a copy of the traffic going to a server. It sees a packet that matches a known attack signature. What can it do?",
+    "options": [
+      "Drop the attack packets before they reach the server.",
+      "Raise an alert while the original packets continue.",
+      "Remove the attack and forward a cleaned copy instead.",
+      "Block the attack, as it inspects every packet it sees."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A device that watches a copy of the traffic works as an IDS: it can raise alerts but cannot block. Only an inline IPS sits in the forwarding path and can drop traffic.",
+    "whyWrong": {
+      "0": "Dropping traffic needs the device to be inline in the forwarding path, not watching a copy.",
+      "2": "The copy is not forwarded to the server, so changing it does not affect the original traffic.",
+      "3": "Inspecting a copy allows detection only; blocking needs an inline position."
+    }
+  },
+  {
+    "id": "components-and-topologies-q29",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An office must allow a business web application and block a file-sharing application. Both use TCP port 80. Which device can enforce this policy?",
+    "options": [
+      "A stateful firewall with a rule permitting TCP port 80",
+      "A router access list that filters on TCP port 80",
+      "An IDS that receives a copy of the office traffic",
+      "A next-generation firewall that identifies applications"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A traditional firewall sees only addresses and ports, so it cannot tell two applications on the same port apart. An NGFW identifies the application and can apply policy to each one.",
+    "whyWrong": {
+      "0": "A port-based rule treats both applications the same because they share port 80.",
+      "1": "An access list also matches on addresses and ports, which are the same for both applications.",
+      "2": "An IDS watching a copy can only raise alerts; it cannot enforce an allow or block policy."
+    }
+  },
+  {
+    "id": "components-and-topologies-q30",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A laptop joined to an office AP sends a print job to a wired printer in the same IP network. What does the AP do with the laptop's traffic?",
+    "options": [
+      "It passes the traffic onto the wired LAN through its uplink.",
+      "It routes the traffic to the printer as the laptop's gateway.",
+      "It holds the traffic until the printer joins the same radio.",
+      "It sends the traffic to the Internet edge firewall for policy."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "An AP connects wireless clients and joins that wireless network to the rest of the network. Traffic for a wired device on the same network leaves through the AP's Ethernet uplink.",
+    "whyWrong": {
+      "1": "The laptop and printer share one IP network, so no routing or gateway is involved.",
+      "2": "A wired printer never joins the radio; the AP connects the two through its uplink.",
+      "3": "Local traffic to a printer does not need to cross the Internet edge."
+    }
+  },
+  {
+    "id": "components-and-topologies-q31",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.d"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A small shop needs Wi-Fi from a single AP and has no other APs to coordinate. Which choice fits best?",
+    "options": [
+      "A lightweight AP that must build a tunnel to a WLC",
+      "An autonomous AP that is configured on its own",
+      "A wireless LAN controller that serves clients by itself",
+      "Catalyst Center to manage the radio of the one AP"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "With one or two APs there is little to coordinate, so an autonomous AP, administered individually, is the simple choice.",
+    "whyWrong": {
+      "0": "A lightweight AP needs a WLC, which adds cost with nothing to coordinate.",
+      "2": "A controller coordinates APs; the AP, not the controller, provides the radio for clients.",
+      "3": "A management platform for many campus devices is more than one AP needs."
+    }
+  },
+  {
+    "id": "components-and-topologies-q32",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.e",
+      "v1:1.1.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An office floor has 30 APs. A new Wi-Fi password must reach every AP at once, and neighboring APs must use channels that do not interfere. Which design fits?",
+    "options": [
+      "Autonomous APs, each changed by hand when settings change",
+      "PoE+ switch ports, which pass the settings to each AP",
+      "Lightweight APs coordinated by a wireless LAN controller",
+      "A Layer 3 switch that routes the new settings to each AP"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A WLC coordinates network names, security settings and radio behavior across the APs it manages, so one change reaches all of them and channels can be planned together.",
+    "whyWrong": {
+      "0": "Changing 30 APs one at a time is slow and does not coordinate their channels.",
+      "1": "PoE supplies power and does not distribute wireless configuration.",
+      "3": "Routing forwards packets between networks; it does not configure APs."
+    }
+  },
+  {
+    "id": "components-and-topologies-q33",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.e"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A team wants one platform for management, automation and health information across its campus switches, routers and wireless. Which controller fits?",
+    "options": [
+      "Cisco Catalyst Center",
+      "A wireless LAN controller",
+      "A next-generation firewall",
+      "A spine switch in the fabric"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Catalyst Center, formerly Cisco DNA Center, provides management, automation and operational health across supported campus devices. A WLC coordinates only its APs.",
+    "whyWrong": {
+      "1": "A WLC coordinates wireless APs, not the whole campus of switches and routers.",
+      "2": "An NGFW enforces traffic policy; it is not a management controller.",
+      "3": "A spine switch forwards traffic between leaves and does not manage other devices."
+    }
+  },
+  {
+    "id": "components-and-topologies-q34",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.f"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which group contains only endpoints?",
+    "options": [
+      "A desktop, a router and an access point",
+      "A printer, a firewall and a sensor",
+      "A desktop, an IP phone and a camera",
+      "A camera, a Layer 3 switch and a phone"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Endpoints send or receive the traffic the network carries, such as desktops, printers, phones, cameras and sensors. Routers, switches, firewalls and APs move or control that traffic.",
+    "whyWrong": {
+      "0": "A router and an AP carry other devices' traffic; they are not endpoints.",
+      "1": "A firewall enforces policy on traffic passing through it.",
+      "3": "A Layer 3 switch forwards other devices' traffic."
+    }
+  },
+  {
+    "id": "components-and-topologies-q35",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.f",
+      "v1:1.1.g"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Server-A hosts the office web site. Each night it also downloads updates from a vendor's server. How should Server-A be described?",
+    "options": [
+      "A server in both exchanges, because it runs a service",
+      "A client in one exchange and a server in the other",
+      "A transit device while it serves the office web site",
+      "A router while it reaches the vendor's network"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Client and server are roles in one exchange. Server-A is the server when it supplies web pages and the client when it requests updates; it is an endpoint in both.",
+    "whyWrong": {
+      "0": "When it requests updates, Server-A is the client in that exchange.",
+      "2": "Supplying web pages makes it an endpoint, not a device that forwards others' traffic.",
+      "3": "Reaching another network through a gateway does not make the server a router."
+    }
+  },
+  {
+    "id": "components-and-topologies-q36",
+    "type": "multi",
+    "objectives": [
+      "v1:1.1.f",
+      "v1:1.1.g"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A laptop opens a page on a web server. The traffic passes through an AP, an access switch, a router and a firewall. Which two devices are endpoints in this exchange? (Choose two.)",
+    "options": [
+      "The laptop",
+      "The access point",
+      "The router",
+      "The web server",
+      "The firewall"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "The laptop requests the page and the web server supplies it, so both are endpoints. The AP, router and firewall carry or control traffic between them.",
+    "whyWrong": {
+      "1": "The AP connects the laptop to the network; it does not use the web service.",
+      "2": "The router forwards packets between networks on the path.",
+      "4": "The firewall enforces policy on traffic passing through it."
+    }
+  },
+  {
+    "id": "components-and-topologies-q37",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.g"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A laptop joins an office LAN and automatically receives the address 192.168.1.23/24 and gateway 192.168.1.1. Which kind of server supplied these settings?",
+    "options": [
+      "A web server",
+      "A file server",
+      "A name-lookup server",
+      "A DHCP server"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A DHCP server supplies host address settings, such as an address and default gateway, automatically.",
+    "whyWrong": {
+      "0": "A web server returns web pages, not address settings.",
+      "1": "A file server provides shared files.",
+      "2": "A name-lookup server resolves names; it does not assign addresses."
+    }
+  },
+  {
+    "id": "components-and-topologies-q38",
+    "type": "single",
+    "objectives": [
+      "v1:1.1.g",
+      "v1:1.1.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A company's public web server must be reachable from the Internet on port 443. Internet hosts must not open connections to inside users. Where should the firewall design place the server?",
+    "options": [
+      "In the inside zone with the users",
+      "In a DMZ zone of its own",
+      "In the outside zone with the Internet",
+      "On the users' VLAN behind the firewall"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A DMZ holds servers the public must reach. The policy can allow outside to DMZ on port 443 while still denying outside to inside.",
+    "whyWrong": {
+      "0": "Placing it inside would need a rule letting Internet hosts into the trusted zone.",
+      "2": "The outside zone is the untrusted Internet, where the firewall cannot protect the server.",
+      "3": "The users' VLAN is part of the inside zone, which outside hosts must not reach."
+    }
+  },
+  {
+    "id": "components-and-topologies-q39",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A single office building has a few hundred users on several access switches. Which campus design fits best?",
+    "options": [
+      "Three-tier, with a separate core above distribution",
+      "Spine-leaf, with the access switches as leaves",
+      "Full mesh, with every access switch linked to all others",
+      "Two-tier, with a redundant collapsed-core pair"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "One building usually needs only two tiers: access switches uplink to a redundant pair that combines distribution and core. A separate core adds cost without solving anything here.",
+    "whyWrong": {
+      "0": "A separate core pays off when several distribution blocks must be joined, not in one building.",
+      "1": "Spine-leaf is a data-center design for server-to-server traffic.",
+      "2": "Meshing access switches is not a hierarchical design and grows badly."
+    }
+  },
+  {
+    "id": "components-and-topologies-q40",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.a"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "In a two-tier campus, a new AP needs a cable run and PoE. Which layer's switch should it plug into?",
+    "options": [
+      "The access layer",
+      "The collapsed-core layer",
+      "A separate core layer",
+      "The spine layer"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Endpoints and APs connect at the access layer, which is also where PoE is supplied. The collapsed-core pair aggregates the access switches.",
+    "whyWrong": {
+      "1": "The collapsed core aggregates access switches; endpoints do not plug into it.",
+      "2": "A two-tier design has no separate core layer.",
+      "3": "Spines belong to a spine-leaf data-center design."
+    }
+  },
+  {
+    "id": "components-and-topologies-q41",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.a"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Two-tier campus cabling notes",
+      "text": "Collapsed core: CORE1, CORE2\nAccess1 uplink 1 → CORE1\nAccess1 uplink 2 → CORE1\nAccess2 uplink 1 → CORE1\nAccess2 uplink 2 → CORE2"
+    },
+    "prompt": "Which single failure would cut Access1 off from the collapsed core while Access2 stays connected?",
+    "options": [
+      "One of Access1's two uplink cables is damaged.",
+      "CORE2 loses power.",
+      "CORE1 loses power.",
+      "One of Access2's two uplink cables is damaged."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Both of Access1's uplinks end on CORE1, so losing CORE1 removes both. Access2 still has its link to CORE2. Two cables into the same switch do not protect against that switch failing.",
+    "whyWrong": {
+      "0": "Access1 still has its other uplink to CORE1.",
+      "1": "Access1 has no link to CORE2, so losing CORE2 does not affect it.",
+      "3": "A failed Access2 cable does not touch Access1's links."
+    }
+  },
+  {
+    "id": "components-and-topologies-q42",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.b"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "In a three-tier campus, which layer aggregates the access switches and usually applies routing between their networks and traffic policy?",
+    "options": [
+      "The access layer",
+      "The distribution layer",
+      "The core layer",
+      "The spine layer"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The distribution layer aggregates access switches and is usually where routing between their networks and policy are applied. The core only moves traffic quickly between distribution blocks.",
+    "whyWrong": {
+      "0": "The access layer connects endpoints and supplies PoE.",
+      "2": "The core does one job: fast transport between distribution blocks.",
+      "3": "Spines belong to spine-leaf, not a three-tier campus."
+    }
+  },
+  {
+    "id": "components-and-topologies-q43",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.c"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Basic spine-leaf plan",
+      "text": "Spines: S1, S2\nLeaves: L1, L2, L3\nEach leaf connects to S1 and S2.\nPlanned change: add spine S3"
+    },
+    "prompt": "How many new links does adding S3 need to keep the basic spine-leaf pattern?",
+    "options": [
+      "One",
+      "Two",
+      "Three",
+      "Five"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Every leaf connects to every spine, so S3 needs one link to each of the three leaves. Spines do not connect to other spines.",
+    "whyWrong": {
+      "0": "One link would reach only one leaf; every leaf must connect to S3.",
+      "1": "Two links would leave one leaf without a connection to S3.",
+      "3": "Five adds links from S3 to S1 and S2, but spines do not connect to each other."
+    }
+  },
+  {
+    "id": "components-and-topologies-q44",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.c"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "In a basic spine-leaf fabric with four leaves, Server A is on Leaf 1 and Server B is on Leaf 4. How many switches does traffic between them cross?",
+    "options": [
+      "Two: Leaf 1 and Leaf 4",
+      "Four or more, through the leaves in between",
+      "One: the spine that both servers use",
+      "Three: a leaf, a spine and the other leaf"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Traffic between servers on different leaves always goes leaf → spine → leaf. Every server is the same number of hops from every other, which suits east-west traffic.",
+    "whyWrong": {
+      "0": "Leaves do not connect to each other, so a spine is always in the path.",
+      "1": "Leaves are not chained; each leaf reaches every other leaf through one spine.",
+      "2": "Servers attach only to leaves, so the traffic also crosses both leaves."
+    }
+  },
+  {
+    "id": "components-and-topologies-q45",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A company has six sites and wants a full mesh WAN, with a direct connection between every pair of sites. How many connections does it need?",
+    "options": [
+      "5",
+      "6",
+      "15",
+      "30"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A full mesh needs n(n − 1) / 2 connections: 6 × 5 / 2 = 15.",
+    "whyWrong": {
+      "0": "Five connections is a hub-and-spoke design, one link from the hub to each other site.",
+      "1": "Six connections can form a ring but cannot join every pair directly.",
+      "3": "30 counts each connection twice, once from each end."
+    }
+  },
+  {
+    "id": "components-and-topologies-q46",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.d"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A company moves its branch traffic onto a provider's private WAN service. A manager says the traffic is now encrypted. Is that correct?",
+    "options": [
+      "Yes, a private WAN encrypts each customer's traffic.",
+      "No, it keeps traffic separate but does not encrypt it.",
+      "Yes, the provider path is one dedicated cable per site.",
+      "No, a private WAN does not separate customers at all."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A private WAN service keeps a customer's traffic separate from other customers' traffic, but it does not encrypt it. Encryption needs something like a VPN.",
+    "whyWrong": {
+      "0": "Separation from other customers is not encryption.",
+      "2": "A line through a provider cloud is a service or logical path, not necessarily one dedicated cable, and a cable is not encryption.",
+      "3": "Keeping customers' traffic separate is exactly what a private WAN service does."
+    }
+  },
+  {
+    "id": "components-and-topologies-q47",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.d"
+    ],
+    "difficulty": 3,
+    "exhibit": null,
+    "prompt": "Ten branches mostly reach servers at headquarters. Two of them also carry heavy voice traffic to each other. The company wants that voice to skip HQ while keeping the link count low. Which WAN design fits?",
+    "options": [
+      "A full mesh joining all eleven sites to each other",
+      "Hub-and-spoke only, with all voice crossing HQ",
+      "A point-to-point link between the two branches only",
+      "Hub-and-spoke plus one link between the two branches"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A partial mesh adds direct links only where they are needed. Hub-and-spoke serves the HQ traffic with ten links, and one extra link lets the two branches talk directly.",
+    "whyWrong": {
+      "0": "A full mesh of eleven sites needs 55 links, far more than required.",
+      "1": "Plain hub-and-spoke sends the branch-to-branch voice through HQ.",
+      "2": "One link between two branches leaves every branch without a path to HQ."
+    }
+  },
+  {
+    "id": "components-and-topologies-q48",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.e"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "In a home office, the provider's Internet connection goes down. A wired desktop then sends a print job to a printer on the same LAN. What happens?",
+    "options": [
+      "The job fails, because the router has lost its WAN link.",
+      "The job is sent out of the Internet port and is lost.",
+      "The job reaches the printer through the built-in switch.",
+      "The job fails, because the LAN ports depend on the WAN."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The SOHO appliance's built-in switch joins the LAN ports, and that job is separate from the Internet-facing connection. Local traffic still works when the Internet link fails.",
+    "whyWrong": {
+      "0": "Traffic to a device on the same LAN is not routed out of the WAN link.",
+      "1": "Only traffic for other networks is sent out of the Internet port.",
+      "3": "The LAN ports and the Internet connection do different jobs, so one can fail alone."
+    }
+  },
+  {
+    "id": "components-and-topologies-q49",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.e"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Five laptops in a home office reach the Internet using the one public address the provider assigned. Which function of the SOHO appliance makes this possible?",
+    "options": [
+      "The built-in Ethernet switch",
+      "The wireless access point",
+      "The DHCP server",
+      "Network address translation (NAT)"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "NAT lets every device in the office share the one public address the provider assigns.",
+    "whyWrong": {
+      "0": "The switch joins the wired LAN ports; it does not translate addresses.",
+      "1": "The AP joins wireless clients to the LAN.",
+      "2": "DHCP gives each client a private LAN address; it does not share the public one."
+    }
+  },
+  {
+    "id": "components-and-topologies-q50",
+    "type": "single",
+    "objectives": [
+      "v1:1.2.e"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "In a home office, a laptop has joined the Wi-Fi, received 192.168.1.23/24 with gateway 192.168.1.1, and can reach the local printer. No web sites load, and wired desktops cannot reach them either. Which function do you check first?",
+    "options": [
+      "The access point and its radio settings",
+      "The DHCP server on the appliance",
+      "The routing path out of the Internet port",
+      "The built-in switch joining the LAN ports"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The laptop joined the Wi-Fi, got an address and gateway, and reaches the printer, so the AP, DHCP and local switching work. Wired desktops fail too, so the fault is shared by every client: the routed path out of the Internet port.",
+    "whyWrong": {
+      "0": "The laptop has joined the Wi-Fi and reaches the printer, so the AP is working.",
+      "1": "The laptop received an address and gateway, so DHCP is working.",
+      "3": "The printer is reachable, so local switching is working."
+    }
   }
 ]

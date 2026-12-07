@@ -36,7 +36,7 @@ The PCs share a subnet, so this exercise needs no default gateway. The Layer 2 t
 
 ## Step 1: Prepare the switches before connecting both uplinks
 
-Place SW1, SW2, and the PCs. Connect the PC cables now; leave the two switch-to-switch cables disconnected until the selected members have been shut down below. This avoids creating temporary independent parallel links during configuration. Configure each device from its console. If your Packet Tracer version rejects `vlan 99` at the `(config-vlan)#` prompt, type `exit` first and enter it from global configuration.
+Place SW1, SW2, and the PCs. Connect the PC cables now; leave the two switch-to-switch cables disconnected until the selected members have been shut down below. This avoids creating temporary independent parallel links during configuration. Configure each device from its console; a 2960 does not ask the initial-configuration question. Typing `vlan 99` at the `(config-vlan)#` prompt moves you straight to VLAN 99.
 
 ```ios SW1
 Switch> enable
@@ -155,17 +155,16 @@ SW1# show etherchannel summary
 SW1# show etherchannel port-channel
 SW1# show interfaces trunk
 SW1# show spanning-tree vlan 10
-SW1# show lacp neighbor
 ```
 
 ```ios SW2
 SW2# show etherchannel summary
+SW2# show etherchannel port-channel
 SW2# show interfaces trunk
 SW2# show spanning-tree vlan 10
-SW2# show lacp neighbor
 ```
 
-`show spanning-tree vlan 10` is explained in chapter 14. For now, look only at its interface list: it should name Po1, not Fa0/23 and Fa0/24, which shows that spanning tree sees the bundle as one link. Some Packet Tracer images omit `show lacp neighbor`; if yours does, rely on the summary and trunk output. An unsupported show command is not a failed bundle.
+`show spanning-tree vlan 10` is explained in chapter 14. For now, look only at its interface list: it should name Po1, not Fa0/23 and Fa0/24, which shows that spanning tree sees the bundle as one link. On real IOS you would also run `show lacp neighbor` to see each partner's LACP details; Packet Tracer does not have it, so the protocol and member flags in `show etherchannel summary` and `show etherchannel port-channel` are your LACP evidence.
 
 On PC-A open Desktop → Command Prompt and run `ping 10.13.10.12`; on PC-B run `ping 10.13.10.11`. Repeat after address resolution if the first attempt loses a packet. This tests reachability, not aggregate throughput.
 
@@ -337,7 +336,7 @@ Both members return to `(P)` on both ends, and the original trunk settings remai
 
 ## Step 9: Extension: Build and verify a routed port channel in a separate file
 
-Create `13-lacp-l3.pkt` with two new Catalyst 3560-24PS switches. Connect Fa0/1 to Fa0/1 and Fa0/2 to Fa0/2 with crossover cables only after the member shutdown commands have been entered. The following blocks keep the members shut throughout configuration. Create the logical routed interface first, then add routed members. Addresses belong to Po1, not to Fa0/1 or Fa0/2.
+Create `13-lacp-l3.pkt` with two new Catalyst 3560-24PS switches. Connect Fa0/1 to Fa0/1 and Fa0/2 to Fa0/2 with crossover cables only after the member shutdown commands have been entered. Each 3560 asks the initial-configuration question when it starts; answer `no`. The following blocks keep the members shut throughout configuration. Make the members routed and add them to the group first, then address the logical interface. Addresses belong to Po1, not to Fa0/1 or Fa0/2.
 
 ```diagram
 {"type":"topology","title":"Layer 3 LACP lab","caption":"In a separate file, crossover cables join D1 Fa0/1 to D2 Fa0/1 and Fa0/2 to Fa0/2; each address belongs to Po1.","nodes":[{"id":"D1","kind":"l3switch","label":"D1","sub":"Po1 10.13.12.1/30","x":3,"y":3},{"id":"D2","kind":"l3switch","label":"D2","sub":"Po1 10.13.12.2/30","x":9,"y":3}],"links":[{"from":"D1","to":"D2","label":"First Po1 member","fromLabel":"Fa0/1","toLabel":"Fa0/1","accent":true},{"from":"D1","to":"D2","label":"Second Po1 member","fromLabel":"Fa0/2","toLabel":"Fa0/2","accent":true}]}
@@ -350,17 +349,14 @@ Switch(config)# hostname D1
 D1(config)# ip routing
 D1(config)# interface range fastethernet0/1 - 2
 D1(config-if-range)# shutdown
-D1(config-if-range)# exit
-D1(config)# interface port-channel 1
-D1(config-if)# no switchport
-D1(config-if)# ip address 10.13.12.1 255.255.255.252
-D1(config-if)# no shutdown
-D1(config-if)# exit
-D1(config)# interface range fastethernet0/1 - 2
 D1(config-if-range)# no switchport
 D1(config-if-range)# no ip address
 D1(config-if-range)# channel-group 1 mode active
-D1(config-if-range)# end
+D1(config-if-range)# exit
+D1(config)# interface port-channel 1
+D1(config-if)# ip address 10.13.12.1 255.255.255.252
+D1(config-if)# no shutdown
+D1(config-if)# end
 ```
 
 ```ios D2
@@ -370,18 +366,17 @@ Switch(config)# hostname D2
 D2(config)# ip routing
 D2(config)# interface range fastethernet0/1 - 2
 D2(config-if-range)# shutdown
-D2(config-if-range)# exit
-D2(config)# interface port-channel 1
-D2(config-if)# no switchport
-D2(config-if)# ip address 10.13.12.2 255.255.255.252
-D2(config-if)# no shutdown
-D2(config-if)# exit
-D2(config)# interface range fastethernet0/1 - 2
 D2(config-if-range)# no switchport
 D2(config-if-range)# no ip address
 D2(config-if-range)# channel-group 1 mode active
-D2(config-if-range)# end
+D2(config-if-range)# exit
+D2(config)# interface port-channel 1
+D2(config-if)# ip address 10.13.12.2 255.255.255.252
+D2(config-if)# no shutdown
+D2(config-if)# end
 ```
+
+`channel-group` on routed members prints "Creating a port-channel interface Port-channel 1", and Po1 is already routed, so it takes the address directly. Packet Tracer rejects `no switchport` typed on Po1 at that point. On real IOS you may instead create Po1 first and make it routed with `no switchport`; either way, Po1 and every member must be routed.
 
 Connect the links and enable both member pairs.
 
@@ -415,7 +410,7 @@ D2# show ip route
 D2# ping 10.13.12.1
 ```
 
-Repeat the pings after any needed address resolution. If your Packet Tracer image rejects the routed port channel, do this step as a worksheet from the address table and the summary below: name the interface that owns each address, the connected prefix, the two bundled members, and why no extra route is needed to ping the peer.
+Repeat the pings after any needed address resolution. Name the interface that owns each address, the connected prefix, the two bundled members, and why no extra route is needed to ping the peer.
 
 :::expected
 A summary is `Po1(RU) LACP Fa0/1(P) Fa0/2(P)`: routed and in use, with two bundled members. Po1 owns `.1/30` or `.2/30`; the physical members have no IP addresses. The connected route is `10.13.12.0/30` through Port-channel1, and each peer address responds to ping. No routing protocol or static route is required to reach the directly connected peer. Only after those checks pass, save D1 and D2 with `copy running-config startup-config`, completing each destination prompt separately, and save the second project.
@@ -427,7 +422,7 @@ A summary is `Po1(RU) LACP Fa0/1(P) Fa0/2(P)`: routed and in use, with two bundl
 
 ## Evidence to keep
 
-Keep both-end summaries, participating-member counts and the separate VLAN or IP service checks. Compare your predictions with the observed member-failure state and, if you did the extension, the negotiation-failure state. Explain why a passing ping does not establish full capacity. Mark any supplied-evidence fallback clearly; neither ping nor a summary is a throughput measurement.
+Keep both-end summaries, participating-member counts and the separate VLAN or IP service checks. Compare your predictions with the observed member-failure state and, if you did the extension, the negotiation-failure state. Explain why a passing ping does not establish full capacity; neither ping nor a summary is a throughput measurement.
 
 ## Troubleshooting
 
@@ -440,7 +435,7 @@ Keep both-end summaries, participating-member counts and the separate VLAN or IP
 
 ## Challenge
 
-This challenge builds on the extension's Layer 3 project. If routed EtherChannel is unavailable in your environment, continue the Step 9 worksheet fallback: write both endpoint command sequences and predict the summary, IP ownership, connected route and capacity checks. Label the submission as a plan, not an executed test. Otherwise, work from a copy of the successful Layer 3 project. Add a third physical member using Fa0/3 on each 3560, keeping the same Po1 addresses. Plan the cable, configuration mode, and verification before entering commands. Predict aggregate capacity and the limit for one flow when the load-balancing inputs consistently choose one member.
+This challenge builds on the extension's Layer 3 project. Work from a copy of the successful Layer 3 project. Add a third physical member using Fa0/3 on each 3560, keeping the same Po1 addresses. Plan the cable, configuration mode, and verification before entering commands. Predict aggregate capacity and the limit for one flow when the load-balancing inputs consistently choose one member.
 
 :::solution Check your third-member design
 Use a crossover cable from D1 Fa0/3 to D2 Fa0/3. On each switch, enter privileged EXEC, then global configuration and `interface fastethernet0/3`. Apply `shutdown`, `no switchport`, `no ip address`, and `channel-group 1 mode active`. After both ends are ready and connected, apply `no shutdown` on each new member. Leave the existing Po1 addresses unchanged. Verify `Po1(RU)` with Fa0/1, Fa0/2, and Fa0/3 all `(P)`, then repeat peer pings. Three 100-Mbps members provide up to 300 Mbps aggregate link capacity per direction across appropriately distributed traffic; one stable hash-selected flow remains limited to one 100-Mbps member before overhead. Adding members does not require another IP subnet.

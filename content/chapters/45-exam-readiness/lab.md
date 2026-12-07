@@ -265,10 +265,10 @@ Configure the local SSH identity first:
 R1# configure terminal
 R1(config)# ip domain-name readiness.test
 R1(config)# username admin privilege 15 secret Readiness-Lab-45
-R1(config)# crypto key generate rsa
+R1(config)# crypto key generate rsa general-keys modulus 2048
 ```
 
-If prompted, enter **2048** for the modulus and wait. A release accepting `crypto key generate rsa modulus 2048` may use that equivalent. Keep an existing intended key rather than replacing it. Continue at global configuration:
+Wait for the key to finish. Current IOS XE also accepts `crypto key generate rsa modulus 2048`; Packet Tracer's 4331 rejects that form and needs the `general-keys` keyword. Keep an existing intended key rather than replacing it. Continue at global configuration:
 
 ```ios R1
 R1(config)# ip ssh version 2

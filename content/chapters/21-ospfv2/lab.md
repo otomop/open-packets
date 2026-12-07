@@ -238,15 +238,15 @@ On R1 and R3, inspect the routes and the database. `show ip ospf database` lists
 ```ios R1
 R1# show ip route ospf
 R1# show ip ospf database
-R1# ping 192.168.30.1 source 192.168.10.1
+R1# ping
 ```
 
 ```ios R3
 R3# show ip route ospf
-R3# ping 192.168.10.1 source 192.168.30.1
+R3# ping
 ```
 
-The `source` option makes the router ping from its client-LAN address, so the reply needs the OSPF route back to that LAN. If the simulator rejects the option, use the PC pings below, which already have a client-LAN source.
+`ping` with no address starts the extended ping dialog. On R1, give target `192.168.30.1`, press Enter to accept each default until `Extended commands [n]:`, answer `y`, and give `192.168.10.1` at `Source address or interface:`. On R3, use target `192.168.10.1` and source `192.168.30.1`. The router then pings from its client-LAN address, so the reply needs the OSPF route back to that LAN. On real IOS you can type `ping 192.168.30.1 source 192.168.10.1` in one line; Packet Tracer does not accept it. The PC pings below test the same paths from a client-LAN source.
 ```text
 ping 192.168.30.10
 ```

@@ -10,7 +10,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 Build two routers and two PCs, then predict which route each packet uses before you send it. The static-route commands are supplied for you to type; Chapter 18 teaches how to design them. Steps 4, 8 and 9 are paper exercises, so you do not need OSPF yet.
 
-Packet Tracer runs every device step. If your version lacks `show ip cef`, read the full `show ip route` instead and note that you skipped the CEF check.
+Packet Tracer runs every device step. It does not accept an address after `show ip cef`, so this lab checks each forwarding decision with `show ip route ADDRESS` instead.
 
 ## Topology
 
@@ -147,7 +147,7 @@ R1# show ip route
 R1# show ip route 198.51.100.200
 ```
 
-From PC-A, ping `198.51.100.200` and `198.51.100.1`, and explain the different results before changing anything. If your version supports it, run `show ip cef 198.51.100.200` to see the forwarding entry R1 uses for that address.
+From PC-A, ping `198.51.100.200` and `198.51.100.1`, and explain the different results before changing anything. On real IOS you would also run `show ip cef 198.51.100.200` to see the forwarding entry R1 uses for that address; Packet Tracer does not accept it, so rely on `show ip route 198.51.100.200`.
 
 :::expected
 The /25 covers `198.51.100.128–198.51.100.255`. PC-B's `.200` is inside it, so `show ip route 198.51.100.200` reports the /25 through `Null0` and the ping fails. R2's `.1` is outside the /25, still matches the /24 and still answers. Both static routes are in the table together.
@@ -188,7 +188,7 @@ R1# show ip route
 R1# show ip route 0.0.0.0
 ```
 
-Repeat the PC-A ping. Then run `show ip route 203.0.113.9` and, if available, `show ip cef 203.0.113.9`, and compare both with the full table.
+Repeat the PC-A ping. Then run `show ip route 203.0.113.9` and compare it with the full table. On real IOS, `show ip cef 203.0.113.9` would show the default entry in use; Packet Tracer does not accept an address after `show ip cef`.
 
 :::expected
 Before the default, the ping fails and R1 answers PC-A with destination host unreachable. Afterwards the table shows `Gateway of last resort is 10.0.12.2 to network 0.0.0.0` and an `S*` entry, and the ping succeeds; R2 already has the return route to PC-A's subnet. `show ip route 203.0.113.9` typically still answers `% Network not in table`, because that command does not report the default route. Traffic to PC-B keeps using the more-specific /24.

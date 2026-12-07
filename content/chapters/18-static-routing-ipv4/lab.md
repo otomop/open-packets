@@ -107,7 +107,7 @@ Both transit pings succeed, and PC-B can ping `192.168.20.1`. Each router's tabl
 
 ## Step 3: Observe the missing return route
 
-Add R1's route to the remote LAN and nothing else. The lab uses the fully specified form, interface plus next hop, so that each route is tied to one link; Step 7 depends on that. Before you test, write down the source address of R1's own ping and of PC-A's ping, and the destination R2 must look up to send each reply.
+Add R1's route to the remote LAN and nothing else. The lab uses the fully specified form, interface plus next hop, so that the primary route is tied to one link; Step 7 depends on that. Before you test, write down the source address of R1's own ping and of PC-A's ping, and the destination R2 must look up to send each reply.
 
 ```ios R1
 R1# configure terminal
@@ -154,14 +154,16 @@ Add a second route to the same /24 through the backup link, with distance 5. Bef
 
 ```ios R1
 R1# configure terminal
-R1(config)# ip route 192.168.20.0 255.255.255.0 gigabitethernet0/1 10.0.13.2 5
+R1(config)# ip route 192.168.20.0 255.255.255.0 10.0.13.2 5
 R1(config)# end
 R1# show running-config
 R1# show ip route static
 ```
 
+On current IOS and IOS XE you can also write `ip route 192.168.20.0 255.255.255.0 gigabitethernet0/1 10.0.13.2 5`, naming the exit interface as well. Packet Tracer does not accept a distance after an exit interface and next hop, so the backup names only its next hop, which R1 reaches through connected Gi0/1.
+
 :::expected
-The running configuration has two routes to `192.168.20.0/24`. The routing table still shows only the primary at distance 1. Distance 5 makes the other route a backup; it does not mean five hops. Because each route names its interface, the primary cannot stay installed by resolving its next hop through the backup link.
+The running configuration has two routes to `192.168.20.0/24`. The routing table still shows only the primary at distance 1. Distance 5 makes the other route a backup; it does not mean five hops. Because the primary names its interface, it cannot stay installed by resolving its next hop through the backup link.
 :::
 
 ```state
@@ -172,7 +174,7 @@ The running configuration has two routes to `192.168.20.0/24`. The routing table
 
 ```ios R2
 R2# configure terminal
-R2(config)# ip route 192.168.10.0 255.255.255.0 gigabitethernet0/1 10.0.13.1 5
+R2(config)# ip route 192.168.10.0 255.255.255.0 10.0.13.1 5
 R2(config)# end
 R2# show running-config
 R2# show ip route static
@@ -205,7 +207,7 @@ Run `show ip interface brief` and `show ip route static` on R2 as well. Because 
 R1 installs the backup shown below, and R2 installs its return /24 through Gi0/1 and `10.0.13.1` at distance 5. A few pings may be lost while the routes change.
 
 ```output R1# show ip route static
-S    192.168.20.0/24 [5/0] via 10.0.13.2, GigabitEthernet0/1
+S    192.168.20.0/24 [5/0] via 10.0.13.2
 ```
 
 PC-to-PC pings work again over the backup. If they do not, check the backup route and Gi0/1 on both routers before you restore the primary.
@@ -241,11 +243,13 @@ Add a host route for PC-B through the backup link, with distance 200. Before you
 
 ```ios R1
 R1# configure terminal
-R1(config)# ip route 192.168.20.12 255.255.255.255 gigabitethernet0/1 10.0.13.2 200
+R1(config)# ip route 192.168.20.12 255.255.255.255 10.0.13.2 200
 R1(config)# end
 R1# show ip route
 R1# show ip route 192.168.20.12
 ```
+
+As in Step 5, Packet Tracer does not accept the distance after `gigabitethernet0/1 10.0.13.2`, so the host route names only its next hop; real IOS accepts both forms.
 
 :::expected
 The /32 at distance 200 is installed beside the distance-1 /24. They are different prefixes, so their distances are never compared. Traffic for PC-B uses the /32 through Gi0/1; traffic for `192.168.20.1` uses the /24 through Gi0/0. Ping both addresses from PC-A, and use Simulation mode to see the two paths. PC-B's replies return over the primary, because R2 has no host route. The path is asymmetric and the ping still works.
@@ -298,7 +302,7 @@ R1 lists an `S*` /0 route through R2, and the `Gateway of last resort` line name
 
 ```ios R1
 R1# configure terminal
-R1(config)# no ip route 192.168.20.12 255.255.255.255 gigabitethernet0/1 10.0.13.2 200
+R1(config)# no ip route 192.168.20.12 255.255.255.255 10.0.13.2 200
 R1(config)# no ip route 0.0.0.0 0.0.0.0 gigabitethernet0/0 10.0.12.2
 R1(config)# end
 R1# show running-config
@@ -331,13 +335,13 @@ To review, list the seven states you created: missing return route, repaired bas
 - **A route is installed but traffic fails:** compare the next hop with the neighbor's real interface address, then check the other router's route back to the source.
 - **Backup does not take over:** check that Gi0/0 really became unusable and Gi0/1 is still up. Compare both backup masks with their primary masks.
 - **Two paths have distance 1:** the backup's distance may be omitted. Read the running configuration, remove the incorrect line, and re-enter it with distance 5.
-- **A command is rejected or its output looks different:** use `?` to see what your Packet Tracer version accepts, and read the full `show ip route` table instead.
+- **A route with a distance is rejected:** Packet Tracer does not accept a distance after an exit interface and next hop. Give the next hop alone before the distance, as in Step 5. For any other rejected command, use `?` to see what Packet Tracer accepts, and read the full `show ip route` table instead.
 
 ## Challenge
 
 Start from a copy of the saved baseline after Step 12: both transits are up; each router has its primary remote-LAN /24 and distance-5 backup; R1 has no host exception or default, and R2 has no Loopback0.
 
-Add a new logical destination on R2: Loopback10 at **198.51.100.65/26**. It needs no cable. Build **network routes for the whole new /26** on R1 using Gi0/0 and 10.0.12.2 as primary, Gi0/1 and 10.0.13.2 as standby with AD 150. Do not add a default or change either existing LAN’s addressing. R2’s existing primary and backup return routes to PC-A remain applicable.
+Add a new logical destination on R2: Loopback10 at **198.51.100.65/26**. It needs no cable. Build **network routes for the whole new /26** on R1 using Gi0/0 and 10.0.12.2 as primary, next hop 10.0.13.2 (over Gi0/1) as standby with AD 150. Do not add a default or change either existing LAN’s addressing. R2’s existing primary and backup return routes to PC-A remain applicable.
 
 Before opening the answer, write the network identifier and mask, both R1 route commands and the R2 loopback configuration. Predict the installed source/distance and next hop in three states: both transits up, R1 Gi0/0 shut, and Gi0/0 restored. For each state, identify R2’s return route for PC-A’s source.
 
@@ -360,7 +364,7 @@ R2# show ip route
 ```ios R1
 R1# configure terminal
 R1(config)# ip route 198.51.100.64 255.255.255.192 gigabitethernet0/0 10.0.12.2
-R1(config)# ip route 198.51.100.64 255.255.255.192 gigabitethernet0/1 10.0.13.2 150
+R1(config)# ip route 198.51.100.64 255.255.255.192 10.0.13.2 150
 R1(config)# end
 R1# show running-config
 R1# show ip route static

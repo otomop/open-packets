@@ -88,7 +88,8 @@
     "type": "single",
     "objectives": [
       "v1:2.1",
-      "v2:2.2"
+      "v2:2.2",
+      "v1:2.1.b"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -601,7 +602,8 @@
     "type": "single",
     "objectives": [
       "v1:2.1",
-      "v2:2.2"
+      "v2:2.2",
+      "v1:2.1.b"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -627,7 +629,8 @@
     "type": "single",
     "objectives": [
       "v1:2.1",
-      "v2:2.2"
+      "v2:2.2",
+      "v1:2.1.b"
     ],
     "difficulty": 1,
     "exhibit": null,
@@ -750,6 +753,83 @@
       "1": "VLAN 1 cannot be deleted, and the stem says it is active.",
       "2": "The port was never configured, so it is still assigned to VLAN 1, which exists.",
       "3": "A shut-down access port is still listed under its VLAN; the absence points to trunking."
+    }
+  },
+  {
+    "id": "vlans-and-access-ports-q35",
+    "type": "single",
+    "objectives": [
+      "v1:2.1.b",
+      "v2:2.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A switch has just come out of the box with no configuration. PC-A (192.168.1.11/24) is on Fa0/5 and PC-B (192.168.1.12/24) is on Fa0/9. Can they ping each other, and why?",
+    "options": [
+      "No; a port forwards nothing until it is assigned a VLAN",
+      "No; VLAN 1 carries only switch management traffic",
+      "Yes; every port starts in the default VLAN, VLAN 1",
+      "Yes; the switch routes between ports in different VLANs"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Every switch port starts in VLAN 1, the default VLAN. Both PCs are in the same broadcast domain and the same subnet, so ARP and the ping work with no switch configuration.",
+    "whyWrong": {
+      "0": "Ports need no configuration to forward; they start in VLAN 1.",
+      "1": "VLAN 1 is the factory-default access VLAN and carries user data too.",
+      "3": "A Layer 2 switch does not route, and here both ports are in the same VLAN anyway."
+    }
+  },
+  {
+    "id": "vlans-and-access-ports-q36",
+    "type": "single",
+    "objectives": [
+      "v1:2.1.a",
+      "v2:2.2.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A desk has a PC that belongs in VLAN 10 and an IoT badge reader that belongs in VLAN 40 and needs PoE. Each sends untagged frames on its own cable. Which port plan fits?",
+    "options": [
+      "Two access ports: VLAN 10 for the PC, VLAN 40 with PoE for the reader",
+      "One access port in VLAN 10 with voice VLAN 40 for the reader",
+      "Two trunk ports, each allowing VLANs 10 and 40, with PoE on both",
+      "Two access ports in VLAN 1, with PoE enabled for the reader"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A PC, printer or IoT device that sends one untagged network gets an access port in its intended VLAN, with PoE only where the device needs it.",
+    "whyWrong": {
+      "1": "A voice VLAN is for a phone that tags its traffic; the reader is untagged and has its own cable.",
+      "2": "Neither endpoint sends tagged frames for several VLANs, so a trunk does not fit.",
+      "3": "Leaving both in VLAN 1 ignores the VLANs each device belongs in."
+    }
+  },
+  {
+    "id": "vlans-and-access-ports-q37",
+    "type": "single",
+    "objectives": [
+      "v2:2.2.e"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A network security appliance connects to the switch with two cables, and its two interfaces are configured as one LACP bundle. Which starting choice for the switch ports fits?",
+    "options": [
+      "Two separate access ports in the same VLAN, with no bundle",
+      "A compatible LACP bundle on the two switch ports",
+      "One access port, with a voice VLAN on the second port",
+      "One trunk port, leaving the second cable unplugged"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "An appliance configured for LACP needs a compatible bundle at both ends, so both links act as one logical link. Chapter 13 covers the EtherChannel configuration.",
+    "whyWrong": {
+      "0": "Without a matching bundle, the switch treats the links as unrelated ports and the appliance's LACP bundle does not form.",
+      "2": "A voice VLAN is for a phone and does not bundle links.",
+      "3": "Unplugging a link discards the redundancy and bandwidth the bundle is meant to give."
     }
   }
 ]

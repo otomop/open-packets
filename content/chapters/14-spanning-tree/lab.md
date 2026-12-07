@@ -32,7 +32,7 @@ Interface names match the 2960-24TT model. On CML or hardware, map these connect
 | PC-B | 10.0.10.12 | 255.255.255.0 | Leave blank |
 | SW1, SW2, SW3 | None required | Not applicable | None required |
 
-Both PCs are on one IP subnet and VLAN; they do not need a router. Switch management addresses are unnecessary for a local-console STP exercise. Use the CLI tab on each switch, decline any initial configuration dialog, and press Enter to reach the prompt.
+Both PCs are on one IP subnet and VLAN; they do not need a router. Switch management addresses are unnecessary for a local-console STP exercise. Use the CLI tab on each switch and press Enter to reach the prompt; a 2960 does not ask the initial-configuration question.
 
 
 ## Step 1: Cable and configure all three switches

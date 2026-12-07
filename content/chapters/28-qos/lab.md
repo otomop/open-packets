@@ -14,7 +14,7 @@ The exam asks you to explain QoS, not to configure it, so the core lab is on pap
 {"type":"topology","title":"Lab 28 — Optional marking experiment","caption":"PC-A and PC-B are on separate /24 subnets and use R1 at 10.28.1.1 and 10.28.2.1 as their gateways.","nodes":[{"id":"PCA","kind":"pc","label":"PC-A","sub":"10.28.1.10/24 · gw 10.28.1.1","x":1,"y":3},{"id":"SWA","kind":"switch","label":"SW-A","x":3,"y":3},{"id":"R1","kind":"router","label":"R1","sub":"Gi0/0 10.28.1.1/24 · Gi0/1 10.28.2.1/24","x":6,"y":3},{"id":"SWB","kind":"switch","label":"SW-B","x":9,"y":3},{"id":"PCB","kind":"pc","label":"PC-B","sub":"10.28.2.10/24 · gw 10.28.2.1","x":11,"y":3}],"links":[{"from":"PCA","to":"SWA","fromLabel":"Fa0","toLabel":"Fa0/1"},{"from":"SWA","to":"R1","fromLabel":"Fa0/2","toLabel":"Gi0/0"},{"from":"R1","to":"SWB","fromLabel":"Gi0/1","toLabel":"Fa0/2"},{"from":"SWB","to":"PCB","fromLabel":"Fa0/1","toLabel":"Fa0"}]}
 ```
 
-The paper steps need only a notebook. The optional experiment uses Packet Tracer or another IOS lab. Its commands were checked against Cisco documentation, but the lab has not been run in Packet Tracer, which supports only part of IOS QoS. If a command is rejected or a counter is missing, note it and continue on paper.
+The paper steps need only a notebook. The optional experiment uses Packet Tracer or another IOS lab. Packet Tracer supports only part of IOS QoS, so the experiment uses the command forms it accepts. If a counter or packet field is missing, note it and continue on paper.
 
 For the optional experiment, create one ISR 2911 named R1, two 2960 switches named SW-A and SW-B, and two PC-PT endpoints. Use copper straight-through cables for every listed link. Default switch VLAN 1 is sufficient; neither switch needs an IP address or QoS commands.
 
@@ -127,27 +127,29 @@ Both router interfaces should be up/up. After initial ARP resolution, PC-A shoul
 
 ## Step 6: Extension: Create a simple marking policy
 
-The policy below uses the three MQC parts from the lesson. A class map named DEFAULT-IP matches packets whose DSCP is 0, and a policy map named MARK-IN sets those packets to AF21. Step 7 attaches it to an interface with a service policy. If a command is rejected, use `class-map ?` and `match ?` to find your version's spelling. Leave the switches alone: enabling `mls qos` on a 2960 would reset the markings.
+The policy below uses the three MQC parts from the lesson. A class map named DEFAULT-IP matches packets whose DSCP is 0, and a policy map named MARK-IN sets those packets to AF21. Step 7 attaches it to an interface with a service policy. Leave the switches alone: enabling `mls qos` on a 2960 would reset the markings.
 
 ```ios R1
 R1# configure terminal
 R1(config)# class-map match-all DEFAULT-IP
-R1(config-cmap)# match dscp default
+R1(config-cmap)# match ip dscp default
 R1(config-cmap)# exit
 R1(config)# policy-map MARK-IN
 R1(config-pmap)# class DEFAULT-IP
-R1(config-pmap-c)# set dscp af21
+R1(config-pmap-c)# set ip dscp af21
 R1(config-pmap-c)# end
 R1# show class-map
 R1# show policy-map
 ```
 
+Current IOS and IOS XE write these as `match dscp default` and `set dscp af21`, which also cover IPv6. Packet Tracer accepts only the older `match ip dscp` and `set ip dscp` forms, which match and mark IPv4 packets.
+
 :::expected
-DEFAULT-IP matches DSCP 0. MARK-IN contains the AF21 marking action. The policy is defined but not attached, so this configuration alone does not change traffic. If MQC or packet marking is unsupported, use the worksheet interpretation for the remaining steps and record which function was unavailable.
+DEFAULT-IP matches DSCP 0. MARK-IN contains the AF21 marking action. The policy is defined but not attached, so this configuration alone does not change traffic.
 :::
 
 ```state
-{"status":"MARK-IN defined","focus":["R1"],"chips":[{"node":"R1","text":"MARK-IN · not attached"}],"rows":[["DEFAULT-IP","match dscp default · DSCP 0"],["MARK-IN","DEFAULT-IP → set dscp af21"],["Traffic","Unchanged until attached","dim"]]}
+{"status":"MARK-IN defined","focus":["R1"],"chips":[{"node":"R1","text":"MARK-IN · not attached"}],"rows":[["DEFAULT-IP","match ip dscp default · DSCP 0"],["MARK-IN","DEFAULT-IP → set ip dscp af21"],["Traffic","Unchanged until attached","dim"]]}
 ```
 
 ## Step 7: Extension: Attach the policy where requests enter

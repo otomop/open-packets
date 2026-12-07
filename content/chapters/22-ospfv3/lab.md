@@ -139,7 +139,7 @@ Each PC can ping its own global gateway address. R1 can ping 2001:db8:13::3 and 
 
 Each router gets a process, a manual router ID, `passive-interface default` with exceptions for its transit links, and one `ipv6 ospf PROCESS area 0` line on every interface, including the client LANs. When you create the process, IOS warns that it could not pick a router ID. That is expected on a router with no IPv4 address, and the `router-id` line answers it.
 
-Two of these commands may be missing from your Packet Tracer version. If it rejects `passive-interface default`, enter `passive-interface gigabitethernet0/2` on R1 and R3 instead and leave out the `no passive-interface` lines; R2 has no client LAN and needs neither. If your version rejects `ipv6 ospf network point-to-point`, leave the R1–R3 link as broadcast at both ends: that neighbor then shows a DR or BDR role instead of `-`, and the routes and costs are unchanged.
+Packet Tracer accepts `passive-interface default` under `ipv6 router ospf`, but the line does not appear in `show running-config`. After this step, run `show ipv6 ospf interface gigabitethernet0/2` on R1 and look for the passive (no Hellos) note. If it is missing, enter `passive-interface gigabitethernet0/2` under the process on R1 and R3 instead and leave out the `no passive-interface` lines; R2 has no client LAN and needs neither.
 
 The process numbers are 10, 20 and 30 to show that the process ID is local. The priorities on the shared segment are 100, 50 and 0, so R1 should become DR, R2 the BDR and R3 a DROTHER. The direct link is set to point-to-point on both ends, so it elects nothing.
 
@@ -365,7 +365,7 @@ R3 stays Full with R1 and R2, and PC-B still pings its gateway. R1 loses the OSP
 
 ## Step 8: Extension: Restore LAN participation
 
-Put Gi0/2 back into area 0. You do not need to change the passive setting: `passive-interface default` still covers Gi0/2, which is what a client LAN should have.
+Put Gi0/2 back into area 0. You do not need to change the passive setting: `passive-interface default` (or the `passive-interface gigabitethernet0/2` line from Step 2) still covers Gi0/2, which is what a client LAN should have.
 
 ```ios R3
 R3# configure terminal
@@ -453,7 +453,7 @@ R2# show ipv6 ospf interface gigabitethernet0/2
 R2# show ipv6 route ospf
 ```
 
-R2's existing passive default makes Gi0/2 passive. R1 and R3 learn the new /64 through shared next hop `fe80::2`, Gi0/0, at cost `10 + 7 = 17`. R2's return routes to LANs 10 and 30 each cost `10 + 1 = 11`, through `fe80::1` and `fe80::3` respectively on Gi0/0. The address family is IPv6, while the unchanged R2 RID remains the 32-bit value `2.2.2.2`.
+R2's existing passive default makes Gi0/2 passive; if Step 2 showed that Packet Tracer ignored `passive-interface default`, add `passive-interface gigabitethernet0/2` under `ipv6 router ospf 20` instead. R1 and R3 learn the new /64 through shared next hop `fe80::2`, Gi0/0, at cost `10 + 7 = 17`. R2's return routes to LANs 10 and 30 each cost `10 + 1 = 11`, through `fe80::1` and `fe80::3` respectively on Gi0/0. The address family is IPv6, while the unchanged R2 RID remains the 32-bit value `2.2.2.2`.
 
 On PC-C:
 

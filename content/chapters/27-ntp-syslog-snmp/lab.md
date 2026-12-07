@@ -6,7 +6,7 @@ minutes: 50
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Use a new Packet Tracer project. R1 acts as the lab's time source, R2 synchronizes to it and sends its log messages to LOG1, and PC1 reads R2's name and location over SNMP. The expected results were written from IOS behaviour and have not been run end to end in Packet Tracer for this revision. Where your version lacks a command, use the worksheet evidence supplied in that step.
+Use a new Packet Tracer project. R1 acts as the lab's time source, R2 synchronizes to it and sends its log messages to LOG1, and PC1 reads R2's name over SNMP. The expected results were written from IOS behaviour and have not been run end to end in Packet Tracer for this revision. Where your version lacks a command, use the worksheet evidence supplied in that step.
 
 The core lab, Steps 1–9, takes about 50 minutes: NTP in Steps 1–5 (a time source, a client, a wrong server and its repair) and syslog in Steps 6–9 (a collector, two interface events and a threshold worksheet). The optional extension, Steps 10–13, adds about 30 minutes of SNMP: a read-only Get from PC1, a community mismatch, a counter calculation and a final save. NTP configuration is a v1.1 objective; reading syslog and explaining SNMP serve both exam versions. The SNMP commands are given to you and you do not need to memorise them.
 
@@ -94,7 +94,7 @@ R1# show clock detail
 ```
 
 :::expected
-R1 reports stratum 8 with a local reference such as `127.127.1.1`, the name IOS gives its own clock. The time is only as accurate as what you typed, which is fine for an isolated lab. If your Packet Tracer version rejects `ntp master 8`, R1 cannot serve time: still enter the R2 commands in Steps 3–5, and use the supplied alternative in Step 3 as your synchronization evidence.
+R1 reports stratum 8 with a local reference such as `127.127.1.1`, the name IOS gives its own clock. The time is only as accurate as what you typed, which is fine for an isolated lab.
 :::
 
 ```state
@@ -179,19 +179,21 @@ On LOG1, open Services → SYSLOG and turn the service On. Configure R2's timest
 ```ios R2
 R2# configure terminal
 R2(config)# service timestamps log datetime msec
-R2(config)# logging buffered 16384 debugging
+R2(config)# logging buffered 16384
 R2(config)# logging host 10.60.0.50
 R2(config)# logging trap debugging
 R2(config)# end
 R2# show logging
 ```
 
+On current IOS and IOS XE you can add a level after the size, such as `logging buffered 16384 debugging`. Packet Tracer accepts only the size, and `logging trap` accepts only `debugging`.
+
 :::expected
-`show logging` lists `10.60.0.50` as a logging host with trap level debugging, and shows the buffer's size and level. The timestamp command changes only how the time is printed. Nothing has been delivered to LOG1 yet. If your version rejects the level on `logging buffered`, enter `logging buffered 16384` alone.
+`show logging` lists `10.60.0.50` as a logging host with trap level debugging, and shows the buffer's size. The timestamp command changes only how the time is printed. Nothing has been delivered to LOG1 yet.
 :::
 
 ```state
-{"status":"Logging configured","focus":["R2","LOG"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"LOG","text":"SYSLOG On","tone":"ok"}],"rows":[["Remote destination","10.60.0.50 · debugging"],["Local buffer","16384 · record state and level"],["Timestamps","datetime msec · format only"],["Delivery to LOG1","Not yet proven","dim"]]}
+{"status":"Logging configured","focus":["R2","LOG"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"LOG","text":"SYSLOG On","tone":"ok"}],"rows":[["Remote destination","10.60.0.50 · debugging"],["Local buffer","16384 · record its state"],["Timestamps","datetime msec · format only"],["Delivery to LOG1","Not yet proven","dim"]]}
 ```
 
 ## Step 7: Record an administrative interface event
@@ -238,7 +240,7 @@ Loopback99 returns to up/up. On IOS the link message is `%LINK-3-UPDOWN` (severi
 
 ## Step 9: Apply severity thresholds to supplied evidence
 
-This worksheet is required even if the simulator cannot configure every threshold. Consider these records and a remote threshold of `logging trap warnings`:
+This worksheet is required. Consider these records and a remote threshold of `logging trap warnings`:
 
 ```output Event worksheet
 %SYS-2-MALLOCFAIL: Memory allocation failed
@@ -248,41 +250,39 @@ This worksheet is required even if the simulator cannot configure every threshol
 %SYS-6-LOGGINGHOST_STARTSTOP: Logging to host started
 ```
 
-List the records eligible for the remote destination. On an image supporting `logging trap warnings`, optionally configure it and inspect `show logging`, then restore `logging trap debugging`. Do not generate memory failures or login attacks to reproduce the worksheet.
+List the records eligible for the remote destination. This is a paper exercise: Packet Tracer offers only `logging trap debugging`, so leave R2's threshold as it is. On real IOS you would type `logging trap warnings` in global configuration. Do not generate memory failures or login attacks to reproduce the worksheet.
 
 :::solution
-Levels 2, 3 and 4 pass that threshold; levels 5 and 6 do not. Eligibility is not proof of successful delivery. In an existing SSH session with monitor logging enabled, `terminal monitor` would subscribe that session to eligible live messages; it would not change the collector threshold. `logging synchronous` would affect input presentation, not collection. Restore the lab's debugging threshold after any optional configuration test.
+Levels 2, 3 and 4 pass that threshold; levels 5 and 6 do not. Eligibility is not proof of successful delivery. In an existing SSH session with monitor logging enabled, `terminal monitor` would subscribe that session to eligible live messages; it would not change the collector threshold. `logging synchronous` would affect input presentation, not collection. On real equipment, restore the lab's debugging threshold after any configuration test.
 :::
 
 This completes the core. To prove the build, run `show ntp status` and `show logging` on R2: the clock is synchronized at stratum 9 to 10.60.0.1, and the trap logging line names 10.60.0.50 at level debugging. If you stop here, run `copy running-config startup-config` on R1, R2 and SW1 and save the project as `management-services-core.pkt`.
 
 ```state
-{"status":"Threshold worksheet","focus":["R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"LOG","text":"SYSLOG On","tone":"ok"}],"rows":[["Worksheet threshold","logging trap warnings"],["Supplied records","Five · list the eligible ones"],["Lab threshold afterward","logging trap debugging"],["Do not generate","Memory failures or login attacks"]]}
+{"status":"Threshold worksheet","focus":["R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"LOG","text":"SYSLOG On","tone":"ok"}],"rows":[["Worksheet threshold","logging trap warnings"],["Supplied records","Five · list the eligible ones"],["Lab threshold","logging trap debugging · unchanged"],["Do not generate","Memory failures or login attacks"]]}
 ```
 
 ## Step 10: Extension: Read an SNMP object with limited access
 
-The selector below permits PC1's source address only. It is attached to a read-only community used exclusively in this isolated lab.
+The command below creates a read-only community used exclusively in this isolated lab.
 
 ```ios R2
 R2# configure terminal
-R2(config)# access-list 10 permit host 10.60.0.60
-R2(config)# snmp-server community LABREAD ro 10
-R2(config)# snmp-server location Training rack
+R2(config)# snmp-server community LABREAD ro
 R2(config)# end
 R2# show snmp
 ```
 
-ACL 10 here only limits which source address may use the community, as the lesson explains. If Packet Tracer rejects the trailing `10` or the location command, enter `snmp-server community LABREAD ro` and continue.
+On real IOS you would also limit the community to PC1 with an ACL (`access-list 10 permit host 10.60.0.60`, then `snmp-server community LABREAD ro 10`) and set `snmp-server location Training rack`. Packet Tracer accepts neither the ACL number after `ro` nor `snmp-server location`, so any manager that knows `LABREAD` can read R2 here.
 
-On PC1, open Desktop → MIB Browser. Set the agent address to `10.60.0.2`, destination port `161`, read community `LABREAD`, and version v2c (some interfaces label this version 2). Leave write credentials unused. Use Get for scalar instance `1.3.6.1.2.1.1.5.0` (`sysName.0`), then `1.3.6.1.2.1.1.6.0` (`sysLocation.0`). If the tree interface supplies the instance automatically, select the corresponding system object. If only v1 Get is exposed, that read can demonstrate basic request/response; record the selected version and do not claim it demonstrates GetBulk or v3.
+On PC1, open Desktop → MIB Browser. Set the agent address to `10.60.0.2`, destination port `161`, read community `LABREAD`, and version v2c (some interfaces label this version 2). Leave write credentials unused. Use Get for scalar instance `1.3.6.1.2.1.1.5.0` (`sysName.0`). If the tree interface supplies the instance automatically, select the corresponding system object. If only v1 Get is exposed, that read can demonstrate basic request/response; record the selected version and do not claim it demonstrates GetBulk or v3.
 
 :::expected
-The name query identifies R2; the location query returns `Training rack`. Compare `show snmp` before and after to see relevant request/response counter changes. Exact counters vary. If the MIB Browser or agent operation is unsupported, worksheet responses `sysName.0 = R2` and `sysLocation.0 = Training rack` demonstrate the object/instance relationship; mark this as interpretation practice. Read-only access does not authorize Set and the lab performs no write request.
+The name query identifies R2. Compare `show snmp` before and after to see relevant request/response counter changes. Exact counters vary. On real IOS with the location set, a Get for `1.3.6.1.2.1.1.6.0` (`sysLocation.0`) would return `Training rack`. If the MIB Browser or agent operation is unsupported, the worksheet response `sysName.0 = R2` demonstrates the object/instance relationship; mark this as interpretation practice. Read-only access does not authorize Set and the lab performs no write request.
 :::
 
 ```state
-{"status":"Read-only Get works","tone":"ok","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD · ACL 10","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"MIB Browser · LABREAD"}],"flows":[{"path":["PC","SW","R2"],"back":true,"label":"Get sysName.0 · port 161","tags":{"PC":"v2c · community LABREAD","R2":"LABREAD ro · ACL 10 permits .60"},"backTags":{"PC":"sysName.0 = R2"}},{"path":["PC","SW","R2"],"back":true,"label":"Get sysLocation.0 · port 161","backTags":{"PC":"sysLocation.0 = Training rack"}}],"rows":[["Agent","10.60.0.2 · port 161 · v2c"],["sysName.0","R2","ok"],["sysLocation.0","Training rack","ok"],["Write requests","None · read-only","dim"]]}
+{"status":"Read-only Get works","tone":"ok","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"MIB Browser · LABREAD"}],"flows":[{"path":["PC","SW","R2"],"back":true,"label":"Get sysName.0 · port 161","tags":{"PC":"v2c · community LABREAD","R2":"LABREAD ro"},"backTags":{"PC":"sysName.0 = R2"}}],"rows":[["Agent","10.60.0.2 · port 161 · v2c"],["sysName.0","R2","ok"],["sysLocation.0","Real IOS only · Training rack","dim"],["Write requests","None · read-only","dim"]]}
 ```
 
 ## Step 11: Extension: Observe a community mismatch
@@ -294,7 +294,7 @@ With the wrong community the agent does not answer, and the browser usually show
 :::
 
 ```state
-{"status":"Community mismatch","tone":"bad","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD · ACL 10","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"Community WRONG-LAB","tone":"bad"}],"flows":[{"path":["PC","SW","R2"],"label":"Same Get · community WRONG-LAB","stop":"R2","stopText":"No value under WRONG-LAB"}],"rows":[["PC1 read community","WRONG-LAB","bad"],["Result","No value · may time out","bad"],["Bad-community counter","May rise"],["Changed","Community only"]]}
+{"status":"Community mismatch","tone":"bad","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"Community WRONG-LAB","tone":"bad"}],"flows":[{"path":["PC","SW","R2"],"label":"Same Get · community WRONG-LAB","stop":"R2","stopText":"No value under WRONG-LAB"}],"rows":[["PC1 read community","WRONG-LAB","bad"],["Result","No value · may time out","bad"],["Bad-community counter","May rise"],["Changed","Community only"]]}
 ```
 
 ## Step 12: Extension: Restore the read query and interpret a rate
@@ -318,7 +318,7 @@ The difference is 37,500,000 octets, or 300,000,000 bits over 30 seconds: 10 Mbi
 :::
 
 ```state
-{"status":"Read restored","tone":"ok","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD · ACL 10","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"Community WRONG-LAB","tone":"bad","until":0},{"node":"PC","text":"MIB Browser · LABREAD","tone":"ok","from":0}],"flows":[{"path":["PC","SW","R2"],"wait":1.6,"back":true,"label":"Same Get · community LABREAD","tags":{"R2":"LABREAD ro · ACL 10 permits .60"},"backTags":{"PC":"Expected value returned"}}],"rows":[["PC1 read community","LABREAD","ok"],["Same query","Expected value returned","ok"],["Record","Agent, source, version, OID, value"],["Counter worksheet","Assume no reset or wrap"]]}
+{"status":"Read restored","tone":"ok","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"Community WRONG-LAB","tone":"bad","until":0},{"node":"PC","text":"MIB Browser · LABREAD","tone":"ok","from":0}],"flows":[{"path":["PC","SW","R2"],"wait":1.6,"back":true,"label":"Same Get · community LABREAD","tags":{"R2":"LABREAD ro"},"backTags":{"PC":"Expected value returned"}}],"rows":[["PC1 read community","LABREAD","ok"],["Same query","Expected value returned","ok"],["Record","Agent, source, version, OID, value"],["Counter worksheet","Assume no reset or wrap"]]}
 ```
 
 ## Step 13: Extension: Verify the final state and save
@@ -334,7 +334,7 @@ R2# copy running-config startup-config
 Complete R2's destination-filename prompt with Enter and wait for the copy to finish. On R1 and SW1, individually save with `copy running-config startup-config` at the privileged EXEC prompt, finishing each filename prompt before moving to the next device. Save the project as `management-services-lab.pkt`. If any operation was completed as a worksheet, note that separately in your study notes.
 
 :::expected
-R2 uses `.1` as its NTP server, Loopback99 is restored, LOG1 is the collector, and PC1 can make the limited read query on supported images. The wrong NTP address and mismatched manager community are absent from the final procedure. No read-write SNMP community or Telnet service was required.
+R2 uses `.1` as its NTP server, Loopback99 is restored, LOG1 is the collector, and PC1 can read `sysName.0` with the read-only community. The wrong NTP address and mismatched manager community are absent from the final procedure. No read-write SNMP community or Telnet service was required.
 :::
 
 Your submission should contain:
@@ -346,7 +346,7 @@ Your submission should contain:
 Do not mark an unsupported operation as observed merely because its supplied answer is correct.
 
 ```state
-{"status":"Final state saved","tone":"ok","focus":["R1","R2","SW"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R1","text":"Saved","tone":"ok"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD · ACL 10","tone":"ok"},{"node":"R2","text":"Saved · startup-config","tone":"ok"},{"node":"SW","text":"Saved","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"MIB Browser · LABREAD"}],"rows":[["R2 NTP server","10.60.0.1","ok"],["Loopback99","Restored · up/up","ok"],["Collector","LOG1 · 10.60.0.50","ok"],["Saved","R1, R2, SW1 · management-services-lab.pkt","ok"]]}
+{"status":"Final state saved","tone":"ok","focus":["R1","R2","SW"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R1","text":"Saved","tone":"ok"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD","tone":"ok"},{"node":"R2","text":"Saved · startup-config","tone":"ok"},{"node":"SW","text":"Saved","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"MIB Browser · LABREAD"}],"rows":[["R2 NTP server","10.60.0.1","ok"],["Loopback99","Restored · up/up","ok"],["Collector","LOG1 · 10.60.0.50","ok"],["Saved","R1, R2, SW1 · management-services-lab.pkt","ok"]]}
 ```
 
 ## Troubleshooting
@@ -386,7 +386,7 @@ Produce an incident note that answers five questions:
 :::solution
 R6 has recent NTP responses, but R5 advertises unusable stratum 16 and R6 has no selected synchronized source. Check R5's intended upstream reference and its actual NTP status/exchanges. Restore or select an approved usable reference, then verify both routers' selected association and local synchronization. Do not mask the missing source by declaring an unsourced clock authoritative.
 
-Warnings admits 0–4 and excludes the recorded severity 5. To meet the stated requirement, use `logging trap informational` on R6 in global configuration, verify `show logging`, generate a harmless new eligible event and find that same event at the collector. The change does not replay old buffered records or guarantee UDP delivery.
+Warnings admits 0–4 and excludes the recorded severity 5. To meet the stated requirement, use `logging trap informational` on R6 in global configuration (real IOS; Packet Tracer offers only `logging trap debugging`), verify `show logging`, generate a harmless new eligible event and find that same event at the collector. The change does not replay old buffered records or guarantee UDP delivery.
 
 Two up polls can miss a transition between observations. However, the unsynchronized router timestamps cannot establish exact placement on the manager's timeline. Preserve both source and receipt times and verify clock relationships before correlating devices. The records show a reported interface transition, not its cause.
 

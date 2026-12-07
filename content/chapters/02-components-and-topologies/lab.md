@@ -152,7 +152,7 @@ A proposed PoE switch has **120 W available**, with **60 W already allocated**. 
 Then consider a separate switch with 60 W remaining whose selected port can supply only 15.4 W. Would that port satisfy one 30 W allocation?
 
 :::expected
-Two additional 30 W allocations use the 60 W remainder exactly. A third would exceed the budget. The second switch fails the per-port requirement despite its sufficient aggregate remainder. On a PoE switch, `show power inline` shows these figures; the simulated 2960 does not support it, which is why this step is on paper.
+Two additional 30 W allocations use the 60 W remainder exactly. A third would exceed the budget. The second switch fails the per-port requirement despite its sufficient aggregate remainder. On a PoE switch, such as a 3560-24PS or 3650-24PS in Packet Tracer, `show power inline` shows these figures. The 2960-24TT has no PoE and rejects the command, which is why this step is on paper.
 :::
 
 ```state

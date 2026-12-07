@@ -168,9 +168,11 @@ R1 gets a route to LAN B, but R2 gets nothing yet. Before you start, predict two
 R1# configure terminal
 R1(config)# ipv6 route 2001:db8:20::/64 gigabitethernet0/0 fe80::2
 R1(config)# end
-R1# show ipv6 route static
+R1# show ipv6 route
 R1# ping 2001:db8:20::12
 ```
+
+On real IOS, `show ipv6 route static` lists only the static routes; Packet Tracer does not have it. This lab uses `show ipv6 route` and reads the lines marked `S`.
 
 Then ping `2001:db8:20::12` from PC-A. Run `show ipv6 route` on R2 before fixing anything.
 
@@ -188,7 +190,7 @@ R1 installs the /64 through `fe80::2` on Gi0/0. R1's own ping succeeds, because 
 R2# configure terminal
 R2(config)# ipv6 route 2001:db8:10::/64 gigabitethernet0/0 fe80::1
 R2(config)# end
-R2# show ipv6 route static
+R2# show ipv6 route
 ```
 
 :::expected
@@ -201,7 +203,7 @@ R2 now has `2001:DB8:10::/64 [1/0]` through `FE80::1` on Gi0/0. Ping from PC-A t
 
 ## Step 6: Configure both floating routes
 
-Each router gets a second route to the same /64 through the backup link, with distance 5. Predict which routes will appear in `show ipv6 route static` while the primary link is up.
+Each router gets a second route to the same /64 through the backup link, with distance 5. Predict which routes will appear as `S` lines in `show ipv6 route` while the primary link is up.
 
 First add R1's backup route.
 
@@ -210,7 +212,7 @@ R1# configure terminal
 R1(config)# ipv6 route 2001:db8:20::/64 gigabitethernet0/1 fe80::3 5
 R1(config)# end
 R1# show running-config
-R1# show ipv6 route static
+R1# show ipv6 route
 ```
 
 Then add R2's backup return route:
@@ -219,11 +221,11 @@ Then add R2's backup return route:
 R2# configure terminal
 R2(config)# ipv6 route 2001:db8:10::/64 gigabitethernet0/1 fe80::1 5
 R2(config)# end
-R2# show ipv6 route static
+R2# show ipv6 route
 ```
 
 :::expected
-The running configuration on each router holds two routes to the remote /64. `show ipv6 route static` shows only the distance-1 route through Gi0/0. The distance-5 route is not installed, so it is not listed.
+The running configuration on each router holds two routes to the remote /64. `show ipv6 route` shows only one `S` line for the remote /64: the distance-1 route through Gi0/0. The distance-5 route is not installed, so it is not listed.
 :::
 
 ```state
@@ -240,7 +242,7 @@ R1(config)# interface gigabitethernet0/0
 R1(config-if)# shutdown
 R1(config-if)# end
 R1# show ipv6 interface brief
-R1# show ipv6 route static
+R1# show ipv6 route
 ```
 
 Run the same two show commands on R2, then repeat the PC pings.
@@ -248,7 +250,7 @@ Run the same two show commands on R2, then repeat the PC pings.
 :::expected
 The routers are cabled directly, so R2's Gi0/0 goes down too. Each router removes its distance-1 route and installs the distance-5 route through Gi0/1. R1 uses `fe80::3`; R2 uses `fe80::1`.
 
-```output R1# show ipv6 route static
+```output R1# show ipv6 route
 S   2001:DB8:20::/64 [5/0]
      via FE80::3, GigabitEthernet0/1
 ```
@@ -267,7 +269,7 @@ R1# configure terminal
 R1(config)# interface gigabitethernet0/0
 R1(config-if)# no shutdown
 R1(config-if)# end
-R1# show ipv6 route static
+R1# show ipv6 route
 ```
 
 :::expected
@@ -314,7 +316,7 @@ R1# show ipv6 route 2001:db8:20::12
 ```
 
 :::expected
-`show ipv6 route` followed by an address shows the one route R1 uses for that destination: here the /128 through `FE80::3` on Gi0/1. If Packet Tracer rejects the command, read the full table. PC-A reaches PC-B over the backup link, and the reply returns over the primary because R2 still uses its distance-1 route. Different paths in each direction are fine. The /64 still serves the rest of LAN B.
+`show ipv6 route` followed by an address shows the one route R1 uses for that destination: here the /128 through `FE80::3` on Gi0/1. PC-A reaches PC-B over the backup link, and the reply returns over the primary because R2 still uses its distance-1 route. Different paths in each direction are fine. The /64 still serves the rest of LAN B.
 :::
 
 ```state
@@ -349,7 +351,7 @@ R2 lists the loopback address as a /128. The PC ping fails: R1 has no route that
 R1# configure terminal
 R1(config)# ipv6 route ::/0 gigabitethernet0/0 fe80::2
 R1(config)# end
-R1# show ipv6 route static
+R1# show ipv6 route
 ```
 
 :::expected
@@ -370,7 +372,7 @@ R1(config)# no ipv6 route 2001:db8:20::12/128 gigabitethernet0/1 fe80::3 200
 R1(config)# no ipv6 route ::/0 gigabitethernet0/0 fe80::2
 R1(config)# end
 R1# show running-config
-R1# show ipv6 route static
+R1# show ipv6 route
 ```
 
 Then clean up R2:
@@ -452,7 +454,7 @@ R1# configure terminal
 R1(config)# ipv6 route 2001:db8:77::7/128 gigabitethernet0/0 fe80::2
 R1(config)# ipv6 route 2001:db8:77::7/128 gigabitethernet0/1 fe80::3 25
 R1(config)# end
-R1# show ipv6 route static
+R1# show ipv6 route
 ```
 
 On PC-A, at each phase:
@@ -470,7 +472,7 @@ R1# configure terminal
 R1(config)# no ipv6 route 2001:db8:77::7/128 gigabitethernet0/0 fe80::2
 R1(config)# no ipv6 route 2001:db8:77::7/128 gigabitethernet0/1 fe80::3 25
 R1(config)# end
-R1# show ipv6 route static
+R1# show ipv6 route
 ```
 
 ```ios R2

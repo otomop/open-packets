@@ -10,7 +10,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 You will trigger each protection from the lesson and then recover from it: BPDU guard on a host port, root guard against a downstream switch that claims root, and loop guard on an uplink that stops hearing BPDUs. Build a new project from the configuration below; no saved file from another chapter is needed. The three switches form a line with no redundant link, so nothing you do here can create a real loop.
 
-Steps 1–6 (PortFast, BPDU guard, root guard) are written for Packet Tracer. Steps 7–9 (loop guard and the BPDU-filter fault) and Step 10 (errdisable recovery) need CML or real switches if Packet Tracer rejects the commands, and each has a paper path. The expected results follow Cisco's documented behaviour; they were not captured from Packet Tracer.
+Steps 1–6 (PortFast, BPDU guard, root guard) are written for Packet Tracer. Packet Tracer does not accept `spanning-tree guard loop` or the `errdisable recovery` commands on any of its switches, so Steps 7–9 (loop guard and the BPDU-filter fault) and Step 10 (errdisable recovery) need CML or real switches; in Packet Tracer, follow each step's paper path. Those expected results follow Cisco's documented behaviour.
 
 ## Topology
 
@@ -38,7 +38,7 @@ The SVI addresses are management endpoints for testing isolation; they are not r
 
 ## Step 1: Build the complete baseline
 
-Cable the four permanent links, open each switch CLI, decline the initial setup dialog if shown, and apply its block. Record the actual Bridge ID MACs after configuration. The differing priorities make VLAN 10 root placement independent of MAC ordering.
+Cable the four permanent links, open each switch CLI (a 2960 does not ask the initial-configuration question), and apply its block. Record the actual Bridge ID MACs after configuration. The differing priorities make VLAN 10 root placement independent of MAC ordering.
 
 ```ios SW1
 Switch> enable
@@ -168,7 +168,7 @@ SW2# show spanning-tree interface fastethernet0/5 detail
 ```
 
 :::expected
-PC-A can reach PC-B and SW3's SVI. SW1 Fa0/5 becomes forwarding as an edge after the controlled bounce; BPDU guard is configured and no violation exists with PC-A attached. SW2's global defaults apply to Fa0/5 but not its trunk Fa0/24. If your simulator rejects the `detail` form, use `show spanning-tree vlan 10` and `show running-config` instead.
+PC-A can reach PC-B and SW3's SVI. SW1 Fa0/5 becomes forwarding as an edge after the controlled bounce; BPDU guard is configured and no violation exists with PC-A attached. SW2's global defaults apply to Fa0/5 but not its trunk Fa0/24.
 :::
 
 ```state
@@ -267,7 +267,7 @@ SW1# show spanning-tree vlan 10
 ```
 
 :::expected
-SW1 Gi0/1 becomes root-inconsistent for VLAN 10, often displayed with `*ROOT_Inc`; it does not become BPDU-guard err-disabled. If your Packet Tracer version rejects `show spanning-tree inconsistentports`, here and in later steps, read the same fact from the port's line in `show spanning-tree vlan 10`: a blocked port marked `*ROOT_Inc` or `*LOOP_Inc`. SW1 still identifies SW2 as root. PC-A can reach PC-B but cannot reach SW3's 10.0.10.3 address across the blocked VLAN. SW3 lists itself as root, but only of its own isolated segment: root guard holds the boundary and leaves SW3's configuration alone.
+SW1 Gi0/1 becomes root-inconsistent for VLAN 10, often displayed with `*ROOT_Inc`; it does not become BPDU-guard err-disabled. `show spanning-tree inconsistentports` names Gi0/1 for VLAN 10. SW1 still identifies SW2 as root. PC-A can reach PC-B but cannot reach SW3's 10.0.10.3 address across the blocked VLAN. SW3 lists itself as root, but only of its own isolated segment: root guard holds the boundary and leaves SW3's configuration alone.
 :::
 
 ```state
@@ -302,7 +302,7 @@ This completes the core lab. Save each switch with `copy running-config startup-
 
 ## Step 7: Extension: Prepare loop guard and record received BPDUs
 
-Loop guard belongs on a port that expects BPDUs, and SW3 Gi0/1 is a root port. First remove root guard from SW1 Gi0/1 so that only one feature is under test (`no spanning-tree guard` clears either guard). Then configure loop guard on SW3 Gi0/1. If Packet Tracer rejects `spanning-tree guard loop`, take the paper path in Step 8 and do not enter the filter command.
+Packet Tracer cannot run loop guard: it rejects `spanning-tree guard loop` on every switch model, so in Packet Tracer enter only the SW1 block, read the SW3 block and its expected output as a worked example, and take the paper path in Step 8. Loop guard belongs on a port that expects BPDUs, and SW3 Gi0/1 is a root port. First remove root guard from SW1 Gi0/1 so that only one feature is under test (`no spanning-tree guard` clears either guard). Then, on CML or real switches, configure loop guard on SW3 Gi0/1.
 
 ```ios SW1
 SW1# configure terminal
@@ -321,7 +321,7 @@ SW3# show spanning-tree inconsistentports
 ```
 
 :::expected
-SW3 Gi0/1 is still root/forwarding for VLAN 10 and receives BPDUs before the fault. The `detail` output shows loop guard as enabled, and its received-BPDU counter rises each time you repeat the command. The inconsistent-port list is empty. If the output does not show loop guard as enabled, take the paper path in Step 8.
+SW3 Gi0/1 is still root/forwarding for VLAN 10 and receives BPDUs before the fault. The `detail` output shows loop guard as enabled, and its received-BPDU counter rises each time you repeat the command. The inconsistent-port list is empty.
 :::
 
 ```state
@@ -382,7 +382,7 @@ SW3# show spanning-tree vlan 10
 ```
 
 :::expected
-If a fault was executed, BPDUs resume and loop inconsistency clears automatically; SW3 returns to root/forwarding on Gi0/1 with cost 23. PC-A's pings to SW3 and PC-B succeed. No interface BPDU filter remains in the running configuration. On a simulator that rejects the optional removal command, verify that no filter was configured and continue with supported commands.
+If a fault was executed, BPDUs resume and loop inconsistency clears automatically; SW3 returns to root/forwarding on Gi0/1 with cost 23. PC-A's pings to SW3 and PC-B succeed. No interface BPDU filter remains in the running configuration.
 :::
 
 ```state
@@ -391,7 +391,7 @@ If a fault was executed, BPDUs resume and loop inconsistency clears automaticall
 
 ## Step 10: Extension: Inspect optional timed recovery without repeating the fault
 
-On an IOS image supporting these commands, enable automatic recovery for BPDU guard and set the interval to 60 seconds. This is a configuration-reading exercise: do not reconnect the prohibited switch. Packet Tracer users whose image rejects the commands should identify the two separate requirements from the lesson and retain manual recovery.
+Packet Tracer cannot run this step: it rejects `errdisable recovery cause bpduguard`, `errdisable recovery interval 60` and `show errdisable recovery`, so in Packet Tracer read the block and its expected output as a worked example, name the two separate requirements, and keep manual recovery. On CML or real switches, enable automatic recovery for BPDU guard and set the interval to 60 seconds. This is a configuration-reading exercise: do not reconnect the prohibited switch.
 
 ```ios SW1
 SW1# configure terminal
@@ -411,13 +411,9 @@ The output identifies BPDU-guard recovery as enabled and the interval as 60 seco
 
 ## Step 11: Extension: Remove the optional timer policy and save the protected baseline
 
-If Step 10 was supported, remove its cause and interval settings to return to manual BPDU-guard recovery. Keep PortFast/BPDU guard on the host ports, root guard on SW1's downstream boundary, and supported loop guard on SW3's uplink. Save each switch and then save the workspace as `stp-protected.pkt` or the equivalent CML lab.
+If you entered Step 10 on CML or real switches, first return to manual BPDU-guard recovery with `no errdisable recovery cause bpduguard` and `no errdisable recovery interval` in global configuration; in Packet Tracer there is nothing to remove. Keep PortFast/BPDU guard on the host ports, root guard on SW1's downstream boundary, and, on CML or real switches, loop guard on SW3's uplink. Save each switch and then save the workspace as `stp-protected.pkt` or the equivalent CML lab.
 
 ```ios SW1
-SW1# configure terminal
-SW1(config)# no errdisable recovery cause bpduguard
-SW1(config)# no errdisable recovery interval
-SW1(config)# end
 SW1# show spanning-tree inconsistentports
 SW1# show spanning-tree vlan 10
 SW1# copy running-config startup-config
@@ -448,7 +444,7 @@ Check yourself: for BPDU guard, root guard and loop guard, state from memory the
 - Fa0/5 stays err-disabled after restoring the PC: remove the BPDU source first, then issue both `shutdown` and `no shutdown`; a lone `no shutdown` is not the complete recovery sequence.
 - Root guard does not trigger: confirm it is on SW1 Gi0/1, the SW3 priority change is for VLAN 10, and the correct trunk carries that VLAN.
 - SW3 unexpectedly becomes root of the main network: the boundary guard was absent or the switch was attached through a different port. Disconnect the temporary source, correct placement, and restore priority before reconnecting.
-- Loop inconsistency does not appear: first determine whether this is the paper/simulator path. On supported equipment verify prior BPDU reception, correct interface, point-to-point status, enabled loop guard, and the exact BPDU-suppression location.
+- Loop inconsistency does not appear: Packet Tracer has no loop guard, so this check applies to CML or real switches. There, verify prior BPDU reception, correct interface, point-to-point status, enabled loop guard, and the exact BPDU-suppression location.
 - A management SVI cannot be pinged: check its address and operational line protocol as well as STP. A VLAN without an active forwarding member can make its SVI unavailable.
 
 ## Challenge

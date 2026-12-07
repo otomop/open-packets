@@ -91,7 +91,7 @@ R1# show running-config | include enable
 ```
 
 :::expected
-Both usernames and the enable secret appear, each stored as a hash (`secret 5` in Packet Tracer), not as the password you typed. `admin` shows privilege 15; `trainee` shows none, which means the default of 1. If a filter is unsupported, read the full running configuration.
+Both usernames and the enable secret appear, each stored as a hash (`secret 5` in Packet Tracer), not as the password you typed. `admin` shows privilege 15; `trainee` shows none, which means the default of 1.
 :::
 
 ```state
@@ -122,7 +122,7 @@ The console line uses `login local` and a five-minute idle timeout. Your current
 
 ## Step 5: Configure the SSH server and VTY policy
 
-Follow the lesson's order: domain name, key pair, SSH version, then the VTY lines. If your release rejects the full key command, enter `crypto key generate rsa` on its own and type `2048` when it asks for the modulus.
+Follow the lesson's order: domain name, key pair, SSH version, then the VTY lines.
 
 ```ios R1
 R1# configure terminal
@@ -137,7 +137,7 @@ R1(config-line)# end
 R1# show ip ssh
 ```
 
-If Step 2 showed VTY 5–15, apply the same policy to that range as well. Run this additional block only when those lines exist:
+If Step 2 showed VTY 5–15, apply the same policy to that range as well. A 2911 in Packet Tracer lists only five VTY lines, 0–4, so skip this block there; many real routers and the 2960 switch have sixteen. Run this additional block only when those lines exist:
 
 ```ios R1
 R1# configure terminal
@@ -193,7 +193,7 @@ R1# exit
 Finally try `telnet 10.8.0.1` from ADMIN.
 
 :::expected
-`trainee` starts at privilege 1 and reaches 15 after the enable secret. `admin` starts at privilege 15. Telnet is refused because the VTY lines accept only SSH. If your release lacks `show privilege`, read the level from the prompt: `>` is level 1 and `#` is level 15.
+`trainee` starts at privilege 1 and reaches 15 after the enable secret. `admin` starts at privilege 15. Telnet is refused because the VTY lines accept only SSH.
 :::
 
 ```state
@@ -272,7 +272,7 @@ R1(config-line)# end
 R1# show running-config | section line
 ```
 
-The VTY ranges show `exec-timeout 3 0`, while the console still shows `exec-timeout 5 0`. If the filter is unavailable, read the full configuration. Nothing else on the lines needed to change.
+The VTY ranges show `exec-timeout 3 0`, while the console still shows `exec-timeout 5 0`. Nothing else on the lines needed to change.
 :::
 
 ```state
@@ -396,7 +396,7 @@ R2# show ip ssh
 R2# show running-config
 ```
 
-Use the Step 5 key-generation fallback if required by the image. If VTY 5–15 exists, configure it as well:
+If VTY 5–15 exists, configure it as well:
 
 ```ios R2
 R2# configure terminal
@@ -407,7 +407,7 @@ R2(config-line)# exec-timeout 3 0
 R2(config-line)# end
 ```
 
-From ADMIN, test `ssh -l operator 10.8.1.1` and `ssh -l reviewer 10.8.1.1` in separate sessions. Verify privilege 15 and 1 respectively with `show privilege` where supported; the reviewer test must be before using `enable`. Test `telnet 10.8.1.1` and confirm that a terminal login is not admitted. While a proven SSH recovery session remains available, log out at the console prompt and verify a new local-user console login.
+From ADMIN, test `ssh -l operator 10.8.1.1` and `ssh -l reviewer 10.8.1.1` in separate sessions. Verify privilege 15 and 1 respectively with `show privilege`; the reviewer test must be before using `enable`. Test `telnet 10.8.1.1` and confirm that a terminal login is not admitted. While a proven SSH recovery session remains available, log out at the console prompt and verify a new local-user console login.
 
 Check the line timeouts on all VTY ranges. Save with `copy running-config startup-config`, accept the filename prompt, and read `show startup-config`. You should have seen operator at privilege 15, reviewer at privilege 1, a new console login, SSH accepted and Telnet refused, and the saved policy. Save this project separately from the R1 lab.
 :::

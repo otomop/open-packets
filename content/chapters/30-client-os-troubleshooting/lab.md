@@ -56,7 +56,7 @@ R1# show ip route connected
 ```
 
 :::expected
-Both router interfaces are up/up and both /24 networks appear as connected routes. If `show ip route connected` is not accepted, use `show ip route`. If your version rejects `no ip proxy-arp`, the ping in Step 8 may succeed; in that case do Step 8 on paper by working out which address PC-A sends its ARP request for.
+Both router interfaces are up/up and both /24 networks appear as connected routes.
 :::
 
 ```state
@@ -92,7 +92,7 @@ ping 192.168.50.10
 nslookup lab.example
 ```
 
-Open Desktop → Web Browser and visit `http://192.168.40.20`, then `http://lab.example`. If `nslookup` is absent, record that limitation and use the DNS request/response in Simulation mode as the query observation.
+Open Desktop → Web Browser and visit `http://192.168.40.20`, then `http://lab.example`.
 
 :::expected
 After any initial ARP delay, local server, gateway and remote PC respond. The query resolves lab.example to .40.20 and both browser tests show the server page. The remote PC ping exercises routing; browsing the local server alone does not. Save `clients-baseline.pkt` and continue in `clients-faults.pkt`.
@@ -118,7 +118,7 @@ Numeric local and routed tests should still work. The DNS request to .99 has no 
 
 ## Step 5: Restore DNS and verify its response
 
-Keep the same static address, mask and gateway, and restore DNS to `192.168.40.20`. Repeat `nslookup fresh.example` or inspect the DNS exchange in Simulation mode, then open `http://fresh.example`.
+Keep the same static address, mask and gateway, and restore DNS to `192.168.40.20`. Repeat `nslookup fresh.example`, then open `http://fresh.example`.
 
 :::expected
 The configured resolver is .40.20 and returns .40.20 for the name. The page opens. Record this recovery before creating the next fault.
@@ -401,7 +401,7 @@ The initial evidence should distinguish these outcomes:
 
 First set only PC-C's gateway to `192.168.40.1`, retaining .40.60/24 and DNS .40.20. Check a fresh remote ping and `http://192.168.60.10`. The successful numeric page demonstrates the routed application path. The name can still fail because the record points to unused .60.30.
 
-Next correct only Server-A's `challenge.example` A record to `192.168.60.10`. Query that same resolver again and read the answer. Use `nslookup challenge.example 192.168.40.20` if supported; otherwise inspect a fresh DNS exchange in Simulation mode. An old cached answer is not the new result: refresh the client/browser using supported simulator controls or reopen the client test after the record correction.
+Next correct only Server-A's `challenge.example` A record to `192.168.60.10`. Query that same resolver again and read the answer. Use `nslookup challenge.example 192.168.40.20`, which names the server to ask. An old cached answer is not the new result: refresh the client/browser using supported simulator controls or reopen the client test after the record correction.
 
 Open `http://challenge.example` and verify Server-B's page. Compare with the healthy PC-A numeric control; do not change its working configuration. Record the two repaired values and keep the new topology if desired. Save `clients-challenge-complete.pkt`. Save verified R1 configuration with a separate `copy running-config startup-config` and finish its destination prompt. No router static route, DHCP-pool change or wider client mask was needed.
 :::

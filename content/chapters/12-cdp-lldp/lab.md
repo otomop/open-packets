@@ -8,7 +8,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 Build one small management LAN, collect neighbor evidence from both switches, and correct a deliberately inaccurate connection record. Then create one-way LLDP visibility and restore it without changing IP addressing.
 
-Some Packet Tracer images omit LLDP or individual show commands. Complete CDP on the specified models; if LLDP is unavailable, use the clearly identified paper observations in Steps 6–9 or a supporting Catalyst image in CML/hardware. Do not treat a missing simulator command as a cabling fault.
+Packet Tracer runs both CDP and LLDP on these models. Where it lacks a single show command, the step gives the alternative; do not treat a missing simulator command as a cabling fault.
 
 ## Topology
 
@@ -33,7 +33,7 @@ These management addresses support a separate IP test; discovery itself does not
 
 ## Step 1: Build, name, and address the devices
 
-Start a new project, select the exact models, and connect the listed ports. Decline initial configuration dialogs if shown. Type commands after the prompts. `cdp run` and `cdp enable` are already the defaults; they are entered here so that the two levels of CDP control appear in your configuration notes.
+Start a new project, select the exact models, and connect the listed ports. The 2960s do not ask the initial-configuration question; R1 does, so answer `no`. Type commands after the prompts. `cdp run` and `cdp enable` are already the defaults; they are entered here so that the two levels of CDP control appear in your configuration notes.
 
 ```ios SW1
 Switch> enable
@@ -168,7 +168,7 @@ Repeat the neighbor view after a short interval and record changes. Also inspect
 
 ## Step 6: Enable LLDP explicitly and compare identities
 
-LLDP is off by default, so start it globally on both switches. The timers stay at their defaults of 30 seconds and 120 seconds. The `lldp transmit` and `lldp receive` lines are already the default once LLDP runs; entering them makes the two directions visible before you turn one off in step 7. If `lldp run` is unavailable in your image, read the next steps as a paper exercise.
+LLDP is off by default, so start it globally on both switches. The timers stay at their defaults of 30 seconds and 120 seconds. The `lldp transmit` and `lldp receive` lines are already the default once LLDP runs; entering them makes the two directions visible before you turn one off in step 7.
 
 ```ios SW1
 SW1# configure terminal
@@ -193,7 +193,7 @@ SW2# show lldp neighbors detail
 ```
 
 :::expected
-After advertisements arrive, each switch learns the other. A SW1 observation is **system name SW2, local Gi0/1, remote port Gi0/2, bridge capability B**. CDP may use capability S for the same switching function. LLDP IDs can differ in format; use the actual advertised IDs and descriptions. These stated observations are also the starting facts for the paper fallback.
+After advertisements arrive, each switch learns the other. A SW1 observation is **system name SW2, local Gi0/1, remote port Gi0/2, bridge capability B**. CDP may use capability S for the same switching function. LLDP IDs can differ in format; use the actual advertised IDs and descriptions.
 :::
 
 ```state
@@ -209,14 +209,14 @@ SW2# configure terminal
 SW2(config)# interface gigabitethernet0/2
 SW2(config-if)# no lldp transmit
 SW2(config-if)# end
-SW2# show lldp interface gigabitethernet0/2
+SW2# show running-config
 SW2# show lldp neighbors
 ```
 
-On SW1, inspect `show lldp neighbors detail` and `show cdp neighbors` over time. If a detail/interface form is unsupported, inspect the running configuration for the configured directions.
+On real IOS, `show lldp interface gigabitethernet0/2` shows the port's transmit and receive state; Packet Tracer does not have it, so read the `no lldp transmit` line under Gi0/2 in `show running-config`. On SW1, inspect `show lldp neighbors detail` and `show cdp neighbors` over time.
 
 :::expected
-SW1 can no longer refresh its LLDP entry for SW2; it disappears after any retained lifetime, or earlier if a shutdown advertisement is processed. SW2 can continue learning SW1. CDP remains independently configured. In the paper exercise, write these directional conclusions and identify which one setting caused them; do not report an unobserved simulator result. Record the fault before Step 9 restores it.
+SW1 can no longer refresh its LLDP entry for SW2; it disappears after any retained lifetime, or earlier if a shutdown advertisement is processed. SW2 can continue learning SW1. CDP remains independently configured. Record the fault and the one setting that caused it before Step 9 restores it.
 :::
 
 ```state
@@ -225,7 +225,7 @@ SW1 can no longer refresh its LLDP entry for SW2; it disappears after any retain
 
 ## Step 8: Limit discovery on the ordinary PC port
 
-This lab PC has no phone or policy dependency. Disable unnecessary discovery on SW1 Fa0/1. Omit only the LLDP lines if that feature is unavailable in the image.
+This lab PC has no phone or policy dependency. Disable unnecessary discovery on SW1 Fa0/1.
 
 ```ios SW1
 SW1# configure terminal
@@ -255,10 +255,10 @@ SW2(config-if)# end
 SW2# show lldp neighbors
 ```
 
-On supported images, inspect both switches and verify fresh two-way learning before saving. Then run `copy running-config startup-config` at SW2's privileged prompt. Complete SW2's save prompt: if `Destination filename [startup-config]?` appears, press Enter and wait for the `SW2#` prompt. In the paper fallback, state why reenabling SW2 transmission restores SW1's ability to refresh the entry. Save SW1 and R1 with `copy running-config startup-config`, accepting the destination filename if prompted. Save the project as `12-discovery-complete.pkt` and keep your corrected link table with it.
+Inspect both switches and verify fresh two-way learning before saving, and state why reenabling SW2 transmission restores SW1's ability to refresh the entry. Then run `copy running-config startup-config` at SW2's privileged prompt. Complete SW2's save prompt: if `Destination filename [startup-config]?` appears, press Enter and wait for the `SW2#` prompt. Save SW1 and R1 with `copy running-config startup-config`, accepting the destination filename if prompted. Save the project as `12-discovery-complete.pkt` and keep your corrected link table with it.
 
 :::expected
-Both uplink directions are restored, the PC-port policy remains intentional, and the corrected map identifies both endpoints of each link. The record distinguishes actual CDP/LLDP observations from any paper-only LLDP work.
+Both uplink directions are restored, the PC-port policy remains intentional, and the corrected map identifies both endpoints of each link.
 :::
 
 ```state
@@ -267,7 +267,7 @@ Both uplink directions are restored, the PC-port policy remains intentional, and
 
 ## Evidence to keep
 
-Keep a link table containing both device names, both ports, observation time and the source protocol. Include reverse observations and the separate management pings. For the LLDP fault, explain each learning direction before and after recovery. Mark any simulator fallback as supplied evidence, and preserve the old drawing alongside your justified correction.
+Keep a link table containing both device names, both ports, observation time and the source protocol. Include reverse observations and the separate management pings. For the LLDP fault, explain each learning direction before and after recovery. Preserve the old drawing alongside your justified correction.
 
 ## Troubleshooting
 
@@ -275,11 +275,11 @@ Keep a link table containing both device names, both ports, observation time and
 - LLDP absent but CDP present: inspect LLDP settings independently; CDP does not enable it.
 - Neighbor present but management ping fails: check SVI state, VLAN, address, mask, and source reachability.
 - Unexpected port ID: compare from the far device and inspect the cable before changing documentation.
-- Unsupported command: use the documented full-table/configuration alternative, or the marked paper workflow; do not claim the simulator executed it.
+- Unsupported command: use the full-table or `show running-config` alternative the step gives; do not claim the simulator executed it.
 
 ## Challenge
 
-In a separate copy, move only SW2's cable end from Gi0/2 to Gi0/1. Configure the new SW2 interface as an enabled VLAN 1 access port with CDP, LLDP transmit, and LLDP receive where supported. Predict which fields change in both switches' neighbor tables. Verify them, revise the link record, and save this variation separately.
+In a separate copy, move only SW2's cable end from Gi0/2 to Gi0/1. Configure the new SW2 interface as an enabled VLAN 1 access port with CDP, LLDP transmit, and LLDP receive. Predict which fields change in both switches' neighbor tables. Verify them, revise the link record, and save this variation separately.
 
 :::solution Check your changed topology
 The physical connection becomes **SW1 Gi0/1 → SW2 Gi0/1**. In SW1's row for SW2, the local port remains Gi0/1 and the remote port changes to Gi0/1. In SW2's row, the local port changes to Gi0/1 and the remote port remains SW1 Gi0/1. Management IPs do not need to change because both ports still serve VLAN 1. Allow stale entries to clear and fresh advertisements to arrive before calling the map verified.
@@ -300,5 +300,5 @@ SW2# show cdp neighbors
 SW2# show lldp neighbors
 ```
 
-Omit LLDP commands only for the documented simulator fallback. Inspect SW1 as well, and repeat PC-A's management pings to confirm the cable move preserved the original IP service. Save the variation after these checks.
+Inspect SW1 as well, and repeat PC-A's management pings to confirm the cable move preserved the original IP service. Save the variation after these checks.
 :::

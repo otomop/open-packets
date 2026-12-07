@@ -850,5 +850,57 @@
       "2": "Subinterface tagging is on R1 and does not change SW1's lists.",
       "3": "Spanning tree affects the third list, and VLAN 20 has already dropped out at the second."
     }
+  },
+  {
+    "id": "inter-vlan-routing-q37",
+    "type": "single",
+    "objectives": [
+      "v1:2.1.c",
+      "v2:2.1.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An engineer wants a Layer 3 link from a Catalyst 2960 access switch to R1 and enters no switchport on Gi0/1. The switch rejects the command. Why?",
+    "options": [
+      "ip routing must be enabled before any port can become routed",
+      "The port must be shut down before its mode can change",
+      "VLAN 1 must be removed from the port before it can route",
+      "The 2960 is a Layer 2-only switch and has no routed ports"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "no switchport turns a Layer 2 port into a routed port only on a multilayer switch. A Layer 2-only switch such as the 2960 rejects the command.",
+    "whyWrong": {
+      "0": "ip routing lets a multilayer switch route through the port; it does not make no switchport available on a Layer 2-only switch.",
+      "1": "Shutting the port does not add Layer 3 capability to the switch.",
+      "2": "VLAN membership is not the problem; the switch cannot make any port routed."
+    }
+  },
+  {
+    "id": "inter-vlan-routing-q38",
+    "type": "single",
+    "objectives": [
+      "v1:2.1.c",
+      "v2:2.1.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "PC-A in VLAN 10 pings R2. DSW1 routes the packet out Gi1/0/24, a routed port (no switchport) at 10.0.12.2/30 facing R2. Which frame does DSW1 send on that link?",
+    "options": [
+      "Tagged VLAN 10, from PC-A's MAC to R2 Gi0/0's MAC",
+      "Untagged, from PC-A's MAC to R2 Gi0/0's MAC",
+      "Untagged, from Gi1/0/24's MAC to R2 Gi0/0's MAC",
+      "Tagged VLAN 1, from Gi1/0/24's MAC to R2 Gi0/0's MAC"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A routed port belongs to no VLAN, so its frames are untagged. DSW1 routes the packet, so it rewrites the Ethernet header with its own Gi1/0/24 MAC as the source and R2's MAC, learned by ARP, as the destination.",
+    "whyWrong": {
+      "0": "A routed port is neither an access port nor a trunk, so it adds no VLAN tag.",
+      "1": "A routing device puts its own outgoing interface MAC in the source field.",
+      "3": "A routed port is in no VLAN and does not use a native VLAN."
+    }
   }
 ]
