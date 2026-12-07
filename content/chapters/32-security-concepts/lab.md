@@ -4,7 +4,7 @@ environment: mixed
 devices: ["Required: paper policy worksheet", "Optional: 1 × 2911 router (R1)", "Optional: 1 × 2960 switch (SW1)", "Optional: 2 × PC-PT (Admin-PC, Test-PC)"]
 minutes: 45
 ---
-This chapter is about concepts, so the required lab, Steps 1–4, is a 45-minute paper exercise: you apply the lesson's vocabulary to an exposed backup, a set of attack descriptions, a weak password policy, and a security program with a login block. Steps 5–11 are an optional 55-minute device extension: you compare how IOS stores `enable password`, `enable secret` and line passwords, then watch `login block-for` put a router into quiet mode. Packet Tracer accepts `login block-for` and `show login`; the expected results follow the IOS documentation, so the exact messages you see may differ.
+This chapter is about concepts, so the required lab, Steps 1–4, is a 45-minute paper exercise: you apply the lesson's vocabulary to an exposed backup, a set of attack descriptions, a weak password policy, and a security program with a login block. Steps 5–11 are an optional 55-minute device extension: you compare how IOS stores `enable password`, `enable secret` and line passwords, then watch `login block-for` put a router into quiet mode. The extension was built and run in Packet Tracer 9.0.1, and the output quoted in Steps 5–11 is what its router and PCs printed.
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -142,7 +142,7 @@ At this point the required guided exercise is complete. Keep your findings and a
 
 ## Step 5: Extension: Prepare the supplied management LAN
 
-Use fresh devices and the table's exact cables. Set the two PCs under Desktop → IP Configuration. Open Admin-PC → Desktop → Terminal for R1; decline the initial configuration dialog if offered.
+Use fresh devices and the table's exact cables. Set the two PCs under Desktop → IP Configuration. Packet Tracer fills in the mask 255.0.0.0 as soon as you type a 10.x address, so replace it with 255.255.255.0 on both PCs. Open Admin-PC → Desktop → Terminal for R1 and click OK to accept the port settings; decline the initial configuration dialog if offered.
 
 ```ios R1
 Router> enable
@@ -169,7 +169,7 @@ SW1(config-if-range)# end
 Wait for forwarding, then ping 10.0.0.1 from both PCs.
 
 :::expected
-R1 Gi0/0 is up/up at .1/24 and both PC pings work. A successful ping tests addressing and ICMP reachability; it does not yet prove that remote management is configured.
+`show ip interface brief` lists `GigabitEthernet0/0   10.0.0.1   YES manual up   up`. Each PC gets four lines like `Reply from 10.0.0.1: bytes=32 time<1ms TTL=255`. A successful ping tests addressing and ICMP reachability; it does not yet prove that remote management is configured.
 :::
 
 ```state
@@ -195,7 +195,7 @@ R1# show running-config | include password
 Predict before you test: which of the two values will `enable` accept? Then leave privileged EXEC with `disable`, type `enable`, and try `Lab-Enable-Weak-1` first, then `Lab-Enable-Only-2026!`.
 
 :::expected
-The running configuration shows `enable secret 5 $1$...`, a salted MD5 hash, and `enable password Lab-Enable-Weak-1` in clear text. The console line shows `password Console-Lab-1`. `enable` refuses `Lab-Enable-Weak-1` and accepts `Lab-Enable-Only-2026!`: when both exist, IOS uses the secret and ignores the password. IOS 15.1 on the 2911 stores `secret` as type 5; the type 8 and 9 forms in the lesson need a newer image.
+The running configuration shows `enable secret 5 $1$...`, a salted MD5 hash, and `enable password Lab-Enable-Weak-1` in clear text. The second filter also lists ` password Console-Lab-1` from the console line and the line `no service password-encryption`, which only reports that the service is off. `enable` refuses `Lab-Enable-Weak-1`: the router prints no error, only a second `Password:` prompt. It accepts `Lab-Enable-Only-2026!` there and returns the `R1#` prompt. When both exist, IOS uses the secret and ignores the password. IOS 15.1 on the 2911 stores `secret` as type 5; the type 8 and 9 forms in the lesson need a newer image.
 :::
 
 Now turn on the obfuscation service and read the configuration again. Predict which lines will change and which will not.
@@ -219,7 +219,7 @@ R1# show running-config | include password
 ```
 
 :::expected
-With the service on, `enable password 7 ...` and the console's `password 7 ...` appear as hexadecimal strings, while `enable secret 5 $1$...` is unchanged. After `no service password-encryption`, the console password stays in its type 7 form; only new or re-entered passwords would be stored in clear text again. `no enable password` removes the unused, weaker value, so the configuration holds only the secret. Type 7 is reversible, so a configuration file containing it must be protected as if it held the password itself.
+With the service on, `enable password 7 ...` and the console's `password 7 ...` appear as long hexadecimal strings, while `enable secret 5 $1$...` is unchanged. After `no service password-encryption`, the last command prints `no service password-encryption` and the console's ` password 7 ...` line: the console password stays in its type 7 form, and only new or re-entered passwords would be stored in clear text again. `no enable password` removes the unused, weaker value, so the configuration holds only the secret. Type 7 is reversible, so a configuration file containing it must be protected as if it held the password itself.
 :::
 
 ```state
@@ -230,7 +230,7 @@ With the service on, `enable password 7 ...` and the console's `password 7 ...` 
 
 The commands below repeat the local SSH setup from chapter 8, with one addition: `security passwords min-length 15` makes IOS reject any new password shorter than 15 characters. Predict what a successful ping, a successful fresh SSH login, and a successful fresh console login each demonstrate before running them.
 
-Keep the console open. Configure length, local secrets, and SSH. Packet Tracer enforces the minimum: a shorter secret is refused with "% Password too short - must be at least 15 characters." Both lab secrets below are longer than 15 characters. Use the basic `secret` form; as in Step 6, IOS 15.1 stores it as type 5.
+Keep the console open. Configure length, local secrets, and SSH. Packet Tracer enforces the minimum. To see it, enter `enable secret Short-1` straight after the `security passwords` line: the router answers `% Password too short - must be at least 15 characters. Password not configured.` and keeps the secret from Step 6. Do not try it with a `username` command, because Packet Tracer then creates the account with no password. Both lab secrets below are longer than 15 characters. Use the basic `secret` form; as in Step 6, IOS 15.1 stores it as type 5.
 
 ```ios R1
 R1# configure terminal
@@ -253,7 +253,9 @@ R1# show running-config
 R1# show ip ssh
 ```
 
-Inspect the full running configuration. A 2911 in Packet Tracer has only `line vty 0 4`, so skip the next block there. If a `line vty 5 15` block exists, as it does on many real routers, apply its controls too:
+The key command prints `The name for the keys will be: R1.lab.example` and then `%SSH-5-ENABLED: SSH 1.99 has been enabled`. `show ip ssh` reports `SSH Enabled - version 2.0` with `Authentication timeout: 120 secs; Authentication retries: 3`.
+
+Inspect the full running configuration. A new 2911 in Packet Tracer has only `line vty 0 4`, so skip the next block there. Find out by reading the configuration, not by typing `line vty 5 15`: that command creates the lines if they do not exist, and new lines need the same controls. If a `line vty 5 15` block exists, as it does on many real routers, apply its controls too:
 
 ```ios R1
 R1# configure terminal
@@ -267,7 +269,7 @@ R1(config-line)# end
 Use this second block only when those lines exist on the selected image. Do not create a different range based on guesswork.
 
 :::expected
-A named privilege-15 account and enable secret exist, SSH version 2 is enabled, and every available VTY uses local login, SSH-only transport, and the five-minute timeout. The shown console timeout is ten minutes so you can complete the exercise without accidentally leaving an unattended session indefinitely. Record any unsupported feature instead of treating it as configured.
+A named privilege-15 account and enable secret exist, SSH version 2 is enabled, and every available VTY uses local login, SSH-only transport, and the five-minute timeout: under `line vty 0 4` the configuration lists `exec-timeout 5 0`, `login local` and `transport input ssh`. The console shows `login local` but no `exec-timeout` line, because ten minutes is the IOS default and the running configuration leaves default values out. Record any unsupported feature instead of treating it as configured.
 :::
 
 From Admin-PC Command Prompt:
@@ -276,12 +278,12 @@ From Admin-PC Command Prompt:
 ssh -l admin 10.0.0.1
 ```
 
-Enter `Lab-Admin-Only-2026!`. Verify the privilege with `show privilege`. Keep this tested SSH session open while you exit and reopen the console Terminal, authenticate as admin, and return to privileged EXEC. Then close the SSH session with `exit`; the console remains your control path.
+Enter `Lab-Admin-Only-2026!`. Verify the privilege with `show privilege`. Keep this tested SSH session open while you test the console. Close the Command Prompt panel with its X (the SSH session stays open behind it) and open Desktop → Terminal. Type `exit`, press Enter at `Press RETURN to get started.`, and log in as admin. Run `show users`. Then reopen Command Prompt and close the SSH session with `exit`; the console remains your control path.
 
 On the console inspect `show running-config` and find the `username admin privilege 15 secret 5` line. Try Telnet from a PC only as a transport check using `telnet 10.0.0.1`; do not supply a credential if any unexpected Telnet prompt appears. Inspect all VTY ranges if Telnet remains available.
 
 :::expected
-A fresh SSH login succeeds and reports privilege 15. Console reauthentication also works. Telnet is unavailable through the configured VTY transport. The admin account is stored as a type 5 hash, like the enable secret.
+A fresh SSH login succeeds: after the password the prompt is `R1#` at once, because the account has privilege 15, and `show privilege` prints `Current privilege level is 15`. The console asks for `Username:` and `Password:` under `User Access Verification` and also opens at `R1#`. `show users` then lists two lines for admin, `con 0` and `vty 0`, which proves both paths are open at the same time. Telnet prints `Trying 10.0.0.1 ...Open` and then `[Connection to 10.0.0.1 closed by foreign host]` with no login prompt: the VTY transport refuses it. The admin account is stored as a type 5 hash, like the enable secret.
 :::
 
 ```state
@@ -303,12 +305,12 @@ R1(config)# end
 R1# show login
 ```
 
-On current IOS you would usually add a level, as in `logging buffered 16384 informational`; Packet Tracer accepts only the buffer size.
+On current IOS you would usually add a level, as in `logging buffered 16384 informational`. Packet Tracer rejects the level with `% Invalid input detected` and accepts only the buffer size. It then prints `%SYS-5-LOG_CONFIG_CHANGE: Buffer logging: level debugging, xml disabled, filtering disabled, size (16384)`: the buffer keeps every severity level.
 
 Before testing, predict the effect on a new valid remote login and on console access. Record the configured threshold, watch window, block interval, and whether a quiet-mode exception is shown. Save the working state to a separate project file `security-before-test.pkt` before inducing failures.
 
 :::expected
-Login monitoring is enabled with the intended values and starts in normal mode. The banner communicates policy but does not enforce authentication. Existing console access remains available during the later remote block on the documented IOS feature.
+`show login` prints `No Quiet-Mode access list has been configured.`, `All failed login is logged.` and `All successful login is logged.`, then the policy: `If more than 3 login failures occur in 60 seconds or less, logins will be disabled for 120 seconds.` It ends with `Router presently in Normal-Mode.` and `Total login failures: 0.` The words "more than 3" are only the output's wording: Step 9 shows the block starting at the third failure. The banner communicates policy but does not enforce authentication. Console access stays available during the later remote block.
 :::
 
 ```state
@@ -317,16 +319,20 @@ Login monitoring is enabled with the intended values and starts in normal mode. 
 
 ## Step 9: Extension: Observe the bounded login block
 
-From Test-PC, make a small bounded set of new SSH attempts to `admin` using an intentionally wrong lab password. Use at most four failed attempts within the 60-second window and inspect `show login` on the console after each. Stop as soon as Quiet-Mode appears. If the image does not reproduce the documented behavior, stop testing and record its output; use the paper expectation rather than launching a guessing loop.
+From Test-PC's Command Prompt, run `ssh -l admin 10.0.0.1` and answer each `Password:` prompt with an intentionally wrong lab password, such as `Wrong-Lab-Pass-1`. One connection asks three times, and three failures inside the 60-second window are enough. Then run `ssh -l admin 10.0.0.1` once more from Test-PC, and inspect `show login` on the console. Stop as soon as Quiet-Mode appears. If it does not appear, stop testing and record the output; use the paper expectation rather than launching a guessing loop.
 
-While Quiet-Mode is displayed, try one fresh SSH login from Admin-PC with the correct password. Keep using the established console to collect `show login` and `show logging`. Do not claim a precise message sequence if the simulator prints different text.
+While Quiet-Mode is displayed, try one fresh SSH login from Admin-PC with the correct password. You have about two minutes, so open Admin-PC's Command Prompt promptly. Keep using the established console to collect `show login` and `show logging`.
 
 :::expected
-With no quiet-mode exception, documented IOS restricts new remote Telnet/SSH logins during the quiet interval, including the correct Admin-PC attempt. The existing console is usable. This demonstrates a remote block, not a per-user lockout, and not permanent failure of the password. A paper result can state “87 seconds remain,” but no actual remaining value is guaranteed.
+Test-PC prints `% Login invalid` after the first and second wrong passwords, and after the third `[Connection to 10.0.0.1 closed by foreign host]`. The console shows one line for each failure, like `%SEC_LOGIN-5-LOGIN_FAILED: Login failed [user: admin] [Source: 10.0.0.66] [localport: 22] [Reason: Login Authentication Failed]`, and with the third a line that begins `%SEC_LOGIN-1-QUIET_MODE_ON:` and names the same user and source.
+
+`show login` now ends with `Router presently in Quiet-Mode.`, `Will remain in Quiet-Mode for 98 seconds.` and `Denying logins from all sources.` Your number of seconds will differ. Test-PC's next `ssh` command prints `% Connection refused by remote host`, and so does Admin-PC's attempt: the router refuses the connection before it asks for a password, so the correct password is never tested. The console still works. `show logging` lists the same messages under `Log Buffer (16384 bytes):`; Packet Tracer shows each one twice there, and the refused connections add no lines.
+
+This demonstrates a remote block, not a per-user lockout, and not permanent failure of the password. With no quiet-mode exception, the block covers every source address.
 :::
 
 ```state
-{"status":"Quiet-Mode · remote blocked","tone":"warn","focus":["T","R"],"flows":[{"path":["T","S","R"],"label":"Bounded SSH attempts · wrong password","stop":"R","stopText":"Wrong password · each login fails"},{"event":["R"],"tags":{"R":"Threshold reached → Quiet-Mode"}},{"path":["A","S","R"],"label":"SSH as admin · correct password","stop":"R","stopText":"Quiet-Mode · new remote login blocked"},{"path":["A","R"],"back":true,"label":"show login on the console","backTags":{"A":"Console still usable"}}],"chips":[{"node":"A","text":"Console to R1 open"},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok"},{"node":"R","text":"Normal mode","tone":"ok","until":1},{"node":"R","text":"Quiet-Mode · no exception","tone":"warn","from":1}],"rows":[["Test-PC failures","Stop once Quiet-Mode appears"],["Admin-PC, right password","New SSH blocked","warn"],["Console","Still usable","ok"],["Effect","Remote block, not per-user lockout"]]}
+{"status":"Quiet-Mode · remote blocked","tone":"warn","focus":["T","R"],"flows":[{"path":["T","S","R"],"label":"Bounded SSH attempts · wrong password","stop":"R","stopText":"Wrong password · each login fails"},{"event":["R"],"tags":{"R":"Threshold reached → Quiet-Mode"}},{"path":["A","S","R"],"label":"SSH as admin · correct password","stop":"R","stopText":"Quiet-Mode · new remote login blocked"},{"path":["A","R"],"back":true,"label":"show login on the console","backTags":{"A":"Console still usable"}}],"chips":[{"node":"A","text":"Console to R1 open"},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok"},{"node":"R","text":"Normal mode","tone":"ok","until":1},{"node":"R","text":"Quiet-Mode · no exception","tone":"warn","from":1}],"rows":[["Test-PC, 3 wrong passwords","% Login invalid · then Quiet-Mode"],["Admin-PC, right password","Connection refused","warn"],["Console","Still usable","ok"],["Effect","Remote block, not per-user lockout"]]}
 ```
 
 ## Step 10: Extension: Recover and verify separately
@@ -343,7 +349,9 @@ R1# show login
 Reapply the Step 8 `login block-for 120 attempts 3 within 60` command only after normal access is verified. Do not change an otherwise correct password to repair quiet mode.
 
 :::expected
-Normal mode permits the valid SSH login again. Your notes distinguish waiting for the defined interval from removal of the experimental feature. No wrong credential was promoted to a valid one. Record whether the final configuration retains the login block or you removed it.
+Exactly 120 seconds after the block began, the console prints `%SEC_LOGIN-5-QUIET_MODE_OFF: Quiet Mode is OFF, because block period timed out`. `show login` reads `Router presently in Normal-Mode.` again, with `Login failures for current window: 0.` and `Total login failures: 3.` The valid SSH login from Admin-PC now succeeds. In Packet Tracer the banner text appears after the password, where a real router shows the MOTD banner before the login prompt. The console logs `%SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: admin]`; Packet Tracer fills in `[Source: 0.0.0.0] [localport: 0]`, where a real router records the client's address and port 22.
+
+If you use the rollback, `show login` ends with `Router NOT enabled to watch for login Attacks`, and `login on-failure log` and `login on-success log` stay in the configuration. Your notes distinguish waiting for the defined interval from removal of the experimental feature. No wrong credential was promoted to a valid one. Record whether the final configuration retains the login block or you removed it.
 :::
 
 ```state
@@ -357,7 +365,7 @@ Inspect all VTY ranges, actual secret types, SSH status, and login state. Verify
 Add to the required worksheet two gaps this exercise does not implement, such as enterprise MFA, breached-password screening, protected centralized backup storage, or central command accounting. Assign each a suitable control or later chapter rather than declaring the router “fully secure.”
 
 :::expected
-The configuration matches the intended local lab design and no induced lockout remains. SSH and console have been tested with fresh sessions. The report distinguishes implemented controls from policy goals and simulator limits; no broad security guarantee is made.
+Each `copy` prints `Building configuration...` and `[OK]`. The configuration matches the intended local lab design and no induced lockout remains. SSH and console have been tested with fresh sessions. The report distinguishes implemented controls from policy goals and simulator limits; no broad security guarantee is made.
 :::
 
 ### Evidence to keep
@@ -378,7 +386,8 @@ The configuration matches the intended local lab design and no induced lockout r
 - Do not infer credential theft or attacker identity from an unexplained login source. Preserve the observation and investigate attribution separately.
 - In the optional lab, an SSH failure before a password prompt requires reachability, SSH status, keys, and VTY transport checks before an authentication diagnosis.
 - A previously open console session does not prove future console authentication. Retest it while another verified access path remains open.
-- If Quiet-Mode does not appear after the bounded attempts, stop the induced attempts and use Step 4's evidence. Do not invent an observed quiet interval.
+- If Quiet-Mode does not appear after the bounded attempts, check with `show login` that the block is configured and that the three failures fell inside one 60-second window. If it still does not appear, stop the induced attempts and use Step 4's evidence. Do not invent an observed quiet interval.
+- `% Connection refused by remote host` with no password prompt during the test is Quiet-Mode, not a wrong password. Wait for the interval `show login` reports.
 
 ## Challenge
 
