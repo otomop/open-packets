@@ -142,5 +142,37 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "troubleshooting-toolkit-c33",
+    "front": "A ping prints `U.U.U`. What does it mean, and why the periods?",
+    "back": "A router on the path answered destination unreachable: no route, or a filter. It sends that message at a limited rate, so every second probe times out.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "troubleshooting-toolkit-c34",
+    "front": "How do you stop a running ping or traceroute on IOS, and how far does a dead trace run?",
+    "back": "Ctrl+Shift+6 stops it. A trace that cannot finish runs to 30 hops, three probes per hop.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "troubleshooting-toolkit-c35",
+    "front": "What do `!H`, `!N` and `!A` mean in an IOS traceroute?",
+    "back": "`!H` and `!N`: the router that answered has no route onward. `!A`: a filter on that router, usually an ACL, rejected the probe.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "troubleshooting-toolkit-c36",
+    "front": "A host was moved to the wrong VLAN, yet the router still shows its ARP entry. Why?",
+    "back": "IOS keeps an ARP entry for four hours by default. The entry was learned before the change, so read the MAC table VLAN column instead.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

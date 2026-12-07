@@ -791,5 +791,130 @@
       "2": "Critical is severity 2.",
       "3": "Debugging is severity 7."
     }
+  },
+  {
+    "id": "troubleshooting-toolkit-q31",
+    "type": "single",
+    "objectives": [
+      "v2:2.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A ping from R1 prints `U.U.U`. What explains the periods between the `U` characters?",
+    "options": [
+      "Every second packet took a different path that works",
+      "The router that sent the unreachable messages limits how often it sends them",
+      "The destination host answers only every second echo request",
+      "R1 was still resolving a MAC address with ARP for those probes"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A router sends ICMP unreachable messages at a limited rate, by default one every 500 milliseconds. The probe after each `U` gets no message and times out, so `U.U.U` means the same as five `U` characters.",
+    "whyWrong": {
+      "0": "A working path would print `!`, not a period.",
+      "2": "No reply reached R1 at all. The `U` characters are error messages from a router, not echo replies.",
+      "3": "ARP explains one lost packet at the start, as in `.!!!!`, not an alternating pattern."
+    }
+  },
+  {
+    "id": "troubleshooting-toolkit-q32",
+    "type": "single",
+    "objectives": [
+      "v2:2.4"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A traceroute on R1 prints `* * *` for hop after hop. How do you stop it, and what happens if you do not?",
+    "options": [
+      "Press Ctrl+C; otherwise it runs until the router is reloaded",
+      "Type `end`; otherwise it runs to 255 hops",
+      "Press Ctrl+Shift+6; otherwise it runs to its limit of 30 hops",
+      "Press Ctrl+Z; otherwise it repeats the first hop for five minutes"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Ctrl+Shift+6 is the IOS escape sequence, and it stops a ping or a traceroute. Left alone, a trace continues to 30 hops with three probes of three seconds each.",
+    "whyWrong": {
+      "0": "Ctrl+C stops `tracert` on Windows. The IOS trace also ends by itself at 30 hops.",
+      "1": "The console accepts no commands while the trace runs, and the default limit is 30 hops.",
+      "3": "Ctrl+Z leaves configuration mode. It does not stop a running test."
+    }
+  },
+  {
+    "id": "troubleshooting-toolkit-q33",
+    "type": "single",
+    "objectives": [
+      "v2:2.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "One line of an IOS traceroute reads `2 10.0.99.2 !A * !A`. What should you examine?",
+    "options": [
+      "A filter, usually an ACL, on the router at 10.0.99.2",
+      "The routing table on the destination host",
+      "The duplex setting on the link to 10.0.99.2",
+      "The DNS record for the destination name"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "`!A` means administratively prohibited: the router that answered rejected the probe by policy. The address at the start of the line names that router.",
+    "whyWrong": {
+      "1": "The probe was rejected before it reached the destination.",
+      "2": "A duplex mismatch causes loss and errors, not an administratively prohibited message.",
+      "3": "The trace is already working with addresses, so name resolution is not involved."
+    }
+  },
+  {
+    "id": "troubleshooting-toolkit-q34",
+    "type": "single",
+    "objectives": [
+      "v2:2.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A `tracert` from PC-A shows its gateway R1 at hop 1, then `Request timed out.` for every later hop. Which conclusion does that support?",
+    "options": [
+      "The link between R1 and the next router is certainly down",
+      "The server is switched off or unplugged",
+      "PC-A has the wrong default gateway configured",
+      "The fault is at R1 or beyond it, in either direction"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The trace shows the last router that answered. It cannot tell lost probes from lost replies, so a missing return route on the next router gives the same display as a broken forward path.",
+    "whyWrong": {
+      "0": "That is one possible cause. A next router with no route back to the client LAN gives the same result.",
+      "1": "A server that is off would still let the routers before it answer.",
+      "2": "Hop 1 answered, so PC-A reached its gateway."
+    }
+  },
+  {
+    "id": "troubleshooting-toolkit-q35",
+    "type": "single",
+    "objectives": [
+      "v2:2.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "PC-A cannot ping its gateway on R1. On SW1, the MAC table lists PC-A in VLAN 20 on Fa0/1 and R1 in VLAN 10 on Fa0/24. `show arp` on R1 still lists PC-A with the right MAC address. Which reading is correct?",
+    "options": [
+      "The ARP entry proves the two can exchange frames, so the fault is on PC-A",
+      "The ARP entry is left over from before; Fa0/1 is in the wrong access VLAN",
+      "SW1 needs a trunk on Fa0/1 so that both VLANs reach PC-A",
+      "R1 needs a second ARP entry for VLAN 20"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A switch forwards a frame only within the VLAN it arrived in, so the two ports cannot exchange frames. IOS keeps an ARP entry for four hours by default, so an old entry does not prove they can talk now.",
+    "whyWrong": {
+      "0": "An ARP entry shows that the two once talked. It can outlive the change that broke the path.",
+      "2": "PC-A is an ordinary host on an access port. The port only needs the right access VLAN.",
+      "3": "ARP entries map IP addresses to MAC addresses. They do not join VLANs."
+    }
   }
 ]

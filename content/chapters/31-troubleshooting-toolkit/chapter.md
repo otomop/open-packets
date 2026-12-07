@@ -5,7 +5,7 @@ title: Troubleshooting toolkit
 subtitle: Use tests, tables, logs, and captures to distinguish evidence from a diagnosis.
 part: services
 domain: switching
-minutes: { lesson: 70, lab: 45 }
+minutes: { lesson: 80, lab: 45 }
 summary: Investigate a two-way network path, compare ordinary and sourced tests, interpret interface and capture evidence, and verify a repair from the affected client.
 objectives:
   v1: ["1.4", "4.5"]
@@ -88,6 +88,18 @@ Success rate is 80 percent (4/5)
 
 IOS prints one character per probe: `!` for a reply, `.` for no reply within the timeout, and `U` for an ICMP destination unreachable message sent back by a router. A single period at the start, as here, is common: the first packet was dropped while a device on the path used ARP to learn a next-hop MAC address. Run the ping again. `!!!!!` confirms it was ARP; loss on the second run is a real problem. A `U` means some router could not forward the packet, usually because it has no route to the destination or a filter forbids it. The ICMP code inside the message says which.
 
+Read the five characters as one pattern. Each common pattern has a usual cause:
+
+| Pattern | Usual cause | Next step |
+|---|---|---|
+| `!!!!!` | Requests and replies both got through | Test the application; ping proves only ICMP |
+| `.!!!!` | The first packet was dropped while a device used ARP | Repeat once and expect `!!!!!` |
+| `.....` | Nothing came back: a missing return route, a filter that drops silently, or a destination that is off or does not answer echo | Use a sourced ping, then traceroute, to find the last router that answers |
+| `U.U.U` | A router on the path has no route to the destination, or a filter rejected the packet, and it said so | Read that router's routing table for the destination |
+| Scattered periods, such as `!!.!!` | Intermittent loss on the path | Compare interface error and drop counters hop by hop |
+
+`U.U.U` alternates because a router limits how often it sends unreachable messages, by default one every 500 milliseconds. The probe after each `U` arrives inside that interval and gets no message, so it times out. The pattern means the same as five `U` characters.
+
 **Extended ping** lets you choose a source address owned by the router. Suppose R1's transit address is `10.0.99.1`, its client LAN address is `10.0.10.1`, and the remote server is `10.0.20.10`. The ordinary IOS test normally uses the outgoing interface address. A sourced test makes the reply destination different:
 
 ```ios
@@ -115,6 +127,21 @@ Each line shows the address the router replied from, which is usually the interf
 
 The stars at hop 2 do not mean a broken link, because hop 3 answered. That router forwards packets but does not send ICMP replies, or limits how many it sends. If every hop after a certain point is silent, the fault lies at or beyond the last router that answered, on either the forward or the return path.
 
+On IOS the same test prints one line per hop, with three probes on each:
+
+```output R1# traceroute 10.0.20.10
+Type escape sequence to abort.
+Tracing the route to 10.0.20.10
+  1 10.0.99.2 1 msec 0 msec 1 msec  ← R2 answered all three probes
+  2 10.0.20.10 1 msec 1 msec 0 msec  ← the destination answered, so the trace is complete
+```
+
+A trace that cannot reach its destination does not stop by itself. It carries on to its limit of **30 hops** and prints `* * *` for each one. IOS waits three seconds for every probe, so a dead trace takes several minutes. Stop it with the escape sequence named in the first line of the output: **Ctrl+Shift+6**. The same keys stop a ping. On Windows, Ctrl+C stops `tracert`.
+
+In place of a time, IOS prints a code when a router answers a probe with an ICMP unreachable message. `!H` (host unreachable) and `!N` (network unreachable) mean the router that answered has no route onward. `!A` (administratively prohibited) means a filter on that router, usually an ACL, rejected the probe. In each case the address at the start of the line is the router to examine.
+
+Like ping, a traceroute started on a router tests the path from the router's own address, not from the client's. When the complaint comes from a client, run `tracert` on that client as well.
+
 :::trap A received TTL is not a hop count
 A ping reply showing TTL 126 means two routers only if the sender started at 128. Windows starts at 128, Linux at 64 and IOS at 255, so you need to know the sender's operating system before you count hops, and the count describes the reply's path, not the request's.
 :::
@@ -132,7 +159,7 @@ Start with the two status words that `show ip interface brief` and `show interfa
 
 On a switch, `show interfaces status` adds two more states. `err-disabled` means a protection feature such as port security shut the port; find and fix the cause before you re-enable it. `inactive` means the port's access VLAN does not exist on the switch.
 
-An interface that is up/up can still lose traffic, and the counters in `show interfaces` show how. Counters accumulate from the last reboot or `clear counters`, so read them twice and compare. If CRC goes from 120 to 145 in one minute, **25 new errors** occurred; a total of 145 that has not moved in months is history.
+An interface that is up/up can still lose traffic, and the counters in `show interfaces` show how. Counters accumulate from the last reboot or `clear counters`, so read them twice and compare. If CRC goes from 120 to 145 in one minute, **25 new errors** occurred; a total of 145 that has not moved in months is history. [Chapter 03](#/chapter/cabling-and-interfaces?section=reading-the-output) reads the whole `show interfaces` display line by line.
 
 **CRC** errors count received frames whose checksum failed because the frame was damaged on the way: a bad cable or connector, interference, or a duplex mismatch. **Collisions** are normal on a half-duplex link. **Late collisions**, detected after the first 64 bytes of a frame, should not happen on a healthy link and are the classic sign of a duplex mismatch. **Runts** are frames shorter than the 64-byte Ethernet minimum, often the pieces left by collisions; **giants** are longer than the interface accepts. **Output drops** count packets discarded because the output queue was full, which points to congestion, not to a cable.
 
@@ -171,6 +198,16 @@ Wireshark marks *retransmission* and *duplicate ACK* when segments go missing. T
 
 PC-A can ping its gateway `10.0.10.1` but cannot reach server `10.0.20.10`. On R1, the ping sourced from the transit address `10.0.99.1` succeeds and the ping sourced from `10.0.10.1` fails. The forward path is the same for both, so the difference is the reply: look at how R2 reaches `10.0.10.0/24`.
 
+A trace from PC-A shows the same fault from the client's side, with less detail:
+
+```output Windows: tracert 10.0.20.10
+  1  <1 ms  <1 ms  <1 ms  10.0.10.1  ← R1 answers
+  2    *      *      *    Request timed out.  ← nothing from R2
+  3    *      *      *    Request timed out.  ← nothing beyond it
+```
+
+Hop 1 proves the client LAN and the gateway. Once the pattern is clear, stop the trace with Ctrl+C. The last router that answered is R1, so the fault is at R1 or beyond it. The trace cannot say whether the probes or their replies are being lost. The two sourced pings can, which is why they come first on a router.
+
 `show ip route 10.0.10.50` on R2 answers `% Subnet not in table`. R2 has only its connected `10.0.99.0/30` and `10.0.20.0/24` routes and no default route. It can answer R1's transit address because that subnet is connected, but it has nowhere to send replies to the client LAN. Add the missing route on R2:
 
 ```ios
@@ -182,12 +219,45 @@ R2# show ip route 10.0.10.50
 
 Repeat the sourced ping, then test from PC-A by address, by name and with the application itself. If the name now resolves to the wrong address, that is a second fault to fix separately. Record the missing route, the evidence, the command and the client test, then save the configuration.
 
+### A second diagnosis: the fault is at Layer 2
+
+On another day, PC-A cannot ping even its own gateway, `10.0.10.1`. Its address, mask and gateway are correct and its link light is on. A failed gateway ping over a working link puts the fault between PC-A and R1's LAN interface, so the tests move to SW1.
+
+Start with the hypothesis that is cheapest to test: PC-A and R1 are not in the same VLAN. It predicts that SW1 learns their two MAC addresses in different VLANs. Ping from PC-A first, so that the switch has a fresh frame to learn from, then read the table:
+
+```output SW1# show mac address-table
+          Mac Address Table
+-------------------------------------------
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+  10    0001.c7aa.1001    DYNAMIC     Fa0/24  ← R1's LAN interface, in VLAN 10
+  20    000c.cf2d.4edd    DYNAMIC     Fa0/1  ← PC-A, learned in VLAN 20
+```
+
+The prediction holds. A switch forwards a frame only to ports in the VLAN the frame arrived in, so PC-A's ARP request for its gateway never reaches Fa0/24. `show interfaces status` confirms it from the configuration side: Fa0/1 is `connected` with `20` in the Vlan column, where the design says 10.
+
+Do not rely on R1's ARP table here. `show arp` can still list `10.0.10.50` with PC-A's MAC address, because IOS keeps an ARP entry for four hours by default and this one was learned before the port was moved. An old entry shows that the two devices once talked, not that they can talk now.
+
+Correct the port, then verify in the same order as before:
+
+```ios
+SW1# configure terminal
+SW1(config)# interface fastethernet0/1
+SW1(config-if)# switchport access vlan 10
+SW1(config-if)# end
+SW1# show mac address-table
+```
+
+PC-A's address now appears in VLAN 10 beside R1's. Ping the gateway from PC-A, then the server, then open the application. Both diagnoses followed the same steps: narrow the symptom to one segment, state a hypothesis that predicts a table entry, make one change, and test from the client.
+
 The exam tests these tools one at a time rather than as a full diagnosis: reading ping and traceroute symbols, interface states and counters, and syslog severities. The list below collects what you must know exactly.
 
 ## Exam focus
 
 - IOS ping symbols: `!` reply, `.` timeout, `U` destination unreachable. Defaults: five 100-byte packets, two-second timeout.
+- `U.U.U` means a router answered with destination unreachable. The periods come from the limit on how often it sends that message.
 - Traceroute raises the TTL one hop at a time and routers answer with ICMP time exceeded. IOS probes with UDP; Windows `tracert` probes with ICMP echo. A row of `* * *` followed by later replies is not a break.
+- A trace that cannot finish runs to 30 hops; stop a ping or traceroute on IOS with Ctrl+Shift+6. `!H` and `!N` mean the router that answered has no route onward, and `!A` means a filter there rejected the probe.
 - When a router can ping a server but its clients cannot, use `ping … source` and check the return route.
 - Interface status pairs: administratively down/down, down/down, up/down, up/up. Switch ports add `err-disabled` and `inactive`.
 - Duplex mismatch: link up, late collisions on the half-duplex end, CRC errors and runts on the full-duplex end. Speed mismatch: link down.
