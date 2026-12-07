@@ -124,7 +124,7 @@ nslookup check.ai.test
 Open `http://192.168.20.20` again. Keep the fault present while completing Steps 4–6.
 
 :::expected
-`ipconfig /all` shows DNS server `192.168.20.99`, an address no device owns. The ping to `192.168.20.20` replies and the page still loads by address, because neither uses DNS. `nslookup check.ai.test` times out: the query goes to `.99` and nothing answers. That is why the step uses a name PC-A has never looked up. A name resolved before the fault, such as `app.ai.test`, can still work from the client's cache, so it is not a fair test.
+`ipconfig /all` shows DNS server `192.168.20.99`, an address no device owns. The ping to `192.168.20.20` replies and the page still loads by address, because neither uses DNS. `nslookup check.ai.test` times out: the query goes to `.99` and nothing answers. In Packet Tracer 9.0.1 this takes about 45 seconds, with `DNS request timed out.` printed three times before the final `timed-out` line, so wait for the prompt to return. The step uses a name PC-A has never looked up because a real client can still answer for a name it resolved before the fault, such as `app.ai.test`, from its cache, which makes an old name an unfair test. Packet Tracer's PC kept no such cache in this course's runs, but test with a fresh name anyway.
 :::
 
 ```state
