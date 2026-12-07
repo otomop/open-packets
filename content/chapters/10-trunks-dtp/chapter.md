@@ -289,7 +289,7 @@ Then do the same on the other switch. A VLAN works across the link only if it re
 |---|---|---|---|
 | One VLAN fails across the trunk, others work | Section 2 on both ends | VLAN missing from one end's allowed list, often after a list was replaced instead of added to | `switchport trunk allowed vlan add` |
 | VLAN in section 2 but not in section 3 | `show vlan brief` | VLAN not created, or shut down, on this switch | `vlan N`, or `no shutdown` under it |
-| VLAN in section 3 but not in section 4 | `show spanning-tree vlan N` | Blocked by spanning tree on a redundant path | Expected on a redundant design; Chapter 14 |
+| VLAN in section 3 but not in section 4 | `show spanning-tree vlan N` | Blocked by spanning tree on a redundant path, or removed by VTP pruning | Expected on a redundant design; Chapter 14 |
 | Port missing from `show interfaces trunk` at one or both ends | `show interfaces … switchport` on both ends | Link down, or DTP produced access (auto with auto, or `nonegotiate` facing a dynamic port) | `switchport mode trunk` on both ends |
 | Native columns differ; `%CDP-4-NATIVE_VLAN_MISMATCH` logged | Section 1 on both ends | Native VLAN set differently at each end | Same `switchport trunk native vlan` on both ends |
 | Every tagged VLAN fails between the switches | Section 1 and switchport output on both ends | One end trunks while the other is access | Make both ends static trunks |

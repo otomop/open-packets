@@ -381,8 +381,8 @@ A real Catalyst has a safety net for that case. Spanning tree's **EtherChannel m
 
 | Symptom | Check | Likely cause |
 |---|---|---|
-| `Po1(SD)`, members `(I)` at both ends | `show etherchannel summary`, then the `channel-group` lines at both ends | Both ends `passive` (or both `auto`): nobody starts negotiation |
-| `Po1(SD)`, members `(I)` or `(s)` on one end only | Modes at both ends | Protocols differ (LACP against PAgP), or one end is `on` |
+| `Po1(SD)`, members `(I)` at both ends | `show etherchannel summary`, then the `channel-group` lines at both ends | Both ends `passive` (or both `auto`), so nobody starts negotiation; or the protocols differ (LACP against PAgP) |
+| `Po1(SD)` with members `(I)` or `(s)` on one end, `Po1(SU)` on the other | Modes at both ends | One end is `on` and bundles by itself; the other end negotiates and hears no partner |
 | `Po1(SU)`, one member `(s)`, log shows `CANNOT_BUNDLE2` | The reason in brackets; `show running-config interface` for both members | That member's speed, duplex, VLAN or trunk settings differ from the bundle |
 | `Po1(SU)`, one member `(D)` | `show interfaces status` | Cable or far-end port down |
 | `Po1(SU)` on both switches, one VLAN fails across it | `show interfaces trunk` on both ends | Allowed VLAN list or native VLAN differs between SW1's Po1 and SW2's Po1 |

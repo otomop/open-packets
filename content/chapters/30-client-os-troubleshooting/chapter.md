@@ -372,7 +372,7 @@ When a client fails, match what you see to one check:
 | Ping by address works; ping by name fails | `ipconfig /all` DNS servers; `nslookup name server` | Wrong DNS server, or a missing or wrong record |
 | Old address returned after a DNS fix | `ipconfig /displaydns` | Cached answer; run `ipconfig /flushdns` |
 | Ping and DNS work; the application fails | `Test-NetConnection server -Port 443` | Service not listening, or a firewall blocking the port |
-| `tracert` stops at the same hop every time | The routing table of the last router that answered | Missing route or ACL beyond that hop |
+| `tracert` stops at the same hop every time | The routing table of the last router that answered, then the service itself | Missing route, out or back, or an ACL beyond that hop; or a destination that does not answer ICMP |
 
 **Try it.** Say what each result proves, or what you check next. (a) A user pings `127.0.0.1` and the PC's own address, gets replies, and concludes that the cable is fine. (b) The ping to the gateway fails, but the ping to a remote address works. (c) Ping by address and `nslookup` both work, and the web application still does not open. (d) You corrected the DNS server address, and the name that failed now resolves at once. Is the new resolver proven? (e) `tracert` stops at the same hop on every run.
 

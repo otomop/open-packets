@@ -408,7 +408,7 @@ The table condenses the faults into a symptom, the check that separates it, and 
 | SVI `up` / `down` | `show vlan brief`, `show interfaces status` | VLAN missing, or no port in it up and forwarding |
 | Every host reaches its own SVI; cross-VLAN traffic fails | `show ip route` on the switch | `ip routing` missing |
 | One host fails off-subnet; its neighbors in the same VLAN work | `ipconfig` on that host | Wrong or missing default gateway, or wrong mask |
-| Traffic works in one direction only | The other host's gateway and mask | The replying host's gateway is wrong |
+| A ping works from one host and fails from the other | The firewall on the host that does not answer | That host drops incoming echo requests. Routing is not at fault: the ping that works already used both directions |
 
 **Try it.** Router-on-a-stick is built as in this chapter. PC-A pings `192.168.10.1` and PC-B pings `192.168.20.1` successfully. PC-A cannot ping PC-B, and PC-B cannot ping PC-A. R1's `show ip route` lists both connected subnets. What do you check first, and what is the likely cause?
 

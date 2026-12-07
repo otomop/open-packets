@@ -302,7 +302,7 @@ Read the port lines column by column. **Admin** is the configuration: `auto` mea
 | AP or phone dark, Oper `power-deny` | Remaining budget in the first table | Budget exhausted; free power or move the device |
 | Device dark, Admin `off` | Port configuration | `power inline never` on the port; set `power inline auto` |
 | Device dark, Oper `off`, Admin `auto` | The cable and the device's PoE support | Device is not a PD, or a damaged cable prevents detection |
-| Device powers up but runs with features disabled | Class against the port's Max | Device needs more than the port type supplies, such as an 802.3bt AP on a PoE+ port |
+| Device powers up but runs with features disabled | The device's stated power requirement against the port's Max | Device needs more than the port type supplies, such as an 802.3bt AP on a PoE+ port |
 
 Work from the symptom to the relevant function. A dark AP needs a power check before wireless troubleshooting. A local server that works while remote destinations fail suggests checking the gateway path. A topology with two links still needs inspection of where those links terminate and whether a usable alternative exists. Write down the observation before changing configuration; it becomes your baseline for deciding whether the change helped.
 

@@ -384,13 +384,13 @@ When a table does not match what you expect, work from the symptom to a single c
 | Symptom | Check | Likely cause |
 |---|---|---|
 | Neighbor missing from `show cdp neighbors` on one side only | `show cdp` and `show cdp interface` on both devices | CDP is off on the device that lists nothing: `no cdp enable` on its port, or `no cdp run`. The other side's entry is stale and ages out |
-| Neighbor missing on both sides | `show interfaces status` or `show ip interface brief` on both ends | The link is down, or CDP is off on both ends |
+| Neighbor missing on both sides | `show interfaces status` or `show ip interface brief` on both ends | The link is down, or CDP is off at one end or both: once a leftover entry has aged out, neither side lists the other |
 | Device present in LLDP but never in CDP | `show lldp neighbors detail` for its chassis ID and system name | A non-Cisco device such as a server, phone or another vendor's switch that runs only LLDP |
 | `show lldp neighbors` returns `% LLDP is not enabled` | The global lines of `show running-config` | `lldp run` was never entered; LLDP is off by default |
 | LLDP neighbor seen in one direction only | `show lldp interface` on both ports | `no lldp transmit` on the sender or `no lldp receive` on the listener |
 | A neighbor that was removed is still listed | `Holdtme` or `Time remaining` counting down | Stale cache entry: the local port stayed up, so the entry ages out at the end of the holdtime, or `clear cdp table` removes it now |
 | Two unrelated ports list the same Device ID | Platform, management address and chassis ID | Two devices configured with the same hostname |
-| Console repeats `%CDP-4-NATIVE_VLAN_MISMATCH` | `show interfaces trunk` on both ends | Different `switchport trunk native vlan` values on the two ends of a trunk |
+| Console repeats `%CDP-4-NATIVE_VLAN_MISMATCH` | `show interfaces trunk` on both ends, or `show interfaces switchport` for access ports | Different `switchport trunk native vlan` values on the two ends of a trunk, or two access ports in different VLANs |
 
 Each row narrows a missing or wrong entry to discovery settings, link state or a real configuration mismatch. The exam's questions on this objective are built from exactly these cases, so the list below is what to have fixed in memory.
 

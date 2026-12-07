@@ -203,7 +203,7 @@ Gi0/1       10,20,999                                          ← actually forw
 
 Typical virtual switches do not run spanning tree and do not forward frames between their own uplinks, so a host trunk is normally an edge port. `spanning-tree portfast trunk` from [chapter 15](#/chapter/stp-protection) spares it the 30-second listening and learning delay each time the link comes up. Use it only when nothing on the host bridges two uplinks together.
 
-Hosts usually have two or more uplinks, called **NIC teaming**, in one of two designs. With independent uplinks the virtual switch pins each VM to one NIC and moves it if that NIC fails; SW1's ports stay separate trunks. With an LACP bundle, SW1 needs a matching port-channel from [chapter 13](#/chapter/etherchannel). A port-channel facing a host that is not bundling, or the reverse, drops traffic or makes MAC addresses flap between ports.
+Hosts usually have two or more uplinks, called **NIC teaming**, in one of two designs. With independent uplinks the virtual switch pins each VM to one NIC and moves it if that NIC fails; SW1's ports stay separate trunks. With an LACP bundle, SW1 needs a matching port-channel from [chapter 13](#/chapter/etherchannel). The two sides must agree. A port-channel facing a host that is not bundling drops traffic, and a host that bundles its uplinks while SW1 keeps the ports separate makes MAC addresses flap between those ports.
 
 :::trap Several MAC addresses on one port
 A virtualized host shows one MAC address per vNIC behind a single switch port. That is normal, and it breaks port security's default limit of one address from [chapter 16](#/chapter/layer2-security): the second VM triggers a violation and the default action shuts the port down. An unauthorized switch produces the same MAC-table evidence, so check what the port should connect before you raise the limit.
@@ -392,7 +392,7 @@ The classic faults, with the check that separates each from the others:
 | VLAN 20 is allowed but absent from the "active in management domain" block | `show vlan brief` | VLAN 20 was never created on SW1 |
 | Every tagged VLAN works; the one VLAN the host sends untagged does not | Native VLAN on SW1 against the host's untagged VLAN | Native VLAN mismatch |
 | The port goes err-disabled when a second VM starts | `show port-security interface gi0/1` | Port security with its default maximum of one MAC address |
-| MAC addresses flap between two switch ports | `show etherchannel summary` and the host's teaming mode | SW1 bundles the ports but the host does not, or the reverse |
+| MAC addresses flap between two switch ports | `show etherchannel summary` and the host's teaming mode | The host bundles its uplinks but SW1 keeps the ports separate. If SW1 bundles and the host does not, traffic is dropped instead |
 | A VM loses connectivity after live migration | `show interfaces trunk` on the destination host's port | The destination host's uplink does not carry the VM's VLAN |
 | `show ip route` lacks a route that should exist | `show vrf`, then `show ip route vrf NAME` | The interface is in a VRF; the route is in that VRF's table |
 | A VRF's hosts cannot reach the internet | `show ip route vrf NAME` for a default route | The default route was added to the global table only |
@@ -410,7 +410,7 @@ The classic faults, with the check that separates each from the others:
 
 (e) `show vrf`, then `show ip route vrf NAME`. The interface is in a VRF, and the route is in that VRF's table.
 
-(f) `show etherchannel summary` and the host's teaming mode. SW1 bundles the ports and the host does not, or the reverse.
+(f) `show etherchannel summary` and the host's teaming mode. The host is bundling its uplinks and SW1 is not, so SW1 sees the same MAC addresses arrive on two separate ports.
 :::
 
 With those checks in hand, the exam points for this chapter come down to the boundaries below.

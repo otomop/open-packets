@@ -408,7 +408,7 @@ Use `show spanning-tree root` for a per-VLAN root summary and `show spanning-tre
 | VLAN missing from `show spanning-tree` | `show vlan brief`, `show interfaces trunk` | VLAN not created, not allowed on the trunk, or no active port in it |
 | Different roles on one trunk in two VLANs | `show spanning-tree vlan 10` and `vlan 20` | Normal in Rapid PVST+: each VLAN has its own root and costs |
 | PCs take about 30 seconds to get a connection | Type column on the host port shows `P2p`, not `P2p Edge` | No PortFast on the host port (chapter 15) |
-| Port shows `BKN` | `show spanning-tree inconsistentports` | A guard has blocked it (chapter 15) |
+| Port shows `BKN` | `show spanning-tree inconsistentports` | A guard has blocked it (chapter 15), or the two ends disagree, such as a native VLAN mismatch on a trunk (`*PVID_Inc`) |
 
 **Try it.** Name the likely cause and the check. (a) SW2 has `root primary` for VLAN 10 and is root there, but an old access switch is root for VLAN 20. (b) SW2 is root, yet SW3 blocks Gi0/1 and SW1 Fa0/24 forwards. (c) VLAN 30 is absent from `show spanning-tree` on SW1. (d) SW1 Gi0/1 is `Root` in VLAN 10 and `Altn` in VLAN 20. (e) A colleague sees `Altn BLK` on SW1 Fa0/24 and proposes turning spanning tree off for VLAN 10 so that the port forwards.
 

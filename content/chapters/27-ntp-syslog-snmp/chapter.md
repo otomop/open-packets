@@ -440,7 +440,7 @@ The classic faults across the three services:
 |---|---|---|
 | NTP reach 0, ping works | ACLs on the path; `ntp server` address | UDP 123 blocked, wrong server address, or key mismatch |
 | Reach 377 but no `*`, client stratum 16 | `show ntp status` on the server | The server is itself unsynchronized (stratum 16) |
-| Log timestamps disagree between devices | `show ntp status`, `show clock detail` on each | One device not synchronized, or a different `clock timezone` |
+| Log timestamps disagree between devices | `show ntp status`, `show clock detail` and the `service timestamps log` line on each | One device not synchronized, or `localtime` timestamps with different `clock timezone` settings (or `localtime` on one device only) |
 | No messages on an SSH session | `terminal monitor` in that session | Session not subscribed to monitor logging |
 | Server receives severity 0–4 only | `show logging`, Trap logging line | `logging trap warnings` set |
 | SNMP Get times out | Community, version, ACL on the community, UDP 161 | Wrong community or the manager's address not permitted |
@@ -453,7 +453,7 @@ The classic faults across the three services:
 
 (b) Replies arrive, but the server is itself unsynchronized. Run `show ntp status` on the server.
 
-(c) One router is not synchronized, or the two have different `clock timezone` settings. Compare `show ntp status` and `show clock detail` on both.
+(c) An exact hour points to time zones, not to drift: the routers print local time (`localtime` on the `service timestamps log` line) with different `clock timezone` settings, or only one of them prints local time. A gap that is not a whole hour would mean one router is not synchronized. Compare `show ntp status`, `show clock detail` and the `service timestamps log` line on both.
 
 (d) A `logging trap` threshold of 3 or 4, such as `logging trap warnings`. The Trap logging line of `show logging` shows the level.
 

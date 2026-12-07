@@ -382,7 +382,7 @@ Work through the evidence in this order:
 | Trunk up, VLAN blocked; `*LOOP_Inc` | `show spanning-tree inconsistentports`, then the neighbor's port configuration | BPDUs stopped: interface BPDU filter on the neighbor, or a one-way link |
 | Host waits about 30 seconds for the network after link-up | Type column lacks `Edge` | PortFast missing, or the port is trunking without the `trunk` form |
 | PortFast configured, but Type no longer shows `Edge` | `BPDU: received` count in the `detail` output | A BPDU arrived and removed operational edge status; find the switch behind the port |
-| BPDU guard configured, a switch is connected, yet nothing happens | Running configuration of the port | Interface BPDU filter drops the BPDUs before BPDU guard sees them |
+| BPDU guard configured, a switch is connected, yet nothing happens | Running configuration of the port | Interface BPDU filter drops the BPDUs before BPDU guard sees them, or the device sends no BPDUs, as many unmanaged switches do |
 
 **Worked diagnosis 1.** A user on SW1 Fa0/5 reports no network. `show interfaces status` shows Fa0/5 `err-disabled`; the log shows `%SPANTREE-2-BLOCK_BPDUGUARD ... FastEthernet0/5`. The whole port is down, so this is BPDU guard, not a VLAN problem. Under the desk you find a small switch the user added for a second PC. Remove it (or have the port reconfigured as an authorized uplink), then bounce Fa0/5 and confirm `connected`.
 
