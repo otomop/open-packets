@@ -6,7 +6,7 @@ minutes: 45
 ---
 Build two working VLANs across one trunk. Then remove one allowed VLAN and introduce a native mismatch, recording each fault before restoring it. The core lab, Steps 1–8, takes about 45 minutes: you build the trunk, prove the baseline, break and repair the allowed list and the native VLAN, and save the working configuration at the end of Step 8. The optional extension, Steps 9–10, adds about 15 minutes: you apply trunk settings to a disconnected AP port and save the final configuration.
 
-Use a fresh Packet Tracer file and the devices' CLI tabs, which provide console access independent of the trunk. A 2960 does not ask the initial-configuration question. These instructions use the Packet Tracer 2960 model's `FastEthernet0/1`, `FastEthernet0/2` and `GigabitEthernet0/1` interfaces. Inspect the selected model before wiring. If your display differs from the output shown, rely on the stated configuration and connectivity checks.
+Use a fresh Packet Tracer file and the devices' CLI tabs, which provide console access independent of the trunk. A 2960 does not ask the initial-configuration question. These instructions use the Packet Tracer 2960 model's `FastEthernet0/1`, `FastEthernet0/2` and `GigabitEthernet0/1` interfaces. Inspect the selected model before wiring. The output quoted in this lab is what the 2960 and the PCs print in Packet Tracer 9.0.1; other versions may word it differently. If your display differs, rely on the stated configuration and connectivity checks.
 
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
@@ -50,7 +50,7 @@ SW2# show interfaces status
 ```
 
 :::expected
-The three cabled ports on each switch should establish a physical connection. Initial amber indicators may reflect spanning-tree startup; allow the simulator to advance before testing. Confirm that the port names match the table. Do not expect the default interswitch connection to carry VLANs 10 and 20 yet.
+The three cabled ports on each switch should establish a physical connection: `show interfaces status` lists Fa0/1, Fa0/2 and Gig0/1 as `connected`, in VLAN `1`, with duplex `a-full`, and every other port as `notconnect`. The list pauses at `--More--`; press the space bar for the rest. Initial amber indicators reflect spanning-tree startup, which takes about 30 seconds; allow the simulator to advance before testing. Confirm that the port names match the table. On each PC, `ipconfig` prints a `FastEthernet0 Connection` block with your address and mask and a default gateway of `0.0.0.0`, followed by a Bluetooth block you can ignore. Do not expect the default interswitch connection to carry VLANs 10 and 20 yet.
 :::
 
 ```state
@@ -110,7 +110,7 @@ SW2# show vlan brief
 ```
 
 :::expected
-Each switch lists VLAN 10 with Fa0/1 and VLAN 20 with Fa0/2. VLAN 99 exists and is active, with no PC access port. VLAN names are helpful labels; matching VLAN IDs are what preserve membership across the trunk.
+Each switch lists VLAN 10 `USERS10` with Fa0/1 and VLAN 20 `USERS20` with Fa0/2. VLAN 99 `UNUSED-NATIVE` exists and is `active`, with no port beside it. Gig0/1 is still listed beside VLAN 1, because it is not a trunk yet. VLAN names are helpful labels; matching VLAN IDs are what preserve membership across the trunk.
 :::
 
 ```state
@@ -148,7 +148,9 @@ SW2# show interfaces trunk
 ```
 
 :::expected
-Gi0/1 is an operational 802.1Q trunk with native VLAN 99 at both ends. The allowed list is 10,20,99. After startup convergence, those active VLANs should also appear in the forwarding list for this single interswitch path. The 2960 does not need an encapsulation-selection command.
+Gi0/1 is an operational 802.1Q trunk with native VLAN 99 at both ends: the first line of `show interfaces trunk` reads `Gig0/1`, mode `on`, `802.1q`, `trunking`, native VLAN `99`. The allowed list is 10,20,99, and so is the list of VLANs allowed and active. The last list, VLANs in the spanning-tree forwarding state, reads `none` straight after the change and 10,20,99 about 30 seconds later. The 2960 does not need an encapsulation-selection command.
+
+While only SW1 is configured, the two ends disagree, and both consoles say so. `switchport mode trunk` first logs the line protocol on Gi0/1 going down and coming back up. SW2, still an access port, logs `%SPANTREE-2-RECV_PVID_ERR: Received 802.1Q BPDU on non trunk GigabitEthernet0/1 VLAN1.` and `%SPANTREE-2-BLOCK_PVID_LOCAL: Blocking GigabitEthernet0/1 on VLAN0001. Inconsistent port type.`, and its `show interfaces trunk` prints nothing. SW1 logs `%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0/1 (99), with SW2 GigabitEthernet0/1 (1).` When SW2 receives its own `switchport trunk native vlan 99`, it logs `%SPANTREE-2-UNBLOCK_CONSIST_PORT: Unblocking GigabitEthernet0/1 on VLAN0099. Port consistency restored.` These messages can appear in the middle of the command you are typing; keep typing, the command is not damaged.
 :::
 
 ```state
@@ -182,7 +184,7 @@ SW2# show mac address-table
 ```
 
 :::expected
-Both same-VLAN pairs communicate. SW1 learns PC-A and PC-B on their local access ports and remote PC-C and PC-D through Gi0/1, in their respective VLANs. A ping from PC-A to 192.168.20.12 is expected to fail: the destination is off subnet and there is no gateway. Record the successful tests and save the Packet Tracer file as `10-trunk-working.pkt` using File → Save As. This is a working checkpoint, not yet a startup-configuration save.
+Both same-VLAN pairs communicate: four replies each, with `TTL=128`, because no router is in the path. SW1 learns PC-A and PC-B on their local access ports and remote PC-C and PC-D through Gi0/1, in their respective VLANs: VLAN 10 has one address on Fa0/1 and one on Gig0/1, and VLAN 20 has one on Fa0/2 and one on Gig0/1. The table also lists the neighboring switch's own port address on Gig0/1, in VLAN 1 and in one or more of the trunk's VLANs. Packet Tracer ages the PC entries out within a minute or two, so if the table shows only the switch's address, ping again and read the table straight away. A ping from PC-A to 192.168.20.12 fails with `Request timed out.` four times: the destination is off subnet and there is no gateway. Record the successful tests and save the Packet Tracer file as `10-trunk-working.pkt` using File → Save As. This is a working checkpoint, not yet a startup-configuration save.
 :::
 
 For the VLAN 20 path, the PC-to-switch access links carry ordinary untagged frames. The interswitch trunk carries VLAN 20 tagged because its native VLAN is 99.
@@ -210,7 +212,7 @@ SW2# show interfaces trunk
 ```
 
 :::expected
-PC-A to PC-C still works; PC-B to PC-D fails. SW1's allowed list is now 10,99, while SW2 still allows 10,20,99. The link can remain up and trunking. Record those three facts together: physical operation, a VLAN-specific failure, and different allowed lists. A successful VLAN 10 ping does not prove VLAN 20 is permitted.
+PC-A to PC-C still works; PC-B to PC-D fails with `Request timed out.` four times. SW1's allowed list is now 10,99, and so are its active and forwarding lists, while SW2 still shows 10,20,99 in all three. The link remains up, and both ends still report `trunking`. Record those three facts together: physical operation, a VLAN-specific failure, and different allowed lists. A successful VLAN 10 ping does not prove VLAN 20 is permitted.
 :::
 
 ```state
@@ -230,7 +232,7 @@ SW1# show interfaces trunk
 ```
 
 :::expected
-The list again contains 10,20,99. After the VLAN is forwarding, both same-VLAN ping pairs succeed. `add 20` preserves VLANs 10 and 99; a bare `allowed vlan 20` would remove them. Check both pairs before moving to the next fault.
+The list again contains 10,20,99, and the forwarding list shows VLAN 20 at once. Both same-VLAN ping pairs succeed straight away. `add 20` preserves VLANs 10 and 99; a bare `allowed vlan 20` would remove them. Check both pairs before moving to the next fault.
 :::
 
 ```state
@@ -260,7 +262,9 @@ SW1# show interfaces trunk
 ```
 
 :::expected
-`show interfaces trunk` reports native VLAN 99 on SW1 and 999 on SW2. Both consoles should also log `%CDP-4-NATIVE_VLAN_MISMATCH`: CDP is a Cisco neighbor protocol, covered in chapter 12, that compares the native VLAN each end advertises. Spanning tree may log that it is blocking VLAN 99 or 999 on Gi0/1 as inconsistent. Record the messages you see. The fault itself is that an untagged frame sent by SW1 in VLAN 99 is placed in VLAN 999 by SW2. The VLAN 10 and 20 pings carry tags, so they normally still pass.
+`show interfaces trunk` reports native VLAN 99 on SW1 and 999 on SW2. On SW2, `show interfaces gigabitethernet0/1 switchport` reads `Administrative Mode: trunk`, `Operational Mode: trunk`, `Negotiation of Trunking: Off`, `Trunking Native Mode VLAN: 999 (TEMP-NATIVE-FAULT)` and `Trunking VLANs Enabled: 10,20,99,999`, and pauses at `--More--`.
+
+Spanning tree reacts first. As soon as the native VLAN changes, SW2 logs `%SPANTREE-2-RECV_PVID_ERR: Received BPDU with inconsistent peer vlan id 99 on GigabitEthernet0/1 VLAN999.` and `%SPANTREE-2-BLOCK_PVID_LOCAL: Blocking GigabitEthernet0/1 on VLAN0999. Inconsistent local vlan.` SW1 logs the mirror image, peer VLAN ID 999 on VLAN99 and `Blocking GigabitEthernet0/1 on VLAN0099`, so the forwarding list in SW1's `show interfaces trunk` shrinks to 10,20. Both consoles also log `%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0/1 (99), with SW2 GigabitEthernet0/1 (999).`, with the names and numbers swapped on SW2, and repeat it about once a minute: CDP is a Cisco neighbor protocol, covered in chapter 12, that compares the native VLAN each end advertises. Record the messages you see. The fault itself is that an untagged frame sent by SW1 in VLAN 99 is placed in VLAN 999 by SW2. The VLAN 10 and 20 pings carry tags, so they still pass.
 :::
 
 ```state
@@ -282,8 +286,19 @@ SW2(config)# end
 SW2# show interfaces trunk
 ```
 
+Then read SW1's side of the same trunk:
+
+```ios SW1
+SW1# show interfaces trunk
+SW1# show spanning-tree vlan 99
+```
+
 :::expected
-Both ends again use native VLAN 99 and allow 10,20,99. Allow convergence and repeat both successful baseline pings. If either pair still fails, compare both ends and PC settings with the working checkpoint before adding any new configuration.
+Both ends again use native VLAN 99 and allow 10,20,99. SW2 logs `%SPANTREE-2-UNBLOCK_CONSIST_PORT: Unblocking GigabitEthernet0/1 on VLAN0099. Port consistency restored.`, and the same line for VLAN0999.
+
+SW1 may not recover by itself. In Packet Tracer 9.0.1 its forwarding list still read 10,20 several minutes later, and `show spanning-tree vlan 99` listed Gi0/1 as `BKN*` with the type `P2p *PVID_Inc`: the port was still blocked for VLAN 99 as inconsistent. If you see that, restart the port on SW1: enter `interface gigabitethernet0/1`, then `shutdown`, then `no shutdown`. About 30 seconds later the forwarding list reads 10,20,99. VLAN 99 carries no PC traffic, so the pings do not depend on it, but a trunk left with a blocked VLAN is not restored.
+
+Allow convergence and repeat both successful baseline pings. If either pair still fails, compare both ends and PC settings with the working checkpoint before adding any new configuration.
 :::
 
 This completes the core lab. Once both pairs reply, save each switch with `copy running-config startup-config`, pressing Enter at the `Destination filename [startup-config]?` prompt, and save the Packet Tracer file as `10-trunk-core.pkt`. Steps 9–10 are optional.
@@ -321,7 +336,7 @@ SW1# show interfaces gigabitethernet0/2 switchport
 SW1# show running-config
 ```
 
-The administrative configuration is trunk, native 100, allowed 100,110,120, with DTP disabled. The disconnected, shut port is not an operational trunk. Write down the AP-side requirements: management untagged in 100, staff clients tagged 110, guests tagged 120. None of those VLANs has been extended over Gi0/1 or given a gateway, so the prepared port alone cannot deliver a wireless service. For a virtual host that tags all three VLANs, use an agreed unused native VLAN instead; leave this AP exercise unchanged.
+The administrative configuration is trunk, native 100, allowed 100,110,120, with DTP disabled. `shutdown` logs `%LINK-5-CHANGED: Interface GigabitEthernet0/2, changed state to administratively down`. The switchport output reads `Administrative Mode: trunk`, `Operational Mode: down`, `Negotiation of Trunking: Off`, `Trunking Native Mode VLAN: 100 (AP-MANAGEMENT)` and `Trunking VLANs Enabled: 100,110,120`, and Gi0/2 does not appear in `show interfaces trunk`. To jump to the two uplink ports in the running configuration, use `show running-config | begin Ethernet0/24`. The disconnected, shut port is not an operational trunk. Write down the AP-side requirements: management untagged in 100, staff clients tagged 110, guests tagged 120. None of those VLANs has been extended over Gi0/1 or given a gateway, so the prepared port alone cannot deliver a wireless service. For a virtual host that tags all three VLANs, use an agreed unused native VLAN instead; leave this AP exercise unchanged.
 :::
 
 ```state
@@ -411,5 +426,5 @@ SW2(config-if)# end
 SW2# show interfaces trunk
 ```
 
-Both allowed lists become 10,20,30,99. PC-E should ping 192.168.30.12 after convergence; the original VLAN 10 and 20 pairs must still pass. VLAN 30 does not need a router for these same-subnet tests.
+Both allowed lists become 10,20,30,99, and `show vlan brief` lists `USERS30` with Fa0/3. The new access ports take about 30 seconds to start forwarding, and the forwarding list can take as long to include 30. With VLAN 30 added to only one end of the trunk, PC-E's ping prints `Request timed out.` four times; the trunk must allow the VLAN at both ends. Once both switches are done, PC-E pings 192.168.30.12 with four replies; the original VLAN 10 and 20 pairs must still pass. SW1's MAC address table then lists PC-E on Fa0/3 and PC-F on Gig0/1, both in VLAN 30. VLAN 30 does not need a router for these same-subnet tests.
 :::
