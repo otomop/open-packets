@@ -168,10 +168,11 @@ A nonzero reach means replies are arriving. It does not mean the server has been
 
 Three optional commands appear in real configurations. `ntp source loopback0` sends NTP packets from a stable loopback address. `ntp authenticate`, with `ntp authentication-key` and `ntp trusted-key`, makes a client accept time only from servers that share a key; it does not encrypt the exchange. `ntp update-calendar` copies NTP time to the hardware clock on platforms that have one.
 
-Authentication protects the client from a false time source. An attacker who could feed R2 a wrong clock would make its logs and certificates useless. With a shared key, the server adds a hash of each packet and the key, and the client accepts only packets whose hash it can reproduce. The key itself never crosses the network. The configuration takes four lines on the client and one on the server:
+Authentication protects the client from a false time source. An attacker who could feed R2 a wrong clock would make its logs and certificates useless. With a shared key, each side adds a hash computed from the packet and the key, and the receiver accepts only packets whose hash it can reproduce. The key itself never crosses the network. The configuration takes four lines on the client and two on the server:
 
 ```ios R1
 R1(config)# ntp authentication-key 1 md5 NtpLab27
+R1(config)# ntp trusted-key 1
 ```
 
 ```ios R2
@@ -181,7 +182,9 @@ R2(config)# ntp authenticate
 R2(config)# ntp server 10.60.0.1 key 1
 ```
 
-`ntp authentication-key 1 md5 NtpLab27` defines key number 1 and its secret; the number and the secret must match on both routers. `ntp trusted-key 1` says which defined keys this router accepts. `ntp authenticate` switches checking on; without it the keys are defined but ignored. `key 1` on the `ntp server` line tells R2 which key to use with that server. The classic fault is a key number or secret that differs by one character: reach stays at 0 or the association never gets its `*`, although ping and UDP 123 both work.
+`ntp authentication-key 1 md5 NtpLab27` defines key number 1 and its secret; the number and the secret must match on both routers. `ntp trusted-key 1` says which defined keys this router accepts. `ntp authenticate` switches checking on; without it the keys are defined but ignored. `key 1` on the `ntp server` line tells R2 which key to use with that server. R1 trusts the key too: Cisco's examples configure it on both devices, and in Packet Tracer the server rejects every keyed request without it.
+
+The classic fault is a key number or secret that differs by one character. The server cannot verify the client's request, so it answers with a **crypto-NAK**, a reply that carries no usable time and says only that authentication failed, and the client discards it. Reach stays at 0, the association never gets its `*`, and the `ref clock` column of `show ntp associations` reads `.AUTH.`, although ping and UDP 123 both work.
 
 `show clock detail` confirms the result from the clock's side:
 

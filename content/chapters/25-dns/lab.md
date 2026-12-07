@@ -8,7 +8,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 You will build a small LAN with a DNS server and a web server, make a router and a PC resolve names through it, and then break resolution in three different ways so that you can tell a timeout, a missing name and a wrong answer apart. The core lab, Steps 1–7, takes about 45 minutes: you build the LAN and the records, configure R1 as a DNS client, compare a static name with a disabled lookup, and tell a timeout from a missing name. The optional extension, Steps 8–10, adds about 35 minutes: a wrong A record and its repair, then the AAAA, MX, NS and PTR cases and an empty (NODATA) answer worked on paper, because Packet Tracer's DNS service has no MX or PTR records and this one-subnet network has no IPv6 hosts or delegated zones to test the other two.
 
-The five-check record with `ipconfig /all` in Step 6 was added in December 2026 and has not yet been run in Packet Tracer.
+The five-check record with `ipconfig /all` in Step 6 was added in December 2026. It has since been run in Packet Tracer 9.0.1, and the output quoted there is what PC-A prints.
 
 Start with new devices. R1 opens with `Would you like to enter the initial configuration dialog?`; answer `no`. The switch does not ask.
 
@@ -166,7 +166,7 @@ This step gives PC-A a resolver address where nothing answers. Predict first: wi
 Save the project. Change only PC-A's DNS server to 10.1.1.54. Then work through the lesson's five checks in order and write one line of evidence for each:
 
 1. Prove the path by address: request `http://10.1.1.80` in the browser.
-2. Read the resolver the PC actually uses: run `ipconfig /all` and find the `DNS Servers` line.
+2. Read the resolver the PC actually uses: run `ipconfig /all` and find the `DNS Servers` line. The output pauses at `--More--`; press Space to finish it.
 3. Ping that resolver address.
 4. Query it: `nslookup app.lab.example`.
 5. Compare with the application's view: request `http://app.lab.example` in the browser, then compare the `DNS Servers` line with the design's address.
@@ -176,9 +176,9 @@ Leave the wrong setting in place until you have noted all five results.
 No host owns 10.1.1.54, so PC-A's ARP request for it goes unanswered and the DNS query never leaves the PC. The symptom is the same as a DNS server that is down: no reply.
 
 :::expected
-`nslookup` prints `DNS request timed out.` three times, about 45 seconds in all, and then `*** Request to 10.1.1.54 timed-out`; the page still loads by address. The fault is PC-A's choice of resolver. A timeout says nothing about the records: `app.lab.example` is still stored on DNS1.
+`nslookup` first names the resolver it is about to ask, `Server: [10.1.1.54]` and `Address:  10.1.1.54`. It then prints `DNS request timed out.` three times, each followed by `timeout was 15000 milli seconds.`, about 45 seconds in all, and ends with `*** Request to 10.1.1.54 timed-out`; the page still loads by address. The fault is PC-A's choice of resolver. A timeout says nothing about the records: `app.lab.example` is still stored on DNS1.
 
-Your five lines should read: check 1 passes, so the path and WEB1 are fine. Check 2 shows `DNS Servers` 10.1.1.54, not the design's 10.1.1.53. Check 3 fails, because no host owns .54. Check 4 times out. Check 5 fails by name just as `nslookup` did, so nothing local to the browser is at fault, and the design comparison names the fault: the resolver address on the PC. The records were never in question, because no server replied.
+Your five lines should read: check 1 passes, so the path and WEB1 are fine. Check 2 shows 10.1.1.54, not the design's 10.1.1.53. Packet Tracer prints `::` beside `DNS Servers`, which is the empty IPv6 resolver, and the IPv4 resolver `10.1.1.54` on the line below it. Check 3 prints `Request timed out.` four times, because no host owns .54. Check 4 times out. In check 5 the browser stays blank for about a minute and then shows `Host Name Unresolved`. It fails by name just as `nslookup` did, so nothing local to the browser is at fault, and the design comparison names the fault: the resolver address on the PC. The records were never in question, because no server replied.
 :::
 
 ```state

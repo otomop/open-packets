@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["1 × ISR 2911 (R1)", "1 × Catalyst 2960 (SW1)", "1 × Server-PT (SRV1)"]
 minutes: 50
 ---
-Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **The core lab, Steps 1–8, takes about 50 minutes in Packet Tracer:** inspect file systems, back up and restore a configuration with TFTP and FTP, see the difference between copying into running-config and into startup-config, and stage a new image in flash without activating it. **The optional extension, Steps 9–11, adds about 30 minutes:** boot the staged image with `boot system`, use the configuration register to recover a password, and read an SCP and an SFTP transfer. Packet Tracer does not run SCP or SFTP, so Step 11 gives you real output to interpret. Steps 1–6 and 8–10 and Challenge tasks 1 and 2 were run in Packet Tracer 9.0.1, and the output quoted in them is what its 2911 router and server print. Step 7 and the host-key prompt in Step 11 were added in December 2026; Step 7 has not yet been run in Packet Tracer.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **The core lab, Steps 1–8, takes about 50 minutes in Packet Tracer:** inspect file systems, back up and restore a configuration with TFTP and FTP, see the difference between copying into running-config and into startup-config, and stage a new image in flash without activating it. **The optional extension, Steps 9–11, adds about 30 minutes:** boot the staged image with `boot system`, use the configuration register to recover a password, and read an SCP and an SFTP transfer. Packet Tracer does not run SCP or SFTP, so Step 11 gives you real output to interpret. Steps 1–10 and Challenge tasks 1 and 2 were run in Packet Tracer 9.0.1, and the output quoted in them is what its 2911 router and server print. Step 7 and the host-key prompt in Step 11 were added in December 2026.
 
 Before each copy, write its source, destination, client, server and expected effect on running-config and startup-config. After it, verify the destination rather than trusting the success message.
 
@@ -182,13 +182,26 @@ Read each `show startup-config` listing in full and look for the two `ip ftp` li
 At the copy prompts, enter host `10.29.0.100` and source `R1-before.cfg`, and accept `startup-config` as the destination. The second copy puts the current configuration back into startup-config; accept its destination with Enter.
 
 :::expected
-The first copy asks for the host, the source filename and `Destination filename [startup-config]?`, and reports the same byte count as the Step 3 backup. The first `show startup-config` listing has no `ip ftp` lines, because the saved file is now the Step 3 backup. The running-config filter still prints `ip ftp username filelab` and the `ip ftp password` line: the copy replaced the saved file only. After `copy running-config startup-config`, the second `show startup-config` listing contains both lines again, so a reload now would keep them.
+The first copy asks `Address or name of remote host []?`, `Source filename []?` and `Destination filename [startup-config]?`. It then prints `Accessing tftp://10.29.0.100/R1-before.cfg....`, `Loading R1-before.cfg from 10.29.0.100: !` and the same byte count as the Step 3 backup, `[OK - 749 bytes]` in the test run. The first `show startup-config` listing begins `Using 749 bytes` and has no `ip ftp` lines, because the saved file is now the Step 3 backup. The running-config filter still prints `ip ftp username filelab` and the `ip ftp password` line: the copy replaced the saved file only. `copy running-config startup-config` prints `Building configuration...` and `[OK]`. The second `show startup-config` listing begins with a larger count, `Using 802 bytes` in the test run, and contains both lines again, just above `spanning-tree mode pvst`, so a reload now would keep them. The first line of the listing is a quick check: the size changed in each direction before you read a single command.
 
-Compare this with Step 4: copying into running-config merges, copying into startup-config replaces. A backup can also be kept on the router itself: `copy running-config flash:R1-local.cfg` writes a named file to flash and changes neither configuration until you copy it into one of them.
+Compare this with Step 4: copying into running-config merges, copying into startup-config replaces.
+:::
+
+A backup can also be kept on the router itself. Copy the running configuration to a named file in flash and list it:
+
+```ios R1
+R1# copy running-config flash:
+R1# dir flash:
+```
+
+At `Destination filename [running-config]?`, type `R1-local.cfg`. Packet Tracer wants the name at the prompt. It rejects the one-line form `copy running-config flash:R1-local.cfg`, which real IOS accepts.
+
+:::expected
+The copy prints `Building configuration...` and `[OK]`. `dir flash:` now lists `R1-local.cfg` first, above the image, with the same size as the saved configuration (802 bytes in the test run). The file changes neither configuration until you copy it into one of them: `copy flash: startup-config` would ask for the source filename and replace the saved file, exactly as the TFTP copy did.
 :::
 
 ```state
-{"status":"Saved file replaced, then restored","addressed":["R1","SRV1"],"tone":"ok","focus":["R1","SRV1"],"flows":[{"path":["R1","SW1","SRV1"],"back":true,"label":"copy tftp: startup-config","tags":{"R1":"Requests R1-before.cfg"},"backTags":{"SRV1":"Sends R1-before.cfg","R1":"Replaces startup-config"}},{"event":["R1"],"tags":{"R1":"copy running-config startup-config"}}],"chips":[{"node":"R1","text":"R1#"}],"rows":[["startup-config","Replaced · no ip ftp lines","warn"],["running-config","Unchanged · ip ftp lines kept","ok"],["Final save","Both match again","ok"]]}
+{"status":"Saved file replaced, then restored","addressed":["R1","SRV1"],"tone":"ok","focus":["R1","SRV1"],"flows":[{"path":["R1","SW1","SRV1"],"back":true,"label":"copy tftp: startup-config","tags":{"R1":"Requests R1-before.cfg"},"backTags":{"SRV1":"Sends R1-before.cfg","R1":"Replaces startup-config"}},{"event":["R1"],"tags":{"R1":"copy running-config startup-config"}}],"chips":[{"node":"R1","text":"R1#"}],"rows":[["startup-config","Replaced · no ip ftp lines","warn"],["running-config","Unchanged · ip ftp lines kept","ok"],["Final save","Both match again","ok"],["flash:R1-local.cfg","Named copy · changes nothing by itself"]]}
 ```
 
 ## Step 8: Copy a new image into flash

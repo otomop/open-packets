@@ -231,7 +231,7 @@
   {
     "id": "ntp-syslog-snmp-c37",
     "front": "Which commands make R2 accept time from 10.60.0.1 only if it uses key 1?",
-    "back": "ntp authentication-key 1 md5 SECRET, ntp trusted-key 1, ntp authenticate, and ntp server 10.60.0.1 key 1. The server needs the same key number and secret.",
+    "back": "ntp authentication-key 1 md5 SECRET, ntp trusted-key 1, ntp authenticate, and ntp server 10.60.0.1 key 1. The server needs the same key number and secret, trusted with ntp trusted-key 1.",
     "tags": [
       "command"
     ]

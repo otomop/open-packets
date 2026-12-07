@@ -117,7 +117,7 @@ The basic form is `copy source destination`. Take the time to say the operation 
 | `copy flash:R1-before.cfg running-config` | Apply the file's commands as a merge |
 | `copy flash:R1-before.cfg startup-config` | Replace the saved startup file; active configuration remains as it was |
 
-An interactive copy asks for whatever you left out: the server address, username, source filename, destination filename and password. The value in square brackets is the default, and Enter accepts it. Answer one prompt at a time, because a command pasted while the copy is waiting is taken as a filename.
+An interactive copy asks for whatever you left out: the server address, username, source filename, destination filename and password. The value in square brackets is the default, and Enter accepts it. Answer one prompt at a time, because a command pasted while the copy is waiting is taken as a filename. Packet Tracer's 2911 accepts only this prompted form for a copy from running-config into flash: enter `copy running-config flash:` and give the filename at the prompt.
 
 A complete TFTP backup of R1, as the lab performs it:
 

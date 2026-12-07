@@ -10,7 +10,7 @@ Use a new Packet Tracer project. R1 acts as the lab's time source, R2 synchroniz
 
 The core lab, Steps 1–9, takes about 55 minutes: NTP in Steps 1–5 (a time source, a client, a wrong server and its repair), syslog in Steps 6–8 (a collector and two interface events) and a paper worksheet in Step 9 on logging thresholds and SNMP operations and versions. The optional extension, Steps 10–14, adds about 45 minutes: a read-only SNMP Get from PC1, a community mismatch, a counter calculation, NTP authentication with a key mismatch, and a final save.
 
-The SNMP questions in Step 9 and the whole of Step 13 were added in December 2026; Step 13 has not yet been run in Packet Tracer. NTP configuration is a v1.1 objective; reading syslog and explaining SNMP serve both exam versions. The SNMP commands are given to you and you do not need to memorise them.
+The SNMP questions in Step 9 and the whole of Step 13 were added in December 2026. Step 13 has since been run in Packet Tracer 9.0.1 and corrected to what its routers showed. NTP configuration is a v1.1 objective; reading syslog and explaining SNMP serve both exam versions. The SNMP commands are given to you and you do not need to memorise them.
 
 ## Topology
 
@@ -345,11 +345,12 @@ The difference is 37,500,000 octets, or 300,000,000 bits over 30 seconds: 10 Mbi
 
 ## Step 13: Extension: Authenticate NTP and find a key mismatch
 
-NTP authentication makes R2 accept time only from a server that holds the same key. Configure the key on both routers, but give R2 a secret that differs by one character, as a typing slip would. Before you start, predict whether R2's ping to R1 and its NTP reach tell you about the mismatch.
+NTP authentication makes R2 accept time only from a server that holds the same key. Configure the key on both routers and trust it on both, but give R2 a secret that differs by one character, as a typing slip would. Before you start, predict whether R2's ping to R1 and its NTP reach tell you about the mismatch.
 
 ```ios R1
 R1# configure terminal
 R1(config)# ntp authentication-key 1 md5 NtpLab27
+R1(config)# ntp trusted-key 1
 R1(config)# end
 ```
 
@@ -368,15 +369,23 @@ R2# show ntp status
 
 Removing and re-entering the server line restarts the association, so R2 has to select its source again under the new rule. Wait two or three minutes and repeat the two `show ntp` commands.
 
+To see the cause, switch to Simulation mode and show only NTP events: click Show All/None, then Edit Filters, open the Misc tab and tick NTP. Press Play and wait for an NTP envelope; R2 sends one at least every 64 seconds. Pause, then in the Event List open the event that arrives at R1 and the answer that arrives back at R2, and read the note beside Layer 7 on each. Return to Realtime.
+
 :::expected
-The ping succeeds, and R1 keeps answering on UDP 123, but R2 cannot reproduce the hash on R1's replies with its own secret, so it discards them. Reach may stay at 0 or climb, depending on the platform, but the association to `.1` never gains its `*`, and `show ntp status` reads `Clock is unsynchronized, stratum 16` (at once in Packet Tracer, as in Step 4; real IOS can go on reporting synchronized for a while). The ping proves only that IP reachability is fine, and reach at most narrows the fault to NTP itself; neither names the mismatch. The fault is the shared secret.
+The ping succeeds, and R1 keeps answering on UDP 123. Straight after the change `show ntp associations` lists `~10.60.0.1` with `.INIT.` in the `ref clock` column, stratum 16 and reach 0, and `show ntp status` reads `Clock is unsynchronized, stratum 16, no reference clock` (at once in Packet Tracer, as in Step 4; real IOS can go on reporting synchronized for a while). Within two or three minutes `.INIT.` changes to `.AUTH.`. Reach stays at 0 and the association never gains its `*`.
+
+Simulation mode shows why. R1 cannot reproduce the hash on R2's request with its own secret, and the note at R1 reads `Authentication fails, send a crypto-NAK packet.` A crypto-NAK is an answer that carries no usable time and says only that authentication failed. At R2 the note on that answer reads `The packet is a crypto-NAK; the server might have just changed keys. The packet is dropped.`
+
+The ping proves only that IP reachability is fine, and reach 0 at most narrows the fault to NTP itself; neither names the mismatch. `.AUTH.` does: the fault is the shared secret.
 :::
 
-Correct R2's secret and check again after a few minutes:
+Correct R2's secret, restart the association and check again every minute or so:
 
 ```ios R2
 R2# configure terminal
 R2(config)# ntp authentication-key 1 md5 NtpLab27
+R2(config)# no ntp server 10.60.0.1
+R2(config)# ntp server 10.60.0.1 key 1
 R2(config)# end
 R2# show ntp associations
 R2# show ntp status
@@ -384,11 +393,15 @@ R2# show running-config | include ntp
 ```
 
 :::expected
-R2 selects `.1` again (`*`) and reports `Clock is synchronized, stratum 9, reference is 10.60.0.1`. The running configuration lists the key, `ntp authenticate`, `ntp trusted-key 1` and `ntp server 10.60.0.1 key 1`. Each command has a job: the key defines the secret, `ntp trusted-key` says which key R2 accepts, `ntp authenticate` switches checking on, and `key 1` on the server line says which key to use with that server. The key authenticates the time; it does not encrypt it.
+R2 selects `.1` again (`*`, with `127.127.1.1` as its reference clock and stratum 8) and reports `Clock is synchronized, stratum 9, reference is 10.60.0.1`. In three Packet Tracer runs for this lab that took under a minute twice and about six minutes once. Until then the line reads `.INIT.`, which is not a fault; `.AUTH.` is. In Simulation mode the note on R1's answer at R2 now reads `The packet is valid. The packet is processed to compute offset, delay, and dispersion.`, and the Inbound PDU Details tab ends with `KEY IDENTIFIER:1` and `MESSAGE HASH: ***`.
+
+The running configuration lists `ntp authenticate`, `ntp trusted-key 1`, `ntp server 10.60.0.1 key 1` and the key line. The key line no longer shows the secret: it shows a string of hexadecimal digits followed by `7`, Cisco's reversible type 7 form, which hides the secret from a glance and nothing more. Each command has a job: the key defines the secret, `ntp trusted-key` says which key a router accepts, `ntp authenticate` switches checking on, and `key 1` on the server line says which key to use with that server. The key authenticates the time; it does not encrypt it.
+
+R1 needs `ntp trusted-key 1` as well as the key. In the run for this lab, R1 without that line answered even a correctly keyed request with a crypto-NAK, and R2 stayed at `.AUTH.` although the secrets matched.
 :::
 
 ```state
-{"status":"NTP authenticated","tone":"ok","focus":["R2","R1"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"Key mismatch · unsynchronized","tone":"bad","until":1},{"node":"R2","text":"NTP synced · key 1","tone":"ok","from":1}],"flows":[{"path":["R2","SW","R1"],"back":true,"label":"NTP with key 1 · secrets differ","tags":{"R2":"Hash check fails"}},{"event":["R2"],"wait":1.6,"tags":{"R2":"Secret corrected · NtpLab27"}},{"path":["R2","SW","R1"],"back":true,"label":"NTP with key 1 · secrets match","tags":{"R2":"Selects .1 · stratum 9"}}],"rows":[["Ping R2 → R1","Works throughout","ok"],["Mismatched secret","No * · stratum 16","bad"],["Matching secret","Synchronized · stratum 9","ok"],["Authentication","Proves the source · no encryption"]]}
+{"status":"NTP authenticated","tone":"ok","focus":["R2","R1"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"Key mismatch · unsynchronized","tone":"bad","until":1},{"node":"R2","text":"NTP synced · key 1","tone":"ok","from":1}],"flows":[{"path":["R2","SW","R1"],"back":true,"label":"NTP with key 1 · secrets differ","tags":{"R1":"Hash check fails · sends crypto-NAK"},"backTags":{"R2":"crypto-NAK dropped · .AUTH."}},{"event":["R2"],"wait":1.6,"tags":{"R2":"Secret corrected · NtpLab27"}},{"path":["R2","SW","R1"],"back":true,"label":"NTP with key 1 · secrets match","tags":{"R2":"Selects .1 · stratum 9"}}],"rows":[["Ping R2 → R1","Works throughout","ok"],["Mismatched secret","No * · .AUTH. · stratum 16","bad"],["R1","Key 1 defined and trusted"],["Matching secret","Synchronized · stratum 9","ok"],["Authentication","Proves the source · no encryption"]]}
 ```
 
 ## Step 14: Extension: Verify the final state and save
@@ -420,6 +433,7 @@ Your submission should contain:
 ## Troubleshooting
 
 - Reach zero plus a working ping narrows the checks to NTP-specific service, source, authentication, path and convergence; it does not identify one cause.
+- `.AUTH.` in the `ref clock` column of `show ntp associations` means authentication failed. Compare the key number and secret on both routers, check that both have `ntp trusted-key` for that key, then remove and re-enter the `ntp server` line. `.INIT.` only means that no answer has been accepted yet.
 - A stratum-16 upstream is not a usable synchronized source. Verify the intended reference rather than masking the problem with a local master.
 - Missing remote logs require checking new event generation, thresholds, destination, transport and collector processing.
 - A memory-buffer counter or configured logging host does not establish remote delivery.
