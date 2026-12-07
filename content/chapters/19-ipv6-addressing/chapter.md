@@ -38,7 +38,7 @@ sources:
 
 Your site has been given the IPv6 prefix `2001:db8:acad::/48`, and R1 needs two working IPv6 LANs. On PC-A the address is 32 hexadecimal digits long, the adapter holds more than one IPv6 address, the LAN has no DHCP server, and the PC has still found its default gateway. None of that is a fault. IPv6 does these jobs differently from IPv4, and you cannot troubleshoot it until you can read what the devices show you.
 
-You already know how to find an IPv4 subnet from an address and mask (Chapters 4 and 5) and how to read connected and local routes (Chapter 17). This chapter applies those skills to 128-bit addresses. By the end you will be able to shorten and expand an address, work out its prefix, recognise its type, calculate a modified EUI-64 identifier, explain how a host gets its address and gateway from a router, and configure and verify IPv6 on IOS. Every example uses `2001:db8::/32`, which is reserved for documentation.
+You already know how to find an IPv4 subnet from an address and mask (Chapters 4 and 5) and how to read connected and local routes (Chapter 17). This chapter applies those skills to 128-bit addresses. By the end you will be able to shorten and expand an address, work out its prefix, recognize its type, calculate a modified EUI-64 identifier, explain how a host gets its address and gateway from a router, and configure and verify IPv6 on IOS. Every example uses `2001:db8::/32`, which is reserved for documentation.
 
 ## Addresses and interfaces
 
@@ -108,7 +108,7 @@ To count equal-size subnets, use `2^(new prefix − original prefix)`. A /48 hol
 
 Each hexadecimal digit is 4 bits, so a prefix that is a multiple of 4 ends between two digits. Split `2001:db8:1200:3400::/56` into /64s: the /56 fixes three groups and the digits `34` of the fourth, so the fourth group runs from `3400` to `34ff`. The first /64 is `2001:db8:1200:3400::/64`, the next is `2001:db8:1200:3401::/64`, and the last is `2001:db8:1200:34ff::/64`.
 
-To find the network an address belongs to, keep the prefix bits and zero the rest, as in IPv4. A /60 keeps three digits of the fourth group, so `2001:db8:5:c7f2::1/60` is in `2001:db8:5:c7f0::/60`. Writing `2001:db8:5:c700::/60` is wrong: it zeroes four bits that the prefix keeps.
+To find the network an address belongs to, keep the prefix bits and zero the rest, as in IPv4. A /60 keeps three digits of the fourth group, so `2001:db8:5:c7f2::1/60` is in `2001:db8:5:c7f0::/60`. Writing `2001:db8:5:c700::/60` is wrong: it zeros four bits that the prefix keeps.
 
 When a prefix ends inside a digit, write that digit in binary. For `2001:db8:7:ab3b::25/62`, the first 60 bits keep `2001:db8:7:ab3`. The next digit, `b`, is `1011`. A /62 keeps its first two bits, `10`, and clears the other two: `1000`, hexadecimal `8`. The network is `2001:db8:7:ab38::/62`, covering the four /64s `ab38` through `ab3b`.
 
@@ -303,7 +303,7 @@ R1# show ipv6 interface gigabitethernet0/0
 
 `ipv6 unicast-routing` turns the device into an IPv6 router; it is off by default on IOS routers. With it, R1 forwards IPv6 packets between interfaces and sends RAs, so SLAAC hosts receive a prefix and a gateway. Without it, R1 behaves like a host: it answers pings to its own addresses but forwards nothing and sends no RAs.
 
-Any `ipv6 address` command also enables IPv6 on the interface and creates a link-local address if none is configured, as `fe80::` plus the EUI-64 interface ID. Setting `fe80::1` by hand gives hosts a gateway that is easy to recognise.
+Any `ipv6 address` command also enables IPv6 on the interface and creates a link-local address if none is configured, as `fe80::` plus the EUI-64 interface ID. Setting `fe80::1` by hand gives hosts a gateway that is easy to recognize.
 
 | Interface command | Result |
 |---|---|
@@ -326,7 +326,7 @@ A second `ipv6 address` command adds an address; it does not replace the first. 
 
 (d) Two. A second command adds an address. Remove the wrong one with `no ipv6 address` and the same address and prefix length.
 
-(e) It gives hosts a gateway address that is easy to recognise. The automatic one is the long EUI-64 form.
+(e) It gives hosts a gateway address that is easy to recognize. The automatic one is the long EUI-64 form.
 
 (f) `ipv6 address autoconfig`.
 :::
@@ -400,7 +400,7 @@ Test with numeric addresses first so that DNS cannot hide an addressing problem.
 
 ## Exam focus
 
-Practise these without a calculator:
+Practice these without a calculator:
 
 - Shorten and expand addresses, and spot invalid forms: two `::`, dropped trailing zeros, nine groups.
 - Find the network for an address and prefix, including /56, /60 and /62, and count /64s with `2^(64 − prefix)`.

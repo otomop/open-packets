@@ -179,7 +179,7 @@
   {
     "id": "security-concepts-c29",
     "front": "What is a buffer overflow, and what addresses it?",
-    "back": "Input longer than a program's memory buffer overwrites neighbouring memory, crashing the program or running the attacker's code. Patch the software and disable unused services.",
+    "back": "Input longer than a program's memory buffer overwrites neighboring memory, crashing the program or running the attacker's code. Patch the software and disable unused services.",
     "tags": [
       "concept"
     ]

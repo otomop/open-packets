@@ -217,13 +217,13 @@ export default function Subnetting() {
         <p className="muted small">{stats ? `${stats.c} of ${stats.a} recorded first checks correct in this skill.` : "No recorded checks in this skill yet."} Enter checks your answers; Enter from the result advances.</p>
       </form>
       <aside className="subnet-support" aria-label="Learning support">
-        <section className="q-card"><span className="eyebrow tone-accent">Learn, practise, apply</span><h2>{guide.title}</h2><p className="small muted">{guide.scope}</p><LessonLinks guide={guide} onUse={useHelp} />
+        <section className="q-card"><span className="eyebrow tone-accent">Learn, practice, apply</span><h2>{guide.title}</h2><p className="small muted">{guide.scope}</p><LessonLinks guide={guide} onUse={useHelp} />
           <ProblemWalkthrough key={`walkthrough-${serial}`} drill={drill} onUse={useHelp} />
           <p className="small muted"><b>Watch for this:</b> {guide.pitfall}</p>
         </section>
         <AddressExplorer key={`explore-${serial}`} onUse={useHelp} /><p className="small muted">Calculation practice is one part of the skill. Use the linked lab to configure addresses, verify both ends and explain the return path.</p>
       </aside>
     </div>}
-    <details className="q-card subnet-progress"><summary>Your practice by skill</summary><p className="muted small">Lifetime first-check totals include earlier trainer sessions, all difficulties and guided practice. Use them to choose what to practise, rather than as a readiness score.</p><div className="table-scroll"><table><thead><tr><th>Skill</th><th>Correct</th><th>Checked</th></tr></thead><tbody>{SUBNET_MODES.map(item => <tr key={item.id}><th>{item.title}</th><td>{totals.byMode[item.id]?.c ?? 0}</td><td>{totals.byMode[item.id]?.a ?? 0}</td></tr>)}</tbody></table></div></details>
+    <details className="q-card subnet-progress"><summary>Your practice by skill</summary><p className="muted small">Lifetime first-check totals include earlier trainer sessions, all difficulties and guided practice. Use them to choose what to practice, rather than as a readiness score.</p><div className="table-scroll"><table><thead><tr><th>Skill</th><th>Correct</th><th>Checked</th></tr></thead><tbody>{SUBNET_MODES.map(item => <tr key={item.id}><th>{item.title}</th><td>{totals.byMode[item.id]?.c ?? 0}</td><td>{totals.byMode[item.id]?.a ?? 0}</td></tr>)}</tbody></table></div></details>
   </div>;
 }

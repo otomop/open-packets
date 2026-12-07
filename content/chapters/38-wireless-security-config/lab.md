@@ -6,7 +6,7 @@ minutes: 60
 ---
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
-You will build a small controller-based WLAN, secure it with WPA2-Personal in the WLC GUI and prove that a wireless laptop reaches a web server. Then you will break it twice, once with a wrong passphrase and once by removing DHCP, and see that the two faults stop the client at different stages. The switch and router configuration is supplied; the skills to practise are the WLAN GUI fields and reading the client's stage.
+You will build a small controller-based WLAN, secure it with WPA2-Personal in the WLC GUI and prove that a wireless laptop reaches a web server. Then you will break it twice, once with a wrong passphrase and once by removing DHCP, and see that the two faults stop the client at different stages. The switch and router configuration is supplied; the skills to practice are the WLAN GUI fields and reading the client's stage.
 
 The core lab, Steps 1–8, takes about 60 minutes: you build the wired network, set up the controller, create and secure the WPA2-Personal WLAN in the GUI, join the laptop, prove it reaches WEB1 and save the baseline, then compare WEP, WPA, WPA2, WPA3 and OWE and read three controller client records on paper. The optional extension, Steps 9–15, adds about 40 minutes: the wrong-key and missing-DHCP faults with their recoveries, a paper translation to a Catalyst 9800 and a final save.
 

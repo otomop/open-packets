@@ -159,7 +159,7 @@
   {
     "id": "ntp-syslog-snmp-c23",
     "front": "How does a MIB differ from an OID?",
-    "back": "The MIB is the catalogue of variables an agent exposes. An OID is the dotted-number name of one variable in it.",
+    "back": "The MIB is the catalog of variables an agent exposes. An OID is the dotted-number name of one variable in it.",
     "tags": [
       "compare"
     ]

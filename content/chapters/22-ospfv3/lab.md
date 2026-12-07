@@ -443,7 +443,7 @@ The process is `router ospfv3 10` with `router-id 1.1.1.1`, then `address-family
 - The same link-local next hop appears on two routes: read it with its exit interface. A link-local address belongs to one link.
 - Routes present but the PCs cannot ping: check the /64 address and gateway on both PCs, then the route back to the source LAN.
 - Packet Tracer prints GigabitEthernet0/1 where you calculated the shared path: see Step 4. For routes between R1 and R3 the simulator prints the direct link whichever path is cheaper. The metric is the part to check.
-- R2 in Packet Tracer lists 2001:DB8:13::/64 as `[110/10] via ::`. That is a simulator artefact. IOS shows the prefix at cost 10 + 25 = 35 with two equal next hops, FE80::1 and FE80::3.
+- R2 in Packet Tracer lists 2001:DB8:13::/64 as `[110/10] via ::`. That is a simulator artifact. IOS shows the prefix at cost 10 + 25 = 35 with two equal next hops, FE80::1 and FE80::3.
 
 ## Challenge
 

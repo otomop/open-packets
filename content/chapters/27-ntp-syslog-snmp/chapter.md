@@ -159,7 +159,7 @@ The association line reads left to right:
 | `ref clock` | `127.127.1.1` | Where that server gets its time |
 | `st` | `8` | The server's stratum, not this router's |
 | `when` | `28` | Seconds since the last reply |
-| `poll` | `64` | Seconds between polls; IOS raises it from 64 towards 1024 as the clock settles |
+| `poll` | `64` | Seconds between polls; IOS raises it from 64 toward 1024 as the clock settles |
 | `reach` | `377` | The last eight polls, in octal |
 | `delay`, `offset`, `disp` | `1.000 0.200 0.230` | Round-trip delay, clock difference and estimated error, in milliseconds |
 
@@ -344,7 +344,7 @@ The buffer lives in RAM. It has a fixed size, so new messages overwrite the olde
 
 ## Understand SNMP operations and security
 
-Syslog tells you what a device chose to report. SNMP lets a monitoring station ask. The station is the **manager**, often called an NMS (network management station), and software on each device, the **agent**, answers it. What can be asked is defined by the **Management Information Base (MIB)**, a catalogue of the variables a device exposes, such as its name, uptime and per-interface counters. Each variable is named by an **object identifier (OID)**, a dotted string of numbers such as `1.3.6.1.2.1.1.5.0` for the device name. Single values end in `.0`. Values in a table, such as interface counters, end in a row index, which is not necessarily the port number.
+Syslog tells you what a device chose to report. SNMP lets a monitoring station ask. The station is the **manager**, often called an NMS (network management station), and software on each device, the **agent**, answers it. What can be asked is defined by the **Management Information Base (MIB)**, a catalog of the variables a device exposes, such as its name, uptime and per-interface counters. Each variable is named by an **object identifier (OID)**, a dotted string of numbers such as `1.3.6.1.2.1.1.5.0` for the device name. Single values end in `.0`. Values in a table, such as interface counters, end in a row index, which is not necessarily the port number.
 
 | Operation | Purpose | Common UDP direction |
 |---|---|---|

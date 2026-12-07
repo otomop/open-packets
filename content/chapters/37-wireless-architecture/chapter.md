@@ -245,7 +245,7 @@ A lightweight AP's mode sets its job. **Local** is the default. The other modes 
 
 To sort them: local and FlexConnect serve clients, bridge modes carry traffic between APs, and the rest observe. A sniffer captures Wi-Fi frames on one channel; SE-Connect analyzes raw radio energy, including interference that is not Wi-Fi.
 
-Take **FlexConnect** at a branch whose controller sits at headquarters across a WAN. For each WLAN you choose central switching, where data is tunnelled to the WLC, or **local switching**, where the AP puts data straight into a branch VLAN and the printing detour disappears.
+Take **FlexConnect** at a branch whose controller sits at headquarters across a WAN. For each WLAN you choose central switching, where data is tunneled to the WLC, or **local switching**, where the AP puts data straight into a branch VLAN and the printing detour disappears.
 
 If the WAN fails, the AP loses its controller and enters standalone mode. Locally switched WLANs keep forwarding for connected clients. Whether a new client can join depends on authentication, a separate setting from switching. The AP can check a pre-shared key itself, so a PSK WLAN keeps accepting clients. An 802.1X WLAN needs a RADIUS server; if the only one is at headquarters, new clients fail until the WAN returns. New clients also need DHCP that is reachable at the branch.
 

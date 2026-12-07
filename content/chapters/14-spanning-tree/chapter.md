@@ -24,7 +24,7 @@ sources:
   - { title: "Cisco: Root guard and the limits of priority zero", url: "https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/10588-74.html" }
 ---
 
-Chapter 13 bundled parallel links so that they act as one. Networks also need redundant paths between different switches: an access switch with uplinks to two distribution switches, or three switches cabled in a triangle. That redundancy is a loop, and Ethernet has no defence against one. A single broadcast circulates until the links are saturated, and the VLAN is unusable within seconds. Spanning tree lets you keep the spare cables plugged in by blocking just enough ports to leave one loop-free path.
+Chapter 13 bundled parallel links so that they act as one. Networks also need redundant paths between different switches: an access switch with uplinks to two distribution switches, or three switches cabled in a triangle. That redundancy is a loop, and Ethernet has no defense against one. A single broadcast circulates until the links are saturated, and the VLAN is unusable within seconds. Spanning tree lets you keep the spare cables plugged in by blocking just enough ports to leave one loop-free path.
 
 This chapter uses the switching logic from chapter 7 and the trunks from chapter 10. You will work out, from bridge IDs and port costs alone, which switch becomes the root, which ports forward and which port blocks, and then check your answer against `show spanning-tree`. By the end you can predict the tree for a small topology, place the root where you want it, and read the roles and states that Rapid PVST+ displays.
 
@@ -145,7 +145,7 @@ Use the chapter triangle with its real link speeds: SW1–SW2 over Fa0/24 (100 M
 | SW2 | 8 | Gi0/1 | none | Fa0/24 |
 | SW3 | 4 | Gi0/1 | Gi0/2 | none |
 
-The tree is loop-free, but its centre was chosen by MAC address. Replace SW1 with a new switch whose MAC is higher and the root moves without anyone touching a configuration. The lab's Step 1 is in this state: work the same steps with your switches' real MACs.
+The tree is loop-free, but its center was chosen by MAC address. Replace SW1 with a new switch whose MAC is higher and the root moves without anyone touching a configuration. The lab's Step 1 is in this state: work the same steps with your switches' real MACs.
 
 ### Worked election 2: a cost tie decided by sender bridge ID
 

@@ -326,7 +326,7 @@ Most ACL faults fall into a few patterns. Each has a symptom you can observe and
 
 The routing-protocol fault is easy to miss because only traffic through the router is in your mind while writing the list. An inbound ACL also checks packets addressed to the router itself, including OSPF hellos, so an extended list on an OSPF interface needs a permit for them. Outbound lists do not have this problem, because packets the router generates are not checked by its outbound ACLs.
 
-The exam asks you to do exactly what this chapter has practised: compute a wildcard, walk a packet down a list, choose an interface and direction, and read these two `show` commands.
+The exam asks you to do exactly what this chapter has practiced: compute a wildcard, walk a packet down a list, choose an interface and direction, and read these two `show` commands.
 
 ## Exam focus
 
@@ -339,6 +339,6 @@ V1.1 requires configuring and verifying ACLs; v2.0 explicitly names IPv4 standar
 - An inbound ACL also checks routing-protocol packets sent to the router, such as OSPF hellos; permit them or the adjacency drops.
 - In an extended entry a port written after the source is a source port; after the destination it is a destination port. A client's request has the service port as its destination.
 - One ACL per interface, per direction. `ip access-group` applies an ACL to an interface; `access-class` applies one to the VTY lines.
-- A reply is a separate packet travelling the other way and is checked only by the ACLs in its own path. `established` matches TCP segments with ACK or RST set; it does not track sessions.
+- A reply is a separate packet traveling the other way and is checked only by the ACLs in its own path. `established` matches TCP segments with ACK or RST set; it does not track sessions.
 - A router's outbound ACL does not filter packets the router itself generates.
 - Verify with `show access-lists` (entries and match counts) and `show ip interface` (which list is applied in which direction).

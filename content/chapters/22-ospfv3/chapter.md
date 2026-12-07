@@ -15,6 +15,7 @@ sectionIds:
   OSPF for IPv6: why-ospf-needed-a-new-version
   What changes from OSPFv2: what-changed-and-what-stayed
   Broadcast and point-to-point operation: network-types-point-to-point-and-broadcast
+  Router ID and neighbor requirements: router-id-and-neighbour-requirements
 sources:
   - { title: "Cisco: CCNA v2.0 exam topics", url: "https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301_CCNA_v2.0_Exam_Topics_PDF.pdf" }
   - { title: "RFC 5340: OSPF for IPv6", url: "https://www.rfc-editor.org/rfc/rfc5340.html" }
@@ -104,7 +105,7 @@ What the next hop looks like depends on how the neighbor got its link-local addr
 (f) None. OSPFv3 rides directly in IPv6 as Next Header 89, without TCP or UDP.
 :::
 
-## Router ID and neighbour requirements
+## Router ID and neighbor requirements
 
 The router ID is the one place IPv4 notation survives. OSPFv3 still names each router with a 32-bit number in dotted decimal, such as `1.1.1.1`. It is a name, not an address: nothing is sent to it and no interface has to hold it.
 

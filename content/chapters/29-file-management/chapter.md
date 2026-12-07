@@ -234,7 +234,7 @@ Before you copy an image, identify the exact model, the current release and the 
 The name of a classic IOS image says what the file is, so you can check it against the device before you copy anything. Take `c2900-universalk9-mz.SPA.151-4.M4.bin`:
 
 - `c2900` is the platform, the 2900 series routers. An image for another platform does not boot.
-- `universalk9` is the feature set: one universal image with cryptography (`k9`), in which licences switch features on.
+- `universalk9` is the feature set: one universal image with cryptography (`k9`), in which licenses switch features on.
 - `mz` means the image runs from RAM (`m`) and is stored compressed (`z`).
 - `SPA` marks a digitally signed (`S`) production (`P`) image. The last letter is the version of the signing key.
 - `151-4.M4` is the release, 15.1(4)M4.

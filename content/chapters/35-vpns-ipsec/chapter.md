@@ -136,7 +136,7 @@ Each service comes from a particular kind of algorithm, and the exam often asks 
 | Diffie-Hellman groups (for example 19, 20, 21 elliptic-curve; 14 at 2048 bits) | Key exchange | A shared secret key, never sent across the network | Provides no authentication on its own |
 | Pre-shared key, RSA signatures with certificates | Peer authentication | Proof of which gateway is at the other end | Used by IKE, not on each data packet |
 
-Read the table as a division of labour: encryption hides the content, the HMAC proves it was not changed and came from the peer, Diffie-Hellman creates the keys both of those use, and the PSK or certificate proves the peer is who it claims to be before any key is trusted.
+Read the table as a division of labor: encryption hides the content, the HMAC proves it was not changed and came from the peer, Diffie-Hellman creates the keys both of those use, and the PSK or certificate proves the peer is who it claims to be before any key is trusted.
 
 ESP and AH protect packets, but neither creates the keys they need. Other mechanisms complete the framework:
 

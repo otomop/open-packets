@@ -249,7 +249,7 @@
     "prompt": "An isolated router has ntp master 8 and no other source. Which TWO statements are true?",
     "options": [
       "The router obtains time from a stratum 8 public server automatically",
-      "Clients that synchronise to the router report stratum 9",
+      "Clients that synchronize to the router report stratum 9",
       "The command is required before the router will forward NTP packets between its subnets",
       "The router advertises its own software clock as a stratum 8 reference",
       "It enables NTP authentication using key number 8"

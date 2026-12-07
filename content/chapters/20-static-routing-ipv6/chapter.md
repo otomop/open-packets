@@ -103,7 +103,7 @@ Each addressed interface that is up adds two routes. A connected route (code `C`
 
 `ipv6 unicast-routing` also makes the router send Router Advertisements on its interfaces. That is how the SLAAC hosts from Chapter 19 learn their prefix and default gateway.
 
-The missing command has a recognisable pattern. Every PC can ping its own gateway, the router can ping its neighbors, and yet nothing crosses the router. SLAAC hosts also lose their default gateway, because no Router Advertisements arrive. When you see that pattern, run `show running-config | include unicast-routing` before you look at a single route.
+The missing command has a recognizable pattern. Every PC can ping its own gateway, the router can ping its neighbors, and yet nothing crosses the router. SLAAC hosts also lose their default gateway, because no Router Advertisements arrive. When you see that pattern, run `show running-config | include unicast-routing` before you look at a single route.
 
 ## Choose an IPv6 route form
 
@@ -230,7 +230,7 @@ A floating route takes over only when the primary leaves the routing table, whic
 
 Put the four types together in one worked case. R1 holds the /64 network route via `fe80::2` on Gi0/0, the default `::/0` via `fe80::2` on Gi0/0, the host route `2001:db8:20::12/128` via `fe80::3` on Gi0/1, and the floating `2001:db8:20::/64` via `fe80::3` on Gi0/1 at distance 5. A packet for `2001:db8:20::12` matches the /128, the /64 and `::/0`; the /128 is longest, so it leaves on Gi0/1. A packet for `2001:db8:20::13` matches the /64 and `::/0`, and leaves on Gi0/0 through the distance-1 /64. A packet for `2001:db8:99::8` matches only `::/0`. Now Gi0/0 goes down. The distance-1 /64 and the default both leave the table, because both use Gi0/0, and the floating /64 is installed. `2001:db8:20::13` now leaves on Gi0/1, `2001:db8:20::12` still uses its /128, and `2001:db8:99::8` matches nothing and is dropped.
 
-Practise on a table with more nesting than the lab's:
+Practice on a table with more nesting than the lab's:
 
 ```output R1# show ipv6 route static
 S   ::/0 [1/0]

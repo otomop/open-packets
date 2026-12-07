@@ -919,7 +919,7 @@
     "explanation": "An idempotent operation gives the same result however many times it runs. \"Ensure VLAN 20 exists\" creates the VLAN on the first run and changes nothing afterwards.",
     "whyWrong": {
       "0": "An idempotent task can be run again safely, which is its value.",
-      "2": "Blindly resending commands is the behaviour that is not idempotent.",
+      "2": "Blindly resending commands is the behavior that is not idempotent.",
       "3": "Idempotence says nothing about authentication."
     }
   },

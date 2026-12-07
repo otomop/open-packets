@@ -82,7 +82,7 @@ On DNS1, open Services → DNS, turn it On, and add the following records with t
 | ns1.lab.example | A | 10.1.1.53 |
 | www.lab.example | CNAME | app.lab.example |
 
-The Type list offers A Record, AAAA Record, CNAME, NS Record and SOA. When you select CNAME, the second field is labelled Host Name: enter the target name `app.lab.example` there. Do not enter the alias as a second A record, because that would no longer test a CNAME. If you leave Type on A Record and put a name in the address field, Packet Tracer refuses the entry with `Invalid IP address entered.`
+The Type list offers A Record, AAAA Record, CNAME, NS Record and SOA. When you select CNAME, the second field is labeled Host Name: enter the target name `app.lab.example` there. Do not enter the alias as a second A record, because that would no longer test a CNAME. If you leave Type on A Record and put a name in the address field, Packet Tracer refuses the entry with `Invalid IP address entered.`
 
 On WEB1, open Services → HTTP and check that HTTP is On; it is by default. Keep the default page, whose heading is `Cisco Packet Tracer`. From PC-A, open Web Browser and request `http://10.1.1.80`.
 

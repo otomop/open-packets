@@ -49,7 +49,7 @@ IP forwarding works only with addresses, but people and applications use names. 
 
 A **domain name** is a series of labels separated by dots, read from right to left: in `app.lab.example`, `example` is the top-level domain, `lab` is a domain inside it and `app` is a host. Above the top-level domains sits the unnamed **root**. An **FQDN**, or fully qualified domain name, is the complete name, as opposed to a short name such as `app` that a client completes with a configured suffix. In DNS tools a trailing dot, as in `app.lab.example.`, marks a name as already complete.
 
-No single server holds every name. The namespace is divided into **zones**, each run by one organisation. An **authoritative server** holds the records of its zone and answers from that data. A zone can **delegate** part of its namespace: the `example` zone can hand `lab.example` to other authoritative servers, which then answer for every name under it.
+No single server holds every name. The namespace is divided into **zones**, each run by one organization. An **authoritative server** holds the records of its zone and answers from that data. A zone can **delegate** part of its namespace: the `example` zone can hand `lab.example` to other authoritative servers, which then answer for every name under it.
 
 Three roles take part in a lookup. The **stub resolver** is the DNS client built into every operating system; it sends the question to the host's configured DNS server and waits. That server is a **recursive resolver**: it searches on the client's behalf, returns the final answer and caches what it learned. The authoritative servers answer the resolver's questions. One machine can fill more than one role. In this chapter's lab, DNS1 at 10.1.1.53 holds the `lab.example` records and is also the server that PC-A and R1 ask.
 
@@ -231,7 +231,7 @@ app.lab.example           None  (temp, OK)  0   IP    10.1.1.80   ← cached DNS
 
 `Age` counts hours since the entry was last used. If the second line reads `Name/address lookup uses static mappings`, lookup is off and only `perm` entries can work. `clear host app.lab.example` removes one cached entry and `clear host *` removes them all, so the next lookup sends a new query. A static mapping is configuration, so remove it with `no ip host localweb`.
 
-Many lab routers carry `no ip domain-lookup`. With lookup on, IOS treats an unrecognised word typed at the EXEC prompt as a hostname and tries to resolve it. With no name server configured it broadcasts the query to 255.255.255.255, and the prompt hangs until the attempts time out. Turning lookup off removes that delay and affects only the router's own lookups: users' DNS packets are still forwarded and `ip host` entries still work. The router can then resolve only static names, which is the first thing to check when it can ping an address but not a name.
+Many lab routers carry `no ip domain-lookup`. With lookup on, IOS treats an unrecognized word typed at the EXEC prompt as a hostname and tries to resolve it. With no name server configured it broadcasts the query to 255.255.255.255, and the prompt hangs until the attempts time out. Turning lookup off removes that delay and affects only the router's own lookups: users' DNS packets are still forwarded and `ip host` entries still work. The router can then resolve only static names, which is the first thing to check when it can ping an address but not a name.
 
 :::trap A cached answer is still an answer
 A successful name-based ping can use a static mapping or an earlier cached result. It does not prove that a new DNS query reached a server. Inspect `show hosts`, or query the server directly, before deciding which stage works.
@@ -266,7 +266,7 @@ A connection by name has four stages, and each can fail on its own: the client c
 
 A timeout means no reply at all, so the problem is reaching the resolver; the records are not yet in question. The next three rows are all replies. **NXDOMAIN** says the name does not exist, and it can come from the resolver's negative cache. **NODATA** is a reply with status `NOERROR` and an empty answer: the name exists but has no record of the requested type, as when you ask for AAAA at a name that has only an A record. **SERVFAIL** says the resolver tried and could not finish, which usually points upstream, at unreachable authoritative servers or a broken delegation.
 
-A wrong address means the lookup worked and the data is bad: a mistaken record, a stale cache or a local override. Some organisations also run split DNS, in which internal and public servers deliberately return different answers for the same name, so always test through the resolver the affected client uses.
+A wrong address means the lookup worked and the data is bad: a mistaken record, a stale cache or a local override. Some organizations also run split DNS, in which internal and public servers deliberately return different answers for the same name, so always test through the resolver the affected client uses.
 
 Testing by address splits the problem in half. If `http://10.1.1.80` loads and `http://app.lab.example` does not, the fault is in resolution. If neither loads, fix reachability or the service first. Match the test to the service: a ping proves that ICMP reaches the address, not that the web server answers on port 80.
 

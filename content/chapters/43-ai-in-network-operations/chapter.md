@@ -48,7 +48,7 @@ Reviewing that output uses skills you already have: the DNS test sequence from [
 - An alert, generated confidence statement, or successful command is not by itself proof of a correct diagnosis.
 :::
 
-The current v1.1 blueprint asks you to explain generative AI, predictive AI, and machine learning in network operations. The announced v2.0 blueprint adds describing agentic AI and selecting useful prompts, and its exam description includes evaluating an assistant's output and recommendations. That takes networking judgement, not model-training mathematics.
+The current v1.1 blueprint asks you to explain generative AI, predictive AI, and machine learning in network operations. The announced v2.0 blueprint adds describing agentic AI and selecting useful prompts, and its exam description includes evaluating an assistant's output and recommendations. That takes networking judgment, not model-training mathematics.
 
 Start with the job you need done, because it decides which kind of AI fits. Forecasting when a WAN circuit will run out of capacity is a predictive job: it needs months of consistent utilization measurements. Explaining why one PC cannot resolve a name is a troubleshooting job: it needs the affected host, the time, the symptom, the topology and the outputs you collected. Feed either system the wrong input and the answer is worthless however fluent it sounds.
 

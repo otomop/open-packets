@@ -887,7 +887,7 @@
     ],
     "explanation": "`login` tells the line to check its own shared password. With none configured there is nothing to check against, so the router refuses every connection.",
     "whyWrong": {
-      "0": "That is the behaviour of `no login`, which removes the check altogether.",
+      "0": "That is the behavior of `no login`, which removes the check altogether.",
       "2": "Only `login local` uses the username database.",
       "3": "The enable secret is asked for by `enable`, after a session exists."
     }

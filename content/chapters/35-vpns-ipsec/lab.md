@@ -8,7 +8,7 @@ Practice revised December 2026. If you completed an earlier version, repeat the 
 
 You build a branch and a headquarters network joined by a transit router that knows nothing about either LAN, prove that the two LANs cannot reach each other, and then join them with a site-to-site IPsec VPN between the two edge routers. You verify the tunnel in the order the lesson teaches: path, IKE, IPsec counters, application. Then you break the pre-shared key and find the fault from the evidence.
 
-**Steps 1–8 are the core and take about 60 minutes:** the routed baseline (Steps 1–2), a paper drawing of the protected packet (Step 3), the security licence and the IKEv1 configuration (Steps 4–5), verification (Step 6), a key-mismatch fault (Step 7), and a paper step on the VPN types and protocols the exam asks you to describe (Step 8). **Steps 9–11 are an optional 40-minute extension:** an ESP filter on the transit router (Step 9), a plain GRE tunnel compared with IPsec (Step 10), and the same VPN in current IKEv2 syntax on paper (Step 11).
+**Steps 1–8 are the core and take about 60 minutes:** the routed baseline (Steps 1–2), a paper drawing of the protected packet (Step 3), the security license and the IKEv1 configuration (Steps 4–5), verification (Step 6), a key-mismatch fault (Step 7), and a paper step on the VPN types and protocols the exam asks you to describe (Step 8). **Steps 9–11 are an optional 40-minute extension:** an ESP filter on the transit router (Step 9), a plain GRE tunnel compared with IPsec (Step 10), and the same VPN in current IKEv2 syntax on paper (Step 11).
 
 Packet Tracer's 2911 runs IOS 15.1, which uses IKEv1: ISAKMP phase 1, then quick mode for the IPsec SAs. The lesson calls IKEv1 legacy, and new VPNs use IKEv2; the steps are the same ideas under older names. Every password and key in this lab is a fictional lab value.
 
@@ -152,14 +152,14 @@ R-BR> enable
 R-BR# show version
 ```
 
-The licence command prints the licence agreement and stops at `ACCEPT? [yes/no]:`; type `yes`. IOS then reminds you that the package takes effect on the next boot. Press Enter at the destination-filename prompt of the copy, and press Enter again at `Proceed with reload? [confirm]`. Repeat the same block on R-HQ with its own prompt. Do not do this on ISP; a transit router needs no crypto.
+The license command prints the license agreement and stops at `ACCEPT? [yes/no]:`; type `yes`. IOS then reminds you that the package takes effect on the next boot. Press Enter at the destination-filename prompt of the copy, and press Enter again at `Proceed with reload? [confirm]`. Repeat the same block on R-HQ with its own prompt. Do not do this on ISP; a transit router needs no crypto.
 
 :::expected
 After the reload, the technology-package table near the end of `show version` has the row `security   securityk9   Evaluation   securityk9`, and both routers keep their addresses and default routes because you saved them. Until this step, `crypto isakmp policy 10` is rejected with `% Invalid input detected at '^' marker.`
 :::
 
 ```state
-{"status":"securityk9 active on both edges","tone":"ok","focus":["B","H"],"chips":[{"node":"B","text":"securityk9 · reloaded","tone":"ok"},{"node":"H","text":"securityk9 · reloaded","tone":"ok"}],"rows":[["R-BR, R-HQ","securityk9 enabled after reload","ok"],["Saved first","Addresses and routes kept"],["ISP","No licence change needed","dim"]]}
+{"status":"securityk9 active on both edges","tone":"ok","focus":["B","H"],"chips":[{"node":"B","text":"securityk9 · reloaded","tone":"ok"},{"node":"H","text":"securityk9 · reloaded","tone":"ok"}],"rows":[["R-BR, R-HQ","securityk9 enabled after reload","ok"],["Saved first","Addresses and routes kept"],["ISP","No license change needed","dim"]]}
 ```
 
 ## Step 5: Configure IKEv1 and the crypto map on both edges

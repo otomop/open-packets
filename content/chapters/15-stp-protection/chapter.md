@@ -29,9 +29,9 @@ sources:
   - { title: "Cisco: Catalyst 2960 optional spanning-tree configuration", url: "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960/software/release/15-0_1_se/configuration/guide/scg2960/swstpopt.html" }
 ---
 
-Someone in a meeting room plugs a cheap desktop switch into a wall port. A training-lab switch arrives with a bridge priority of 0. Spanning tree treats both as ordinary neighbours, and it will elect the lab switch as root and pull the campus's traffic through it. A quieter failure is an uplink that stays up but stops delivering BPDUs: the switch at the far end decides the path is clear and unblocks the port that was preventing a loop.
+Someone in a meeting room plugs a cheap desktop switch into a wall port. A training-lab switch arrives with a bridge priority of 0. Spanning tree treats both as ordinary neighbors, and it will elect the lab switch as root and pull the campus's traffic through it. A quieter failure is an uplink that stays up but stops delivering BPDUs: the switch at the far end decides the path is clear and unblocks the port that was preventing a loop.
 
-The last chapter showed how STP elects a root and chooses port roles from the BPDUs it hears. This chapter gives you the tools that tell a switch what each port is supposed to hear: PortFast, BPDU guard, root guard and loop guard, plus BPDU filter for the v1.1 exam. By the end you can choose the right one for a port, recognise the state each one leaves behind, and bring the port back safely.
+The last chapter showed how STP elects a root and chooses port roles from the BPDUs it hears. This chapter gives you the tools that tell a switch what each port is supposed to hear: PortFast, BPDU guard, root guard and loop guard, plus BPDU filter for the v1.1 exam. By the end you can choose the right one for a port, recognize the state each one leaves behind, and bring the port back safely.
 
 ## Match protection to the port's purpose
 
@@ -54,7 +54,7 @@ An access port is not automatically an edge port: it can still lead to another s
 {"type":"topology","title":"Fig 15.1 — Place the policy at the correct boundary","caption":"The access switch expects BPDUs on its uplink, rejects a superior root from the downstream lab, and rejects any BPDU from the host port.","nodes":[{"id":"CORE","kind":"switch","label":"CORE · intended root","x":1,"y":3,"highlight":true},{"id":"ACCESS","kind":"switch","label":"ACCESS","x":5,"y":3},{"id":"PC","kind":"pc","label":"PC","x":10,"y":1},{"id":"LAB","kind":"switch","label":"LAB switch","x":10,"y":5}],"links":[{"from":"CORE","to":"ACCESS","label":"ACCESS: loop guard","toBadge":"RP"},{"from":"ACCESS","to":"PC","label":"PortFast + BPDU guard","fromBadge":"Edge"},{"from":"ACCESS","to":"LAB","label":"ACCESS: root guard","fromBadge":"DP"}],"trace":{"flows":[{"path":["CORE","ACCESS"],"label":"BPDU from the intended root","tags":{"ACCESS":"Loop guard · BPDUs expected"}},{"path":["LAB","ACCESS"],"label":"Superior BPDU from the lab","tags":{"LAB":"Advertises a superior root"},"stop":"ACCESS","stopText":"Root guard · superior root rejected"}]}}
 ```
 
-In Fig 15.1, ACCESS uses all three ideas: loop guard on the uplink where CORE's BPDUs are expected, root guard on the port toward the lab switch, and PortFast with BPDU guard on the PC port. The lab triggers each feature in turn on three switches, so you see the state it leaves and practise the recovery.
+In Fig 15.1, ACCESS uses all three ideas: loop guard on the uplink where CORE's BPDUs are expected, root guard on the port toward the lab switch, and PortFast with BPDU guard on the PC port. The lab triggers each feature in turn on three switches, so you see the state it leaves and practice the recovery.
 
 **Worked placement on the lab topology.** The lab is a line: SW2 (root, priority `24576`) connects to SW1 over Fa0/24, SW1 connects to the downstream SW3 over Gi0/1, and PC-A and PC-B hang off Fa0/5 on SW1 and SW2. Take each port, ask what is behind it and what role chapter 14's election gives it, then pick the feature:
 
@@ -287,7 +287,7 @@ Recovery is automatic. Once the superior BPDUs stop, the port leaves the root-in
 
 ## Loop guard and missing BPDUs
 
-A blocked port stays blocked only because it keeps hearing a better BPDU from the other side of the link. If those BPDUs stop while the link stays up, STP assumes the neighbour has gone, makes the port designated and moves it to forwarding. If the neighbour is in fact still there and still forwarding, the loop that the port was preventing is now open. The classic cause is a one-way fibre fault: one strand fails, so a switch can still send on the link but no longer hears anything.
+A blocked port stays blocked only because it keeps hearing a better BPDU from the other side of the link. If those BPDUs stop while the link stays up, STP assumes the neighbor has gone, makes the port designated and moves it to forwarding. If the neighbor is in fact still there and still forwarding, the loop that the port was preventing is now open. The classic cause is a one-way fibre fault: one strand fails, so a switch can still send on the link but no longer hears anything.
 
 **Loop guard** stops that. On a point-to-point root or alternate port, when the expected BPDUs stop arriving, the port becomes **loop-inconsistent** instead of designated. It blocks that VLAN, logs `%SPANTREE-2-LOOPGUARD_BLOCK`, and returns to its normal role automatically when BPDUs resume.
 
@@ -305,7 +305,7 @@ Step by step on the lab line, with loop guard on SW3 Gi0/1, SW3's root port towa
 
 In `show spanning-tree vlan 10` the port shows `BKN*` with the type `*LOOP_Inc`, the loop-guard counterpart of root guard's `*ROOT_Inc`.
 
-Loop guard tells you that BPDUs are missing, not why. The cause can be a one-way link, a neighbour that stopped sending, or a BPDU filter on the neighbour's port. Unplugging the cable does not test loop guard, because that takes the link down and STP reconverges in the normal way.
+Loop guard tells you that BPDUs are missing, not why. The cause can be a one-way link, a neighbor that stopped sending, or a BPDU filter on the neighbor's port. Unplugging the cable does not test loop guard, because that takes the link down and STP reconverges in the normal way.
 
 ```ios SW3
 SW3# configure terminal
@@ -371,7 +371,7 @@ Work through the evidence in this order:
 
 1. `show interfaces status` separates `err-disabled` from `notconnect` (no link), `disabled` (administratively shut down) and `connected`.
 2. If the port is err-disabled, `show logging` displays the switch's stored log messages; find the one that names the port and the cause. An err-disabled port also drops out of `show spanning-tree` output. Its configuration is still there.
-3. If the port is connected but a VLAN fails, use `show spanning-tree inconsistentports` and `show spanning-tree vlan 10`. For Root Inconsistent, find the downstream switch that is sending superior BPDUs. For Loop Inconsistent, find out why BPDUs stopped: check the neighbour's port for a BPDU filter, then the link itself.
+3. If the port is connected but a VLAN fails, use `show spanning-tree inconsistentports` and `show spanning-tree vlan 10`. For Root Inconsistent, find the downstream switch that is sending superior BPDUs. For Loop Inconsistent, find out why BPDUs stopped: check the neighbor's port for a BPDU filter, then the link itself.
 4. `show spanning-tree summary` shows which global defaults are on (PortFast, BPDU guard, BPDU filter, loop guard). `show spanning-tree interface fastethernet0/5 detail` shows what applies to one active port.
 
 | Symptom | Check | Cause and fix |
@@ -405,5 +405,5 @@ After recovery, check two things: the root bridge and port roles are the ones yo
 - Remove the cause before manual or automatic errdisable recovery. The interval defaults to 300 seconds, and recovery is off until you enable the cause.
 - Put root guard on designated ports facing switches that must not become root, and loop guard on point-to-point root and alternate ports.
 - Root guard and loop guard are mutually exclusive on one interface.
-- Recognise the logs: `BLOCK_BPDUGUARD` with `PM-4-ERR_DISABLE`, `ROOTGUARD_BLOCK`, `LOOPGUARD_BLOCK`, and `PM-4-ERR_RECOVER` for timed recovery.
+- Recognize the logs: `BLOCK_BPDUGUARD` with `PM-4-ERR_DISABLE`, `ROOTGUARD_BLOCK`, `LOOPGUARD_BLOCK`, and `PM-4-ERR_RECOVER` for timed recovery.
 - For v1.1, the global BPDU filter stops when a BPDU arrives; the interface BPDU filter never does.

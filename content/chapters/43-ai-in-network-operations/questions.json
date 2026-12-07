@@ -770,7 +770,7 @@
     "explanation": "A feature is an input measurement or property. The confirmed outcome attached to the example is the label.",
     "whyWrong": {
       "0": "The label is the outcome, here the confirmed failure.",
-      "2": "A baseline describes expected behaviour. It is not a field in a training record.",
+      "2": "A baseline describes expected behavior. It is not a field in a training record.",
       "3": "A prompt is a request given to a generative system."
     }
   },

@@ -10,7 +10,7 @@ Use a new Packet Tracer project. R1 acts as the lab's time source, R2 synchroniz
 
 The core lab, Steps 1–9, takes about 55 minutes: NTP in Steps 1–5 (a time source, a client, a wrong server and its repair), syslog in Steps 6–8 (a collector and two interface events) and a paper worksheet in Step 9 on logging thresholds and SNMP operations and versions. The optional extension, Steps 10–14, adds about 45 minutes: a read-only SNMP Get from PC1, a community mismatch, a counter calculation, NTP authentication with a key mismatch, and a final save.
 
-The SNMP questions in Step 9 and the whole of Step 13 were added in December 2026. Step 13 has since been run in Packet Tracer 9.0.1 and corrected to what its routers showed. NTP configuration is a v1.1 objective; reading syslog and explaining SNMP serve both exam versions. The SNMP commands are given to you and you do not need to memorise them.
+The SNMP questions in Step 9 and the whole of Step 13 were added in December 2026. Step 13 has since been run in Packet Tracer 9.0.1 and corrected to what its routers showed. NTP configuration is a v1.1 objective; reading syslog and explaining SNMP serve both exam versions. The SNMP commands are given to you and you do not need to memorize them.
 
 ## Topology
 

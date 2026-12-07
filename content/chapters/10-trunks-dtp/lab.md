@@ -155,7 +155,7 @@ Repeat PC-A's ping to PC-C after about 30 seconds.
 :::expected
 SW1 asks, SW2 answers, and the link trunks. `show interfaces trunk` lists Gi0/1 as `trunking` with native VLAN 1 on both switches; the Mode column reads `desirable` on SW1 and `auto` on SW2, where a static trunk reads `on`. SW2's switchport output reads `Administrative Mode: dynamic auto` with `Operational Mode: trunk`. PC-A now reaches PC-C, because VLAN 10 is carried tagged across the negotiated trunk.
 
-A negotiated trunk depends on the neighbour's DTP messages, and a user port left in a dynamic mode can be asked to trunk by any device. Return SW1 to the default so Step 4 starts from two untouched ports:
+A negotiated trunk depends on the neighbor's DTP messages, and a user port left in a dynamic mode can be asked to trunk by any device. Return SW1 to the default so Step 4 starts from two untouched ports:
 
 ```ios SW1
 SW1# configure terminal
@@ -397,7 +397,7 @@ This completes the core lab. Once both pairs reply, save each switch with `copy 
 
 ## Step 11: Extension: Prepare a disconnected AP port
 
-Leave SW1 Gi0/2 uncabled and administratively shut down. Configure only the switch side of an AP design: untagged management VLAN 100 and tagged client VLANs 110 and 120. No AP is attached; you are practising the switch-side template from the lesson. Write the required mode, native VLAN, allowed list and DTP setting before opening the reference. Then apply it to the disconnected port and record what configuration can prove without a working link.
+Leave SW1 Gi0/2 uncabled and administratively shut down. Configure only the switch side of an AP design: untagged management VLAN 100 and tagged client VLANs 110 and 120. No AP is attached; you are practicing the switch-side template from the lesson. Write the required mode, native VLAN, allowed list and DTP setting before opening the reference. Then apply it to the disconnected port and record what configuration can prove without a working link.
 
 :::solution Switch-side reference
 

@@ -616,7 +616,7 @@
     ],
     "difficulty": 2,
     "exhibit": null,
-    "prompt": "R-BR protects a GRE tunnel to R-HQ with IPsec in transport mode. A transit router on the Internet examines one tunnelled packet. Which value does it see in the outer IP header's protocol field?",
+    "prompt": "R-BR protects a GRE tunnel to R-HQ with IPsec in transport mode. A transit router on the Internet examines one tunneled packet. Which value does it see in the outer IP header's protocol field?",
     "options": [
       "50 (ESP)",
       "47 (GRE)",

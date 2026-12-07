@@ -59,7 +59,7 @@ One term decides most of the comparisons that follow. An operating system's **ke
 | Ethernet forwarding domains | Virtual switches and VLANs | Physical NICs and uplinks |
 | Layer 3 route lookup | VRFs | Router hardware and software |
 
-The boundaries stack. A guest VM might connect to VLAN 10, whose gateway is in VRF BLUE. The VM boundary separates its operating system from its neighbours', the VLAN separates its broadcasts, and the VRF decides which routing table handles its packets.
+The boundaries stack. A guest VM might connect to VLAN 10, whose gateway is in VRF BLUE. The VM boundary separates its operating system from its neighbors', the VLAN separates its broadcasts, and the VRF decides which routing table handles its packets.
 
 Sharing is also the risk. Two application VMs on one server reboot independently, yet both stop when that server loses power. Separate hosts may still share storage, a switch or a power feed, so trace what is shared before you call a design redundant.
 

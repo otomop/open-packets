@@ -6,7 +6,7 @@ subtitle: Check your skills against the right blueprint, rehearse unfamiliar tas
 part: capstone
 domain: none
 minutes: { lesson: 95, lab: 150 }
-summary: Build an evidence-based revision plan, practise timed configuration and interpretation, and check the official exam and delivery requirements.
+summary: Build an evidence-based revision plan, practice timed configuration and interpretation, and check the official exam and delivery requirements.
 objectives:
   v1: []
   v2: []
@@ -184,7 +184,7 @@ Between simulations, keep a small **evidence ledger** per objective: task, date,
 
 Match the evidence to the verb: a "describe" objective needs an explanation, a "configure" objective a built configuration with its state inspected, a "troubleshoot" objective a symptom traced through evidence to its cause.
 
-A weighted summary, `sum(domain weight × level / 3)`, gives one planning number: v2.0 levels `2, 2, 3, 2, 1` give `(25×2 + 25×2 + 20×3 + 20×2 + 10×1)/3 = 70%`. It is **not a probability of passing**, and a good average can hide one skill you have never practised. To decide what to study first, rank by `domain weight × (3 − level)`: a 25% domain at level 1 scores 50, a 10% domain at level 2 scores 10, so the first deserves about five times the attention.
+A weighted summary, `sum(domain weight × level / 3)`, gives one planning number: v2.0 levels `2, 2, 3, 2, 1` give `(25×2 + 25×2 + 20×3 + 20×2 + 10×1)/3 = 70%`. It is **not a probability of passing**, and a good average can hide one skill you have never practiced. To decide what to study first, rank by `domain weight × (3 − level)`: a 25% domain at level 1 scores 50, a 10% domain at level 2 scores 10, so the first deserves about five times the attention.
 
 Keep first attempts separate from repeats. A high score straight after reading the explanation measures short-term memory; wait a day or more, then try a changed example.
 
@@ -195,7 +195,7 @@ Keep first attempts separate from repeats. A high score straight after reading t
 
 (b) `(20×3 + 20×2 + 25×2 + 10×1 + 15×2 + 10×1) ÷ 3 = 200 ÷ 3`, about 67%.
 
-(c) No. It is a planning number, and it can hide a skill you have never practised. To choose what to study first, rank by weight × (3 − level): IP Connectivity scores 25, and Network Access, IP Services and Automation score 20 each.
+(c) No. It is a planning number, and it can hide a skill you have never practiced. To choose what to study first, rank by weight × (3 − level): IP Connectivity scores 25, and Network Access, IP Services and Automation score 20 each.
 
 (d) Level 1, because the notes were open. Level 3.
 
@@ -235,7 +235,7 @@ For each missed rule, create one changed example. After misreading an ACL wildca
 - A real host answers from its **DNS cache** until the entry expires or you run `ipconfig /flushdns`. A Packet Tracer PC keeps no cache.
 :::
 
-The exam is written for real Cisco IOS, and you practised in a simulator. Packet Tracer copies most of IOS faithfully, but the lab runs behind this course met a small number of places where it gives a different result, and a longer list of features it leaves out. Review both lists before the exam, because in these places your hands have practised something the exam does not expect.
+The exam is written for real Cisco IOS, and you practiced in a simulator. Packet Tracer copies most of IOS faithfully, but the lab runs behind this course met a small number of places where it gives a different result, and a longer list of features it leaves out. Review both lists before the exam, because in these places your hands have practiced something the exam does not expect.
 
 The first table matters most. In each row, the left-hand result is what the lab devices did in Packet Tracer 9.0.1, and the right-hand result is what the lesson teaches for real equipment and what an exam answer should say.
 
@@ -293,7 +293,7 @@ Plan backwards from the appointment. Four weeks gives time to find weak domains,
 | 2 | Rebuild the chapter 44 capstone from its specification without the lab; do the lab below; sit a second simulation | Capstone acceptance tests pass; the simulation is 85% or better |
 | 1 | The day-by-day plan below | The readiness test passes, or you have moved the appointment |
 
-If whole configuration objectives are still unpractised two weeks out, move the appointment rather than repeating the same question bank. Check the rescheduling deadline in your appointment confirmation first.
+If whole configuration objectives are still unpracticed two weeks out, move the appointment rather than repeating the same question bank. Check the rescheduling deadline in your appointment confirmation first.
 
 The final week, day by day:
 
@@ -304,18 +304,18 @@ The final week, day by day:
 | 5 | Labs for the weakest objective; one fault-finding ticket | One changed scenario solved without help |
 | 4 | The last full Exam simulation. With day 7, this is your consecutive pair | Two consecutive results of 85% or better, or a decision to reschedule |
 | 3 | Key facts page and the Numbers to know below; a 20-minute subnetting drill | No new topics from here on |
-| 2 | Light review of your own error notes; run the OnVUE system test or plan the route to the test centre; check ID names against the booking | Logistics checklist complete |
+| 2 | Light review of your own error notes; run the OnVUE system test or plan the route to the test center; check ID names against the booking | Logistics checklist complete |
 | 1 | Brief retrieval only, then stop by early evening; prepare ID and confirmation | Rest |
 
 Day 4 is the last simulation on purpose. A poor result two days before the exam leaves time only for worry; a poor result on day 4 still leaves time to reschedule.
 
-Stop and analyse a mistake the second time you make it: one failure you can explain, followed by a changed example you get right, teaches more than twenty near-identical questions.
+Stop and analyze a mistake the second time you make it: one failure you can explain, followed by a changed example you get right, teaches more than twenty near-identical questions.
 
 The lab below is a small independent build with a checklist and a separate reference solution. Attempt the specification before you open the solution and record how long it took. Wireless, IPv6 and automation are not in its topology, so they need their own evidence.
 
 ## Exam day and next steps
 
-Review your appointment instructions before leaving or beginning check-in. At a test centre, check-in includes the ID check and storing your personal belongings, so arrive as early as your confirmation asks. For online delivery, Pearson currently asks candidates to start check-in 30 minutes early. Follow the proctor's rules, and check the appointment instructions before you plan on any break. If the exam computer or connection misbehaves, report it through the help channel straight away instead of spending exam time on it.
+Review your appointment instructions before leaving or beginning check-in. At a test center, check-in includes the ID check and storing your personal belongings, so arrive as early as your confirmation asks. For online delivery, Pearson currently asks candidates to start check-in 30 minutes early. Follow the proctor's rules, and check the appointment instructions before you plan on any break. If the exam computer or connection misbehaves, report it through the help channel straight away instead of spending exam time on it.
 
 Cisco provides a score report showing your performance by domain. Use it to plan revision; it does not reveal a passing score. If unsuccessful, identify the weakest objectives and repeat relevant work with new evidence. Cisco's current policy requires five calendar days of waiting, counted from the day after a failed associate attempt; a passed exam with the same number has a 180-day minimum retake interval.
 

@@ -17,7 +17,7 @@
       },
       {
         "chapterId": "ethernet-switching",
-        "reason": "Practise selecting MAC-table commands in Chapter 07."
+        "reason": "Practice selecting MAC-table commands in Chapter 07."
       }
     ]
   },
@@ -29,7 +29,7 @@
     "reviewLinks": [
       {
         "chapterId": "cabling-and-interfaces",
-        "reason": "Practise interface inspection in Chapter 03."
+        "reason": "Practice interface inspection in Chapter 03."
       },
       {
         "chapterId": "vlans-and-access-ports",
@@ -83,7 +83,7 @@
     "reviewLinks": [
       {
         "chapterId": "dns",
-        "reason": "Practise DNS query selection when DNS diagnosis is taught."
+        "reason": "Practice DNS query selection when DNS diagnosis is taught."
       },
       {
         "chapterId": "client-os-troubleshooting",
@@ -406,11 +406,11 @@
     "reviewLinks": [
       {
         "chapterId": "ios-essentials",
-        "reason": "Practise local device access and SSH configuration."
+        "reason": "Practice local device access and SSH configuration."
       },
       {
         "chapterId": "layer2-security",
-        "reason": "Practise the specific Layer 2 enforcement controls."
+        "reason": "Practice the specific Layer 2 enforcement controls."
       }
     ]
   },
@@ -460,11 +460,11 @@
     "chapterId": "wireless-principles",
     "goal": "Interpret wireless identity, channel use and RF evidence before choosing a change.",
     "demand": "application",
-    "emptyReason": "Channel planning, SNR comparisons and radio-versus-service diagnosis are practised in the lab and checkpoint. Windows inspection syntax is supplied in the optional observation exercise; client troubleshooting owns command recall.",
+    "emptyReason": "Channel planning, SNR comparisons and radio-versus-service diagnosis are practiced in the lab and checkpoint. Windows inspection syntax is supplied in the optional observation exercise; client troubleshooting owns command recall.",
     "reviewLinks": [
       {
         "chapterId": "client-os-troubleshooting",
-        "reason": "Practise inspecting the actual client connection and IP configuration."
+        "reason": "Practice inspecting the actual client connection and IP configuration."
       },
       {
         "chapterId": "wireless-security-config",
@@ -491,7 +491,7 @@
     "chapterId": "wireless-security-config",
     "goal": "Configure WLAN GUI fields and distinguish security admission from fresh DHCP and application success.",
     "demand": "application",
-    "emptyReason": "Practise the controller GUI and client-stage evidence in this chapter’s lab and checkpoint. Optional Catalyst 9800 displays are supplied references; repeated switch setup is not the WLAN-security outcome.",
+    "emptyReason": "Practice the controller GUI and client-stage evidence in this chapter’s lab and checkpoint. Optional Catalyst 9800 displays are supplied references; repeated switch setup is not the WLAN-security outcome.",
     "reviewLinks": [
       {
         "chapterId": "wireless-architecture",
@@ -557,7 +557,7 @@
     "chapterId": "ai-in-network-operations",
     "goal": "Evaluate generated recommendations and write prompts that preserve evidence, scope and required verification.",
     "demand": "analysis",
-    "emptyReason": "This chapter requires prompt selection and evidence review. Its networking setup is supplied; the lab, checkpoint and troubleshooting cases assess the new judgement skills without inventing another CLI syntax target.",
+    "emptyReason": "This chapter requires prompt selection and evidence review. Its networking setup is supplied; the lab, checkpoint and troubleshooting cases assess the new judgment skills without inventing another CLI syntax target.",
     "reviewLinks": [
       {
         "chapterId": "troubleshooting-toolkit",
@@ -592,7 +592,7 @@
     "reviewLinks": [
       {
         "chapterId": "troubleshooting-toolkit",
-        "reason": "Practise choosing a diagnostic test rather than memorizing a generic show list."
+        "reason": "Practice choosing a diagnostic test rather than memorizing a generic show list."
       },
       {
         "chapterId": "capstone-branch-network",

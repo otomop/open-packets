@@ -864,7 +864,7 @@
     "explanation": "CAPWAP control travels untagged in VLAN 10, so the AP joins. Locally switched client frames leave the AP tagged with VLAN 30, and an access port drops them. The port needs a trunk with native VLAN 10 that allows 10 and 30.",
     "whyWrong": {
       "0": "Joining needs only the management VLAN, which the access port provides.",
-      "2": "With local switching the client frames are not tunnelled. They leave the AP as tagged Ethernet.",
+      "2": "With local switching the client frames are not tunneled. They leave the AP as tagged Ethernet.",
       "3": "Tagged frames on an access port are dropped. Nothing disables the port."
     }
   },

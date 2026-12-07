@@ -33,7 +33,7 @@ sources:
 
 So far you have built networks that work. This chapter is about people who want to read what crosses them, change it, or stop them working. An attacker who learns the enable password of one router can read its configuration, redirect traffic and lock you out, and the way in is as often a reused password or a convincing phone call as a software flaw. To defend a network you first need precise words for what can go wrong.
 
-Earlier chapters gave you individual defences: SSH for management, and port security, DHCP snooping and DAI at the access layer. Here you learn the vocabulary that ties them together and that the exam tests directly: threat, vulnerability, exploit and mitigation; the common attack types; what a security program asks of people; and what goes into a password policy, including the alternatives to passwords. By the end you will be able to name the attack in a scenario, say which weakness it uses, and choose the control that answers it.
+Earlier chapters gave you individual defenses: SSH for management, and port security, DHCP snooping and DAI at the access layer. Here you learn the vocabulary that ties them together and that the exam tests directly: threat, vulnerability, exploit and mitigation; the common attack types; what a security program asks of people; and what goes into a password policy, including the alternatives to passwords. By the end you will be able to name the attack in a scenario, say which weakness it uses, and choose the control that answers it.
 
 ## Protect confidentiality, integrity, and availability
 
@@ -55,7 +55,7 @@ Every security measure protects at least one of three properties, known together
 
 A **control** is a measure intended to manage risk. Preventive controls try to stop an event; detective controls help identify it; corrective and recovery controls limit harm afterward. A door lock, an access log and a tested restoration procedure do those three different jobs.
 
-This chapter covers v1.1 objectives 5.1, 5.2 and 5.4. You configured local SSH in chapter 8 and the Layer 2 defences in chapter 16; AAA follows in chapter 33.
+This chapter covers v1.1 objectives 5.1, 5.2 and 5.4. You configured local SSH in chapter 8 and the Layer 2 defenses in chapter 16; AAA follows in chapter 33.
 
 ## Threats, weaknesses, and risk
 
@@ -105,7 +105,7 @@ Two further techniques make a flood bigger. In a **reflection** attack the attac
 {"type":"sequence","title":"Reflection and amplification are different effects","caption":"The sizes are a hypothetical measured example, not a DNS default or a recommended test.","actors":["Sender forging victim source","UDP service","Victim"],"steps":[{"from":0,"to":1,"label":"Request: 80 bytes","note":"Source address claims to be the victim","accent":true},{"from":1,"to":2,"label":"Response: 800 bytes","note":"Reply follows the forged source address"},{"from":0,"to":1,"label":"Further forged requests"},{"from":1,"to":2,"label":"Further replies","note":"10× response/request byte ratio in this example"}]}
 ```
 
-In the example the amplification factor is 800/80 = **10**: every byte the attacker sends costs the victim ten. The defences sit at three places. Networks that filter packets with forged source addresses at their edge stop spoofing at its origin. Operators of DNS and NTP servers stop answering queries from the whole Internet. And a victim whose access link is already full must get its provider to filter upstream, because filtering on its own router happens after the link is saturated.
+In the example the amplification factor is 800/80 = **10**: every byte the attacker sends costs the victim ten. The defenses sit at three places. Networks that filter packets with forged source addresses at their edge stop spoofing at its origin. Operators of DNS and NTP servers stop answering queries from the whole Internet. And a victim whose access link is already full must get its provider to filter upstream, because filtering on its own router happens after the link is saturated.
 
 **Try it.** (a) A scanner pings every address in a /24 and then probes TCP ports on the hosts that answer. Which stage of an attack is this, and has it done damage? (b) A server receives thousands of SYNs and no handshake is ever completed. What fills up on the server, and why can the attacker forge the source addresses freely? (c) An attacker sends 60-byte queries to open DNS servers with the victim's address as the source, and each reply is 3,000 bytes. Name the two techniques and work out the amplification factor. (d) That traffic fills the victim's access link. Why does an ACL on the victim's own router not restore service? (e) What separates a DDoS from a DoS? (f) Why is a source IP address poor proof of who sent a packet?
 
@@ -133,7 +133,7 @@ DAI and DHCP snooping stop those LAN methods. Encrypted, authenticated protocols
 
 Worms and many remote attacks get in through a **buffer overflow**. A program sets aside a fixed area of memory, a buffer, for incoming data. If it does not check the length of what arrives, a longer input runs past the end of the buffer and overwrites the memory next to it. At best the program crashes, which is a denial of service; at worst the overwritten memory is the program's own instructions or return address, and the attacker's input runs as code. The fix is in the software: patch it, and turn off services you do not need so there is less code to attack.
 
-Each defence covers a different part. Patching closes the flaws worms use; limited user privileges limit what malware can change; endpoint protection detects known malware; segmentation stops a worm reaching every subnet; tested offline backups let you restore encrypted data. Backups do not undo the theft of a copy, and patching a machine that is already infected does not remove the malware.
+Each defense covers a different part. Patching closes the flaws worms use; limited user privileges limit what malware can change; endpoint protection detects known malware; segmentation stops a worm reaching every subnet; tested offline backups let you restore encrypted data. Backups do not undo the theft of a copy, and patching a machine that is already infected does not remove the malware.
 
 **Social engineering** manipulates people into granting access or revealing information. Phishing can arrive through several channels; spear phishing is targeted, whaling targets senior personnel, vishing uses voice, and smishing uses text messages. Pretexting uses a fabricated situation. Tailgating follows someone into a controlled area. These labels can overlap: a targeted voice call can be both spear phishing and vishing.
 
@@ -141,9 +141,9 @@ Two more attacks lure the victim to a place rather than sending a message. **Pha
 
 A believable message can use correct names, good grammar, and current projects. Teach a trusted verification route rather than a checklist of superficial “bad email” clues. For example, verify an unexpected password-reset request through an independently known helpdesk contact, report the message, and never give a caller an authentication code merely because the caller knows your name.
 
-The table gathers every attack type in this chapter with the layer or target it works on and the control that answers it. Read it by row in an exam scenario: recognise the attack from its description, then pick the control in the same row.
+The table gathers every attack type in this chapter with the layer or target it works on and the control that answers it. Read it by row in an exam scenario: recognize the attack from its description, then pick the control in the same row.
 
-| Attack | Recognise it by | Layer or target | Control that addresses it |
+| Attack | Recognize it by | Layer or target | Control that addresses it |
 |---|---|---|---|
 | Reconnaissance | Ping sweeps, port scans, version probes | Network and transport (L3–L4) | Disable unused services, filter with ACLs, log and alert on scans |
 | IP spoofing | Forged source IP address | Network (L3) | Source-address filtering at the network edge (ACLs, chapter 34) |
@@ -179,7 +179,7 @@ The table gathers every attack type in this chapter with the layer or target it 
 
 Password guessing can be online, through a login service, or offline against stolen verifier data. **Brute force** tries candidate combinations; a **dictionary attack** uses likely words or patterns. **Password spraying** tries a small set of candidates across many accounts. **Credential stuffing** tries username and password pairs stolen from another service, and works wherever a user reused the same password.
 
-The defence depends on where the guessing happens. Online guessing goes through the login prompt, so rate limits and account lockouts slow it down; spraying exists precisely to stay under a per-account lockout threshold. Offline guessing works on password hashes taken from a stolen configuration or database, where no lockout applies. There the defences are a slow, salted hash and a long password.
+The defense depends on where the guessing happens. Online guessing goes through the login prompt, so rate limits and account lockouts slow it down; spraying exists precisely to stay under a per-account lockout threshold. Offline guessing works on password hashes taken from a stolen configuration or database, where no lockout applies. There the defenses are a slow, salted hash and a long password.
 
 The Layer 2 attacks from chapter 16 fit the same vocabulary. Each abuses something a switch trusts by default, and each has a matching control:
 
@@ -200,7 +200,7 @@ The “excess source MAC” row is the **MAC flooding** attack. The attacker sen
 
 (b) Credential stuffing. It works wherever a user reused the same password on another service.
 
-(c) No. Offline guessing never touches the login prompt, so no lockout or rate limit applies. A slow, salted hash and a long password are the defences.
+(c) No. Offline guessing never touches the login prompt, so no lockout or rate limit applies. A slow, salted hash and a long password are the defenses.
 
 (d) MAC flooding. Port security, which limits how many addresses one port may present.
 
@@ -215,7 +215,7 @@ A password policy is the written set of rules for how an organization's password
 
 You will also meet these traditional policy terms: **history** stops a user returning to a recent password, **expiry** (maximum age) forces a change after a set time, and **lockout** disables an account or delays logins after a number of failures.
 
-Current guidance has moved away from some of these traditions. NIST SP 800-63B-4 requires at least **15 characters** for a password used on its own and at least **8** when the password is one factor of MFA. It requires checking new passwords against a blocklist of common and breached passwords, and it tells organizations to allow password managers and pasting. It drops two old rules: no required mix of character classes, and no forced change on a schedule, only when there is evidence the password was compromised. Length beats complexity: a long passphrase is harder to guess than a short string of mixed symbols, and users remember it. An exam question about policy elements still expects you to recognise length, complexity, history, expiry and lockout.
+Current guidance has moved away from some of these traditions. NIST SP 800-63B-4 requires at least **15 characters** for a password used on its own and at least **8** when the password is one factor of MFA. It requires checking new passwords against a blocklist of common and breached passwords, and it tells organizations to allow password managers and pasting. It drops two old rules: no required mix of character classes, and no forced change on a schedule, only when there is evidence the password was compromised. Length beats complexity: a long passphrase is harder to guess than a short string of mixed symbols, and users remember it. An exam question about policy elements still expects you to recognize length, complexity, history, expiry and lockout.
 
 A **password manager** generates a long, different password for every account and remembers it, which ends password reuse and with it credential stuffing. A strong password still does nothing against a keylogger or a phishing page that captures it as it is typed, and a password-reset process that hands a new password to anyone who asks undoes the whole policy. Those gaps are why the alternatives exist.
 
@@ -245,7 +245,7 @@ A **certificate** binds a public key to an identity, such as a user, a device or
 
 Technical controls fail if people hand over the keys, so a security program has three elements aimed at people and places: user awareness, user training and physical access control.
 
-**User awareness** makes every user conscious of the threats and of their part in the defence: what a suspicious request looks like and where to report it. It is continuous and light, delivered through reminders, posters and simulated phishing emails. **User training** is formal instruction, usually required of everyone at intervals and tailored to the role, in which people learn and practise the organization's procedures. A monthly reminder about suspicious calls is awareness; a workshop where help-desk staff practise verifying a caller before a password reset is training.
+**User awareness** makes every user conscious of the threats and of their part in the defense: what a suspicious request looks like and where to report it. It is continuous and light, delivered through reminders, posters and simulated phishing emails. **User training** is formal instruction, usually required of everyone at intervals and tailored to the role, in which people learn and practice the organization's procedures. A monthly reminder about suspicious calls is awareness; a workshop where help-desk staff practice verifying a caller before a password reset is training.
 
 **Physical access control** keeps unauthorized people away from rooms, racks, cabling and console ports. Locks and badge readers prevent entry, and a badge system also records who entered and lets access be withdrawn the day someone leaves. Cameras and entry logs detect and investigate. Visitor procedures and escorts address tailgating. It matters because anyone who can reach a router's console port can run password recovery and take the device over, whatever its remote-access controls.
 
@@ -293,7 +293,7 @@ line con 0
 
 Each hash starts with its type and a salt between `$` signs, then the hash itself; the device never stores the password. Type 5 lines look the same with `$1$`, the MD5-crypt format, which modern hardware can guess against quickly. The type 7 line is different in kind. Type 7 is not a hash but a fixed, published XOR scheme: the first two digits pick a starting point in a constant key, and anyone with a free decoder turns `02250B55180903240162081B4846` back into `Console-Lab-1` in a second. That is why the configuration of a type 7 device is as secret as the passwords themselves.
 
-`service password-encryption` is therefore a defence against someone glancing at your screen, nothing more. It converts every type 0 `password` (line passwords, `enable password`, `username ... password`) to type 7, leaves `secret` hashes alone, and `no service password-encryption` does not turn existing type 7 strings back into cleartext. Use it, but use `secret` for anything that matters.
+`service password-encryption` is therefore a defense against someone glancing at your screen, nothing more. It converts every type 0 `password` (line passwords, `enable password`, `username ... password`) to type 7, leaves `secret` hashes alone, and `no service password-encryption` does not turn existing type 7 strings back into cleartext. Use it, but use `secret` for anything that matters.
 
 ```ios
 R1# configure terminal
@@ -315,7 +315,7 @@ Will remain in Quiet-Mode for 87 seconds.  ← remaining block interval
 No Quiet-Mode access list has been configured.  ← no configured source exception
 ```
 
-This is IOS's defence against online password guessing. `login block-for 120 attempts 3 within 60` means: if three logins fail within 60 seconds, refuse all new Telnet and SSH logins for 120 seconds. That refusal period is **quiet mode**, and it applies to everyone, including an administrator with the right password. The console is not affected, so keep a console session available when you test it. An ACL named with `login quiet-mode access-class` lets chosen source addresses keep logging in during quiet mode; they still need valid credentials.
+This is IOS's defense against online password guessing. `login block-for 120 attempts 3 within 60` means: if three logins fail within 60 seconds, refuse all new Telnet and SSH logins for 120 seconds. That refusal period is **quiet mode**, and it applies to everyone, including an administrator with the right password. The console is not affected, so keep a console session available when you test it. An ACL named with `login quiet-mode access-class` lets chosen source addresses keep logging in during quiet mode; they still need valid credentials.
 
 **Try it.** (a) What do the storage types 0, 7, 5, 8 and 9 mean, and which of them give the password away to anyone who reads the configuration? (b) A router has both `enable password` and `enable secret`. Which one does IOS use? (c) What does `service password-encryption` convert, and what does it leave alone? Does `no service password-encryption` turn type 7 strings back into cleartext? (d) With `login block-for 120 attempts 3 within 60`, three logins fail in 30 seconds. What happens, for how long, and to whom? (e) How can an administrator still get in during quiet mode? (f) A configuration with type 7 passwords was pasted into a public forum. What do you do?
 

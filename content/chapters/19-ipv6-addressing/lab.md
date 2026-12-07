@@ -137,7 +137,7 @@ The output also shows the /64 subnet and the multicast groups the interface has 
 On a real router you could also type `ipv6 address fe80::1 link-local` here, as on Gi0/0, and the global address would keep its MAC-based identifier, because IOS always builds an `eui-64` address from the MAC. Packet Tracer 9.0 builds it from the interface's current link-local identifier instead: with a manual `fe80::1` on Gi0/1 it shows `2001:DB8:ACAD:2::1`. That is why this lab leaves Gi0/1's link-local address automatic.
 :::
 
-Now practise the notation on paper, using the addresses in front of you. Apply the lesson's two rules in both directions.
+Now practice the notation on paper, using the addresses in front of you. Apply the lesson's two rules in both directions.
 
 1. Write **R1-LAN2** exactly as IOS printed it, then fully expanded as eight groups of four digits, then in canonical form.
 2. Expand R1's Gi0/0 link-local address, `fe80::1`.
@@ -262,7 +262,7 @@ ping fd5a:9c41:73e2:1::1
 :::expected
 Gi0/0 now lists three addresses: `FE80::1`, `2001:DB8:ACAD:1::1` and `FD5A:9C41:73E2:1::1`. One interface holding link-local, global unicast and unique local addresses together is normal. The routing table gains a connected `FD5A:9C41:73E2:1::/64` and a local /128 for the new address. PC-A's ping succeeds: PC-A has no address in the ULA prefix, so it sends the echo to its gateway `fe80::1`, and R1 answers for its own address.
 
-A ULA is not routed on the Internet, so it suits devices that must be reachable only inside the organisation.
+A ULA is not routed on the Internet, so it suits devices that must be reachable only inside the organization.
 :::
 
 Remove the ULA before you continue, so that the routing table matches the rest of the lab:

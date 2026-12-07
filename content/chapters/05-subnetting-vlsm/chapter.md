@@ -11,6 +11,8 @@ objectives:
   v1: ["1.6", "1.7"]
   v2: ["1.3"]
 prereqs: [ipv4-addressing]
+sectionIds:
+  "Summarization: keep the shared bits": summarisation-keep-the-shared-bits
 sources:
   - { title: "Cisco: Configure IP Addresses and Unique Subnets", url: "https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html" }
   - { title: "Cisco: Configure Subnet Zero and All-Ones Subnet", url: "https://www.cisco.com/c/en/us/support/docs/ip/dynamic-address-allocation-resolution/13711-40.html" }
@@ -161,7 +163,7 @@ The /23 is aligned because a /23 must start on an even third-octet value, and 0 
 
 Some requirements cannot fit. Two LANs needing 100 addresses each require two /25s, consuming all 256 addresses of a /24. A third LAN needing 50 addresses adds a /26: 320 total addresses are required. Reordering or summarizing does not create space. Obtain an appropriate larger block or revise the requirements. An available, aligned /23 has 512 total addresses and can contain those three allocations.
 
-## Summarisation: keep the shared bits
+## Summarization: keep the shared bits
 
 A **summary route** describes several subnets with one shorter prefix, so a distant router can hold one route instead of many. Summarization is subnetting run backwards: instead of adding network bits to split a block, you keep only the bits the subnets share. Configuring a summary belongs in the routing chapters; here you calculate which prefix covers a set of subnets.
 

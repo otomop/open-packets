@@ -345,7 +345,7 @@
   {"term": "LLDP-MED", "def": "LLDP Media Endpoint Discovery, an extension that lets a switch tell IP phones and other endpoints their voice VLAN, QoS markings and power settings.", "chapter": "cdp-lldp"},
   {"term": "Local area network (LAN)", "def": "A network of devices in one building or campus, connected by switches and wireless access points and owned and run by a single organization.", "chapter": "start-here"},
   {"term": "Local route", "def": "A host route, code L, for one of the router's own interface addresses, telling it to process those packets itself.", "chapter": "routing-table"},
-  {"term": "Local switching", "def": "A FlexConnect option in which the access point puts client data straight into a local VLAN instead of tunnelling it to the controller.", "chapter": "wireless-architecture"},
+  {"term": "Local switching", "def": "A FlexConnect option in which the access point puts client data straight into a local VLAN instead of tunneling it to the controller.", "chapter": "wireless-architecture"},
   {"term": "Locally administered address", "def": "A MAC address set by software and not by the manufacturer, as virtual machines and phones with address randomization use.", "chapter": "ethernet-switching"},
   {"term": "Logical topology", "def": "The paths traffic takes through a network, such as VLANs and routed subnets, whatever the physical cabling looks like.", "chapter": "components-and-topologies"},
   {"term": "Longest prefix match", "def": "The forwarding rule that uses the matching route with the longest prefix, so a /28 beats a /24 for a destination inside both, whatever their AD or metric.", "chapter": "routing-table"},

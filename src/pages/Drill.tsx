@@ -26,7 +26,7 @@ export function commandFocus(drill: BankDrill, track: Track) {
   return chapter && !isRequired(chapter, track) ? "supporting" : drill.teaching.focusByTrack?.[track] ?? drill.teaching.focus;
 }
 
-/** Only previously practised material, ordered once when the learner starts a review. */
+/** Only previously practiced material, ordered once when the learner starts a review. */
 export function reviewCommands(bank: BankDrill[], stats: Progress["drills"]): BankDrill[] {
   return bank.filter(d => stats[d.id]?.attempts > 0).sort((a, b) => {
     const sa = stats[a.id], sb = stats[b.id];
@@ -98,7 +98,7 @@ export function CommandSession({ list, chapterId, onRestart, onNextChapter }: {
           const status = !result?.first ? result?.skipped ? "Skipped" : "Not checked" : result.first.correct ? result.first.assisted ? "Correct with help" : "Correct without help" : result.grade?.correct ? "Corrected after review" : "Needs review";
           return <li key={item.id}><button type="button" className="link" onClick={() => { pick(n); setFinished(false); }}>{item.task}</button><span>{status}</span></li>;
         })}</ol>
-        <div className="command-actions">{review.length > 0 && <button type="button" className="btn accent" onClick={() => onRestart(review.map(item => item.id))}>Practise these again · {review.length}</button>}<button type="button" className="btn ghost" onClick={() => onRestart()}>Repeat this set</button>{onNextChapter && <button type="button" className="btn ghost" onClick={onNextChapter}>Next chapter →</button>}</div>
+        <div className="command-actions">{review.length > 0 && <button type="button" className="btn accent" onClick={() => onRestart(review.map(item => item.id))}>Practice these again · {review.length}</button>}<button type="button" className="btn ghost" onClick={() => onRestart()}>Repeat this set</button>{onNextChapter && <button type="button" className="btn ghost" onClick={onNextChapter}>Next chapter →</button>}</div>
         <p className="muted small">Corrections keep your first result. Use the chapter lab to check that you can apply these commands on a device.</p>
       </section> : <>
         <div className="command-progress"><span className="eyebrow">{String(ch?.number ?? 0).padStart(2, "0")} · {d.chapterTitle}</span><span>{i + 1} of {list.length}</span></div>
@@ -149,15 +149,15 @@ export function DrillRunner({ chapterId }: { chapterId?: string }) {
       {reviewIds && <button type="button" className="link" onClick={() => changeChapter(filter)}>Return to chapter</button>}
     </div>
     {!reviewIds && plan && <div className="command-chapter-goal">{list.length > 0 && <span className="eyebrow">{demandLabels[plan.demand]}</span>}<p>{plan.goal}</p></div>}
-    {reviewIds && <p className="command-chapter-goal muted">Reviewing {list.length} previously practised commands, with weaker results first.</p>}
+    {reviewIds && <p className="command-chapter-goal muted">Reviewing {list.length} previously practiced commands, with weaker results first.</p>}
     {extraCount > 0 && !reviewIds && <label className="command-extra"><input type="checkbox" checked={extras} onChange={e => { setExtras(e.target.checked); setReviewIds(null); setRound(n => n + 1); }} />Include {extraCount} extra lab {extraCount === 1 ? "command" : "commands"} beyond this track's core practice</label>}
     {list.length > 0 ? <CommandSession key={`${filter}-${track}-${extras}-${round}`} list={list} chapterId={chapterId} onRestart={ids => { if (ids) setReviewIds(ids); setRound(n => n + 1); }} onNextChapter={!chapterId && !reviewIds && nextChapter ? () => changeChapter(nextChapter.id) : undefined} /> : <section className="command-empty">
-      <h2>{reviewIds ? "No commands in this review for this track" : totalInChapter ? "Use the lesson for this track" : "Practise this through the lesson and lab"}</h2>
+      <h2>{reviewIds ? "No commands in this review for this track" : totalInChapter ? "Use the lesson for this track" : "Practice this through the lesson and lab"}</h2>
       <p>{reviewIds ? "Return to chapter practice to choose a set for your current exam track." : totalInChapter ? "The command configuration here is extra depth for your selected exam track. Focus on the chapter's required concepts first; the extra lab commands are available above." : plan?.emptyReason ?? "This chapter does not introduce a separate command-recall requirement."}</p>
       <div className="command-resources"><a className="link" href={chapterHref(filter, "learn")}>Open lesson →</a>{chapter?.lab && <a className="link" href={chapterHref(filter, "lab")}>Open chapter lab →</a>}</div>
       {plan && plan.reviewLinks.length > 0 && <div className="command-related"><h3>Related practice</h3>{plan.reviewLinks.map(link => <p key={link.chapterId}><a className="link" href={chapterHref(link.chapterId, drillBank.some(item => item.chapterId === link.chapterId) ? "drill" : "learn")}>{String(chapterById.get(link.chapterId)?.number).padStart(2, "0")} · {chapterById.get(link.chapterId)?.title} →</a><span>{link.reason}</span></p>)}</div>}
     </section>}
-    <details className="command-help"><summary>How command practice works</summary><p>Each task starts at its displayed prompt. Type one command without the prompt. Selected common IOS abbreviations are accepted; use full keywords if an abbreviation is not recognised. Supplied values must match, and computer commands follow their own syntax.</p><p>Hints and lesson links open support when needed. Corrections and repeat visits within a round do not add extra first attempts. The chapter lab is where you execute commands and inspect real results.</p></details>
+    <details className="command-help"><summary>How command practice works</summary><p>Each task starts at its displayed prompt. Type one command without the prompt. Selected common IOS abbreviations are accepted; use full keywords if an abbreviation is not recognized. Supplied values must match, and computer commands follow their own syntax.</p><p>Hints and lesson links open support when needed. Corrections and repeat visits within a round do not add extra first attempts. The chapter lab is where you execute commands and inspect real results.</p></details>
   </div>;
 }
 

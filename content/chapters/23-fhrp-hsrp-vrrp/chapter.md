@@ -81,7 +81,7 @@ Why not solve the problem on the hosts? A host stores one default gateway, wheth
 
 An FHRP protects only the host's first hop. It does not copy routes between routers: R1 and R2 each need their own route to the destination, and the far end needs a route back through whichever router is forwarding. SW1 is still a single point of failure in this small topology.
 
-CCNA v1.1 asks you to describe the purpose, functions and concepts of FHRPs. CCNA v2.0 asks you to interpret the operational status of HSRP and VRRP. The configuration is here because building a group is the quickest way to understand its output; you do not need to memorise every optional command.
+CCNA v1.1 asks you to describe the purpose, functions and concepts of FHRPs. CCNA v2.0 asks you to interpret the operational status of HSRP and VRRP. The configuration is here because building a group is the quickest way to understand its output; you do not need to memorize every optional command.
 
 ## HSRP groups and role selection
 
@@ -120,7 +120,7 @@ HSRP has two versions. Version 1 is the default. The two do not interoperate, so
 
 The X digits are the group number in hexadecimal. Group 10 in HSRPv1 uses `0000.0c07.ac0a`, because decimal 10 is hex 0a; group 20 would end in `14`. Group 1 in HSRPv2 uses `0000.0c9f.f001`. A virtual MAC in `show standby` or in a switch's MAC address table therefore tells you the HSRP version and the group. It does not tell you which router is Active.
 
-Practise both directions. HSRPv1 group 100: 100 is hex 64, so the MAC is `0000.0c07.ac64`. HSRPv2 group 300: 300 is hex 12c, three digits after the `f`, so the MAC is `0000.0c9f.f12c`. Reading backwards, `0000.0c07.ac1e` has the v1 prefix and ends in hex 1e, decimal 30: HSRPv1 group 30. Version 1 has only two hex digits for the group, which is why its range stops at 255. HSRP for IPv6 runs only as version 2 and uses its own MAC range, `0005.73a0.0XXX`, and multicast `ff02::66`; you need to recognise it, not configure it.
+Practice both directions. HSRPv1 group 100: 100 is hex 64, so the MAC is `0000.0c07.ac64`. HSRPv2 group 300: 300 is hex 12c, three digits after the `f`, so the MAC is `0000.0c9f.f12c`. Reading backwards, `0000.0c07.ac1e` has the v1 prefix and ends in hex 1e, decimal 30: HSRPv1 group 30. Version 1 has only two hex digits for the group, which is why its range stops at 255. HSRP for IPv6 runs only as version 2 and uses its own MAC range, `0005.73a0.0XXX`, and multicast `ff02::66`; you need to recognize it, not configure it.
 
 Routers in a group must agree on the version, the group number and the virtual IP. The virtual IP must be an unused address in the LAN subnet, different from every router's real address. The group number does not have to equal the VLAN number, although matching them makes output easier to read.
 
@@ -244,7 +244,7 @@ Priority works as in HSRP: higher wins, the default is 100, and you can configur
 
 A Backup declares the Master dead after the **master down interval**: three advertisement intervals plus a skew time of (256 − priority) / 256 seconds. With 1-second advertisements and priority 100 that is 3 + 156/256, about **3.6 seconds**. The skew is shorter for a higher priority, so the best Backup times out first.
 
-You only need to recognise VRRP configuration. Classic IOS creates an IPv4 group with the interface command `vrrp 1 ip 192.168.10.1`. IOS XE with VRRPv3 uses `vrrp 1 address-family ipv4` under the interface and sets the virtual address inside that group.
+You only need to recognize VRRP configuration. Classic IOS creates an IPv4 group with the interface command `vrrp 1 ip 192.168.10.1`. IOS XE with VRRPv3 uses `vrrp 1 address-family ipv4` under the interface and sets the virtual address inside that group.
 
 One more FHRP exists. **Gateway Load Balancing Protocol (GLBP)** is Cisco proprietary and lets several routers forward for one group at the same time. HSRP and VRRP leave the Standby or Backup router idle for that group; you can only share the work by building a second group, as in the VLAN 10 and VLAN 20 example above. GLBP shares the load inside one group. One router is elected **Active Virtual Gateway (AVG)**. It gives each router in the group, up to four, its own virtual MAC, which makes each one an **Active Virtual Forwarder (AVF)**. The hosts all use the same virtual IP, but the AVG answers their ARP requests with different virtual MACs in turn, round-robin by default. PC-A might get R1's virtual MAC and the next host R2's, so both routers forward at once. If an AVF fails, another takes over its virtual MAC, just as an HSRP Standby takes over the Active router's.
 

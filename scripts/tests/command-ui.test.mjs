@@ -130,7 +130,7 @@ test("finite rounds distinguish skipped, unattempted and checked commands", () =
   const h = harness(); h.fill("hostname S1"); h.submit(); h.click("Next command →");
   h.click("Skip for now"); h.click("End round");
   assert.match(text(h.tree), /1 checked · 1 skipped · 1 not checked/);
-  h.click("Practise these again · 2");
+  h.click("Practice these again · 2");
   assert.deepEqual(plain(h.calls.restart[0]), ["b", "c"]);
   button(h.tree, "Name switch 2.").props.onClick(); h.render();
   h.fill("hostname S2"); h.submit(); h.click("Next command →");

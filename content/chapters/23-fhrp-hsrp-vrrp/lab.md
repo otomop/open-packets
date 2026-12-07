@@ -7,7 +7,7 @@ minutes: 60
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-You will build the lesson's two-gateway LAN, watch HSRP elect R1, and then break things on purpose: first R1's LAN interface, then its uplink. At each stage you read `show standby` on both routers and check whether PC-A still reaches the server. The skill being practised is reading gateway roles, so the configuration is given to you in full.
+You will build the lesson's two-gateway LAN, watch HSRP elect R1, and then break things on purpose: first R1's LAN interface, then its uplink. At each stage you read `show standby` on both routers and check whether PC-A still reaches the server. The skill being practiced is reading gateway roles, so the configuration is given to you in full.
 
 The core lab, Steps 1–10, takes about 60 minutes: you build the group, read the virtual identity, fail R1's LAN interface and watch R1 preempt back, repeat the failure without preempt, then track R1's uplink, fail it and restore it. The optional extension, Steps 11–13, adds about 20 minutes: HSRP version 2, then VRRP status read on paper, because Packet Tracer does not include VRRP, and a final save. The challenge is also done on paper.
 
@@ -347,7 +347,7 @@ Failover still works without preempt: R2 becomes Active when R1's LAN interface 
 
 R3's route is not tied to HSRP. R1's LAN is back in OSPF, so R3 returns to the cost-11 path through 10.0.13.1. Traffic now leaves the LAN through R2, the first hop in `tracert` is 192.168.10.3, and the replies return through R1. The ping works; asymmetric paths like this are normal.
 
-The same rule explains the exam's favourite case: if two routers have equal priority, the one that comes up second stays Standby even if it has the higher IP address, because a tie never takes an occupied Active role.
+The same rule explains the exam's favorite case: if two routers have equal priority, the one that comes up second stays Standby even if it has the higher IP address, because a tie never takes an occupied Active role.
 :::
 
 Now put preempt back:

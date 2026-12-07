@@ -336,7 +336,7 @@ Neighbor ID is the neighbor's RID, not an interface address. State shows the adj
 O    192.168.30.0/24 [110/11] via 10.0.123.3, 00:00:22, GigabitEthernet0/0  ← AD 110, cost 11, first-hop address
 ```
 
-Each adjacency requirement from earlier in the chapter fails in a recognisable way. Run the check on both routers and compare the two answers:
+Each adjacency requirement from earlier in the chapter fails in a recognizable way. Run the check on both routers and compare the two answers:
 
 | Symptom | Check | Cause |
 |---|---|---|

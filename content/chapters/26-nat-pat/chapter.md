@@ -297,7 +297,7 @@ Dynamic mappings:
 
 Every dynamic row is extended under PAT, and there is no pool block to fill up, because the rule names an interface. `refcount 2` is the number of translations currently using the rule.
 
-Practise on a busier table. EDGE runs interface PAT on `198.51.100.1`:
+Practice on a busier table. EDGE runs interface PAT on `198.51.100.1`:
 
 ```output EDGE# show ip nat translations
 Pro Inside global          Inside local           Outside local        Outside global

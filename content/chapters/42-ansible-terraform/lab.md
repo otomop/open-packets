@@ -45,7 +45,7 @@ all:
 :::expected
 1. `branch_routers` holds r1 and r2; `core_routers` holds r3. All three are also in `all`.
 2. `10.42.0.3`. `r2` is an alias; `ansible_host` gives the address.
-3. Over SSH with the `network_cli` connection, using IOS behaviour from `cisco.ios.ios`. Nothing is installed on the routers; Ansible is agentless.
+3. Over SSH with the `network_cli` connection, using IOS behavior from `cisco.ios.ios`. Nothing is installed on the routers; Ansible is agentless.
 4. r1 and r2; only r1; no host at all. A limit narrows the play's selection and cannot add r3.
 :::
 

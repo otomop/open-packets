@@ -5,7 +5,7 @@ devices: ["2 × Cisco 2911 routers (R1, R2)", "2 × Catalyst 2960 switches (SW1,
 minutes: 60
 ---
 
-The core lab, Steps 1–10, takes about 60 minutes: you build the network, watch a PC ping and an extended ping fail because the return route is missing and fix it, find a mistyped route that is configured but not installed, add a floating backup in each direction, fail the primary link and restore it, then make one host use the backup link with a host route. The optional extension, Steps 11–13, adds about 25 minutes: a default route, with longest prefix match choosing between it and the host route, then removal of the temporary routes. Lab 17's core already practised a default route, so it is the optional part here.
+The core lab, Steps 1–10, takes about 60 minutes: you build the network, watch a PC ping and an extended ping fail because the return route is missing and fix it, find a mistyped route that is configured but not installed, add a floating backup in each direction, fail the primary link and restore it, then make one host use the backup link with a host route. The optional extension, Steps 11–13, adds about 25 minutes: a default route, with longest prefix match choosing between it and the host route, then removal of the temporary routes. Lab 17's core already practiced a default route, so it is the optional part here.
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 

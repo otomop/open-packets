@@ -37,7 +37,7 @@ VM-A and VM-B stand for two guests' vNICs. VSW stands for the virtual switch, an
 :::
 
 ```state
-{"status":"Model cabled and labelled","cabled":true,"addressed":true,"focus":["A","B","V"],"chips":[{"node":"A","text":"Guest vNIC model"},{"node":"B","text":"Guest vNIC model"},{"node":"V","text":"Gi0/1 = physical uplink"}],"rows":[["VM-A, VM-B","Guest vNIC attachments"],["VSW Gi0/1","The virtual switch's physical uplink"],["Addresses","4 static · gateway blank"],["The PCs","Simulated clients, not guest OSes","dim"]]}
+{"status":"Model cabled and labeled","cabled":true,"addressed":true,"focus":["A","B","V"],"chips":[{"node":"A","text":"Guest vNIC model"},{"node":"B","text":"Guest vNIC model"},{"node":"V","text":"Gi0/1 = physical uplink"}],"rows":[["VM-A, VM-B","Guest vNIC attachments"],["VSW Gi0/1","The virtual switch's physical uplink"],["Addresses","4 static · gateway blank"],["The PCs","Simulated clients, not guest OSes","dim"]]}
 ```
 
 ## Step 2: Configure both ends of the trunk
@@ -276,7 +276,7 @@ C        192.0.2.0/29 is directly connected, GigabitEthernet0/3
 
 ## Step 7: Extension: Set up two VRFs on a supported image
 
-Packet Tracer cannot run Steps 7 to 10: its routers reject `vrf definition`, `show vrf` and the other VRF commands. Run them on an IOSv router in CML, or read them and their expected output as a worked example. The exam asks you to explain VRFs, and these steps let you see the behaviour for yourself. Start a new CML lab with one IOSv router and open its console. It needs no cables, PCs or external connector. If you have no CML, or your image rejects `vrf definition`, read on and work from the outputs shown.
+Packet Tracer cannot run Steps 7 to 10: its routers reject `vrf definition`, `show vrf` and the other VRF commands. Run them on an IOSv router in CML, or read them and their expected output as a worked example. The exam asks you to explain VRFs, and these steps let you see the behavior for yourself. Start a new CML lab with one IOSv router and open its console. It needs no cables, PCs or external connector. If you have no CML, or your image rejects `vrf definition`, read on and work from the outputs shown.
 
 The configuration creates VRFs BLUE and RED, then gives a loopback in each of them the same address. Loopback0 stays in the global table for comparison. Each `vrf forwarding` line comes before its `ip address` line, because assigning a VRF removes an address that is already there.
 

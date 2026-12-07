@@ -24,7 +24,7 @@ export default function Plan() {
         <label className="field">Target exam date<input type="date" value={s.examDate} min={localDateKey()} onChange={(e) => updateSettings(examDatePatch(e.target.value))} /></label>
         <label className="field">Study hours per week<input type="number" min={1} max={60} value={s.hoursPerWeek} onChange={(e) => { const v = Number(e.target.value); if (v >= 1 && v <= 60) updateSettings({ hoursPerWeek: v }); }} /></label>
       </div>
-      {s.track === "v1" && v1Days !== null && v1Days < 120 && <div className="notice warn">v1.1 retires on 2 February 2027 — {v1Days} days away. Book early; test centres fill up before a retirement date.</div>}
+      {s.track === "v1" && v1Days !== null && v1Days < 120 && <div className="notice warn">v1.1 retires on 2 February 2027 — {v1Days} days away. Book early; test centers fill up before a retirement date.</div>}
       {s.track === "v2" && s.examDate && s.examDate < course.exam.v2.firstTestDate && <div className="notice warn">Your date is before 3 February 2027, when v2.0 becomes available. Either move the date or switch the track to v1.1.</div>}
       {s.track === "v1" && s.examDate && s.examDate > course.exam.v1.lastTestDate && <div className="notice warn">Your date is after v1.1's last test day (2 February 2027). Switch the track to v2.0.</div>}
       <div className="grid-cards" style={{ gridTemplateColumns: "repeat(4, minmax(0,1fr))" }}>

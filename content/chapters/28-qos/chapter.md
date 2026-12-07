@@ -224,7 +224,7 @@ LLQ is the end of a line of schedulers, and each one fixed a weakness in the one
 |---|---|---|---|
 | FIFO | Arrival order, one queue | Simple, no configuration | Voice waits behind every queued data packet |
 | Priority queuing (PQ) | Always empties the higher-priority queue first | Lowest delay for the top queue | Lower queues starve whenever the top queue is busy |
-| Weighted fair queuing (WFQ) | Sorts traffic into flows automatically and shares the link among them, favouring low-volume flows | Fair without configuration | You cannot choose which application gets what |
+| Weighted fair queuing (WFQ) | Sorts traffic into flows automatically and shares the link among them, favoring low-volume flows | Fair without configuration | You cannot choose which application gets what |
 | CBWFQ | Queues per configured class, each with a guaranteed minimum bandwidth, served round robin | You set the shares | No strict priority, so voice still waits its turn |
 | LLQ | CBWFQ plus one strict-priority queue, policed to a configured rate | Voice goes first, and the policer prevents starvation | Voice above the priority rate is dropped during congestion |
 

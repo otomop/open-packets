@@ -852,7 +852,7 @@
     "whyWrong": {
       "0": "Nothing in the scenario checked a hash, and a classic router does not compare one with a published value by itself.",
       "2": "Register `0x2142` would bring the router up with an empty configuration, not on a different image.",
-      "3": "That is only the behaviour when no `boot system` line is saved."
+      "3": "That is only the behavior when no `boot system` line is saved."
     }
   },
   {
@@ -865,7 +865,7 @@
     "exhibit": null,
     "prompt": "During `copy tftp: flash:` the router prints `Destination filename [c2900-universalk9-mz.SPA.155-3.M4a.bin]?` and you press Enter. What happens?",
     "options": [
-      "The copy is cancelled and nothing is written",
+      "The copy is canceled and nothing is written",
       "The file is stored under the bracketed name",
       "The router asks for the name again",
       "The file is merged into running-config"

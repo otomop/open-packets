@@ -251,7 +251,7 @@ SW1         Gig 0/0        167      S I         WS-C2960  Gig 0/2
 ```
 
 1. SW2's row: SW2's own Gi0/2 reaches a switch named SW1, on SW1's Gi0/1. Draw SW2, a line, SW1, and label the ends Gi0/2 and Gi0/1.
-2. R1's row: R1's own Gi0/0 reaches the same SW1, on SW1's Gi0/2. Add R1 to the drawing, joined to SW1, ends labelled Gi0/0 and Gi0/2.
+2. R1's row: R1's own Gi0/0 reaches the same SW1, on SW1's Gi0/2. Add R1 to the drawing, joined to SW1, ends labeled Gi0/0 and Gi0/2.
 3. Check for a link between SW2 and R1. Neither table lists the other, and both run CDP, so there is no direct cable between them. SW1 sits in the middle.
 4. Note what the tables cannot show. PC-A on SW1 Fa0/1 runs no discovery protocol and SW1's table is out of reach, so SW1 may have more ports in use than the two you have drawn.
 

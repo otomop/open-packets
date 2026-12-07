@@ -255,7 +255,7 @@ Every server defined either way also belongs to a built-in group, `tacacs+` or `
 
 The key on the device must match, character for character, the key entered for this device on the server. A mismatched key produces no clear error on the device: neither side can read what the other sends, so every central login fails, and the server's own log is where you find the cause. IOS counts the unreadable reply as ERROR, not FAIL, so a list that ends in `local` then accepts local accounts. A device on which only the local accounts still work may therefore have a wrong key, not a dead server. Packet Tracer does not copy this: with a wrong key it refuses local accounts too, and the lab shows both results.
 
-The device sends AAA requests from the address of the interface it uses to reach the server, here R1's `10.0.0.1`. On a router with several interfaces that address can change when routing changes, and the server will not recognise it. `ip tacacs source-interface Loopback0` or `ip radius source-interface Loopback0` fixes the source to one address, which you then register on the server.
+The device sends AAA requests from the address of the interface it uses to reach the server, here R1's `10.0.0.1`. On a router with several interfaces that address can change when routing changes, and the server will not recognize it. `ip tacacs source-interface Loopback0` or `ip radius source-interface Loopback0` fixes the source to one address, which you then register on the server.
 
 A group can hold several servers. If the first does not answer, the device tries the next one. If a server answers with a rejection, that answer is final and no other server is asked.
 
@@ -266,7 +266,7 @@ A group can hold several servers. If the first does not answer, the device tries
 
 (b) No clear error. Neither side can read the other's packets, so every central login fails. The server's own log names the cause.
 
-(c) The server does not recognise the new source address and ignores the requests, so logins fall to the next method. `ip tacacs source-interface Loopback0` fixes the source address, and the server must list that address.
+(c) The server does not recognize the new source address and ignores the requests, so logins fall to the next method. `ip tacacs source-interface Loopback0` fixes the source address, and the server must list that address.
 
 (d) No. A rejection is an answer, and it is final. The next server is tried only when the first does not answer.
 
