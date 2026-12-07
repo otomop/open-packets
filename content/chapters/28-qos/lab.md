@@ -6,7 +6,7 @@ minutes: 55
 ---
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-The exam asks you to explain QoS, not to configure it, so the core lab is on paper: Steps 1–7 take about 55 minutes and cover the voice rate, DSCP conversion, the trust boundary, policing and shaping, drop counters, the schedulers and WRED. The challenge at the end of this page is optional and takes about 20 minutes more. The optional extension, Steps 8–14, adds about 35 minutes: a router experiment that marks packets and shows why a policy's interface and direction matter. The experiment's commands are given to you and you do not need to memorise them. Steps 2, 3 and 6 and the shaping calculation in Step 4 were added in December 2026; they are paper steps with worked answers.
+The exam asks you to explain QoS, not to configure it, so the core lab is on paper: Steps 1–7 take about 55 minutes and cover the voice rate, DSCP conversion, the trust boundary, policing and shaping, drop counters, the schedulers and WRED. The challenge at the end of this page is optional and takes about 20 minutes more. The optional extension, Steps 8–16, adds about 50 minutes: a router experiment that marks packets, shows why a policy's interface and direction matter, then queues the marked packets with an LLQ policy and reads a shaper's Bc and Tc from the router. The experiment's commands are given to you and you do not need to memorise them. Steps 2, 3 and 6 and the shaping calculation in Step 4 were added in December 2026; they are paper steps with worked answers. Steps 14 and 15 were added in the same month, written from a Packet Tracer run.
 
 ## Topology
 
@@ -14,7 +14,7 @@ The exam asks you to explain QoS, not to configure it, so the core lab is on pap
 {"type":"topology","title":"Lab 28 — Optional marking experiment","caption":"PC-A and PC-B are on separate /24 subnets and use R1 at 10.28.1.1 and 10.28.2.1 as their gateways.","nodes":[{"id":"PCA","kind":"pc","label":"PC-A","sub":"10.28.1.10/24 · gw 10.28.1.1","x":1,"y":3},{"id":"SWA","kind":"switch","label":"SW-A","x":3,"y":3},{"id":"R1","kind":"router","label":"R1","sub":"Gi0/0 10.28.1.1/24 · Gi0/1 10.28.2.1/24","x":6,"y":3},{"id":"SWB","kind":"switch","label":"SW-B","x":9,"y":3},{"id":"PCB","kind":"pc","label":"PC-B","sub":"10.28.2.10/24 · gw 10.28.2.1","x":11,"y":3}],"links":[{"from":"PCA","to":"SWA","fromLabel":"Fa0","toLabel":"Fa0/1"},{"from":"SWA","to":"R1","fromLabel":"Fa0/2","toLabel":"Gi0/0"},{"from":"R1","to":"SWB","fromLabel":"Gi0/1","toLabel":"Fa0/2"},{"from":"SWB","to":"PCB","fromLabel":"Fa0/1","toLabel":"Fa0"}]}
 ```
 
-The paper steps need only a notebook. The optional experiment uses Packet Tracer or another IOS lab. Packet Tracer supports only part of IOS QoS, so the experiment uses the command forms it accepts. If a counter or packet field is missing, note it and continue on paper. Steps 8–12 were run in Packet Tracer 9.0.1, which showed both the policy counters and the DSCP field. The restore in Step 13 and the save in Step 14 were not run.
+The paper steps need only a notebook. The optional experiment uses Packet Tracer or another IOS lab. Packet Tracer supports only part of IOS QoS, so the experiment uses the command forms it accepts. If a counter or packet field is missing, note it and continue on paper. Steps 8–16 were run in Packet Tracer 9.0.1, which showed the policy counters, the DSCP field, the queueing classes and the shaper's values; the output quoted in those steps is what its 2911 prints. Packet Tracer has no `police` command and does not nest one policy inside another, so those two stay on paper.
 
 For the optional experiment, create one ISR 2911 named R1, two 2960 switches named SW-A and SW-B, and two PC-PT endpoints. Use copper straight-through cables for every listed link. Default switch VLAN 1 is sufficient; neither switch needs an IP address or QoS commands.
 
@@ -170,7 +170,7 @@ AF13 has greater discard probability under the stated policy. It does not mean e
 {"status":"Paper: WRED prediction","cabled":false,"addressed":false,"rows":[["Same AF class","One aggregate AF11 · one AF13"],["Downstream WRED","AF13 higher drop probability"],["Predict","Treatment over many packets"]]}
 ```
 
-This completes the core lab. The Challenge at the end of this page is optional paper practice that pulls Steps 3–7 together; Steps 8–14 are the optional device extension.
+This completes the core lab. The Challenge at the end of this page is optional paper practice that pulls Steps 3–7 together; Steps 8–16 are the optional device extension.
 
 ## Step 8: Extension: Build and verify the optional IP baseline
 
@@ -316,18 +316,102 @@ R1# show policy-map interface
 Repeat the request inspection.
 
 :::expected
-MARK-IN is input on Gi0/0 only. Requests again receive AF21 where the platform supports the function. The repair addresses attachment and direction, not the rate or DSCP value.
+MARK-IN is input on Gi0/0 only: `show policy-map interface` lists `GigabitEthernet0/0` and nothing else. Attaching a policy again restarts its counters, so DEFAULT-IP reads `0 packets, 0 bytes` until the next ping and `4 packets, 512 bytes` with `Packets marked 4` after it. In Simulation mode the request at R1 again shows `DSCP:0x00` on the Inbound PDU Details tab and `DSCP:0x12` on the Outbound tab. The repair addresses attachment and direction, not the rate or DSCP value.
 :::
 
 ```state
-{"status":"Gi0/0 input restored","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"MARK-IN back on Gi0/0 input"}},{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"Repeat the request","tags":{"R1":"In Gi0/0 · DSCP 0 → AF21 (18)"},"backTags":{"R1":"Reply in Gi0/1 · no MARK-IN"}}],"roles":[{"node":"R1","peer":"SWB","text":"input MARK-IN","tone":"bad","until":0},{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok","from":0}],"rows":[["MARK-IN","Input on Gi0/0 only","ok"],["Requests","AF21 again where supported","ok"],["Repair","Attachment and direction only"]]}
+{"status":"Gi0/0 input restored","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"MARK-IN back on Gi0/0 input"}},{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"Repeat the request","tags":{"R1":"In Gi0/0 · DSCP 0 → AF21 (18)"},"backTags":{"R1":"Reply in Gi0/1 · no MARK-IN"}}],"roles":[{"node":"R1","peer":"SWB","text":"input MARK-IN","tone":"bad","until":0},{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok","from":0}],"rows":[["MARK-IN","Input on Gi0/0 only","ok"],["Requests","AF21 again · DSCP 0x12 leaving R1","ok"],["Repair","Attachment and direction only"]]}
 ```
 
-## Step 14: Extension: Save the evidence and finish cleanly
+## Step 14: Extension: Queue the marked packets with an LLQ policy
+
+MARK-IN only writes a value into the header. A queueing policy where the packet leaves is what acts on that value. The policy below is the lesson's LLQ in miniature: voice marked EF gets a strict-priority queue of 128 kb/s, data marked AF21 is guaranteed 256 kb/s, and everything else shares what is left, flow by flow. Requests leave R1 toward PC-B on Gi0/1, so the policy is attached there in the output direction. Before you ping, predict which class will count PC-A's requests; remember what MARK-IN did to them on the way in.
+
+```ios R1
+R1# configure terminal
+R1(config)# class-map match-all VOICE
+R1(config-cmap)# match ip dscp ef
+R1(config-cmap)# exit
+R1(config)# class-map match-all DATA
+R1(config-cmap)# match ip dscp af21
+R1(config-cmap)# exit
+R1(config)# policy-map WAN-OUT
+R1(config-pmap)# class VOICE
+R1(config-pmap-c)# priority 128
+R1(config-pmap-c)# class DATA
+R1(config-pmap-c)# bandwidth 256
+R1(config-pmap-c)# class class-default
+R1(config-pmap-c)# fair-queue
+R1(config-pmap-c)# exit
+R1(config-pmap)# exit
+R1(config)# interface gigabitethernet0/1
+R1(config-if)# service-policy output WAN-OUT
+R1(config-if)# end
+R1# show policy-map interface gigabitethernet0/1
+```
+
+The output stops at `--More--`; press Space to see the last class. Then ping `10.28.2.10` from PC-A and run the `show` command again.
+
+:::expected
+Under `GigabitEthernet0/1` the output names `Service-policy output: WAN-OUT` and lists three classes, each starting at `0 packets, 0 bytes`. VOICE shows `Match: ip dscp ef (46)`, `Strict Priority` and `Bandwidth 128 (kbps) Burst 3200 (Bytes)`. DATA shows `Match: ip dscp af21 (18)` and `Bandwidth 256 (kbps)`. `class-default` shows `Flow Based Fair Queueing`. The burst belongs to the priority class's built-in policer: 3200 bytes is 200 ms of traffic at 128 kb/s.
+
+After one four-echo ping, DATA reads `4 packets, 512 bytes` and the other two classes stay at 0. The requests entered Gi0/0 with DSCP 0, MARK-IN set them to AF21, and WAN-OUT classified them by that mark on the way out: mark where traffic enters, queue where it leaves. Nothing in this lab is marked EF, so VOICE stays empty. The replies leave on Gi0/0, where no output policy is attached. The `(pkts matched/bytes matched)` and drop counters under `Queueing` stay at 0, because four pings never make a gigabit interface wait: queueing acts only during congestion.
+
+Queueing is an output action. If you try `service-policy input WAN-OUT` on an interface, Packet Tracer refuses it with `CBWFQ : Can be enabled as an output feature only`.
+:::
+
+```state
+{"status":"LLQ on Gi0/1 output","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"WAN-OUT attached · Gi0/1 output"}},{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"PC-A pings 10.28.2.10","tags":{"R1":"In: marked AF21 · Out: class DATA"},"backTags":{"R1":"Reply out Gi0/0 · no output policy"}}],"roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok"},{"node":"R1","peer":"SWB","text":"output WAN-OUT","tone":"ok","from":0}],"rows":[["VOICE · EF","Strict priority 128 kb/s · 0 packets"],["DATA · AF21","Bandwidth 256 kb/s · 4 packets","ok"],["class-default","Fair queue · 0 packets"],["Queue and drop counters","0 · no congestion","dim"]]}
+```
+
+## Step 15: Extension: Shape to a contract rate and read Bc
+
+Step 4 worked out a shaper on paper. Now build one and read the same quantities from the router. Replace WAN-OUT on Gi0/1 with a policy that shapes everything to 30 Mb/s. Before you look at the output, use Bc = CIR × Tc to predict Bc for an interval of 125 ms.
+
+```ios R1
+R1# configure terminal
+R1(config)# policy-map SHAPE-30M
+R1(config-pmap)# class class-default
+R1(config-pmap-c)# shape average 30000000
+R1(config-pmap-c)# exit
+R1(config-pmap)# exit
+R1(config)# interface gigabitethernet0/1
+R1(config-if)# no service-policy output WAN-OUT
+R1(config-if)# service-policy output SHAPE-30M
+R1(config-if)# end
+R1# show policy-map interface gigabitethernet0/1
+```
+
+`shape average` takes the rate in bits per second; Packet Tracer accepts only a multiple of 8000. Ping `10.28.2.10` from PC-A and run the `show` command again. Then put the LLQ policy back:
+
+```ios R1
+R1# configure terminal
+R1(config)# interface gigabitethernet0/1
+R1(config-if)# no service-policy output SHAPE-30M
+R1(config-if)# service-policy output WAN-OUT
+R1(config-if)# end
+R1# show running-config | include service-policy|interface G
+```
+
+:::expected
+Under `Traffic Shaping` the table reads Target/Average Rate `30000000/30000000`, Sustain bits/int `3750000`, Interval (ms) `125` and Increment (bytes) `468750`. Sustain bits per interval is Bc and Interval is Tc: 30,000,000 b/s × 0.125 s = 3,750,000 bits, which is 468,750 bytes. Excess bits/int, also `3750000`, is the excess burst (Be), an extra allowance the shaper may send after an idle period, and Byte Limit, `937500`, is Bc plus Be in bytes.
+
+Packet Tracer's interval is 125 ms; Step 4 used 10 ms and got 300,000 bits. Both average 30 Mb/s over a second. The longer interval sends bigger bursts with longer pauses between them, which is why a shaper in front of voice is given a short Tc.
+
+After the ping the class has counted its packets (five in the run for this lab: the four echo requests and one other packet R1 sent), `Packets Delayed` is 0 and `Shaping Active` reads `no`. Four pings are nowhere near 30 Mb/s, so the shaper never had to hold anything back.
+
+The last command lists `service-policy input MARK-IN` under `interface GigabitEthernet0/0` and `service-policy output WAN-OUT` under `interface GigabitEthernet0/1`. On real IOS you would keep the shaper and the LLQ together by nesting them: `service-policy WAN-OUT` inside the shaper's `class class-default`, so that the queues act on the shaped rate, as the lesson describes for the 20 Mb/s contract. Packet Tracer refuses a nested policy with the same `CBWFQ` message as in Step 14.
+:::
+
+```state
+{"status":"Shaper read · LLQ restored","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"SHAPE-30M on Gi0/1 output"}},{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"PC-A pings 10.28.2.10","tags":{"R1":"Counted · not delayed"}},{"event":["R1"],"wait":1.2,"tags":{"R1":"WAN-OUT back on Gi0/1 output"}}],"roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok"},{"node":"R1","peer":"SWB","text":"output WAN-OUT","tone":"ok","until":0},{"node":"R1","peer":"SWB","text":"output SHAPE-30M","from":0,"until":2},{"node":"R1","peer":"SWB","text":"output WAN-OUT","tone":"ok","from":2}],"rows":[["CIR","30,000,000 b/s"],["Tc","125 ms in Packet Tracer"],["Bc","3,750,000 bits · 468,750 bytes"],["Shaping active","No · four pings are far below the rate","dim"],["Final output policy","WAN-OUT on Gi0/1","ok"]]}
+```
+
+## Step 16: Extension: Save the evidence and finish cleanly
 
 For the paper steps, keep the voice-rate calculation, the DSCP conversions, the trust-boundary trace, the policing and shaping comparison with the Bc calculation, the drop-counter difference, the scheduler answers and the WRED prediction. For each, note what evidence on a real device would confirm it.
 
-If you performed the optional device experiment, add a three-state table for correct attachment, wrong-direction attachment and recovery. Record ingress/egress interface, request DSCP, relevant counter changes and an actual packet observation when available. Save that project as `qos-complete.pkt`. In an actual isolated router lab, save the intended configuration separately:
+If you performed the optional device experiment, add a three-state table for correct attachment, wrong-direction attachment and recovery. Record ingress/egress interface, request DSCP, relevant counter changes and an actual packet observation when available. Add the class that counted your pings in Step 14 and the Bc, Tc and rate you read in Step 15. Save that project as `qos-complete.pkt`. In an actual isolated router lab, save the intended configuration separately:
 
 ```ios R1
 R1# copy running-config startup-config
@@ -336,11 +420,11 @@ R1# copy running-config startup-config
 Accept the displayed destination filename with Enter before issuing another command.
 
 :::expected
-Your notes distinguish predicted behavior, worked examples and observations you actually made. The final experiment has only the Gi0/0 input attachment; the original baseline project remains available.
+Your notes distinguish predicted behavior, worked examples and observations you actually made. The final experiment has MARK-IN attached to Gi0/0 input and WAN-OUT attached to Gi0/1 output; if you stopped after Step 13 it has only the Gi0/0 input attachment. `copy running-config startup-config` answers `[OK]`. The original baseline project remains available.
 :::
 
 ```state
-{"status":"Evidence recorded","tone":"ok","focus":["R1"],"roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok"}],"rows":[["Final attachment","Gi0/0 input only","ok"],["Experiment saved","qos-complete.pkt"],["Baseline project","Still available"],["IOS router lab","copy running-config startup-config"]]}
+{"status":"Evidence recorded","tone":"ok","focus":["R1"],"roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok"},{"node":"R1","peer":"SWB","text":"output WAN-OUT","tone":"ok"}],"rows":[["Final attachments","Gi0/0 input MARK-IN · Gi0/1 output WAN-OUT","ok"],["Experiment saved","qos-complete.pkt"],["Baseline project","Still available"],["IOS router lab","copy running-config startup-config"]]}
 ```
 
 ## Troubleshooting
@@ -350,6 +434,7 @@ Your notes distinguish predicted behavior, worked examples and observations you 
 - Matches but no visible marking: confirm the action and inspect the egress header; document simulator limitations if it does not expose or implement the field.
 - Low average interface utilization with drops: identify whether the counter belongs to a policer or a queue, and consider bursts or a slower downstream service.
 - A command rejected by the simulator: use `?` to find the supported form. If there is none, finish that step on paper.
+- `service-policy` answers `CBWFQ : Can be enabled as an output feature only`: a policy that queues or shapes can only be attached with `output`, and Packet Tracer does not nest one policy inside another.
 
 ## Challenge
 
