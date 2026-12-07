@@ -30,6 +30,41 @@ function polish(html: string): string {
     .replace(/<\/h[12]>/g, "</h3>");
 }
 
+const TRY_IT = /<p>(<strong>Try it\.<\/strong>)([\s\S]*?)<\/p>/g;
+// A question letter starts a new question only at the start of the text or after the end of a sentence,
+// so "use the excerpt above for (a) and (b)" inside the lead stays where it is.
+const SENTENCE_END = /(?:[.?!:]|<\/code>|<\/em>|<\/strong>)(?:["”’')]|&quot;|&#39;)*$/;
+
+/**
+ * A practice paragraph that asks several lettered questions, "(a) … (b) … (c) …", is set as a list with one
+ * question per line. The text is unchanged, so the letters still match the answers in the box below it.
+ */
+export function splitTryIt(html: string): string {
+  return html.replace(TRY_IT, (whole, label: string, body: string) => {
+    const cuts: number[] = [];
+    let from = 0;
+    for (let code = 97; code <= 122; code++) {
+      const marker = `(${String.fromCharCode(code)}) `;
+      let at = body.indexOf(marker, from);
+      while (at !== -1) {
+        const before = body.slice(0, at).trimEnd();
+        if (before === "" || SENTENCE_END.test(before)) break;
+        at = body.indexOf(marker, at + 1);
+      }
+      if (at === -1) break;
+      cuts.push(at);
+      from = at + marker.length;
+    }
+    if (cuts.length < 2) return whole;
+    const lead = body.slice(0, cuts[0]).trim();
+    const items = cuts.map((at, i) => {
+      const part = body.slice(at, cuts[i + 1] ?? body.length).trim();
+      return `<li><span class="tryit-letter">${part.slice(0, 3)}</span> <span class="tryit-q">${part.slice(4)}</span></li>`;
+    });
+    return `<p class="tryit-lead">${label}${lead ? ` ${lead}` : ""}</p><ol class="tryit">${items.join("")}</ol>`;
+  });
+}
+
 /** Author-only notes (`<!-- VERIFY: ... -->` and any other HTML comment) never reach the reader, even inside code fences. */
 export function stripComments(src: string): string {
   return (src ?? "").replace(/<!--[\s\S]*?-->/g, "");
@@ -40,7 +75,7 @@ export function inlineHtml(md: string): string {
 }
 
 export function mdHtml(md: string): string {
-  return polish(marked.parse(stripComments(md)) as string);
+  return splitTryIt(polish(marked.parse(stripComments(md)) as string));
 }
 
 const FENCE = /^```\s*([A-Za-z0-9_-]*)\s*(.*)$/;

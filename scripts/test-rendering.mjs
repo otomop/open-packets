@@ -131,6 +131,23 @@ test("CLI display escapes text while keeping annotations as plain data", () => {
   assert.equal(line.note, "<note>");
 });
 
+test("lettered practice questions are set one per line and keep their letters", () => {
+  const html = parser.mdHtml('**Try it.** Use the excerpt above for (a) and (b). (a) Which address is it? (b) He says "Reload R1." (c) Is `show ip route` enough?');
+  assert.match(html, /<p class="tryit-lead"><strong>Try it\.<\/strong> Use the excerpt above for \(a\) and \(b\)\.<\/p>/);
+  const items = [...html.matchAll(/<li><span class="tryit-letter">\(([a-z])\)<\/span> <span class="tryit-q">([\s\S]*?)<\/span><\/li>/g)];
+  assert.deepEqual(items.map((m) => m[1]), ["a", "b", "c"]);
+  assert.equal(items[0][2], "Which address is it?");
+  assert.match(items[2][2], /^Is <code[^>]*>show ip route<\/code> enough\?$/);
+});
+
+test("a single practice question and a list written inside one sentence stay as a paragraph", () => {
+  const single = parser.mdHtml("**Try it.** Find the network and broadcast of `192.168.13.77/21`.");
+  assert.ok(!single.includes("<ol"));
+  const inline = parser.mdHtml("**Try it.** Name the plane for each: (a) SW1 tags a frame; (b) SW1 sends BPDUs; (c) a controller reads counters.");
+  assert.ok(!inline.includes("<ol"));
+  assert.match(inline, /^<p><strong>Try it\.<\/strong>/);
+});
+
 test("independent solutions start closed while guided observations remain visible", () => {
   const Markdown = runtime({
     react: require("react"),

@@ -293,6 +293,11 @@ button.link { min-height: 24px; }
 .md ul, .md ol { margin: 0 0 1.05em; padding-left: 22px; }
 .md li { margin: 6px 0; }
 .md li::marker { color: var(--accent-text); }
+/* Lettered practice questions sit one per line. The letter has its own column, so a wrapped question stays aligned. */
+.md p.tryit-lead { margin-bottom: .55em; }
+.md ol.tryit { list-style: none; padding-left: 0; display: grid; gap: .5em; }
+.md ol.tryit li { margin: 0; display: grid; grid-template-columns: 2.1em minmax(0, 1fr); }
+.md ol.tryit .tryit-letter { color: var(--accent-text); }
 .md code { font-size: .9em; background: var(--bg-3); padding: .1em .36em; }
 .md strong { font-weight: 700; }
 .md a { color: var(--accent-text); }
