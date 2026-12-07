@@ -59,6 +59,6 @@
       2
     ],
     "explanation": "Copying an image to flash changes nothing about what the device boots. Nothing sits between the boot markers, so R1 has no `boot system` command and loaded the first image it found in flash, the old one. The matching hash rules out a damaged file, and `0x2102` is the normal register value.",
-    "fix": "Name the image to load, save, and check what loads next before the reload:\n\n```ios R1\nR1# configure terminal\nR1(config)# boot system flash:c2900-universalk9-mz.SPA.157-3.M8.bin\nR1(config)# end\nR1# copy running-config startup-config\nR1# show boot\n```\nReload in an agreed window, then confirm the release with `show version`. Keep the old image in flash until the new one has booted and been tested: removing the `boot system` line is then the way back."
+    "fix": "Name the image to load, save, and check what loads next before the reload:\n\n```ios R1\nR1# configure terminal\nR1(config)# boot system flash:c2900-universalk9-mz.SPA.157-3.M8.bin\nR1(config)# end\nR1# copy running-config startup-config\nR1# show bootvar\n```\nReload in an agreed window, then confirm the release with `show version`. Keep the old image in flash until the new one has booted and been tested: removing the `boot system` line is then the way back."
   }
 ]
