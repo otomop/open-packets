@@ -777,5 +777,210 @@
       "1": "An unsupported command would be rejected as invalid input.",
       "3": "A missing file gives a file-not-found error before any hash is computed."
     }
+  },
+  {
+    "id": "file-management-q34",
+    "type": "single",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 is running `ip route 0.0.0.0 0.0.0.0 10.29.0.254`. A backup file contains `ip route 0.0.0.0 0.0.0.0 10.29.0.1` and no other static route. After `copy flash:R1-before.cfg running-config`, which default routes are configured?",
+    "options": [
+      "Only the route through 10.29.0.1",
+      "Only the route through 10.29.0.254",
+      "Both routes",
+      "Neither, because the merge is rejected"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A copy into running-config is a merge. Static routes are a list, so the line in the file is added and nothing removes the route that was already there. Only a `no ip route` line in the file, or `configure replace`, would remove it.",
+    "whyWrong": {
+      "0": "That is the result of `configure replace`, which makes the device match the file.",
+      "1": "The line in the file is entered like a typed command, so its route is added.",
+      "3": "A second default route is a valid command, so IOS accepts it."
+    }
+  },
+  {
+    "id": "file-management-q35",
+    "type": "single",
+    "objectives": [
+      "v2:4.2"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which command makes the running configuration match a complete backup file, including removing settings the file does not contain?",
+    "options": [
+      "`copy flash:R1-before.cfg running-config`",
+      "`copy flash:R1-before.cfg startup-config`",
+      "`configure replace flash:R1-before.cfg`",
+      "`copy running-config flash:R1-before.cfg`"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "`configure replace` compares the running configuration with the file and applies the differences, removals included. The file must be a complete configuration.",
+    "whyWrong": {
+      "0": "That is a merge: it adds and overwrites but removes nothing the file does not mention.",
+      "1": "That replaces the saved file and changes nothing that is running.",
+      "3": "That overwrites the backup with the current configuration."
+    }
+  },
+  {
+    "id": "file-management-q36",
+    "type": "single",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "R1 has two images in flash. An engineer enters `boot system flash:` followed by the new filename and immediately runs `reload`, answering `no` when asked to save. R1 comes up on the old image. Why?",
+    "options": [
+      "The new image failed its hash check",
+      "The `boot system` line was never in startup-config",
+      "The configuration register is `0x2142`",
+      "A reload always loads the first file in flash"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The router reads `boot system` from startup-config when it starts. The line existed only in running-config and was discarded by the reload, so the router fell back to the first image in flash.",
+    "whyWrong": {
+      "0": "Nothing in the scenario checked a hash, and a classic router does not compare one with a published value by itself.",
+      "2": "Register `0x2142` would bring the router up with an empty configuration, not on a different image.",
+      "3": "That is only the behaviour when no `boot system` line is saved."
+    }
+  },
+  {
+    "id": "file-management-q37",
+    "type": "single",
+    "objectives": [
+      "v2:4.2"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "During `copy tftp: flash:` the router prints `Destination filename [c2900-universalk9-mz.SPA.155-3.M4a.bin]?` and you press Enter. What happens?",
+    "options": [
+      "The copy is cancelled and nothing is written",
+      "The file is stored under the bracketed name",
+      "The router asks for the name again",
+      "The file is merged into running-config"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A value in square brackets is the default answer, and Enter accepts it. Here the default is the source filename, which is the name you want an image to keep.",
+    "whyWrong": {
+      "0": "Enter accepts the default. It does not cancel.",
+      "2": "The prompt repeats only when there is no default and you give no answer.",
+      "3": "The destination is flash, so the file is only stored."
+    }
+  },
+  {
+    "id": "file-management-q38",
+    "type": "single",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A router starts with configuration register `0x2142` and offers the setup dialog. The engineer answers `no`, enters privileged mode and immediately runs `copy running-config startup-config`. What is the result?",
+    "options": [
+      "The saved configuration is loaded into running-config",
+      "An almost empty file overwrites the saved one",
+      "The register returns to `0x2102`",
+      "Nothing changes until the next reload"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "With `0x2142` the router ignored startup-config, so running-config is almost empty. Saving it writes that empty configuration over the good one. Load the saved settings first with `copy startup-config running-config`.",
+    "whyWrong": {
+      "0": "That is `copy startup-config running-config`, the opposite direction.",
+      "2": "Only `config-register 0x2102` changes the register.",
+      "3": "The saved file is overwritten at once."
+    }
+  },
+  {
+    "id": "file-management-q39",
+    "type": "single",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "A script must list the files in a directory on a server before it downloads one, and the session must be encrypted. Which protocol fits?",
+    "options": [
+      "TFTP",
+      "FTP",
+      "SCP",
+      "SFTP"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "SFTP runs inside SSH, so it is encrypted, and it can list and manage files as well as transfer them.",
+    "whyWrong": {
+      "0": "TFTP cannot list a directory and encrypts nothing.",
+      "1": "FTP can list, but the login and the data cross the network in clear text.",
+      "2": "SCP is encrypted but only copies files that you name."
+    }
+  },
+  {
+    "id": "file-management-q40",
+    "type": "single",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An engineer enters `copy tftp: running-config` on R1 and gives the server address and a filename. Which statement is correct?",
+    "options": [
+      "R1 is the client, and the file is merged into the active configuration",
+      "R1 is the server, and the file replaces the active configuration",
+      "R1 is the client, and the file replaces the saved configuration",
+      "R1 is the server, and the file is stored in flash unchanged"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The device that starts the transfer is the client, whichever way the data flows. The destination is running-config, so the commands in the file are entered one by one as a merge.",
+    "whyWrong": {
+      "1": "The TFTP server is the listening application on the other machine, and a copy into running-config merges.",
+      "2": "The destination named in the command is running-config, not startup-config.",
+      "3": "R1 started the transfer, and nothing in the command names flash."
+    }
+  },
+  {
+    "id": "file-management-q41",
+    "type": "single",
+    "objectives": [
+      "v2:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "An upgrade copied a new image to flash and kept the old one. After the reload the new release drops a routing adjacency that the old one held. What is the quickest way back to the old software?",
+    "options": [
+      "Run `configure replace` with last week's backup",
+      "Set the configuration register to `0x2142`",
+      "Make `boot system` name the old image, save and reload",
+      "Copy the old image file into running-config"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The old image is still in flash, so pointing `boot system` at it, saving and reloading returns the router to the software that worked. That is the reason to keep the old image until the new one has proved itself.",
+    "whyWrong": {
+      "0": "That restores a configuration. It does not change which software image is loaded.",
+      "1": "That makes the router ignore its saved configuration. The image stays the same.",
+      "3": "An image is a binary file, not a list of commands, so it cannot be merged."
+    }
   }
 ]

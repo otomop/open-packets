@@ -5,7 +5,7 @@ title: Configuration and software files
 subtitle: Back up safely, choose the correct transfer protocol, and distinguish a staged file from an active configuration.
 part: services
 domain: services
-minutes: { lesson: 70, lab: 50 }
+minutes: { lesson: 80, lab: 50 }
 summary: Read IOS storage and copy destinations, explain TFTP and FTP, perform isolated SCP/SFTP backups and staging, and verify files without blindly replacing configuration or activating software.
 objectives:
   v1: ["4.9"]
@@ -146,6 +146,12 @@ For example, `copy running-config tftp:` means the router is the client and send
 
 A URL can specify protocol, user, server and path. For example, a supporting IOS XE SFTP client can read `sftp://ccnafile@10.29.0.100//home/ccnafile/ccna-files/probe.txt` and write `flash:probe-sftp.txt`. The second slash after the host starts an absolute path on the server. Let the router prompt for the password instead of writing it into the URL, where it would end up in your notes and logs.
 
+**Try it.** For each command, name the source and the destination, say which device is the client, and say what changes on R1. (a) `copy startup-config tftp:` (b) `copy tftp: running-config` (c) `copy flash:R1-before.cfg startup-config` (d) `copy running-config startup-config`
+
+:::solution
+(a) Source: R1's saved configuration. Destination: a file on the TFTP server. R1 is the client, and nothing on R1 changes. (b) Source: a file on the server. Destination: the active configuration. R1 is the client again, and the file's commands are merged into what is running at once; startup-config is untouched. (c) Both ends are on R1, so there is no client and no server. The saved file is replaced, and what is running stays as it is until the next reload. (d) Both ends are on R1. Startup-config becomes a copy of what is running now.
+:::
+
 ## TFTP, FTP, SCP and SFTP
 
 **TFTP**, the Trivial File Transfer Protocol, is the simplest way to move a file. It runs over UDP, has no login and no encryption, and can only read or write a named file; it cannot even list a directory. That simplicity is why it is still used to load IOS images and configurations on a trusted management network, and why it must not carry secrets across an untrusted one. The client sends its first request to UDP port 69 on the server. The server answers from a new port that it picks for that transfer, and the rest of the exchange uses that port, so a firewall has to allow more than port 69.
@@ -177,15 +183,29 @@ For SFTP, IOS XE platforms such as the Catalyst 9300 are a **client** only. The 
 
 One compatibility problem is common. Since OpenSSH 9.0, the workstation `scp` program uses the SFTP protocol underneath, which an IOS SCP server does not accept, so the copy fails after a successful login. `scp -O` forces the original SCP protocol. The session is still encrypted by SSH.
 
+**Try it.** Choose a protocol for each job and give the reason. (a) Load an IOS image onto a new router over a cable that connects only your laptop and the router. (b) Send tonight's running-config to a backup server in another building. (c) A script on a workstation must list the files in a server directory before it fetches one, and the files hold passwords.
+
+:::solution
+(a) TFTP is acceptable: the image is public software, the link is isolated, and you check the hash afterwards. (b) SCP or SFTP, because the configuration holds password hashes, secrets and the addressing plan and crosses a shared network. (c) SFTP: it can list a directory and it is encrypted. TFTP cannot list, FTP would expose the login and the contents, and SCP only copies files you name.
+:::
+
 ## Merge, replace and archive
 
 Copying a file into running-config enters its commands one by one, as if you had typed them. This is a **merge**: the file's commands are added to what is already running, and everything the file does not mention is left alone. A file containing `hostname R1` changes the hostname. A loopback that was created after the backup was taken is not in the file, so it stays.
 
 A merge removes something only when the file contains a `no` command for it. A merge can also succeed in part: IOS rejects any line the running software does not accept and carries on with the rest, so read the messages printed during the copy.
 
+Whether a merged line overwrites or adds depends on the kind of setting. A setting that holds one value, such as the hostname or an interface's IP address, takes the value in the file. A setting that is a list, such as static routes or `ntp server` lines, gains the file's entries and keeps its own.
+
 Copying a file into startup-config replaces the saved file and changes nothing that is running. The device reads it at the next reload. Until then, do not run `copy running-config startup-config`, or you overwrite the file you just restored. The lab shows the difference without a reload.
 
 `configure replace flash:R1-before.cfg` goes further than a merge. IOS compares the running configuration with the file and applies the differences, removals included, so the device ends up matching the file. The file must be a **complete** configuration, not a fragment. Because the command can remove settings your own session depends on, keep console access while you use it. Packet Tracer does not offer it.
+
+**Try it.** R1 is running `hostname R1-TEST`, an interface `Loopback9` with the address `10.9.9.9/32`, and the static route `ip route 0.0.0.0 0.0.0.0 10.29.0.254`. The backup `flash:R1-before.cfg` is a complete configuration that contains `hostname R1` and `ip route 0.0.0.0 0.0.0.0 10.29.0.1`, and has no Loopback9. Predict the hostname, the loopback and the default routes (a) after `copy flash:R1-before.cfg running-config`, and (b) after `configure replace flash:R1-before.cfg` instead.
+
+:::solution
+(a) The hostname becomes `R1`, because a device has one hostname and the file's line overwrites it. Loopback9 stays, because the file never mentions it. Both default routes are now configured: a static route is added to the list, and nothing removed the old one, so R1 can still send traffic to a next hop that was meant to be gone. (b) The device matches the file: hostname `R1`, no Loopback9, and only the route through `10.29.0.1`. After a merge you would have to find and remove the leftovers yourself with `no` commands.
+:::
 
 The `archive` feature saves numbered copies of the configuration to a path you choose, each time you save or at a set interval. Copies kept on the device are lost with the device, so point the archive at a server when you can. Rollback automation is outside this chapter.
 
@@ -213,6 +233,43 @@ If the values differ, stop. Check that you compared the right file with the righ
 
 Older IOS routers boot a single image file. `boot system flash:FILENAME` in global configuration names the image to load at the next reload; without it the router loads the first image it finds in flash. An IOS XE device in install mode boots `packages.conf` instead, a list that points to several package files, so copying that one file does not back up the software. `show version` names the running image, and `show boot` (`show bootvar` on some routers) shows what loads next.
 
+### Worked example: one upgrade from start to finish
+
+R1 is the 2911 from the listings above, running 15.1(4)M4. The approved new image is `c2900-universalk9-mz.SPA.155-3.M4a.bin`, 103,917,116 bytes, on the TFTP server `10.29.0.100` in an isolated management network.
+
+**1. Check that the device can take it.** The name starts with `c2900`, so the image is for this platform. `show version` gave about 512 MB of RAM and a 256 MB flash card; compare both with the figures in the release notes. `dir flash:` shows 180,000,000 bytes free and the image needs 103,917,116, so the old and new images fit side by side and nothing has to be deleted.
+
+**2. Copy it.**
+
+```output R1# copy tftp: flash: (excerpt)
+Address or name of remote host []? 10.29.0.100
+Source filename []? c2900-universalk9-mz.SPA.155-3.M4a.bin
+Destination filename [c2900-universalk9-mz.SPA.155-3.M4a.bin]?
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!  ← many rows of these
+[OK - 103917116 bytes]  ← compare with the download page
+
+103917116 bytes copied in 412.588 secs (251866 bytes/sec)
+```
+
+Pressing Enter at the third prompt keeps the same filename. A copy this large takes minutes over TFTP, because every 512-byte block waits for its acknowledgement.
+
+**3. Check it before you trust it.** `dir flash:` now lists both images, with about 76,000,000 bytes free. `verify /md5 flash:c2900-universalk9-mz.SPA.155-3.M4a.bin` prints a row of dots while it reads the file, then `Done!` and a 32-digit hash. Compare that value with the MD5 on Cisco's download page for this file. At this point the image is staged and verified, and R1 is still running 15.1(4)M4.
+
+**4. Activate it in a maintenance window.**
+
+```ios R1
+R1(config)# no boot system
+R1(config)# boot system flash:c2900-universalk9-mz.SPA.155-3.M4a.bin
+R1(config)# boot system flash:c2900-universalk9-mz.SPA.151-4.M4.bin
+R1(config)# end
+R1# copy running-config startup-config
+R1# reload
+```
+
+IOS tries the `boot system` lines in the order they appear in the configuration, and a new line is added below the existing ones, so `no boot system` clears any old lines first. The second line is a safety net: if the new file is missing or cannot be loaded, the router tries the old one. The router reads these lines from startup-config when it starts, which is why the save comes before the reload.
+
+**5. Prove it, and keep the way back.** After the reload, `show version` must report Version 15.5(3)M4a and name the new file under `System image file is`. Then test what the router is there to do: interfaces up, routes present, neighbors formed. Leave the old image in flash until the new release has run for a while. If the new release misbehaves, enter the two `boot system` lines in the opposite order, save and reload. Only when you are sure, remove the old file with `delete flash:` and its filename.
+
 The **configuration register** on classic routers controls how the device starts. The normal value is `0x2102`. `0x2142` tells the router to ignore startup-config at boot. Password recovery uses it to get past a forgotten password, and it explains a router that comes up with an empty configuration although startup-config is intact. `show version` displays the current value on its last line.
 
 Password recovery on a classic router follows from that. Interrupt startup with a break to reach ROMMON, enter `confreg 0x2142` and `reset`. The router boots without its saved configuration, so no password is asked for. Enter privileged mode, load the saved settings with `copy startup-config running-config`, set a new enable secret, and bring the interfaces back up with `no shutdown`, because a merged configuration leaves them administratively down. Then put the register back with `config-register 0x2102` and save. If you forget that last step, the router ignores its configuration again at the next reload.
@@ -233,6 +290,12 @@ The error tells you where to look:
 
 After every copy, check the destination: the right filename, a plausible size, readable text for a configuration and a matching hash for an image. After applying a configuration, read the result with `show running-config` and test the feature. A clean transfer means the file arrived, not that the device now behaves as you intended.
 
+**Try it.** For each case, say where the fault is and what you would check first. (a) `copy running-config tftp:` prints a row of dots and then a `Timed out` error, although a ping from R1 to the server succeeds. (b) An FTP login to the server is accepted, but a directory listing never returns. (c) After a power cut R1 offers the initial configuration dialog, as if it were new. You answer `no`, and `show startup-config` still lists the full configuration. (d) A workstation's `scp` to S1 accepts the password and then fails at once.
+
+:::solution
+(a) The path works, so the fault is at the service: the TFTP server is not running, or something blocks UDP 69. Check the server before the network. (b) The control connection on TCP 21 works and the separate data connection does not. A firewall or NAT device is in the way; switch the client to passive mode. (c) The saved file is intact but was ignored, so read the last line of `show version`: the configuration register is `0x2142`. Load the settings with `copy startup-config running-config`, bring the interfaces up with `no shutdown`, set `config-register 0x2102`, and only then save. Saving first would write the empty running configuration over the good one. (d) Authentication worked, so look at what comes after it: a modern OpenSSH client speaking SFTP to an SCP-only server (use `scp -O`), a missing `ip scp server enable`, or a user who is not authorized at privilege level 15.
+:::
+
 ## Exam focus
 
 - `copy source destination`: a copy into running-config merges, a copy into startup-config replaces the saved file, and a copy into flash only stores a file.
@@ -243,5 +306,7 @@ After every copy, check the destination: the right filename, a plausible size, r
 - Check a transferred image with `verify /sha512` or `verify /md5` against the hash Cisco publishes before it is used.
 - `show file systems` and `dir` show where files are. `show version` shows the running image, the RAM and the configuration register.
 - Configuration register `0x2102` is normal; `0x2142` ignores startup-config and is the basis of password recovery.
+- A merge overwrites single-value settings and adds to lists. Only `configure replace` removes what the file does not contain.
+- `boot system` lines are tried in order and are read from startup-config, so save before the reload. With none, the router loads the first image in flash.
 
 For v1.1, describe what TFTP and FTP do and how they differ. For v2.0, carry out a secure backup and a secure file transfer with SCP or SFTP. Packet Tracer does not run either, so the lab's last step gives you real SCP and SFTP output to interpret.

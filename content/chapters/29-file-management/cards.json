@@ -198,5 +198,45 @@
     "tags": [
       "troubleshoot"
     ]
+  },
+  {
+    "id": "file-management-c35",
+    "front": "In a merge, which settings are overwritten and which are added to?",
+    "back": "A single-value setting such as the hostname takes the value in the file. A list such as static routes gains the entries in the file and keeps its own.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "file-management-c36",
+    "front": "How does a classic IOS router choose the image it loads?",
+    "back": "It tries the `boot system` lines in the order they appear in startup-config. With none, or if all fail, it loads the first image in flash.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "file-management-c37",
+    "front": "You add a `boot system` line when older ones exist. Where does it go, and what do you do about it?",
+    "back": "It is added below the existing lines, which are tried first. Enter `no boot system` to clear the list, then add the lines in the order you want.",
+    "tags": [
+      "command"
+    ]
+  },
+  {
+    "id": "file-management-c38",
+    "front": "A router boots with register `0x2142` and an empty running-config. What must you not do first?",
+    "back": "Do not save. Saving writes the empty configuration over the good one. First run `copy startup-config running-config`.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "file-management-c39",
+    "front": "What are the five steps of an image upgrade?",
+    "back": "Check platform, RAM and free flash. Copy the image. Check its size and hash. Set `boot system`, save and reload. Confirm with `show version` and keep the old image for a while.",
+    "tags": [
+      "concept"
+    ]
   }
 ]
