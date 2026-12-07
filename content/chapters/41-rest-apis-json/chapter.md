@@ -58,6 +58,26 @@ Chapter 40 used a successful `GET` response to discuss controller inventory fres
 
 The v1.1 objectives ask you to describe REST API characteristics and recognize the components of JSON. The v2.0 blueprint does not list them separately, but you need both to follow chapters 42 and 43.
 
+**Try it.** (a) The CLI is built for a person and an API for a program. Give one practical difference in what each returns. (b) What is the API called that a controller offers to scripts and other systems? (c) Which HTTP method goes with each of create, read, replace, partial modification and remove? (d) Which header describes the body of a message, and which says which response formats the client accepts? (e) A script sends a Basic credential over plain HTTP. Is the credential encrypted? What does encrypt the connection? (f) A controller's response contains `"reachable": true`. What does that field report? (g) A controller answers that a task was accepted. Has the device changed yet? (h) Name the six kinds of value in JSON.
+
+:::solution
+(a) The CLI prints aligned columns for eyes to read, and the layout changes between software versions. An API returns data with named, typed fields.
+
+(b) The northbound API.
+
+(c) `POST`, `GET`, `PUT`, `PATCH` and `DELETE`.
+
+(d) `Content-Type` describes the body. `Accept` lists the response formats the client accepts.
+
+(e) No. Basic encoding does not encrypt. HTTPS does, with TLS, and the client must still verify the certificate and the hostname.
+
+(f) The result of the controller's last poll, not the device's state at this moment.
+
+(g) Not yet. An accepted task is not yet a changed device.
+
+(h) Objects, arrays, strings, numbers, booleans and `null`.
+:::
+
 ## What makes an API RESTful
 
 **Representational State Transfer (REST)** is a set of design rules for web APIs, not a protocol. An API that follows them is called RESTful. There are six:

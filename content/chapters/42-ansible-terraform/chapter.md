@@ -76,6 +76,26 @@ A concrete case: the baseline for all ten branch routers says `ntp server 10.42.
 
 **Infrastructure as code**, or IaC, expresses infrastructure definitions in files that can be reviewed and versioned. Kept in a version-control repository, the files show who changed what and when, and a change can be reviewed before it runs. A good change record names the approved intent, the file revision, the targets, the run result and the verification test.
 
+**Try it.** (a) Ten routers need the same NTP server line. Give two advantages of applying it with automation over typing it on each router. (b) The run reports success on all ten routers. Are you finished? (c) What is configuration drift? Is it always a mistake? (d) In the R4 story, a run is about to remove `ntp server 10.42.0.11`. What do you do first, and why? (e) What is infrastructure as code, and what does a version-control repository add? (f) Name the five things in a good change record. (g) What does idempotence mean? An idempotent task makes sure that one NTP line exists, and the playbook runs twice. What does the second run change? (h) Is Terraform state the same thing as a router's startup configuration?
+
+:::solution
+(a) Any two of these: you type the change once, a colleague can review the file, every router gets the same line, and the results are collected in one run.
+
+(b) No. Check that each router has synchronized to the server.
+
+(c) A difference between the actual configuration and the intended baseline. No: an emergency manual change can create drift while it restores service.
+
+(d) Find out why the difference exists. Otherwise automation can undo a necessary repair.
+
+(e) Infrastructure definitions written in files that can be reviewed and versioned. The repository shows who changed what and when, and lets a change be reviewed before it runs.
+
+(f) The approved intent, the file revision, the targets, the run result and the verification test.
+
+(g) Repeating an operation with the same intended state makes no further change once that state is satisfied. The second run changes nothing.
+
+(h) No. State associates the resource addresses in the Terraform configuration with the objects Terraform manages.
+:::
+
 ## Comparing Ansible and Terraform
 
 The two tools start from different jobs. **Ansible** configures things that already exist: it runs a list of tasks, in order, on the devices in its inventory. **Terraform** provisions things: you declare the resources that should exist and it works out what to create, change or destroy.

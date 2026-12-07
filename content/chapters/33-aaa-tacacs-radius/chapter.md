@@ -107,6 +107,26 @@ The network device is called the **NAS**, network access server, in AAA terminol
 
 Plan for the day the server is unreachable. Keep one local account with a strong `secret` on every device, make sure it works from the console, and use it only when the server cannot be reached. Later in the chapter you will see that IOS enforces this: the local account is tried only when no server answers.
 
+**Try it.** (a) Forty devices use local usernames only, and an administrator leaves the company. What has to be done? What would it take with a central AAA server? (b) Three engineers share one local account. What can the logs no longer tell you? (c) What is the NAS in AAA terminology? Which source address does the server see on an AAA request, the administrator's PC or the device? (d) A new router points at the AAA server, but every login through the server fails. Name two mistakes in the pairing of router and server that cause this. (e) Is the shared key a user's password? What does it protect? (f) Why does every device keep one local account? (g) Which Cisco product is an AAA server, and which two protocols does it speak? (h) With local usernames only, what is the only control over which commands a user may run?
+
+:::solution
+(a) Remove the account on each of the forty devices. With a central server you remove it once, and access ends everywhere.
+
+(b) Who did what.
+
+(c) The network device itself, the network access server. The server sees one of the device's own IP addresses, not the administrator's.
+
+(d) The server has no client entry for the router's address, so it ignores the requests. Or the shared key differs, so the server cannot read them.
+
+(e) No. It protects the conversation between the device and the server.
+
+(f) For recovery on the day the server cannot be reached. Use it only then.
+
+(g) Cisco ISE. It speaks RADIUS and TACACS+.
+
+(h) Privilege levels.
+:::
+
 ## TACACS+ versus RADIUS
 
 A device can talk to the AAA server with either of two protocols. The exam expects you to know each row of this comparison.

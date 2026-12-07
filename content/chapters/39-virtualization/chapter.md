@@ -63,6 +63,26 @@ The boundaries stack. A guest VM might connect to VLAN 10, whose gateway is in V
 
 Sharing is also the risk. Two application VMs on one server reboot independently, yet both stop when that server loses power. Separate hosts may still share storage, a switch or a power feed, so trace what is shared before you call a design redundant.
 
+**Try it.** (a) What does a kernel do? Which has a kernel of its own, a VM or a container? (b) Say what remains shared with each mechanism: VMs, containers, VLANs on a virtual switch, and VRFs. (c) Ten VMs run on one host. Has virtualization created more CPU or memory? (d) Two VMs that back each other up run on one server, and the server loses power. What happens, and what should you have traced first? (e) A VM is in VLAN 10, whose gateway is in VRF BLUE. Name the three boundaries and say what each one separates. (f) Does a VRF encrypt traffic? (g) Can the host of a container be a VM? (h) Before virtualization, why did most servers sit nearly idle, and what does virtualization turn "install a server" into?
+
+:::solution
+(a) It schedules the processor, manages memory and controls devices for the applications above it. A VM boots its own kernel. A container uses the kernel of its host.
+
+(b) VMs share the physical host's resources. Containers share the host's kernel. VLANs share the physical NICs and uplinks. VRFs share the router's hardware and software.
+
+(c) No. The VMs compete for what the host has.
+
+(d) Both VMs stop. Trace what is shared, such as the server, storage, a switch or a power feed, before you call a design redundant.
+
+(e) The VM boundary separates its operating system from its neighbors'. The VLAN separates its broadcasts. The VRF decides which routing table handles its packets.
+
+(f) No. It gives one router several separate routing tables.
+
+(g) Yes.
+
+(h) The usual practice was one application per physical server. With VMs, installing a server becomes copying a file.
+:::
+
 ## Hypervisors and virtual machines
 
 A **hypervisor**, also called a virtual machine monitor, is the software that divides one physical server, the **host**, among several VMs. Each VM is a **guest**: the hypervisor gives it a virtual CPU, memory, disk and network adapter, and schedules all the guests onto the real hardware. The guest boots an ordinary operating system as if it owned a whole computer. The Catalyst 9800-CL controller from [chapter 37](#/chapter/wireless-architecture) is a VM of this kind.

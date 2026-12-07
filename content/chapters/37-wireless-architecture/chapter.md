@@ -291,6 +291,26 @@ Give the virtual interface an unused, non-routed address such as `192.0.2.1`; ol
 
 Catalyst 9800 replaces this model with IOS XE interfaces plus **profiles** and **tags**. APs join its wireless management interface. A WLAN profile holds the SSID and security settings; a policy profile holds client policy such as the VLAN and central or local switching. A policy tag pairs the two and is assigned to APs. The VLAN in a policy profile does the job of an AireOS dynamic interface. Chapter 38 applies the WLAN settings through the GUI.
 
+**Try it.** (a) On an AireOS controller, what is the difference between a port and an interface? (b) Which port carries AP and client traffic in normal operation, and what does it connect to? (c) The in-band path through a controller's distribution system ports is broken. Which two ports still give you out-of-band access? (d) A site has client VLANs 20, 30 and 40. How many dynamic interfaces does the controller need, and what does each one hold? (e) Is the virtual interface the clients' default gateway? What is it for? (f) The management interface is in `10.10.10.0/24`. May the service-port interface be `10.10.10.50`? (g) On a Catalyst 9800, which profile holds the SSID and security settings, which holds the VLAN, and what pairs the two? (h) Which Catalyst 9800 setting does the job of an AireOS dynamic interface?
+
+:::solution
+(a) A port is a physical connector. An interface is a logical item with an IP address and, where relevant, a VLAN.
+
+(b) The distribution system port. It connects to a switch trunk, and several ports can form a LAG.
+
+(c) The service port and the console port.
+
+(d) Three, one for each client VLAN. Each holds an address in its VLAN, plus that VLAN's gateway and DHCP server.
+
+(e) No. It is an address the controller presents to clients for jobs such as DHCP relay and web authentication.
+
+(f) No. The service-port interface must be in a different subnet from the management interface.
+
+(g) The WLAN profile holds the SSID and security settings. The policy profile holds the VLAN. A policy tag pairs them and is assigned to APs.
+
+(h) The VLAN in a policy profile.
+:::
+
 ## Configure the AP and controller links
 
 Choose each switchport from the frames on its cable: which arrive untagged and which arrive tagged. Applied to the devices in this chapter:
