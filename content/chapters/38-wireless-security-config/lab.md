@@ -286,7 +286,7 @@ Open `wlan-security-baseline.pkt` from the core and save a working copy as `wlan
 Before you reconnect, predict which stage will fail and whether the SSID will still be listed. Watch the client's message and the controller's client entry, and compare the entry with the records in Step 8. Then try the WEB1 page. Do not restore the key yet.
 
 :::expected
-The connection fails at the key exchange, because the four-way handshake cannot complete with a wrong passphrase. The SSID is still listed, and LT1 may still display its old IP address; neither shows that the new attempt succeeded. The WEB1 page does not load.
+The connection fails at the key exchange, because the four-way handshake cannot complete with a wrong passphrase. The SSID is still listed, and LT1 may still display its old IP address; neither shows that the new attempt succeeded. In this course's Packet Tracer 9.0.1 run with a WRT300N in place of the controller, the laptop dropped its address instead and showed `DHCP request failed.` The WEB1 page does not load.
 :::
 
 ```state

@@ -126,16 +126,16 @@ This optional step shows the join order from the lesson: a client can see an SSI
 In PC Wireless, reconnect to CCNA-LAB and enter Cedar-Lab-2025! as the key. Change nothing on the router. Then ping 192.168.80.20, request `http://192.168.80.20` again, and note what the laptop shows.
 
 :::expected
-The ping and the page both fail, because the wrong passphrase stops the WPA2 key exchange and no data can pass. The SSID is still listed, and the laptop may still show its old IP address. A visible SSID and a remembered address do not mean the laptop is on the network.
+The ping and the page both fail, because the wrong passphrase stops the WPA2 key exchange and no data can pass. The SSID is still listed. In this course's Packet Tracer 9.0.1 run with the same router and laptop models, the laptop gave no error message: the Link Information tab read `No association with access point`, IP Configuration showed `DHCP request failed.` with empty address fields, and `ipconfig` showed 0.0.0.0. A real client often keeps displaying its old address for a while instead. Either way, a visible SSID or a remembered address does not mean the laptop is on the network.
 :::
 
 ```state
-{"status":"Wrong key · data fails","tone":"bad","focus":["L"],"chips":[{"node":"W","text":"DHCP .100–.149"},{"node":"W","text":"CCNA-LAB · channel 1"},{"node":"W","text":"WPA2-Personal · AES"},{"node":"L","text":"Key Cedar-Lab-2025!","tone":"bad","from":0},{"node":"L","text":"Old lease may remain"},{"node":"S","text":"HTTP On","tone":"ok"}],"flows":[{"event":["L"],"wait":1.2,"tags":{"L":"Passphrase → Cedar-Lab-2025!"}},{"path":["L","W","S"],"label":"Fresh HTTP request and ping","stop":"L","stopText":"No WPA2 keys · wrong passphrase"}],"rows":[["Laptop passphrase","Cedar-Lab-2025!","bad"],["WPA2 key establishment","Fails","bad"],["SSID · old lease","May still appear","dim"],["Router and DHCP","Unchanged"]]}
+{"status":"Wrong key · data fails","tone":"bad","focus":["L"],"chips":[{"node":"W","text":"DHCP .100–.149"},{"node":"W","text":"CCNA-LAB · channel 1"},{"node":"W","text":"WPA2-Personal · AES"},{"node":"L","text":"Key Cedar-Lab-2025!","tone":"bad","from":0},{"node":"L","text":"Lease dropped in Packet Tracer"},{"node":"S","text":"HTTP On","tone":"ok"}],"flows":[{"event":["L"],"wait":1.2,"tags":{"L":"Passphrase → Cedar-Lab-2025!"}},{"path":["L","W","S"],"label":"Fresh HTTP request and ping","stop":"L","stopText":"No WPA2 keys · wrong passphrase"}],"rows":[["Laptop passphrase","Cedar-Lab-2025!","bad"],["WPA2 key establishment","Fails","bad"],["SSID","Still listed","dim"],["Laptop address","0.0.0.0 in Packet Tracer","dim"],["Router and DHCP","Unchanged"]]}
 ```
 
 ## Step 8 — Optional security refresher: restore and verify
 
-Reconnect to CCNA-LAB with the correct key, Cedar-Lab-2026!. If the laptop has no address, set IP Configuration to Static and back to DHCP to request one. Repeat both pings and the HTTP request.
+Reconnect to CCNA-LAB with the correct key, Cedar-Lab-2026!. In the Packet Tracer 9.0.1 run the lease came back by itself once the laptop had rejoined. If the laptop still has no address, set IP Configuration to Static and back to DHCP to request one. Repeat both pings and the HTTP request.
 
 :::expected
 The pings and the page work again. If they do not, compare the SSID, the security mode, the encryption and the passphrase on both sides before you change anything else.
@@ -234,7 +234,7 @@ Find the SSID and BSSID, the radio type, the band and channel, the authenticatio
 ## Troubleshooting
 
 - CCNA-LAB is not listed: check that the laptop has the wireless module and is powered on, that SSID Broadcast is enabled on the router, and click Refresh in PC Wireless.
-- CCNA-LAB is listed but nothing works: compare the security mode, the encryption and the exact passphrase on both sides, then check that IP Configuration is set to DHCP. An old address can remain after a failed reconnection.
+- CCNA-LAB is listed but nothing works: compare the security mode, the encryption and the exact passphrase on both sides, then check that IP Configuration is set to DHCP. Packet Tracer shows no error for a wrong key; look for `No association with access point` on the Link Information tab. On a real client an old address can remain after a failed reconnection.
 - The laptop reaches .1 but not .20: check the server's address and mask, its cable to Ethernet 1 and that HTTP is On. The server's gateway setting does not matter for a ping inside one subnet.
 - The optional second AP does not work: check its cable to Ethernet 2 and that its SSID, security and passphrase match the router's exactly.
 
