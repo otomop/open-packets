@@ -166,5 +166,61 @@
     "tags": [
       "models"
     ]
+  },
+  {
+    "id": "network-models-c35",
+    "front": "Which header sizes should you know: Ethernet, IPv4, TCP and UDP?",
+    "back": "Ethernet: a 14-byte header and a 4-byte FCS trailer. IPv4: 20 bytes without options. TCP: 20 bytes without options. UDP: 8 bytes.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "network-models-c36",
+    "front": "What are the IPv4 protocol numbers for ICMP, TCP and UDP?",
+    "back": "1, 6 and 17. The protocol number tells the receiver what is inside the packet, as the EtherType does for a frame.",
+    "tags": [
+      "number"
+    ]
+  },
+  {
+    "id": "network-models-c37",
+    "front": "What is same-layer interaction?",
+    "back": "Each layer's header is read only by the same layer on another device: TCP by the destination host, IP by every router and the destination host, Ethernet by the device at the other end of the link.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "network-models-c38",
+    "front": "How is an ARP message carried, and where does the exam place ARP?",
+    "back": "Directly in an Ethernet frame with EtherType 0x0806 and no IP header, which is why it never crosses a router. The exam files it under Layer 2.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "network-models-c39",
+    "front": "How are a hub, a switch, a router and a firewall classified by layer?",
+    "back": "By the highest layer each reads to forward. Hub: Layer 1, it repeats bits. Switch: Layer 2, MAC addresses. Router: Layer 3, IP addresses. Firewall: up to ports and often application data.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "network-models-c40",
+    "front": "A ping to the server succeeds and the web page does not load. What has the ping proved, and where do you look?",
+    "back": "Layers 1 to 3 in both directions. Look at Layers 4 to 7: is the service running and listening on its port, or is a filter blocking it? ICMP uses no port.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "network-models-c41",
+    "front": "Give the transport and port for FTP, TFTP, SNMP, NTP and syslog.",
+    "back": "FTP TCP 20 and 21; TFTP UDP 69; SNMP UDP 161; NTP UDP 123; syslog UDP 514.",
+    "tags": [
+      "number"
+    ]
   }
 ]

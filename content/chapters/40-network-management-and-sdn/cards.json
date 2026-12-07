@@ -174,5 +174,93 @@
     "tags": [
       "compare"
     ]
+  },
+  {
+    "id": "network-management-and-sdn-c38",
+    "front": "OpenFlow versus OpFlex?",
+    "back": "OpenFlow lets a controller program a switch's flow table directly; it is the classic open SDN protocol. OpFlex carries declarative policy from Cisco's APIC to ACI switches. Both are southbound.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c39",
+    "front": "What does logically centralized mean?",
+    "back": "Applications see one controller service. It can still be a cluster of several controllers, which removes the single point of failure.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c40",
+    "front": "A controller that only manages and provisions fails. What stops, and what continues?",
+    "back": "Changes, provisioning and monitoring stop. The devices keep forwarding with the tables they already hold.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c41",
+    "front": "What does the SD-Access policy plane carry?",
+    "back": "A scalable group tag (SGT) from Cisco TrustSec. It says which group an endpoint belongs to, so policy follows the user and not the IP address.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c42",
+    "front": "In LISP, what are the endpoint identifier and the routing locator?",
+    "back": "The identifier says who the endpoint is. The locator says which fabric edge it sits behind. An endpoint that moves keeps its address; only the locator changes.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c43",
+    "front": "In Cisco ACI, what are an EPG and a contract?",
+    "back": "Endpoints are placed in endpoint groups (EPGs). By default two EPGs cannot communicate until a contract permits it.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c44",
+    "front": "What does application-aware routing do in Catalyst SD-WAN?",
+    "back": "It measures loss, latency and jitter on every tunnel and sends each application over a path that meets its policy, for example voice over the tunnel with the lowest jitter.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c45",
+    "front": "Desired state, observed state and source of truth?",
+    "back": "Desired state is what you intend the network to be. Observed state is what the devices report. The source of truth is the approved record of desired state.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c46",
+    "front": "A controller job reports success. What has it proved?",
+    "back": "That the configuration was accepted. It has not proved that the service works, so check the operational state, for example with show ntp associations.",
+    "tags": [
+      "troubleshoot"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c47",
+    "front": "What is YANG?",
+    "back": "A modeling language that defines each setting's name, type and allowed values. NETCONF and RESTCONF read and write data described by it.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "network-management-and-sdn-c48",
+    "front": "You revert a Git commit that broke a site. Is the network repaired?",
+    "back": "No. The revert changes the repository only. Apply a reviewed recovery plan, then verify the network.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]
