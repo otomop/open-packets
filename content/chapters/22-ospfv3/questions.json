@@ -710,21 +710,21 @@
     ],
     "difficulty": 1,
     "exhibit": null,
-    "prompt": "What is the default OSPF interface priority?",
+    "prompt": "R3 must never become DR or BDR on a shared OSPFv3 segment, but it must still form neighbors there. Which command on R3's interface does that?",
     "options": [
-      "0",
-      "1",
-      "100",
-      "255"
+      "ip ospf priority 0",
+      "ipv6 ospf priority 255",
+      "ipv6 ospf priority 0",
+      "passive-interface for that interface under the OSPFv3 process"
     ],
     "answer": [
-      1
+      2
     ],
-    "explanation": "The default priority is 1. A priority of 0 makes the interface ineligible for DR and BDR.",
+    "explanation": "Priority 0 makes the interface ineligible for DR and BDR, and the OSPFv3 form of the command starts with ipv6. The default priority is 1.",
     "whyWrong": {
-      "0": "0 makes the router ineligible.",
-      "2": "100 is not a default.",
-      "3": "255 is the highest value, not the default."
+      "0": "This is the OSPFv2 form. It does not change the OSPFv3 priority.",
+      "1": "255 is the highest priority, which makes R3 the most likely DR in a fresh election.",
+      "3": "A passive interface sends no Hellos, so R3 would form no neighbors on the segment."
     }
   },
   {

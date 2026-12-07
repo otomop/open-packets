@@ -5,7 +5,7 @@ title: Exam readiness
 subtitle: Check your skills against the right blueprint, rehearse unfamiliar tasks, and prepare for the appointment.
 part: capstone
 domain: none
-minutes: { lesson: 70, lab: 150 }
+minutes: { lesson: 85, lab: 150 }
 summary: Build an evidence-based revision plan, practise timed configuration and interpretation, and check the official exam and delivery requirements.
 objectives:
   v1: []
