@@ -85,6 +85,8 @@ The **channel-group number** identifies the local bundle. SW1 group 1 can connec
 
 When negotiation fails, the members do not join the bundle. `show etherchannel summary` then flags each one `I` (stand-alone), `s` (suspended) or `D` (down), depending on the platform, instead of `P`.
 
+Packet Tracer 9.0.1 gets one pairing wrong: it bundles two `passive` ends. Trust the table above, not the simulator. It does model the `on`/`active` mismatch, which the lab extension uses.
+
 ## Check both ends before configuring
 
 Start with a connection table: every local member, the far device and the far port. `show cdp neighbors` fills it in quickly (chapter 12). Every member must reach the same far switch; links to two independent switches cannot form one LACP bundle.
@@ -149,6 +151,8 @@ SW1(config-if)# end
 ```
 
 Once the bundle exists, make trunk changes on the port-channel interface; IOS applies them to the members. Changing only one member's allowed VLAN list makes that member inconsistent with the bundle, and the switch suspends it. To move a member to a different protocol or take it out of the bundle, shut it down, enter `no channel-group`, and then apply the new `channel-group` command.
+
+`shutdown` and `no shutdown` work the same way: entered on the port-channel interface, they shut or enable every member. That is why the lab enables the member ports themselves, and only when both switches are configured.
 
 A **Layer 3 EtherChannel** is a routed connection. Its members are routed ports, and the logical port channel holds one IP address for the local end. It does not carry a switchport access VLAN or trunk allowed list. The far end has another usable address in the same transit subnet, just as with an ordinary routed Ethernet link.
 

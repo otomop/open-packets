@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["2 × Catalyst 2960-24TT (SW1, SW2)", "2 × PC-PT (PC-A, PC-B)", "2 × Catalyst 3560-24PS (D1, D2), extension only, for a separate Layer 3 topology"]
 minutes: 40
 ---
-The core lab, Steps 1–5, takes about 40 minutes: you build a two-member Layer 2 LACP trunk, verify each member, fail one member, restore it and save. The optional extension, Steps 6–9, adds about 35 minutes: you create and repair a passive/passive negotiation fault, diagnose a static/LACP mismatch on paper, and build a routed port channel in a second file.
+The core lab, Steps 1–5, takes about 40 minutes: you build a two-member Layer 2 LACP trunk, verify each member, fail one member, restore it and save. The optional extension, Steps 6–9, adds about 35 minutes: you create and repair a static/LACP mismatch, diagnose a passive/passive pairing on paper, and build a routed port channel in a second file.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -79,7 +79,7 @@ SW2(config-if-range)# end
 Connect the two crossover uplinks exactly as the port table specifies. On each PC, use Desktop → IP Configuration and enter its address and mask. Leave gateway and DNS blank.
 
 :::expected
-Both VLANs exist on each switch. The PC ports belong to VLAN 10. Both uplink members remain administratively down, so the PCs cannot yet communicate across the switches.
+Both VLANs exist on each switch. The PC ports belong to VLAN 10. Both uplink members remain administratively down, so the PCs cannot yet communicate across the switches: a ping from PC-B to `10.13.10.11` prints `Request timed out.` four times.
 :::
 
 ```state
@@ -102,7 +102,6 @@ SW1(config)# interface port-channel 1
 SW1(config-if)# switchport mode trunk
 SW1(config-if)# switchport trunk native vlan 99
 SW1(config-if)# switchport trunk allowed vlan 10,99
-SW1(config-if)# no shutdown
 SW1(config-if)# end
 ```
 
@@ -118,9 +117,12 @@ SW2(config)# interface port-channel 1
 SW2(config-if)# switchport mode trunk
 SW2(config-if)# switchport trunk native vlan 99
 SW2(config-if)# switchport trunk allowed vlan 10,99
-SW2(config-if)# no shutdown
 SW2(config-if)# end
 ```
+
+`channel-group` prints `Creating a port-channel interface Port-channel 1`. In Packet Tracer it also prints `%EC-5-L3DONTBNDL2: Fa0/23 suspended: LACP currently not enabled on the remote port.` for each member, which is expected while the links are still shut. `show etherchannel summary` now reads `Po1(SD)` with `Fa0/23(D) Fa0/24(D)`.
+
+Do not type `no shutdown` on Po1. On a port-channel interface, `shutdown` and `no shutdown` are applied to every member, so that one command would enable both uplinks before the other switch is ready.
 
 Now enable the members on both devices.
 
@@ -139,7 +141,7 @@ SW2(config-if-range)# end
 ```
 
 :::expected
-After link initialization, negotiation, and any STP transition, both physical links should join Po1. Exact timing varies; verify the state in the next step instead of assuming a fixed waiting period.
+After link initialization, negotiation, and any STP transition, both physical links should join Po1. SW1 first logs its two members `changed state to down`, because SW2's ends are still shut. Once SW2 is enabled, both switches log Fa0/23, Fa0/24 and Port-channel1 `changed state to up`. In Packet Tracer the bundle forms within a few seconds, and spanning tree then needs about 30 seconds before Po1 forwards. Verify the state in the next step instead of assuming a fixed waiting period.
 :::
 
 ```state
@@ -169,7 +171,7 @@ SW2# show spanning-tree vlan 10
 On PC-A open Desktop → Command Prompt and run `ping 10.13.10.12`; on PC-B run `ping 10.13.10.11`. Repeat after address resolution if the first attempt loses a packet. This tests reachability, not aggregate throughput.
 
 :::expected
-A healthy summary is `Po1(SU) LACP Fa0/23(P) Fa0/24(P)`. Your device supplies the actual flags and formatting. Po1 is a trunk with native VLAN 99 and allowed VLANs 10,99. STP represents the bundle as Po1; in this isolated two-switch topology it forwards VLAN 10 after convergence. Both PC pings succeed. Two 100-Mbps members provide up to 200 Mbps aggregate capacity per direction across suitably distributed traffic, but this ping does not measure it.
+A healthy summary is `Po1(SU) LACP Fa0/23(P) Fa0/24(P)`. `show etherchannel port-channel` adds `Protocol = LACP`, `Number of ports = 2` and both members with EC state `Active`. `show interfaces trunk` lists Po1, not the members: a trunk with native VLAN 99 and allowed VLANs 10,99. Its last section, the VLANs in spanning tree forwarding state, reads `none` until spanning tree finishes and `10,99` afterwards. STP represents the bundle as Po1, with cost 12 for two 100-Mbps members against 19 for the PC port; in this isolated two-switch topology it forwards VLAN 10 after convergence. Both PC pings succeed. Two 100-Mbps members provide up to 200 Mbps aggregate capacity per direction across suitably distributed traffic, but this ping does not measure it.
 :::
 
 ```state
@@ -195,7 +197,7 @@ SW2# show etherchannel summary
 Repeat the PC-A ping to PC-B. Inspect whether Fa0/24 remains bundled on both ends.
 
 :::expected
-With this lab's default configuration and no extra minimum-links policy, Po1 should remain in use through Fa0/24. Fa0/23 is no longer a forwarding member; the exact flag depends on device state. Aggregate link capacity has fallen from two 100-Mbps members to one. A brief interruption may occur, but no particular number of lost packets is guaranteed. Successful ping does not mean the missing member is healthy.
+With this lab's default configuration and no extra minimum-links policy, Po1 should remain in use through Fa0/24. Fa0/23 is no longer a forwarding member: both switches show `Po1(SU)` with `Fa0/23(D) Fa0/24(P)`. SW1's port is administratively down and SW2's has lost its link, and the summary flags both `D`. Aggregate link capacity has fallen from two 100-Mbps members to one. A brief interruption may occur, but no particular number of lost packets is guaranteed. Successful ping does not mean the missing member is healthy.
 :::
 
 ```state
@@ -226,16 +228,14 @@ Both members return to `(P)` and Po1 remains in use on both switches. PC-A and P
 {"status":"Both members back","tone":"ok","focus":["S1"],"flows":[{"event":["S1","S2"],"wait":1.2,"tags":{"S1":"Fa0/23 no shutdown · rejoins Po1","S2":"Fa0/23 bundled again"}},{"path":["A","S1","S2","B"],"back":true,"label":"PC-A pings 10.13.10.12"},{"path":["B","S2","S1","A"],"back":true,"label":"PC-B pings 10.13.10.11"}],"chips":[{"node":"S1","text":"Po1 in use · Fa0/24 only","tone":"warn","until":0},{"node":"S1","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","from":0},{"node":"S2","text":"Po1 in use · Fa0/24 only","tone":"warn","until":0},{"node":"S2","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","from":0}],"rows":[["Members, both ends","Fa0/23(P) Fa0/24(P)","ok"],["PC-A ↔ PC-B","Both pings succeed","ok"],["Saved","Both switches · 13-lacp-l2-working.pkt","ok"]]}
 ```
 
-## Step 6: Extension: Create a passive/passive negotiation fault
+## Step 6: Extension: Create a static/LACP mismatch
 
-Before changing modes, predict whether the physical links can be up while no LACP bundle forms. This is an intentional fault in the isolated lab. On both switches, shut the members before removing and reapplying their group membership. Complete both blocks, then enable the members in the two subsequent blocks.
+Before changing modes, predict what each switch reports when one end is set to `on` and the other stays `active`: which end forms a bundle, and what happens to the links at the other end. This is an intentional fault in the isolated lab. Shut the members on both switches, change SW2 from LACP to static, then enable the members again.
 
 ```ios SW1
 SW1# configure terminal
 SW1(config)# interface range fastethernet0/23 - 24
 SW1(config-if-range)# shutdown
-SW1(config-if-range)# no channel-group
-SW1(config-if-range)# channel-group 1 mode passive
 SW1(config-if-range)# end
 ```
 
@@ -244,7 +244,7 @@ SW2# configure terminal
 SW2(config)# interface range fastethernet0/23 - 24
 SW2(config-if-range)# shutdown
 SW2(config-if-range)# no channel-group
-SW2(config-if-range)# channel-group 1 mode passive
+SW2(config-if-range)# channel-group 1 mode on
 SW2(config-if-range)# end
 ```
 
@@ -253,7 +253,6 @@ SW1# configure terminal
 SW1(config)# interface range fastethernet0/23 - 24
 SW1(config-if-range)# no shutdown
 SW1(config-if-range)# end
-SW1# show etherchannel summary
 ```
 
 ```ios SW2
@@ -264,38 +263,43 @@ SW2(config-if-range)# end
 SW2# show etherchannel summary
 ```
 
-Record the result before continuing. The physical trunk settings should remain as configured; inspect `show running-config` if the image behaves differently after group removal.
-
-:::expected
-Neither side starts LACP, so no bundle forms. The summary no longer shows `(P)` beside the members: depending on the image they are flagged `I` (stand-alone), `s` (suspended) or `D` (down), and Po1 is `SD`. If the members run stand-alone, spanning tree blocks one of them and a ping may still pass over the other. The fault is the passive/passive pairing whether or not a ping works.
-:::
-
-```state
-{"status":"Passive/passive: no bundle","tone":"bad","focus":["S1","S2"],"flows":[{"event":["S1","S2"],"wait":1.2,"tags":{"S1":"mode passive · does not initiate","S2":"mode passive · does not initiate"}}],"chips":[{"node":"S1","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","until":0},{"node":"S1","text":"LACP passive · no bundle","tone":"bad","from":0},{"node":"S2","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","until":0},{"node":"S2","text":"LACP passive · no bundle","tone":"bad","from":0}],"rows":[["Both ends","channel-group 1 mode passive","bad"],["LACP bundle","Cannot form: neither side initiates","bad"],["Members","Individual, suspended or down"],["User traffic","Platform dependent · not assumed","dim"]]}
+```ios SW1
+SW1# show etherchannel summary
+SW1# show spanning-tree vlan 10
 ```
 
-## Step 7: Extension: Diagnose a static/LACP mismatch on paper
+Record both summaries, then ping PC-B from PC-A twice. `no channel-group` removes only the group membership. The trunk settings stay on the members, as `show running-config` confirms.
 
-Do not apply this asymmetric configuration to the live topology. Consider a separate record in which SW1 uses `channel-group 1 mode on` on both members and SW2 uses `channel-group 1 mode active`. All VLAN, speed, and duplex settings otherwise match. Explain why changing a timer cannot make this an LACP bundle.
+:::expected
+The two ends disagree. SW2 does not negotiate, so it bundles both links at once: `Po1(SU)` with `Fa0/23(P) Fa0/24(P)`. SW1 sends LACP and gets no answer, so it shows `Po1(SD)` with `Fa0/23(I) Fa0/24(I)`: the links are up, but each runs as a separate port. SW1's spanning tree lists Fa0/23 and Fa0/24 in place of Po1, and both forward. Packet Tracer still prints `LACP` in SW2's Protocol column; a real switch prints `-` for a static bundle.
 
-:::solution Compare your diagnosis
-SW1 is using static aggregation and does not negotiate LACP. SW2 expects an LACP partner. These are incompatible methods, not a slow negotiation. The correct design is matching compatible aggregation methods, such as active/active LACP. `on` at both ends is also a valid design, but it gives up LACP's check that both links reach the same partner.
+The pings still succeed, which is why this fault is easy to miss. SW1 can send one frame out both links, and SW2 accepts both copies on its one Po1, so the first ping after the change may show five replies to four requests. On a real Catalyst, spanning tree's EtherChannel misconfiguration guard, which is on by default, usually detects the mismatch and puts SW2's members into the err-disabled state.
 :::
 
 ```state
-{"status":"Paper diagnosis only","tone":"dim","focus":["S1","S2"],"chips":[{"node":"S1","text":"LACP passive · no bundle","tone":"bad"},{"node":"S2","text":"LACP passive · no bundle","tone":"bad"}],"rows":[["Paper record","SW1 mode on · SW2 mode active"],["Other settings","VLAN, speed and duplex match"],["To explain","Why a timer change cannot help","dim"],["Live lab","Unchanged · still passive/passive","bad"]]}
+{"status":"Static/LACP mismatch","tone":"bad","focus":["S1","S2"],"flows":[{"event":["S1","S2"],"wait":1.2,"tags":{"S1":"mode active · no LACP answer","S2":"mode on · bundles without asking"}},{"path":["A","S1","S2","B"],"back":true,"label":"PC-A pings 10.13.10.12","tags":{"S1":"Fa0/23 and Fa0/24 as separate ports","S2":"Both links accepted on Po1"}}],"chips":[{"node":"S1","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","until":0},{"node":"S1","text":"Po1(SD) · Fa0/23(I) Fa0/24(I)","tone":"bad","from":0},{"node":"S2","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","until":0},{"node":"S2","text":"mode on · Po1(SU) on its own","tone":"warn","from":0}],"rows":[["SW2","mode on · Po1(SU) · Fa0/23(P) Fa0/24(P)","warn"],["SW1","mode active · Po1(SD) · members (I)","bad"],["SW1 spanning tree","Fa0/23 and Fa0/24, not Po1","bad"],["PC-A to PC-B","Replies · sometimes one too many","warn"]]}
+```
+
+## Step 7: Extension: Diagnose a passive/passive pairing on paper
+
+Work this one on paper. Packet Tracer 9.0.1 forms a bundle between two `passive` ends, which no real switch does, so the simulator cannot show you this fault. Consider a record in which both members on SW1 and both members on SW2 use `channel-group 1 mode passive`. All four ports are up, and the VLAN, speed and duplex settings match. Say what `show etherchannel summary` shows on a real switch, and explain why waiting longer or changing a timer cannot produce a bundle.
+
+:::solution Compare your diagnosis
+A passive port answers LACP but never starts it. With both ends passive, neither sends the first LACP frame, so there is nothing to answer and no bundle forms however long you wait. The summary shows `Po1(SD)`, and the members carry `I` (stand-alone) or `s` (suspended), depending on the platform, in place of `P`. The repair is to set at least one end to `active`; active at both ends is the usual choice.
+:::
+
+```state
+{"status":"Paper diagnosis only","tone":"dim","focus":["S1","S2"],"chips":[{"node":"S1","text":"Po1(SD) · Fa0/23(I) Fa0/24(I)","tone":"bad"},{"node":"S2","text":"mode on · Po1(SU) on its own","tone":"warn"}],"rows":[["Paper record","Both ends mode passive"],["Other settings","Ports up · VLAN, speed and duplex match"],["To explain","Why waiting cannot form a bundle","dim"],["Live lab","Unchanged · still on/active","bad"]]}
 ```
 
 ## Step 8: Extension: Restore LACP and save the Layer 2 exercise
 
-Keep both pairs shut while changing their membership. Complete the configuration blocks before enabling either pair.
+Keep both pairs shut while SW2's membership changes. SW1 has been `active` throughout, so only SW2 needs a new mode.
 
 ```ios SW1
 SW1# configure terminal
 SW1(config)# interface range fastethernet0/23 - 24
 SW1(config-if-range)# shutdown
-SW1(config-if-range)# no channel-group
-SW1(config-if-range)# channel-group 1 mode active
 SW1(config-if-range)# end
 ```
 
@@ -313,8 +317,6 @@ SW1# configure terminal
 SW1(config)# interface range fastethernet0/23 - 24
 SW1(config-if-range)# no shutdown
 SW1(config-if-range)# end
-SW1# show etherchannel summary
-SW1# show interfaces trunk
 ```
 
 ```ios SW2
@@ -326,12 +328,17 @@ SW2# show etherchannel summary
 SW2# show interfaces trunk
 ```
 
+```ios SW1
+SW1# show etherchannel summary
+SW1# show interfaces trunk
+```
+
 :::expected
-Both members return to `(P)` on both ends, and the original trunk settings remain consistent. Repeat both PC pings. Then save each running configuration with `copy running-config startup-config`, completing one device's prompt before starting the other, and save `13-lacp-l2-complete.pkt`. Do not save the passive/passive fault as your final working state.
+Both members return to `(P)` on both ends, SW1 reads `Po1(SU)` again, and `show interfaces trunk` lists Po1 with native VLAN 99 and VLANs 10,99 on each switch. Repeat both PC pings. Then save each running configuration with `copy running-config startup-config`, completing one device's prompt before starting the other, and save `13-lacp-l2-complete.pkt`. Do not save the mismatch as your final working state.
 :::
 
 ```state
-{"status":"LACP restored · saved","tone":"ok","focus":["S1","S2"],"flows":[{"event":["S1","S2"],"wait":1.2,"tags":{"S1":"mode active · members rejoin Po1","S2":"mode active · members rejoin Po1"}},{"path":["A","S1","S2","B"],"back":true,"label":"PC-A pings 10.13.10.12","tags":{"S1":"Po1 forwards VLAN 10 · tagged"}},{"path":["B","S2","S1","A"],"back":true,"label":"PC-B pings 10.13.10.11"}],"chips":[{"node":"S1","text":"LACP passive · no bundle","tone":"bad","until":0},{"node":"S1","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","from":0},{"node":"S2","text":"LACP passive · no bundle","tone":"bad","until":0},{"node":"S2","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","from":0}],"rows":[["Both ends","LACP active · Fa0/23(P) Fa0/24(P)","ok"],["Po1 trunk","Native 99 · allowed 10,99","ok"],["PC pings","Both directions succeed","ok"],["Saved","Startup configs · 13-lacp-l2-complete.pkt","ok"]]}
+{"status":"LACP restored · saved","tone":"ok","focus":["S1","S2"],"flows":[{"event":["S1","S2"],"wait":1.2,"tags":{"S1":"mode active · members rejoin Po1","S2":"mode active again · members rejoin Po1"}},{"path":["A","S1","S2","B"],"back":true,"label":"PC-A pings 10.13.10.12","tags":{"S1":"Po1 forwards VLAN 10 · tagged"}},{"path":["B","S2","S1","A"],"back":true,"label":"PC-B pings 10.13.10.11"}],"chips":[{"node":"S1","text":"Po1(SD) · Fa0/23(I) Fa0/24(I)","tone":"bad","until":0},{"node":"S1","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","from":0},{"node":"S2","text":"mode on · Po1(SU) on its own","tone":"warn","until":0},{"node":"S2","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","from":0}],"rows":[["Both ends","LACP active · Fa0/23(P) Fa0/24(P)","ok"],["Po1 trunk","Native 99 · allowed 10,99","ok"],["PC pings","Both directions succeed","ok"],["Saved","Startup configs · 13-lacp-l2-complete.pkt","ok"]]}
 ```
 
 ## Step 9: Extension: Build and verify a routed port channel in a separate file
@@ -355,7 +362,6 @@ D1(config-if-range)# channel-group 1 mode active
 D1(config-if-range)# exit
 D1(config)# interface port-channel 1
 D1(config-if)# ip address 10.13.12.1 255.255.255.252
-D1(config-if)# no shutdown
 D1(config-if)# end
 ```
 
@@ -372,11 +378,10 @@ D2(config-if-range)# channel-group 1 mode active
 D2(config-if-range)# exit
 D2(config)# interface port-channel 1
 D2(config-if)# ip address 10.13.12.2 255.255.255.252
-D2(config-if)# no shutdown
 D2(config-if)# end
 ```
 
-`channel-group` on routed members prints "Creating a port-channel interface Port-channel 1", and Po1 is already routed, so it takes the address directly. Packet Tracer rejects `no switchport` typed on Po1 at that point. On real IOS you may instead create Po1 first and make it routed with `no switchport`; either way, Po1 and every member must be routed.
+`channel-group` on routed members prints "Creating a port-channel interface Port-channel 1", and Po1 is already routed, so it takes the address directly. Packet Tracer rejects `no switchport` typed on Po1 at that point. On real IOS you may instead create Po1 first and make it routed with `no switchport`; either way, Po1 and every member must be routed. As in Step 2, leave `no shutdown` off Po1, because it would enable both members at once. `show etherchannel summary` now reads `Po1(RD)` with `Fa0/1(D) Fa0/2(D)`.
 
 Connect the links and enable both member pairs.
 
@@ -393,6 +398,8 @@ D2(config)# interface range fastethernet0/1 - 2
 D2(config-if-range)# no shutdown
 D2(config-if-range)# end
 ```
+
+While the links come up, Packet Tracer prints several lines such as `%EC-5-CANNOT_BUNDLE2: Fa0/1 is not compatible with Fa0/2 and will be suspended (duplex of Fa0/1 is full, Fa0/2 is half)`. One link has finished negotiating before the other. When both are up, the summary shows both members `(P)`.
 
 After both ends are enabled, predict the subnet route and location of the IP addresses, then verify each side separately:
 
@@ -413,7 +420,7 @@ D2# ping 10.13.12.1
 Repeat the pings after any needed address resolution. Name the interface that owns each address, the connected prefix, the two bundled members, and why no extra route is needed to ping the peer.
 
 :::expected
-A summary is `Po1(RU) LACP Fa0/1(P) Fa0/2(P)`: routed and in use, with two bundled members. Po1 owns `.1/30` or `.2/30`; the physical members have no IP addresses. The connected route is `10.13.12.0/30` through Port-channel1, and each peer address responds to ping. No routing protocol or static route is required to reach the directly connected peer. Only after those checks pass, save D1 and D2 with `copy running-config startup-config`, completing each destination prompt separately, and save the second project.
+A summary is `Po1(RU) LACP Fa0/1(P) Fa0/2(P)`: routed and in use, with two bundled members. Po1 owns `.1/30` or `.2/30`; the physical members have no IP addresses. `show ip interface brief` lists Port-channel1 with its address and `up up`, and Fa0/1 and Fa0/2 as `unassigned`. The connected route is `10.13.12.0/30` through Port-channel1. Packet Tracer's 3560 runs IOS 12.2 and prints it as `C 10.13.12.0 is directly connected, Port-channel1`, without the `L` host route that newer IOS adds. Each peer address responds to ping; the first attempt may print `.!!!!` while ARP resolves. No routing protocol or static route is required to reach the directly connected peer. Only after those checks pass, save D1 and D2 with `copy running-config startup-config`, completing each destination prompt separately, and save the second project.
 :::
 
 ```state
@@ -422,21 +429,27 @@ A summary is `Po1(RU) LACP Fa0/1(P) Fa0/2(P)`: routed and in use, with two bundl
 
 ## Evidence to keep
 
-Keep both-end summaries, participating-member counts and the separate VLAN or IP service checks. Compare your predictions with the observed member-failure state and, if you did the extension, the negotiation-failure state. Explain why a passing ping does not establish full capacity; neither ping nor a summary is a throughput measurement.
+Keep both-end summaries, participating-member counts and the separate VLAN or IP service checks. Compare your predictions with the observed member-failure state and, if you did the extension, the two summaries from the static/LACP mismatch. Explain why a passing ping does not establish full capacity; neither ping nor a summary is a throughput measurement.
 
 ## Troubleshooting
 
 - **Po1 is up but only one member has `(P)`:** inspect both ends of the missing link. Check shutdown state, physical connectivity, speed/duplex, group membership, and local compatibility. A successful ping does not clear this fault.
-- **Both ends are passive (extension):** choose an active initiator. Do not try to repair the pairing by changing VLANs or group numbers.
+- **One end shows `(P)` and the other `(I)` (extension):** one end is static `on` and the other is LACP. Use LACP at both ends, with at least one end `active`. Do not try to repair the pairing by changing VLANs or group numbers.
+- **Both ends are passive:** a real switch forms no bundle, so set one end to `active`. Packet Tracer 9.0.1 bundles this pairing anyway; do not rely on the simulator to catch it.
 - **Members are suspended after a trunk change:** compare the logical interface and all members. Restore the intended native VLAN and allowed list consistently, then verify the far-end trunk too.
 - **Po1 is bundled but PC ping fails:** verify PC addresses/masks, access VLAN 10, VLAN existence, and allowed/forwarding VLANs. LACP formation does not configure those services.
 - **Routed Po1 is down or lacks its connected route (extension):** confirm both Po1 and members use `no switchport`, member flags are correct, the logical interface is enabled, and its address/mask is correct.
-- **A show command is unsupported:** use the stated simulator fallback for that observation, and record the limit. An unavailable command is different from an observed protocol failure.
+- **`show lacp neighbor` is rejected:** Packet Tracer does not have it. Use `show etherchannel summary` and `show etherchannel port-channel`, and record the limit. An unavailable command is different from an observed protocol failure.
+- **A member added later shows `(s)` in Packet Tracer (challenge):** the group was applied while that port was shut. With the link up, enter `no channel-group` on the port at both ends and apply `channel-group 1 mode active` again.
 
 ## Challenge
 
 This challenge builds on the extension's Layer 3 project. Work from a copy of the successful Layer 3 project. Add a third physical member using Fa0/3 on each 3560, keeping the same Po1 addresses. Plan the cable, configuration mode, and verification before entering commands. Predict aggregate capacity and the limit for one flow when the load-balancing inputs consistently choose one member.
 
 :::solution Check your third-member design
-Use a crossover cable from D1 Fa0/3 to D2 Fa0/3. On each switch, enter privileged EXEC, then global configuration and `interface fastethernet0/3`. Apply `shutdown`, `no switchport`, `no ip address`, and `channel-group 1 mode active`. After both ends are ready and connected, apply `no shutdown` on each new member. Leave the existing Po1 addresses unchanged. Verify `Po1(RU)` with Fa0/1, Fa0/2, and Fa0/3 all `(P)`, then repeat peer pings. Three 100-Mbps members provide up to 300 Mbps aggregate link capacity per direction across appropriately distributed traffic; one stable hash-selected flow remains limited to one 100-Mbps member before overhead. Adding members does not require another IP subnet.
+Use a crossover cable from D1 Fa0/3 to D2 Fa0/3. On each switch, enter privileged EXEC, then global configuration and `interface fastethernet0/3`, and apply `no switchport` and `no ip address`. When the new link is up at both ends, apply `channel-group 1 mode active` on D1 and on D2. Leave the existing Po1 addresses unchanged. Verify `Po1(RU)` with Fa0/1, Fa0/2, and Fa0/3 all `(P)`, then repeat peer pings.
+
+On a real switch you can also keep the new port shut while you configure it, as in Step 9. Packet Tracer 9.0.1 handles that order badly when the bundle is already up. It compares the shut port with the running members, prints `%EC-5-CANNOT_BUNDLE2` with `duplex of Fa0/3 is half, Fa0/1 is full`, and leaves the port as `Fa0/3(s)` even after `no shutdown`. If that happens, enter `no channel-group` on Fa0/3 at both ends while the link is up, then `channel-group 1 mode active` again.
+
+Three 100-Mbps members provide up to 300 Mbps aggregate link capacity per direction across appropriately distributed traffic; one stable hash-selected flow remains limited to one 100-Mbps member before overhead. Adding members does not require another IP subnet.
 :::
