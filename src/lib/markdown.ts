@@ -65,6 +65,11 @@ export function splitTryIt(html: string): string {
   });
 }
 
+/** An answer paragraph that begins with its question's letter, "(a) …", gets the letter in its own element so CSS can hang it in a column. */
+export function hangLetters(html: string): string {
+  return html.replace(/<p>(\([a-z]\)) ([\s\S]*?)<\/p>/g, '<p class="lettered"><span class="tryit-letter">$1</span> <span class="tryit-q">$2</span></p>');
+}
+
 /** Author-only notes (`<!-- VERIFY: ... -->` and any other HTML comment) never reach the reader, even inside code fences. */
 export function stripComments(src: string): string {
   return (src ?? "").replace(/<!--[\s\S]*?-->/g, "");
@@ -75,7 +80,7 @@ export function inlineHtml(md: string): string {
 }
 
 export function mdHtml(md: string): string {
-  return splitTryIt(polish(marked.parse(stripComments(md)) as string));
+  return hangLetters(splitTryIt(polish(marked.parse(stripComments(md)) as string)));
 }
 
 const FENCE = /^```\s*([A-Za-z0-9_-]*)\s*(.*)$/;

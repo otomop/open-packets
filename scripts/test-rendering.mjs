@@ -148,6 +148,13 @@ test("a single practice question and a list written inside one sentence stay as 
   assert.match(inline, /^<p><strong>Try it\.<\/strong>/);
 });
 
+test("an answer paragraph keeps its letter in a separate element, and ordinary text in brackets is left alone", () => {
+  const html = parser.mdHtml("(a) The static route, `S`.\n\n(Start here introduced this.)\n\nSee (b) above.");
+  assert.match(html, /<p class="lettered"><span class="tryit-letter">\(a\)<\/span> <span class="tryit-q">The static route, <code[^>]*>S<\/code>\.<\/span><\/p>/);
+  assert.match(html, /<p>\(Start here introduced this\.\)<\/p>/);
+  assert.match(html, /<p>See \(b\) above\.<\/p>/);
+});
+
 test("independent solutions start closed while guided observations remain visible", () => {
   const Markdown = runtime({
     react: require("react"),

@@ -296,8 +296,10 @@ button.link { min-height: 24px; }
 /* Lettered practice questions sit one per line. The letter has its own column, so a wrapped question stays aligned. */
 .md p.tryit-lead { margin-bottom: .55em; }
 .md ol.tryit { list-style: none; padding-left: 0; display: grid; gap: .5em; }
-.md ol.tryit li { margin: 0; display: grid; grid-template-columns: 2.1em minmax(0, 1fr); }
-.md ol.tryit .tryit-letter { color: var(--accent-text); }
+.md ol.tryit li { margin: 0; display: grid; grid-template-columns: calc(var(--read) * 2.1) minmax(0, 1fr); }
+.md ol.tryit .tryit-letter, .callout-expected .md p.lettered .tryit-letter { color: var(--accent-text); }
+/* The answers below use the same two columns, sized from the reading size and not the box's smaller type, so each answer lines up under its question. */
+.callout-expected .md p.lettered { display: grid; grid-template-columns: calc(var(--read) * 2.1) minmax(0, 1fr); }
 .md code { font-size: .9em; background: var(--bg-3); padding: .1em .36em; }
 .md strong { font-weight: 700; }
 .md a { color: var(--accent-text); }
