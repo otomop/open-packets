@@ -227,6 +227,24 @@ Private addresses route normally between your own LANs and sites. Internet provi
 
 If two sites use the same private subnet, connecting them breaks communication between them: a host treats the remote address as local and sends ARP for it instead of using its gateway. The clean fix is to renumber one site.
 
+**Try it.** (a) Which of these are RFC 1918 private addresses: `172.20.9.1`, `172.15.0.9`, `192.168.255.254`, `10.255.0.1`, `192.169.0.1`? (b) A PC shows the address `169.254.37.12`. What does that tell you, and what do you check first? (c) `100.64.9.9` is outside RFC 1918. Is it an ordinary public address? (d) What is the difference between the address `0.0.0.0` and the prefix `0.0.0.0/0`? (e) On a PC, `ping 127.0.0.1` succeeds. Has the ping tested the cable or the switch? (f) Two offices both use `192.168.1.0/24` and are then connected. A host in one office pings `192.168.1.50` in the other. What does the host do with the packet, and what is the clean fix? (g) Inside one organization, does a host in `10.1.1.0/24` need NAT to reach a server in `10.2.2.0/24`?
+
+:::solution
+(a) `172.20.9.1`, `192.168.255.254` and `10.255.0.1`. In `172.15.0.9` the second octet is below 16, and `192.169.0.1` is outside `192.168.0.0/16`.
+
+(b) The PC asked for a DHCP lease, got no answer and gave itself a link-local address. Check its link and the DHCP server.
+
+(c) No. It is in the shared space `100.64.0.0/10`, which providers often use with their own NAT.
+
+(d) The address means a host that has no address yet. The /0 prefix matches every IPv4 destination and is used for a default route.
+
+(e) No. Loopback traffic stays inside the host, so the ping never reaches the cable or the switch.
+
+(f) The host sees `192.168.1.50` as an address on its own LAN, so it sends an ARP request there and never uses its gateway. The remote host never hears the request. Renumber one site.
+
+(g) No. Private addresses route normally between internal subnets. NAT is needed only at the Internet edge.
+:::
+
 ## Ten drills
 
 Use the table to check your work after attempting each calculation. In allocation questions, all stated usable-address requirements include gateways.

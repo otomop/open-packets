@@ -44,6 +44,24 @@ Advertisements travel one hop. A switch or router that runs the protocol reads e
 
 The two frames differ in how they are built, and that explains where they stop. An LLDP frame is ordinary Ethernet II with EtherType `0x88CC`. Its destination, `0180.c200.000e`, sits in the block of addresses the IEEE reserves for link-local protocols, `0180.c200.0000` to `0180.c200.000f`; a standards-compliant switch never forwards a frame sent to that block, whether or not it runs LLDP. A CDP frame uses 802.2 LLC with a SNAP header carrying Cisco's protocol ID `0x2000`. Its destination `0100.0ccc.cccc` is an ordinary multicast address, so a Cisco device consumes the frame, but a non-Cisco switch that does not understand CDP floods it like any other multicast. That is the one case where CDP shows a neighbor that is not on the other end of your cable: two Cisco switches joined through an unmanaged switch list each other.
 
+**Try it.** (a) Two directly connected Cisco switches have wrong management addresses and cannot ping each other. Do they still list each other as CDP neighbors? Why? (b) SW1 runs only CDP, and the switch next to it runs only LLDP. What does each learn about the other? (c) SW1 connects to SW2, and SW2 connects to SW3. All three run CDP. Does SW1's neighbor table list SW3? (d) An LLDP entry shows no management address. Is that a fault? (e) Which three TLVs must every LLDP advertisement carry? (f) Two Cisco switches are joined through a non-Cisco unmanaged switch. Why do they list each other in CDP, and would they list each other in LLDP? (g) Which destination MAC address does CDP send to, and which does LLDP send to?
+
+:::solution
+(a) Yes. CDP frames carry no IP header, so they need no IP configuration.
+
+(b) Nothing. CDP and LLDP are separate protocols, and a device that runs only one cannot read the other.
+
+(c) No. An advertisement travels one hop. SW2 reads SW1's advertisement and does not forward it.
+
+(d) No. The management address is optional, and this neighbor did not send it.
+
+(e) The chassis ID, the port ID and the time-to-live.
+
+(f) CDP's destination is an ordinary multicast address, and a switch that does not understand CDP floods it like any other multicast. Normally no for LLDP: its destination is in the block the IEEE reserves for link-local protocols, which a standards-compliant switch never forwards.
+
+(g) CDP sends to `0100.0ccc.cccc` and LLDP to `0180.c200.000e`.
+:::
+
 ## Configure and verify CDP
 
 :::facts

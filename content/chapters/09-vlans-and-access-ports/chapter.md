@@ -201,6 +201,22 @@ SW1(config-if-range)# end
 
 One kind of access port carries a second VLAN: a port with a phone on it. The next section covers it.
 
+**Try it.** (a) What does `switchport mode access` do, and what does `switchport access vlan 10` do? (b) A PC is plugged into `Fa0/2`, an access port in VLAN 10. Does the PC have to be set for VLAN 10? Are the frames that the switch sends to the PC tagged? (c) `show interfaces fastethernet0/5 switchport` shows `Administrative Mode: dynamic auto` and `Operational Mode: static access`. Is `Fa0/5` ready to be a host port? (d) On `Fa0/6` the same command shows `Access Mode VLAN: 40 (Inactive)`, and the link is up. What is wrong, and what is the fix? (e) Write the commands that make `Fa0/7` to `Fa0/10` access ports in VLAN 20. (f) `Fa0/5` is in VLAN 1, and you enter `switchport access vlan 20` on it. Must you also remove it from VLAN 1?
+
+:::solution
+(a) The first fixes the port as an access port, so it can no longer negotiate a trunk. The second chooses the data VLAN.
+
+(b) No, and no. The switch port places the PC's frames in VLAN 10, and the frames it sends to the PC are untagged.
+
+(c) No. It is an access port only because the attached device did not ask for a trunk. A switch set to `trunk` or `dynamic desirable` on that port would turn it into a trunk. Enter `switchport mode access`.
+
+(d) VLAN 40 does not exist on this switch. Create it with `vlan 40` in global configuration mode.
+
+(e) `interface range fastethernet0/7 - 10`, then `switchport mode access` and `switchport access vlan 20`.
+
+(f) No. A port belongs to exactly one access VLAN, so the new assignment replaces the old one.
+:::
+
 ## Carry voice and data on a phone port
 
 A desk usually has one wall socket but two devices, a phone and a PC. An IP phone therefore contains a small three-port switch: one port faces the access switch, one connects the PC, and one is the phone itself. Voice suffers when it competes with data, so the PC's data stays in the access VLAN while the phone's traffic uses a separate **voice VLAN**, both over the one cable.
@@ -247,6 +263,24 @@ Because the port is not a trunk, it does not appear in `show interfaces trunk`, 
 To verify the switch side, check that the voice VLAN exists and is active, that the port shows the intended access and voice VLANs, and that the phone has power. A PC that works through the phone proves only the data VLAN. The phone's own address and its registration with a call server depend on services outside this chapter.
 
 On many Catalyst switches, configuring a voice VLAN also enables PortFast on the port, which Chapter 15 explains.
+
+**Try it.** Use the `Fa0/1` configuration above. (a) Which three ports does the switch inside an IP phone have? (b) PC-A's frames and the phone's voice frames both arrive on `Fa0/1`. Which of them are tagged, and which VLAN does SW1 place each in? (c) Is `Fa0/1` a trunk? Is it listed in `show interfaces trunk`? (d) How does the phone learn that its voice VLAN is 30? (e) `show mac address-table interface fastethernet0/1` lists two MAC addresses in two VLANs. Is that a fault? (f) The PC behind the phone browses the web normally. What does that prove about the voice VLAN? (g) Which CoS value does the phone set on its voice frames, and why?
+
+:::solution
+(a) One faces the access switch, one connects the PC, and one is the phone itself.
+
+(b) PC-A's frames are untagged, and SW1 places them in access VLAN 10. The phone's voice frames carry a tag with VLAN ID 30, and SW1 places them in voice VLAN 30.
+
+(c) No, and no. It is an access port with the voice VLAN feature. Both mode lines read `static access`.
+
+(d) The switch tells it, with CDP for a Cisco phone or with LLDP-MED.
+
+(e) No. It is normal on a phone port: the PC's address is in VLAN 10 and the phone's is in VLAN 30.
+
+(f) Nothing. It proves only the data VLAN. For voice, check that VLAN 30 exists and is active, that the port shows both VLANs, and that the phone has power.
+
+(g) 5, so that the switch can queue voice ahead of data.
+:::
 
 ## Check PoE capability and the power budget
 

@@ -331,6 +331,24 @@ S*   0.0.0.0/0 [1/0] via 10.0.12.2
 
 One display quirk can mislead you. `show ip route 203.0.113.9`, for a destination that only the default route matches, answers `% Network not in table` on IOS. That command reports a specific route and does not fall back to the default, although the packet itself is forwarded by the default. Read the full `show ip route`, or use `show ip cef 203.0.113.9`, before deciding that a destination has no route.
 
+**Try it.** (a) R1 holds `S 10.20.30.0/24 [1/0] via 10.0.12.2`. Which two more facts does R1 need before it can send a frame, and how does it find each one? (b) R1 forwards a packet for `10.20.30.50` by that route. Which IP address does R1 send an ARP request for, and which destination IP address is in the packet that leaves? (c) The connected route `10.0.12.0/30` disappears, and no other route covers `10.0.12.2`. What happens to the static route? (d) In the walk from PC-A to PC-B, what does R1 change, and what does it leave alone? (e) A ping typed on R1 shows `.!!!!`. What is the usual cause of the one timeout? (f) R1 also holds routes to `10.0.0.0/8` and `10.20.0.0/16`, and a default route. Which route forwards a packet for `10.20.99.50`, and which forwards a packet for `203.0.113.9`? (g) `show ip route 203.0.113.9` answers `% Network not in table`, but a ping to that address succeeds. Explain.
+
+:::solution
+(a) The exit interface and the next hop's MAC address. A recursive lookup of `10.0.12.2` finds the connected route on Gi0/0, and ARP on Gi0/0 finds the MAC address.
+
+(b) R1 sends the ARP request for `10.0.12.2`. The packet still carries the destination `10.20.30.50`.
+
+(c) It leaves the routing table, because its next hop can no longer be resolved.
+
+(d) R1 changes both MAC addresses, the TTL, the IP header checksum and the frame check sequence. It leaves the source and destination IP addresses alone.
+
+(e) R1 had no ARP entry yet. It dropped the first packet while it sent the ARP request, and the later packets went through once the answer arrived.
+
+(f) `10.20.0.0/16` for the first: it is the longest match, because `10.20.99.50` is outside `10.20.30.0/24`. The default route for the second, because nothing else matches.
+
+(g) That command reports a specific route and does not fall back to the default route. The packet itself is forwarded by the default route. Read the full `show ip route`, or use `show ip cef 203.0.113.9`.
+:::
+
 ## Verify the decision and its limits
 
 When a destination is unreachable, work in a fixed order: read the whole table, find the route the destination matches, check that route's next hop, then test the traffic in both directions. Start with the full table, so that a more-specific route cannot hide from you:
