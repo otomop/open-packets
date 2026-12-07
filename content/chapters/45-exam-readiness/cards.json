@@ -118,5 +118,37 @@
     "tags": [
       "concept"
     ]
+  },
+  {
+    "id": "exam-readiness-c56",
+    "front": "One end of a link is hard-set to full duplex and the other to half. What do real devices show, and what does Packet Tracer show?",
+    "back": "Real devices: the link stays up/up and is slow, with late collisions on the half-duplex end and CRC errors and runts on the full-duplex end. Packet Tracer takes the link down.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "exam-readiness-c57",
+    "front": "The TACACS+ key on a router does not match the server's, and the method list is group tacacs+ local. Can a local account log in on real IOS?",
+    "back": "Yes. The router cannot read the reply, so the method returns ERROR and IOS moves on to local. Packet Tracer refuses the local account too.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "exam-readiness-c58",
+    "front": "The far end of a direct router-to-router Ethernet link is shut down. What status does the near end show on real IOS?",
+    "back": "down/down, and its routes through that interface leave the table. Packet Tracer shows up/down. Administratively down appears only where shutdown was typed.",
+    "tags": [
+      "compare"
+    ]
+  },
+  {
+    "id": "exam-readiness-c59",
+    "front": "A command is refused in Packet Tracer with % Invalid input. Does that make it wrong on the exam?",
+    "back": "No. Packet Tracer implements only part of IOS: loop guard, police, IKEv2, SCP and ip access-list resequence are all real commands it lacks. Learn the real form from the lesson.",
+    "tags": [
+      "compare"
+    ]
   }
 ]

@@ -183,6 +183,16 @@ For each missed rule, create one changed example. After misreading an ACL wildca
 
 ## Where Packet Tracer and real IOS disagree
 
+:::facts
+- A **duplex mismatch** leaves a real link up/up and slow: late collisions on the half-duplex end, CRC errors and runts on the full-duplex end. Packet Tracer takes the link down.
+- A port on **auto** facing a hard-set 100 Mb/s full-duplex port falls back to **half duplex**. Packet Tracer shows full.
+- When the far end of a direct Ethernet link is shut down, the near end is **down/down**. Packet Tracer shows up/down.
+- A mismatched **TACACS+ key** is ERROR, not FAIL, so a method list ending in `local` still accepts local accounts. Packet Tracer refuses them.
+- **Dynamic ARP inspection** drops ARP on untrusted ports unless a DHCP snooping binding or an ARP ACL matches. Packet Tracer drops nothing.
+- IOS adds the **default domain** to a name that has no dot before it queries DNS. Packet Tracer does not.
+- A real host answers from its **DNS cache** until the entry expires or you run `ipconfig /flushdns`. A Packet Tracer PC keeps no cache.
+:::
+
 The exam is written for real Cisco IOS, and you practised in a simulator. Packet Tracer copies most of IOS faithfully, but the lab runs behind this course met a small number of places where it gives a different result, and a longer list of features it leaves out. Review both lists before the exam, because in these places your hands have practised something the exam does not expect.
 
 The first table matters most. In each row, the left-hand result is what the lab devices did in Packet Tracer 9.0.1, and the right-hand result is what the lesson teaches for real equipment and what an exam answer should say.
