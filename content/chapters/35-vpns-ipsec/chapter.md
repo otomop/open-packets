@@ -60,6 +60,26 @@ Follow one packet from branch PC `10.1.1.10` to headquarters server `10.2.2.20`.
 
 IPsec does not replace routing. The two gateways must already be able to reach each other's public addresses, and anyone on the path can still drop the packets. What an observer cannot do is read them, and the receiving gateway rejects any packet that was altered or did not come from its peer.
 
+**Try it.** (a) Is every VPN encrypted? Give an example. (b) PC `10.1.1.10` sends a plain HTTP request to server `10.2.2.20` through the site-to-site VPN. On which parts of the path can the request be read? (c) Why is HTTPS still worth using when the VPN is in place? (d) Give the IP protocol numbers of ESP and AH. Which of the two encrypts? (e) Someone says that ESP uses port 50. What is wrong with that? (f) Does IPsec guarantee that a packet arrives? What can an observer on the path still do, and what can it not do? (g) What is the difference between ESP tunnel mode and transport mode? (h) Where does a site-to-site VPN terminate, and where does a remote-access VPN terminate?
+
+:::solution
+(a) No. A provider's MPLS VPN keeps each customer's routes separate but carries the packets unencrypted.
+
+(b) On the branch LAN between the PC and R-BR, and on the headquarters LAN between R-HQ and the server. It cannot be read between the two gateways.
+
+(c) The VPN protects only the path between the two gateways. On each LAN the packet travels as the application sent it.
+
+(d) ESP is 50 and AH is 51. ESP encrypts; AH does not.
+
+(e) ESP has no port. 50 is an IP protocol number, not a TCP or UDP port. IKE is the part that uses a port, UDP 500.
+
+(f) No. Anyone on the path can still drop the packets. An observer cannot read them, and the receiving gateway rejects a packet that was altered or did not come from its peer.
+
+(g) Tunnel mode protects the complete original IP packet inside a new outer IP header. Transport mode keeps the original IP header for routing and protects the payload.
+
+(h) A site-to-site VPN terminates on two gateways that act for their networks. A remote-access VPN terminates on the user's device and a VPN gateway.
+:::
+
 ## Site-to-site and remote access
 
 IPsec VPNs come in two shapes, and the difference is what sits at each end of the tunnel.

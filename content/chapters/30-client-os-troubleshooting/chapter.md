@@ -333,7 +333,7 @@ Three things in the client's profile must match the WLAN: the SSID, the security
 
 In **Personal** security, every client uses the same shared passphrase. **Enterprise** security authenticates each user or device individually through 802.1X and **EAP (Extensible Authentication Protocol)**, usually against a RADIUS server (chapter 33). The **cipher** is the algorithm that encrypts the data, AES in WPA2 and WPA3. The profile's security mode and cipher must match the WLAN's as well as its name. Chapters 36–38 configure the WLAN side; here you read the client.
 
-A WPA2-Personal passphrase is 8 to 63 ASCII characters, or the key can be entered directly as 64 hexadecimal digits. WPA3-Personal replaces the WPA2 key exchange with **SAE (Simultaneous Authentication of Equals)**, which resists offline guessing of the passphrase. Enterprise security uses 802.1X/EAP with certificates, usernames and passwords, or both.
+A WPA2-Personal passphrase is 8 to 63 ASCII characters, or the key can be entered directly as 64 hexadecimal digits. WPA3-Personal replaces WPA2's pre-shared key method with **SAE (Simultaneous Authentication of Equals)**, which resists offline guessing of the passphrase; the four-way handshake still follows it. Enterprise security uses 802.1X/EAP with certificates, usernames and passwords, or both.
 
 A wrong passphrase fails at a specific stage. In WPA2-Personal the client first associates with the AP, and only then do the two run the **four-way handshake** that proves both hold the same key and derives the encryption keys. With the wrong passphrase the association succeeds and the handshake fails. No data passes until the handshake completes, and that includes DHCP, so the client gets no lease, and the operating system reports that it cannot connect rather than showing the network as connected.
 
@@ -342,6 +342,26 @@ On Windows, `netsh wlan show interfaces` shows the current connection: its state
 On macOS, hold Option and click the Wi-Fi icon in the menu bar to see the current SSID, security type, channel and signal, and to open Wireless Diagnostics. On Linux with NetworkManager, `nmcli device wifi list` shows nearby networks with their security, and `nmcli connection show` lists saved profiles. A profile's `802-11-wireless-security.key-mgmt` field gives its authentication method.
 
 A Wi-Fi icon that says “connected” next to a 169.254 address means the client joined the WLAN but did not get a lease. Confirm the authentication state, then check whether the WLAN maps to the right VLAN, then the DHCP server or relay for that VLAN. Signal strength is a separate matter: a strong signal says nothing about the passphrase, DHCP or DNS.
+
+**Try it.** (a) Which three things in a client's profile must match the WLAN? (b) Are `CCNA-Lab` and `CCNA-LAB` the same network? (c) What is the difference between Personal and Enterprise security? (d) A user types the wrong WPA2-Personal passphrase. Does the client associate? Which step fails, and does the client get a DHCP lease? (e) Windows lists a saved profile for `CCNA-Lab`. Does that prove the PC is connected to it? (f) What does `netsh wlan show interfaces` show that `netsh wlan show profiles` does not? (g) On Linux with NetworkManager, which command lists the nearby networks with their security, and which lists the saved profiles? (h) In WPA3-Personal, what does SAE replace, and which attack does it resist?
+
+:::solution
+(a) The SSID, the security mode and the credential.
+
+(b) No. SSIDs are case-sensitive.
+
+(c) In Personal security every client uses the same shared passphrase. Enterprise security authenticates each user or device individually through 802.1X and EAP, usually against a RADIUS server.
+
+(d) Yes, the client associates. The four-way handshake then fails. The client gets no lease, because no data passes until the handshake completes, and that includes DHCP.
+
+(e) No. A saved profile is not a current connection.
+
+(f) The current connection: its state, SSID, authentication, cipher and signal. `show profiles` only lists the saved profiles.
+
+(g) `nmcli device wifi list` and `nmcli connection show`.
+
+(h) WPA2's pre-shared key method. SAE resists offline guessing of the passphrase, and the four-way handshake still follows it.
+:::
 
 ## Test a path and verify the repair
 

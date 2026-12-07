@@ -77,6 +77,26 @@ A configuration backup holds password hashes, shared secrets, SNMP community str
 
 Use filenames that identify the device and the checkpoint, such as `R1-before-routing-change.cfg`, and add a date when the device's clock is right. After a copy, list the destination and check that the file is there with a sensible size; the router's success message alone is not enough.
 
+**Try it.** (a) Before a change, which four facts about the device do you note, and which command gives them? (b) The running-config and the startup-config differ. Which do you back up, and why? (c) `show version` reads `System returned to ROM by power-on`. What does that tell you? What would `by reload` mean? (d) The memory line reads `491520K/32768K bytes of memory`. How much RAM does the router have? (e) Is the file on the `System image file is` line always the newest image in flash? (f) What do you use a hash for in this chapter? Can the file be recovered from its hash? (g) Name three sensitive things in a configuration backup. The backup is copied to a server with SCP. Is the stored copy encrypted? (h) After a copy, the router prints a success message. What else do you check?
+
+:::solution
+(a) Its name, its model, its software release and the image it booted, all from `show version`.
+
+(b) Both. The running copy holds changes nobody has saved yet, and the startup copy is the last state someone chose to keep.
+
+(c) The router last restarted because it lost power. `by reload` means someone entered the `reload` command.
+
+(d) Add the two figures: 524,288K, about 512 MB.
+
+(e) No. It is the file the router booted, which is not always the newest file in flash.
+
+(f) To check that a file arrived intact, because changing one byte changes the hash. No: a hash is a fingerprint, not encryption.
+
+(g) Any three of password hashes, shared secrets, SNMP community strings and the addressing plan. No: SCP encrypts the file only while it travels, and the copy on the server is plain text.
+
+(h) List the destination, and check that the file is there with a sensible size.
+:::
+
 ## Find the file and its storage
 
 IOS names every place a file can live with a prefix that ends in a colon, much as a PC uses drive letters. `show file systems` lists the prefixes a device has, and `dir flash:` lists the files in one of them. Prefixes differ between models (`flash:` on one, `bootflash:` on another), so look before you type.

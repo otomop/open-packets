@@ -359,6 +359,22 @@ For drift, compare approved intent with the actual relevant state. If the desire
 
 The last row is the idea to carry into the exam: separate which plane failed from which plane the symptom appears in.
 
+**Try it.** (a) A controller marks a switch "unreachable". Name four things that can cause this. (b) The users on that switch work normally. What does that tell you, and which test do you run? (c) Pings across the overlay succeed, and file transfers stall. Name the likely cause and the check. (d) Overlay endpoints are unreachable from one edge only. Where do you look? (e) You correct a setting by CLI, and it reverts after the next controller job. Why, and what do you do? (f) A controller that only manages and provisions is down. Does user traffic stop?
+
+:::solution
+(a) A blocked management protocol, bad credentials, stale collection, or loss of IP transport.
+
+(b) It narrows the impact: the data plane is unaffected. It does not identify the cause. From the controller's exact source address, test SSH and SNMP to the switch, and read the VTY `access-class`.
+
+(c) The underlay MTU is too small for the 50-byte VXLAN overhead. Ping the far tunnel endpoint with `size 1550` and `df-bit`.
+
+(d) At the underlay, not the overlay. Check the underlay route to the far tunnel endpoint's address.
+
+(e) Your manual change was drift, and the job applied the controller's intent again. Change the intent on the controller.
+
+(f) No. Nobody can provision anything, but forwarding never depended on that controller.
+:::
+
 ## Exam focus
 
 - Sort activities into planes: forwarding, ACL filtering and VLAN tagging are data; OSPF, STP and ARP are control; SSH, SNMP and syslog are management.

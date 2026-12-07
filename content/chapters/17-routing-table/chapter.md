@@ -58,6 +58,26 @@ On a Cisco router the per-packet lookup is done by **Cisco Express Forwarding (C
 
 A correct lookup is necessary but not sufficient. The outgoing interface must be up, the next hop must answer ARP, and nothing such as an access list (Chapter 34) may block the packet.
 
+**Try it.** (a) Name the two decisions a router makes. Which one uses administrative distance and metric, and which uses the prefix length? (b) OSPF and a static route both offer `10.50.0.0/16`. Which is installed, and what decides it? (c) OSPF knows two paths to `10.60.0.0/16`, one at cost 20 and one at cost 30. Which does OSPF offer to the routing table, and what decides it? (d) R1 holds a static route to `10.20.0.0/16` and an OSPF route to `10.20.30.0/24`. Did the two compete on administrative distance? Which route forwards a packet for `10.20.30.8`, and which forwards one for `10.20.40.8`? (e) What are the two numbers in `[110/20]`? (f) What are the RIB and the FIB, and which command displays the FIB? (g) A route to a destination is installed. Name three reasons traffic to it can still fail. (h) Does the routing table show the candidates that lost?
+
+:::solution
+(a) Decision 1 is which routes go into the table: metric chooses inside one protocol, and administrative distance chooses between sources. Decision 2 is which installed route a packet uses: the longest matching prefix.
+
+(b) The static route. Both offer exactly the same prefix, so the lower administrative distance wins, and a static route has a better one than OSPF.
+
+(c) The path at cost 20. Inside one protocol the best metric decides.
+
+(d) No. They are different prefixes, so both are installed. `10.20.30.8` follows the OSPF /24, the longer match. `10.20.40.8` is inside only the /16 and follows the static route.
+
+(e) The administrative distance, 110, and the metric, 20.
+
+(f) The RIB is the routing table. The FIB is the copy that CEF builds from it for fast lookups. `show ip cef` displays the FIB.
+
+(g) Any three of these: the next hop does not answer ARP, the destination is down, an access list blocks the packet, or no return route exists.
+
+(h) No.
+:::
+
 ## Read the fields in a route entry
 
 Every route line answers four questions: who supplied this route, which destinations it covers, how it ranked against competitors, and where to send matching packets.

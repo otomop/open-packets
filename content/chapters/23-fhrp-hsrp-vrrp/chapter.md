@@ -400,6 +400,24 @@ Finish every check with a ping from the host to a real remote destination. A rep
 
 You can now explain why the virtual gateway exists, predict every election and failover in a two-router group, and read the status of HSRP and VRRP. The exam points below are the ones to have ready without notes.
 
+**Try it.** Name the likely cause and the check. (a) Both routers say Active, and each shows Standby `unknown`. Would a higher priority on one of them fix it? (b) R1 has the higher priority. It fails, recovers, and stays Standby. (c) For one group, the two routers show different virtual IP addresses. (d) The roles are correct, and a host can ping the virtual IP but cannot reach a remote network. What has the ping proved, and what do you check? (e) Hosts lose their gateway only when R1 fails. (f) For one virtual IP, one router shows the virtual MAC `0000.0c07.ac0a` and the other shows `0000.0c9f.f00a`. (g) The state change count keeps rising.
+
+:::solution
+(a) The routers do not hear each other's Hellos. Check that both are in the same VLAN and use the same HSRP version and group number. A higher priority fixes nothing, because the routers are not hearing each other at all.
+
+(b) Preempt is not configured on R1. Check for the `P` flag or the `Preemption` line.
+
+(c) The two routers were configured with different virtual IPs. Compare the `Virtual IP address` line on both.
+
+(d) Only that some router answers for the virtual IP on the LAN. Check that the host's gateway is the virtual IP, then the Active router's route to the destination and the return route.
+
+(e) The hosts use R1's real address as their gateway. Check `ipconfig` on a host and the `default-router` of the DHCP pool.
+
+(f) A version mismatch: the first is an HSRP version 1 address and the second a version 2 address. Compare the version on both routers, and set them to the same one.
+
+(g) Hellos are being lost now and then, so the hold timer expires and the roles flap. Check the LAN link and the switch ports between the routers.
+:::
+
 ## Exam focus
 
 For v1.1, be ready to explain why a host needs a virtual gateway and how an FHRP provides one. For v2.0, be ready to read HSRP and VRRP status output and say which router forwards, why, and what will happen next. Know these points without looking them up:
