@@ -209,7 +209,7 @@ R1(config)# radius-server host 10.0.0.100 auth-port 1812 acct-port 1813 key Lab-
 
 Every server defined either way also belongs to a built-in group, `tacacs+` or `radius`, so a method list can say `group tacacs+` without your defining a group. A named group is useful when you have several servers and want a list to use only some of them.
 
-The key on the device must match, character for character, the key entered for this device on the server. A mismatched key produces no clear error on the device: the server cannot decrypt what the device sends, so the login simply fails, and the server's own log is where you find the cause.
+The key on the device must match, character for character, the key entered for this device on the server. A mismatched key produces no clear error on the device: neither side can read what the other sends, so every central login fails, and the server's own log is where you find the cause. IOS counts the unreadable reply as ERROR, not FAIL, so a list that ends in `local` then accepts local accounts. A device on which only the local accounts still work may therefore have a wrong key, not a dead server. Packet Tracer does not copy this: with a wrong key it refuses local accounts too, and the lab shows both results.
 
 The device sends AAA requests from the address of the interface it uses to reach the server, here R1's `10.0.0.1`. On a router with several interfaces that address can change when routing changes, and the server will not recognise it. `ip tacacs source-interface Loopback0` or `ip radius source-interface Loopback0` fixes the source to one address, which you then register on the server.
 
@@ -270,6 +270,8 @@ R1(config)# aaa authorization commands 15 default group MGMT-TAC local
 ```
 
 The first line asks the server whether to start a shell and with what privilege level; the server can send privilege 15 to an administrator and privilege 1 to a help-desk user. A user can therefore pass authentication and still be disconnected, because EXEC authorization said no. The same fallback rule applies: `local` is used only when the server does not answer, and then the privilege level comes from the local `username` entry.
+
+With no `aaa authorization exec` list at all, logins still work but nobody is given a privilege level. Once `aaa new-model` is on, a user whose local entry says `privilege 15` logs in and stops at the `R1>` prompt, at privilege 1, and must type `enable` and the enable secret to go further. The lab shows the change: before AAA the recovery account opens at `R1#`, and after `aaa new-model` the same account opens at `R1>`. This is why the preparation includes an `enable secret`. Adding `aaa authorization exec default local` makes IOS read the level from the local entry again for VTY sessions.
 
 The second line is TACACS+ **command authorization**. Before running each privilege-15 command, R1 sends the command to the server and runs it only if the server permits it. RADIUS cannot do this, which is the main reason TACACS+ is chosen for device administration. Authorization applies to VTY sessions; IOS does not authorize console sessions unless you add `aaa authorization console`, which keeps the console usable when the server policy is wrong.
 
@@ -332,7 +334,8 @@ The classic faults, from the most damaging down:
 | Console login also asks the server | `show running-config \| section line con` | No `login authentication CONSOLE`, so the console uses the `default` list |
 | `show tacacs` counters do not move during a login | `show running-config \| section line vty` | The line uses another list, or the list names another group |
 | Failed Connect Attempts or Socket Timeouts rise | Ping the server, ACLs on the path, source interface | Server unreachable, TCP 49 blocked, or the request comes from an address the server does not know |
-| Packets sent and received, every login refused | Server log, key on both sides | Shared key mismatch, unregistered client address, or unknown user |
+| Packets sent and received, every central user refused | Server log, key on both sides | Shared key mismatch, unregistered client address, or unknown user |
+| A `privilege 15` local user logs in but stops at `R1>` | `show running-config \| section aaa` | No `aaa authorization exec` list, so no privilege level is applied; use `enable` or add the list |
 | RADIUS requests time out though the server answers pings | `show running-config \| section radius`, server's listening ports | Port mismatch, such as 1645 on R1 and 1812 on the server |
 | Login accepted, then the session closes at once | Server's authorization policy | EXEC authorization denied the shell |
 
