@@ -2,11 +2,11 @@
 title: Build and verify a three-switch Rapid PVST+ topology
 environment: packet-tracer
 devices: ["3 × Catalyst 2960-24TT (SW1, SW2, SW3)", "2 × PC-PT (PC-A, PC-B)"]
-minutes: 50
+minutes: 60
 ---
-The core lab, Steps 1–7, takes about 50 minutes: you build the triangle, place the primary and secondary root, predict and verify every port role, move the blocked port with a cost change, fail the root path and watch Rapid PVST+ reconverge, then restore and save the baseline. The optional extension, Steps 8–9, adds about 20 minutes: you let a lower-priority switch take over the root, then restore and save again. The Challenge adds a second VLAN instance.
+The core lab, Steps 1–8, takes about 60 minutes: you build the triangle and predict its default election, place the primary and secondary root, predict and verify every port role, move the blocked port with a cost change, break a cost tie by sender bridge ID, fail the root path and watch Rapid PVST+ reconverge, then restore and save the baseline. The optional extension, Steps 9–10, adds about 20 minutes: you let a lower-priority switch take over the root, then restore and save again. The Challenge adds a second VLAN instance. Step 6 and the prediction table in Step 1 were added in December 2026; the Step 1 table is answered on paper, and Step 6 has not yet been run in Packet Tracer.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 Start with a new Packet Tracer file. You will establish a complete VLAN and trunk baseline, predict port roles, alter one parameter at a time, and restore each change before the next exercise. Keep a worksheet containing the root BID, local BID, total root cost, root port, and alternate ports for every switch.
 
@@ -150,8 +150,28 @@ While one end of a link is a trunk and the other end is not configured yet, both
 At this point every switch has configurable priority 32768, displayed as 32778 for VLAN 10, so the lowest actual MAC wins. Record the three actual Bridge ID MAC addresses; do not substitute the illustrative MACs from the lesson.
 :::
 
+Use only the three MACs and the link costs to predict the election, as in the lesson's Worked election 1. Fill this table before you compare it with each switch's role lines:
+
+| Switch | Root cost | Root port | Designated interswitch ports | Alternate port |
+|---|---|---|---|---|
+| SW1 | | | | |
+| SW2 | | | | |
+| SW3 | | | | |
+
+Then check it two ways: against the output, and against the counting rule for a three-switch triangle: two root ports (one on each non-root switch), three designated ports (one on each link), and one alternate port.
+
+:::solution Check your default-election table
+The switch with the lowest MAC is root, at cost 0, with both interswitch ports designated. The rest follows from the costs: Fa0/24 is 19, each Gigabit link is 4.
+
+- **SW1 lowest:** SW3 uses Gi0/1 at cost 4. SW2 uses Gi0/1 at cost 8 (4 + 4 through SW3), not Fa0/24 at 19. SW3 Gi0/2 is designated, and SW2 Fa0/24 is the alternate port.
+- **SW2 lowest:** SW3 uses Gi0/2 at cost 4. SW1 uses Gi0/1 at cost 8, not Fa0/24 at 19. SW3 Gi0/1 is designated, and SW1 Fa0/24 is the alternate port. This is the same tree Step 3 builds on purpose.
+- **SW3 lowest:** SW1 uses Gi0/1 and SW2 uses Gi0/1, each at cost 4. On the Fa0/24 link both ends advertise 4, so the lower sender bridge ID decides: Fa0/24 on the switch with the lower MAC of SW1 and SW2 is designated, and Fa0/24 on the other is the alternate port.
+
+In every case the slow Fa0/24 link holds the only alternate port. If your output differs from your table, recheck which MAC is lowest; compare them hexadecimal digit by digit from the left.
+:::
+
 ```state
-{"status":"Triangle cabled","cabled":true,"addressed":false,"led":true,"focus":["SW1","SW2","SW3"],"chips":[{"node":"SW1","text":"rstp · 32768"},{"node":"SW2","text":"rstp · 32768"},{"node":"SW3","text":"rstp · 32768"}],"rows":[["Spanning-tree mode","rstp for VLAN 10"],["Priority, all three","32768, shown as 32778"],["Root","Lowest actual MAC wins","dim"]]}
+{"status":"Triangle cabled","cabled":true,"addressed":false,"led":true,"focus":["SW1","SW2","SW3"],"chips":[{"node":"SW1","text":"rstp · 32768"},{"node":"SW2","text":"rstp · 32768"},{"node":"SW3","text":"rstp · 32768"}],"rows":[["Spanning-tree mode","rstp for VLAN 10"],["Priority, all three","32768, shown as 32778"],["Root","Lowest actual MAC wins","dim"],["Your prediction","2 root ports · 3 designated · 1 alternate","dim"]]}
 ```
 
 ## Step 2: Address the PCs and establish connectivity
@@ -281,7 +301,43 @@ Packet Tracer 9.0.1 does not make that move by itself. Two minutes after the cos
 {"status":"Baseline restored","tone":"ok","focus":["SW1"],"flows":[{"event":["SW1","SW3"],"wait":1.6,"tags":{"SW1":"Fa0/24 cost 19 · alternate again","SW3":"Gi0/1 designated again"}},{"path":["PCA","SW1","SW3","SW2","PCB"],"back":true,"label":"Ping 10.0.10.12","tags":{"SW1":"Root port Gi0/1 · cost 8"}}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW2","peer":"SW3","text":"Desg FWD"},{"node":"SW3","peer":"SW2","text":"Root FWD"},{"node":"SW1","peer":"SW2","text":"Root FWD","until":0},{"node":"SW1","peer":"SW2","text":"Altn BLK","from":0},{"node":"SW1","peer":"SW3","text":"Desg FWD","until":0},{"node":"SW1","peer":"SW3","text":"Root FWD","from":0},{"node":"SW3","peer":"SW1","text":"Altn BLK","until":0},{"node":"SW3","peer":"SW1","text":"Desg FWD","from":0}],"rows":[["SW1","Cost 8 via Gi0/1 · Fa0/24 alternate","ok"],["SW3 Gi0/1","Designated","ok"],["PC-A to PC-B","Ping repeated","ok"]]}
 ```
 
-## Step 6: Fail the SW3-to-root link
+## Step 6: Break a cost tie with the sender's bridge ID
+
+Start from the restored baseline. Set SW1 Fa0/24 to cost 8, which is the lesson's Worked election 2. Before you enter the command, work out SW1's total cost through each port. When the totals tie, write which rung of the tie-break ladder decides, which port becomes SW1's root port, and what happens to SW3 Gi0/1.
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface fastethernet0/24
+SW1(config-if)# spanning-tree vlan 10 cost 8
+SW1(config-if)# end
+SW1# show spanning-tree vlan 10
+```
+
+```ios SW3
+SW3# show spanning-tree vlan 10
+```
+
+:::expected
+Both paths cost 8: Fa0/24 is 0 + 8, and Gi0/1 is 4 + 4 through SW3. The lowest-cost rung ties, so the switch compares the sender bridge IDs. Fa0/24 hears SW2 (priority 24586) and Gi0/1 hears SW3 (28682). SW2 is lower, so SW1 Fa0/24 becomes the root port at cost 8, and SW1 Gi0/1 becomes the alternate port. The port numbers are not compared, because the sender BIDs already differ. SW3 still advertises 4 against SW1's 8 on their link, so SW3 Gi0/1 stays designated, and SW3 keeps Gi0/2 as its root port at cost 4.
+
+Now restore the baseline cost:
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface fastethernet0/24
+SW1(config-if)# spanning-tree vlan 10 cost 19
+SW1(config-if)# end
+SW1# show spanning-tree vlan 10
+```
+
+SW1 returns to Gi0/1 as its root port at cost 8, with Fa0/24 alternate. If SW1 still shows Fa0/24 as its root port, restart Gi0/1 with `shutdown` and `no shutdown`, as in Step 5. Repeat PC-A's ping before you go on.
+:::
+
+```state
+{"status":"Cost tie · sender BID decides","tone":"warn","focus":["SW1"],"flows":[{"event":["SW1"],"wait":1.6,"tags":{"SW1":"Fa0/24 cost 8 · tie 8 = 8 · SW2 BID wins"}},{"event":["SW1"],"wait":1.6,"tags":{"SW1":"Fa0/24 cost 19 · baseline again"}}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW2","peer":"SW3","text":"Desg FWD"},{"node":"SW3","peer":"SW2","text":"Root FWD"},{"node":"SW3","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Altn BLK","until":0},{"node":"SW1","peer":"SW2","text":"Root FWD","from":0,"until":1},{"node":"SW1","peer":"SW2","text":"Altn BLK","from":1},{"node":"SW1","peer":"SW3","text":"Root FWD","until":0},{"node":"SW1","peer":"SW3","text":"Altn BLK","from":0,"until":1},{"node":"SW1","peer":"SW3","text":"Root FWD","from":1}],"rows":[["Both SW1 paths","Cost 8 = 8"],["Tie broken by","Sender BID · SW2 24586 beats SW3 28682"],["SW3 Gi0/1","Stays designated"],["Restored","Fa0/24 cost 19 · Gi0/1 root again","ok"]]}
+```
+
+## Step 7: Fail the SW3-to-root link
 
 Before entering the commands, cross out SW3–SW2 on your diagram and fill a new three-switch prediction table. Include the designated end on SW1–SW3 and whether PC-A still has a physical forwarding path to PC-B.
 
@@ -307,7 +363,7 @@ SW2 stays root because the FastEthernet link still connects it to SW1. SW1 uses 
 {"status":"Rerouted over Fa0/24","tone":"warn","focus":["SW1","SW3"],"cut":[["SW2","SW3"]],"flows":[{"path":["PCA","SW1","SW3","SW2"],"label":"Ping during the transition","stop":"SW3","stopText":"Probe lost · Gi0/2 is down"},{"event":["SW1","SW3"],"tags":{"SW1":"Fa0/24 alternate → root port","SW3":"Root port Gi0/1 · 4 + 19 = 23"}},{"path":["PCA","SW1","SW2","PCB"],"back":true,"label":"Ping after it","tags":{"SW1":"Root port Fa0/24 · cost 19"}}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Altn BLK","until":1},{"node":"SW1","peer":"SW2","text":"Root FWD","from":1},{"node":"SW1","peer":"SW3","text":"Root FWD","until":1},{"node":"SW1","peer":"SW3","text":"Desg FWD","from":1},{"node":"SW3","peer":"SW1","text":"Desg FWD","until":1},{"node":"SW3","peer":"SW1","text":"Root FWD","from":1}],"rows":[["Root","SW2, still reached over Fa0/24"],["SW1","Fa0/24 root · cost 19"],["SW3","Gi0/1 root · cost 23"],["Pings","May be lost in transition, then recover","warn"]]}
 ```
 
-## Step 7: Restore the failed link
+## Step 8: Restore the failed link
 
 Re-enable the exact interface you shut, then verify the baseline on both non-root switches.
 
@@ -326,14 +382,14 @@ SW1# show spanning-tree vlan 10
 :::expected
 SW3 again uses Gi0/2 with total cost 4; SW1 uses Gi0/1 with total cost 8. SW1 Fa0/24 is alternate. Packet Tracer makes this change without help, within about half a minute. Confirm ping connectivity before moving to the root-election experiment.
 
-This completes the core lab. Save each switch with `copy running-config startup-config`, pressing Enter at the filename prompt, and save the project as `stp-baseline.pkt`. If you continue with the extension, Step 9 saves the same baseline again.
+This completes the core lab. Save each switch with `copy running-config startup-config`, pressing Enter at the filename prompt, and save the project as `stp-baseline.pkt`. If you continue with the extension, Step 10 saves the same baseline again under the same name, overwriting this file.
 :::
 
 ```state
 {"status":"Link restored","tone":"ok","focus":["SW3","SW1"],"flows":[{"event":["SW3","SW1"],"wait":1.6,"tags":{"SW3":"Gi0/2 root port again · cost 4","SW1":"Root port Gi0/1 · cost 8"}},{"path":["PCA","SW1","SW3","SW2","PCB"],"back":true,"label":"Ping 10.0.10.12"}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW2","peer":"SW3","text":"Desg FWD","from":0},{"node":"SW3","peer":"SW2","text":"Root FWD","from":0},{"node":"SW1","peer":"SW2","text":"Root FWD","until":0},{"node":"SW1","peer":"SW2","text":"Altn BLK","from":0},{"node":"SW1","peer":"SW3","text":"Desg FWD","until":0},{"node":"SW1","peer":"SW3","text":"Root FWD","from":0},{"node":"SW3","peer":"SW1","text":"Root FWD","until":0},{"node":"SW3","peer":"SW1","text":"Desg FWD","from":0}],"rows":[["SW3","Gi0/2 · cost 4","ok"],["SW1","Gi0/1 · cost 8 · Fa0/24 alternate","ok"],["PC-A to PC-B","Confirmed","ok"]]}
 ```
 
-## Step 8: Extension: Introduce a lower-priority root
+## Step 9: Extension: Introduce a lower-priority root
 
 Temporarily give SW1 configurable priority 4096. SW2's previous `root primary` command does not prevent this change. Predict the root and both other switches' preferred paths first.
 
@@ -360,7 +416,7 @@ SW1 becomes root with displayed priority 4106 and the line `This bridge is the r
 {"status":"SW1 is root","tone":"warn","focus":["SW1"],"flows":[{"event":["SW1","SW2"],"wait":1.6,"tags":{"SW1":"Root bridge · shown 4106","SW2":"Root port Gi0/1 · cost 8"}}],"chips":[{"node":"SW1","text":"Root · 4096","tone":"accent","from":0},{"node":"SW2","text":"Root · 24576","tone":"accent","until":0}],"roles":[{"node":"SW1","peer":"SW2","text":"Altn BLK","until":0},{"node":"SW1","peer":"SW2","text":"Desg FWD","from":0},{"node":"SW1","peer":"SW3","text":"Root FWD","until":0},{"node":"SW1","peer":"SW3","text":"Desg FWD","from":0},{"node":"SW3","peer":"SW1","text":"Desg FWD","until":0},{"node":"SW3","peer":"SW1","text":"Root FWD","from":0},{"node":"SW3","peer":"SW2","text":"Root FWD","until":0},{"node":"SW3","peer":"SW2","text":"Desg FWD","from":0},{"node":"SW2","peer":"SW3","text":"Desg FWD","until":0},{"node":"SW2","peer":"SW3","text":"Root FWD","from":0},{"node":"SW2","peer":"SW1","text":"Desg FWD","until":0},{"node":"SW2","peer":"SW1","text":"Altn BLK","from":0}],"rows":[["Root","SW1 · priority 4096 (4106)"],["SW3","Gi0/1 root · cost 4"],["SW2","Gi0/1 root · cost 8 · Fa0/24 alternate"],["SW2 configured priority","Still 24576"]]}
 ```
 
-## Step 9: Extension: Restore, verify, and save
+## Step 10: Extension: Restore, verify, and save
 
 Return SW1 to priority 32768 and verify the Step 3 baseline. Save each device configuration, accepting the default destination filename when prompted. Then use File → Save As to save the entire topology as `stp-baseline.pkt`; saving only the switch configuration does not save the Packet Tracer workspace file.
 
@@ -385,7 +441,7 @@ SW3# copy running-config startup-config
 :::expected
 All switches identify SW2 as VLAN 10 root. Straight after the root moves back, SW1's PC port Fa0/5 can read `Desg BLK` for about 30 seconds: an ordinary access port waits out the forward delay after a root change. Wait for `FWD` before you ping. The root costs are SW1 8, SW2 0, SW3 4, and the only blocked interswitch end for VLAN 10 is SW1 Fa0/24. PC-A reaches PC-B. Keep the worksheet and saved project together so a later result can be compared with a known configuration.
 
-Your evidence record must cover five states: baseline, changed receiving cost, failed link, changed root, and restored baseline. For each, identify the root, root cost/port on both non-root switches, both roles on the redundant segment, and a fresh PC test. Mark predictions separately from observations. A command accepted without the expected operational result is not completion.
+Your evidence record must cover six states: baseline, changed receiving cost, cost tie, failed link, changed root, and restored baseline. For each, identify the root, root cost/port on both non-root switches, both roles on the redundant segment, and a fresh PC test. Mark predictions separately from observations. A command accepted without the expected operational result is not completion.
 :::
 
 ```state

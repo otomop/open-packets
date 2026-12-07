@@ -2,13 +2,13 @@
 title: Build, verify and troubleshoot the integrated branch
 environment: packet-tracer
 devices: ["2 × 2960 (SW1, SW2)", "3 × 2911 (R1, R2, ISP)", "2 × PC-PT", "2 × Server-PT"]
-minutes: 300
+minutes: 345
 ---
-Build the branch from fresh devices, then verify allowed and denied traffic. Keep a baseline project and introduce one fault at a time in a copy. The completion standard is explained evidence, not a build time.
+Build the branch from fresh devices, then verify allowed and denied traffic. Keep a baseline project and introduce one fault at a time in a copy. Finish with three blind tickets, where you find a fault you did not see being made. The completion standard is explained evidence, not a build time.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Five hours is too long for one sitting. The steps follow the lesson's build stages and fall into four sittings. Each sitting ends with a verification and a saved project, so you can stop there and resume later by opening that file:
+Nearly six hours is too long for one sitting. The steps follow the lesson's build stages and fall into five sittings. Each sitting ends with a verification and a saved project, so you can stop there and resume later by opening that file:
 
 | Sitting | Steps | Build stages | Time | Ends with | Save the project as |
 |---|---|---|---|---|---|
@@ -16,8 +16,9 @@ Five hours is too long for one sitting. The steps follow the lesson's build stag
 | 2 | 5–7 | OSPF, PAT, guest ACL | 70 min | Step 7: allowed and denied tests match the counters | `capstone-sitting2.pkt` |
 | 3 | 8–10 | SSH, NTP, syslog, full acceptance test | 65 min | Step 10: every acceptance test passes | `capstone-baseline.pkt`, then a working copy `capstone-faults.pkt` |
 | 4 | 11–19 | Three faults and the handover | 85 min | Step 19: repaired build and handover record | `capstone-repaired.pkt` |
+| 5 | 20–22 | Three blind tickets | 45 min | Step 22: each ticket diagnosed, repaired and retested | `capstone-ticket1.pkt` to `capstone-ticket3.pkt` |
 
-The independent challenge at the end is a separate exercise outside the 300 minutes. Before each configuration block, write what it should change, which observation will demonstrate that change, and which existing service should remain available. The guided faults teach cause and effect; they are not blind diagnosis exercises. Use the chapter tickets and the final challenge for independent decisions.
+The independent challenge at the end is a separate exercise outside the 345 minutes. Before each configuration block, write what it should change, which observation will demonstrate that change, and which existing service should remain available. The guided faults in Steps 11–18 teach cause and effect; you make each one knowingly. Steps 20–22 are blind: you paste a block you do not read, then work from the user's symptom alone.
 
 ## Topology
 
@@ -65,7 +66,7 @@ The independent challenge at the end is a separate exercise outside the 300 minu
 | SW1 / SW2 VLAN 99 | `10.10.99.11/24` / `10.10.99.12/24` | `ip default-gateway 10.10.99.1` |
 | PC-STAFF / PC-GUEST | DHCP from R1 | candidate leases `.50–.254`; DNS `198.51.100.10` |
 
-These are isolated teaching addresses, not Internet endpoints. The simulated ISP has no route to private branch networks. Use the actual DHCP leases in all client tests. Device outputs below show what to expect. Every step of this lab runs in Packet Tracer; the few places where its command set differs from real IOS are pointed out where they occur.
+These are isolated teaching addresses, not Internet endpoints. The simulated ISP has no route to private branch networks. Use the actual DHCP leases in all client tests. Device outputs below show what to expect. Steps 1–19 were run in Packet Tracer 9.0.1; the few places where its command set differs from real IOS are pointed out where they occur. Steps 20, 21 and 22 were added in December 2026 and have not yet been run in Packet Tracer.
 
 
 ## Step 1 — Inventory, cable and prepare the external service
@@ -799,6 +800,147 @@ Your record has three parts: requirements that pass, with their evidence; the th
 
 ```state
 {"status":"Handover recorded","tone":"ok","focus":["SW1","SW2","R1","R2","ISP"],"roles":[{"node":"SW1","peer":"SW2","text":"Desg FWD"},{"node":"SW2","peer":"SW1","text":"Root FWD"},{"node":"R2","peer":"R1","text":"inside"},{"node":"R2","peer":"ISP","text":"outside"}],"chips":[{"node":"R1","text":"GUEST-IN in · G0/0.20","tone":"ok"},{"node":"HQ","text":"NTP · SYSLOG On","tone":"ok"},{"node":"WEB","text":"HTTP · DNS On","tone":"ok"}],"rows":[["Saved","Five devices · capstone-repaired.pkt","ok"],["Acceptance table","Source, service, expected, observed, evidence"],["Also recorded","Leases, routes, NAT, ACL, logins, time, log"],["Unverified features","Listed separately","dim"]]}
+```
+
+## Step 20 — Blind ticket 1: the guest desk
+
+Each blind ticket starts from `capstone-repaired.pkt`. Open it and Save As `capstone-ticket1.pkt`. On SW2's console, reach the `SW2#` prompt first: type `enable` and the enable secret from Step 8 if the console shows `SW2>`. Open the break script below, copy everything after the prompts, paste it at `SW2#`, and close the panel without reading it. Each script makes several harmless changes and one fault, and every ticket's script starts at the `#` prompt in the same way. Then renew PC-GUEST's lease, as the user's PC does when it restarts.
+
+:::solution Break script for ticket 1: copy without reading
+```ios SW2
+SW2# configure terminal
+SW2(config)# service password-encryption
+SW2(config)# interface fastethernet0/23
+SW2(config-if)# description Po1 member to SW1
+SW2(config-if)# interface fastethernet0/2
+SW2(config-if)# description Guest desk
+SW2(config-if)# switchport access vlan 10
+SW2(config-if)# interface fastethernet0/24
+SW2(config-if)# description Po1 member to SW1
+SW2(config-if)# exit
+SW2(config)# banner motd #Authorized access only#
+SW2(config)# end
+```
+:::
+
+**Ticket.** "After last night's change window, the security team saw PC-GUEST ping PC-STAFF successfully. The guest user says the external page still loads."
+
+Work the chapter's method in your notebook: state the failed requirement as a test, find the closest test that behaves as designed, split the path, check one layer at a time from the bottom, change one thing, then repeat the Step 7 guest tests.
+
+:::solution Diagnosis for ticket 1
+The failed requirement is "a new guest ping to staff is denied". Start at the guest PC: `ipconfig /all` shows a lease in `10.10.10.50–254` with gateway `10.10.10.1`, a staff address. R1's `show ip dhcp binding` lists PC-GUEST's MAC address in the staff range. So the guest is no longer a guest at Layer 3, and GUEST-IN on G0/0.20 never sees its packets.
+
+Go down one layer to the guest's switch port. On SW2, `show vlan brief` lists Fa0/2 in VLAN 10, not 20, and `show running-config interface fastethernet0/2` shows `switchport access vlan 10`. The cause is the wrong access VLAN on the guest port. The descriptions, the banner and password encryption are harmless.
+
+Repair only that line, then renew the guest lease:
+
+```ios SW2
+SW2# configure terminal
+SW2(config)# interface fastethernet0/2
+SW2(config-if)# switchport access vlan 20
+SW2(config-if)# end
+SW2# show vlan brief
+```
+
+PC-GUEST gets a lease in `10.10.20.50–254` again. Its ping to staff fails and line 40's counter rises, staff's ping to the guest succeeds, and the guest's external page loads. A requirement that "works too well" is a failure too: the external page loading hid the fault from the user.
+:::
+
+```state
+{"status":"Ticket 1 · guest reaches staff","tone":"warn","focus":["SW2","PCG"],"rows":[["Symptom","Guest ping to staff succeeds","bad"],["First evidence","Guest holds a staff lease"],["Layer to check","SW2 access port"],["Retest","Step 7 guest tests"]]}
+```
+
+## Step 21 — Blind ticket 2: no external sites
+
+Open `capstone-repaired.pkt` and Save As `capstone-ticket2.pkt`. Open the break script, copy it, paste it into R2's console and close the panel without reading it.
+
+:::solution Break script for ticket 2: copy without reading
+```ios R2
+R2# configure terminal
+R2(config)# service password-encryption
+R2(config)# interface gigabitethernet0/2
+R2(config-if)# description HQ server LAN
+R2(config-if)# exit
+R2(config)# no ip route 0.0.0.0 0.0.0.0 203.0.113.2
+R2(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.20
+R2(config)# interface gigabitethernet0/1
+R2(config-if)# description ISP uplink
+R2(config-if)# end
+```
+:::
+
+**Ticket.** "Since this morning, neither PC opens `http://portal.capstone.test` or `http://198.51.100.10`. Staff can still reach the HQ server."
+
+Work the same method and record each command and what it rules out.
+
+:::solution Diagnosis for ticket 2
+The failed test is "staff to SRV-REMOTE over HTTP". The closest working test is "staff to SRV-HQ", which proves Layer 2, the gateway, OSPF and R2's inside interface. Look beyond R2's inside.
+
+R1 still has `O*E2 0.0.0.0/0` via `10.255.12.2`, because R2 still has a default route to originate. On R2, `show ip route` shows `S* 0.0.0.0/0 [1/0] via 203.0.113.20`. That address is on R2's connected `203.0.113.0/24`, so IOS installs the route, but no device owns it. `ping 203.0.113.2` from R2 succeeds and `ping 203.0.113.20` fails, and `show ip arp` has no entry for `.20`. Translations can still appear in `show ip nat translations`, because R2 translates a packet after the routing decision; an entry proves translation, not delivery. DNS fails for the same reason, because the DNS server is also `198.51.100.10`.
+
+The cause is the wrong next hop on R2's static default route. Repair it:
+
+```ios R2
+R2# configure terminal
+R2(config)# no ip route 0.0.0.0 0.0.0.0 203.0.113.20
+R2(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.2
+R2(config)# end
+R2# show ip route static
+```
+
+Both PCs load the page by address and by name, new translations appear, and staff still reaches SRV-HQ.
+:::
+
+```state
+{"status":"Ticket 2 · no external access","tone":"warn","focus":["R2","ISP"],"rows":[["Symptom","Both PCs fail to external","bad"],["Closest working test","Staff to SRV-HQ","ok"],["Split","Beyond R2's inside"],["Retest","Both URLs from both PCs"]]}
+```
+
+## Step 22 — Blind ticket 3: the guest cannot browse
+
+Open `capstone-repaired.pkt` and Save As `capstone-ticket3.pkt`. Open the break script, copy it, paste it into R1's console and close the panel without reading it.
+
+:::solution Break script for ticket 3: copy without reading
+```ios R1
+R1# configure terminal
+R1(config)# banner motd #Branch R1: authorized access only#
+R1(config)# interface gigabitethernet0/0.10
+R1(config-subif)# description Staff gateway
+R1(config-subif)# interface gigabitethernet0/0.20
+R1(config-subif)# description Guest gateway
+R1(config-subif)# no ip access-group GUEST-IN in
+R1(config-subif)# ip access-group GUEST-IN out
+R1(config-subif)# interface gigabitethernet0/0.99
+R1(config-subif)# description Management gateway
+R1(config-subif)# end
+```
+:::
+
+**Ticket.** "The guest PC has an address and its gateway answers a ping, but no web page loads, by name or by address. Staff users notice nothing."
+
+Work the same method. Then answer: is the guest policy still protecting staff, management and HQ?
+
+:::solution Diagnosis for ticket 3
+The failed test is "guest to SRV-REMOTE over HTTP". Staff browsing works, so R2, PAT and the ISP are fine. The guest's lease and gateway ping work, so SW2, Po1, VLAN 20 and R1's G0/0.20 are fine. What differs between staff and guest at R1 is the guest policy.
+
+`show ip interface gigabitethernet0/0.20` shows `Outgoing access list is GUEST-IN` and `Inbound access list is not set`. The list is applied in the wrong direction. Every GUEST-IN entry matches a guest source address, but packets leaving R1 toward the guest carry other sources, such as `198.51.100.10`. None matches, so the implicit deny drops every reply, and `show access-lists GUEST-IN` counters do not rise for them. The lease and the gateway ping still work, because an outbound ACL does not filter packets the router itself sends.
+
+And no, the policy is not protecting anything. Nothing filters the guest's requests on the way in, so a guest ping reaches staff, management and HQ hosts; only their replies are dropped on the way back. The descriptions and banner are harmless.
+
+Repair the direction:
+
+```ios R1
+R1# configure terminal
+R1(config)# interface gigabitethernet0/0.20
+R1(config-subif)# no ip access-group GUEST-IN out
+R1(config-subif)# ip access-group GUEST-IN in
+R1(config-subif)# end
+R1# show ip interface gigabitethernet0/0.20
+```
+
+Repeat the Step 7 tests: the guest loads the external page (line 70), its pings to staff, management and HQ fail with lines 40, 50 and 60 rising, and staff's ping to the guest succeeds (line 20).
+:::
+
+```state
+{"status":"Ticket 3 · guest cannot browse","tone":"warn","focus":["R1","PCG"],"rows":[["Symptom","Guest web fails · lease and gateway ping work","bad"],["Staff","Unaffected","ok"],["Layer to check","Guest policy on R1"],["Retest","Step 7 allowed and denied tests"]]}
 ```
 
 ## Troubleshooting

@@ -2,11 +2,11 @@
 title: "Predict Ansible runs and read a Terraform plan"
 environment: worksheet
 devices: ["Core: this page and a notebook; no device or software needed", "Optional extension: Ubuntu 24.04 control node (native or WSL), an isolated IOS XE router such as an ISR 4331 or a CML IOS XE node, and the Terraform CLI"]
-minutes: 40
+minutes: 50
 ---
-Practice revised November 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **Steps 1–6 are the core and take about 40 minutes with no device:** you read an inventory and a playbook, predict what a first and a second run change, diagnose a task that never stops reporting changes, and read a Terraform plan. **Steps 7–8 are an optional extension** of about an hour: run a playbook against a real IOS XE router and run the Terraform cycle locally. Packet Tracer cannot be an Ansible target, so the extension needs real equipment or Cisco Modeling Labs.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **Steps 1–7 are the core and take about 50 minutes with no device:** you read an inventory and a playbook, predict what a first and a second run change, diagnose a task that never stops reporting changes, read a Terraform plan, compare the two tools with agent-based tools and read a failed run. **Steps 8–9 are an optional extension** of about an hour: run a playbook against a real IOS XE router and run the Terraform cycle locally. Packet Tracer cannot be an Ansible target, so the extension needs real equipment or Cisco Modeling Labs.
 
-Write each prediction down before you open its answer. Your own runs in the extension will match the exhibits apart from spacing, IDs and version details.
+Write each prediction down before you open its answer. Your extension runs of `collect.yml` and of the Terraform configuration will match their exhibits apart from spacing, IDs and version details. The extension does not run `ntp.yml`, because its account is read-only.
 
 ## Topology
 
@@ -14,7 +14,7 @@ Write each prediction down before you open its answer. Your own runs in the exte
 {"type":"topology","title":"One control node, three routers in the inventory","caption":"The control node opens SSH to each selected router. r1 and r2 are branch routers; r3 is a core router.","nodes":[{"id":"CTRL","kind":"laptop","label":"Control node","sub":"10.42.0.10","x":1,"y":3},{"id":"r1","kind":"router","label":"r1","sub":"10.42.0.2","x":9,"y":0.5},{"id":"r2","kind":"router","label":"r2","sub":"10.42.0.3","x":9,"y":3},{"id":"r3","kind":"router","label":"r3","sub":"10.42.0.4","x":9,"y":5.5}],"links":[{"from":"CTRL","to":"r1"},{"from":"CTRL","to":"r2"},{"from":"CTRL","to":"r3"}]}
 ```
 
-The routers exist only on paper for Steps 1–6. Before the first run, r1 has no NTP server configured, and r2 already has `ntp server 10.42.0.10`. The account `netops` has privilege 15 on all three.
+The routers exist only on paper for Steps 1–7. Before the first run, r1 has no NTP server configured, and r2 already has `ntp server 10.42.0.10`. The account `netops` has privilege 15 on all three.
 
 ## Step 1: Read the inventory
 
@@ -147,12 +147,12 @@ r2   : ok=3    changed=0    unreachable=0    failed=0    skipped=0    rescued=0 
 
 ## Step 4: Predict the second run
 
-Nobody touches the routers. You run the same command again. Predict both recap lines, then check.
+Nobody touches the routers. You run the same command again. Predict both recap lines, then check. Then answer: the playbook displays only the configured line. Which variable would you display to see whether each router has synchronized to the server?
 
 :::expected
 Both hosts report `ok=3 changed=0`, and the first task shows `ok: [r1]` and `ok: [r2]`. That is idempotence: once the intended state is in place, repeating the run changes nothing. Neither router saves again.
 
-`changed=0` says the line is configured, not that NTP works. The `show ntp associations` output in the registered result shows whether each router has synchronized to the server.
+`changed=0` says the line is configured, not that NTP works. `show ntp associations` is the second command, so its output is `ntp_check.stdout_lines[1]`. Change the `debug` task's `var` to that and look for the `*` beside the selected server.
 :::
 
 ```state
@@ -267,7 +267,61 @@ Plan: 0 to add, 1 to change, 0 to destroy.
 {"status":"Plan read","focus":["CTRL"],"chips":[{"node":"r1","text":"Not contacted by Terraform","tone":"dim"}],"rows":[["First plan","1 to add","ok"],["After edit","1 to change · in place","warn"],["State","terraform.tfstate · local"]]}
 ```
 
-## Step 7: Extension: Collect output from a real router with Ansible
+## Step 7: Compare the tools and read a failed run
+
+**Part A: which tool?** For each statement write Ansible, Terraform, both, or an agent-based pull tool such as Puppet or Chef.
+
+1. Runs the tasks of a YAML playbook in the order written.
+2. Declares resources in HCL and calculates a plan of creates, changes and destroys.
+3. Keeps a state file that links configuration addresses to the objects it manages.
+4. Installs nothing on the router; the control node connects out over SSH when you start a run.
+5. Uses a provider plugin to call a platform's API.
+6. A program installed on each managed server contacts a central server every 30 minutes and applies the configuration it fetches.
+7. Needs no agent on the managed system.
+8. The usual choice to create a new virtual router in a cloud account, rather than change one line on an existing branch router.
+9. Can show that a repeat run with no edits changes nothing.
+
+:::solution
+1. Ansible: procedural-leaning, tasks in order.
+2. Terraform: declarative HCL; the plan is the proposed change.
+3. Terraform: state links `terraform_data.lab_intent` and other addresses to real objects. Ansible's CLI tasks need no state file.
+4. Ansible: agentless and push. The run starts on the control node.
+5. Terraform.
+6. Agent-based pull: the agent starts the run on its own timer.
+7. Both. Terraform's providers call the platform's API; Ansible logs in over SSH.
+8. Terraform: provisioning, often by building a replacement rather than editing in place. Ansible then configures what exists.
+9. Both: Ansible reports `changed=0`; Terraform reports `No changes.`
+:::
+
+**Part B: read a failed run.** A colleague runs a read-only play against all three routers from Step 1. The messages are shortened:
+
+```output
+TASK [Read interfaces] *********************************************************
+fatal: [r1]: UNREACHABLE! => {"changed": false, "msg": "ssh connection failed: timed out connecting to 10.42.0.2:22"}
+fatal: [r2]: FAILED! => {"changed": false, "msg": "ssh connection failed: Authentication failed"}
+fatal: [r3]: FAILED! => {"changed": false, "msg": "show ip interface brif\r\n                     ^\r\n% Invalid input detected at '^' marker."}
+
+PLAY RECAP *********************************************************************
+r1   : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0
+r2   : ok=0    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0
+r3   : ok=0    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0
+```
+
+For each router, name the layer that failed and the first thing you check.
+
+:::solution
+- r1: Ansible never reached an SSH service. Check the address, the route from the control node and whether SSH is enabled on r1, then test manual SSH from the same control node.
+- r2: the SSH session opened but the login was refused, and `network_cli` reports it as `FAILED`, not `UNREACHABLE`. Check the account and password for r2.
+- r3: the connection and login worked, because the router itself answered `% Invalid input`. The command in the task is misspelled: `show ip interface brief`.
+
+Two hosts share `failed=1` for different reasons, so read the message, not only the recap.
+:::
+
+```state
+{"status":"Tools compared · failures read","focus":["CTRL","r1","r2","r3"],"rows":[["Part A","Ansible · Terraform · agent-based pull"],["r1","Unreachable · transport","bad"],["r2","Failed · authentication","bad"],["r3","Failed · command syntax","warn"]]}
+```
+
+## Step 8: Extension: Collect output from a real router with Ansible
 
 You need an isolated IOS XE router you are allowed to change, such as an ISR 4331 or a CML IOS XE node reachable from your computer, plus Ubuntu 24.04 (native or WSL). Keep the router console connected. These steps use one router, `r1`, at `10.42.0.2/24` on interface `GigabitEthernet0/0/0`, directly cabled to a dedicated computer adapter set to `10.42.0.10/24` with no gateway. Change the names and addresses to match your equipment.
 
@@ -368,7 +422,7 @@ ansible-playbook -i inventory.yml collect.yml --limit r1 --ask-pass
 The host list is `r1` only. Each run ends `ok=2 changed=0 unreachable=0 failed=0` and displays the interface table with `GigabitEthernet0/0/0` at `10.42.0.2` up/up, the same table you see on the console. Both runs look identical because `ios_command` never reports a change, whatever the commands do. If the connection fails, fix the address, account or `known_hosts` entry; leave host-key checking on.
 :::
 
-## Step 8: Extension: Run the Terraform cycle locally
+## Step 9: Extension: Run the Terraform cycle locally
 
 Install Terraform from HashiCorp's Ubuntu repository:
 

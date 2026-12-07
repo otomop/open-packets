@@ -5,7 +5,7 @@ title: Cabling & interfaces
 subtitle: Choose the right connection and diagnose what the interface tells you.
 part: foundations
 domain: infra
-minutes: { lesson: 95, lab: 50 }
+minutes: { lesson: 95, lab: 60 }
 summary: Compare copper and fiber links, understand speed and duplex, and use interface state and counters to investigate a fault without jumping to a conclusion.
 objectives:
   v1: ["1.3", "1.3.a", "1.3.b", "1.4"]

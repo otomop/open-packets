@@ -1,19 +1,18 @@
 ---
 title: Establish a baseline and diagnose Ethernet link faults
 environment: mixed
-devices: ["2 × 2960 switches", "2 × PC", "Paper optical and cable-test readings"]
-minutes: 50
+devices: ["2 × Catalyst 2960 (SW1, SW2)", "2 × PC-PT (PC-A, PC-B)", "Paper counter exhibits, optical and cable-test readings"]
+minutes: 60
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
+Build one small LAN in Packet Tracer, verify it, and introduce one interface fault at a time. You will compare both ends of the same link, restore service between tests, diagnose faults from supplied interface counters, and finish with supplied fiber and cable-test evidence.
 
-Build one small LAN in Packet Tracer, verify it, and introduce one interface fault at a time. You will compare both ends of the same link, restore service between tests, and finish with supplied fiber and cable-test evidence.
-
-Packet Tracer simulates speed, duplex and shutdown settings, but not error counters, cable defects or optical power. Where the simulator differs from real hardware, the step says so, and the fiber exercise in Step 7 is done on paper.
+Packet Tracer simulates speed, duplex and shutdown settings, but not error counters, cable defects or optical power. Where the simulator differs from real hardware, the step says so. The counter exercise in Step 7 and the fiber and cabling cases in Step 8 are done on paper. All nine steps are the core and take about 60 minutes; there is no extension.
 
 ## Topology
 
-Use two **2960** switches, named SW1 and SW2, and two standard **PC** end devices, named PC-A and PC-B. Start a new file. The interswitch link deliberately uses FastEthernet ports so the 10/100 duplex exercise applies.
+Use two **2960** switches, named SW1 and SW2, and two **PC-PT** end devices, named PC-A and PC-B. Start a new file. The interswitch link deliberately uses FastEthernet ports so the 10/100 duplex exercise applies.
 
 ```diagram
 {"type":"topology","title":"Fig 03.L1 — One LAN with a testable interswitch link","caption":"Both PCs share one subnet; the tests require switching but no router or default gateway.","nodes":[{"id":"A","kind":"pc","label":"PC-A","sub":"10.0.30.11/24","x":1,"y":3},{"id":"S1","kind":"switch","label":"SW1","x":4,"y":3},{"id":"S2","kind":"switch","label":"SW2","x":8,"y":3},{"id":"B","kind":"pc","label":"PC-B","sub":"10.0.30.12/24","x":11,"y":3}],"links":[{"from":"A","to":"S1","toLabel":"Fa0/1","label":"straight-through"},{"from":"S1","to":"S2","fromLabel":"Fa0/24","toLabel":"Fa0/24","label":"crossover"},{"from":"S2","to":"B","fromLabel":"Fa0/1","label":"straight-through"}]}
@@ -220,7 +219,78 @@ Both ends return to 100 Mbps full duplex after the link settles, and repeated pi
 {"status":"Duplex agrees again","tone":"ok","focus":["S1","S2"],"flows":[{"event":["S1","S2"],"wait":1.6,"tags":{"S1":"Back to auto","S2":"Back to auto"}},{"path":["A","S1","S2","B"],"back":true,"label":"PC-A pings PC-B"},{"path":["B","S2","S1","A"],"back":true,"label":"PC-B pings PC-A"}],"roles":[{"node":"S1","peer":"S2","text":"half 100","tone":"warn","until":0},{"node":"S1","peer":"S2","text":"a-full a-100","tone":"ok","from":0},{"node":"S2","peer":"S1","text":"full 100","tone":"warn","until":0},{"node":"S2","peer":"S1","text":"a-full a-100","tone":"ok","from":0}],"rows":[["Fa0/24, both ends","100 Mbps full duplex","ok"],["Pings","Work in both directions","ok"],["Old error totals","Historical · compare a new interval"]]}
 ```
 
-## Step 7: Diagnose supplied physical-layer evidence
+## Step 7: Diagnose faults from interface counters
+
+Packet Tracer does not generate error counters, so read these supplied `show interfaces` excerpts from real switches. In each case the counters were cleared with `clear counters` at the start of the interval, so every number is a new increment. For each exhibit, name the counter that matters, the likely cause and the fix before you open the answer.
+
+**Exhibit 1.** A PC's access port after ten minutes of normal use. The PC's end also reports full duplex at 100 Mb/s.
+
+```output SW-X# show interfaces fastethernet0/7
+FastEthernet0/7 is up, line protocol is up (connected)
+  Full-duplex, 100Mb/s, media type is 10/100BaseTX
+     0 runts, 0 giants, 0 throttles
+     412 input errors, 412 CRC, 0 frame, 0 overrun, 0 ignored
+     0 output errors, 0 collisions, 0 interface resets
+     0 babbles, 0 late collision, 0 deferred
+```
+
+**Exhibit 2.** Both ends of one switch-to-switch link after users report that large transfers crawl. SW-A's `show interfaces status` shows `a-half` for this port; SW-B's shows `full`.
+
+```output SW-A# show interfaces fastethernet0/24
+FastEthernet0/24 is up, line protocol is up (connected)
+  Half-duplex, 100Mb/s, media type is 10/100BaseTX
+     0 runts, 0 giants, 0 throttles
+     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored
+     143 output errors, 1912 collisions, 0 interface resets
+     0 babbles, 143 late collision, 0 deferred
+```
+
+```output SW-B# show interfaces fastethernet0/24
+FastEthernet0/24 is up, line protocol is up (connected)
+  Full-duplex, 100Mb/s, media type is 10/100BaseTX
+     96 runts, 0 giants, 0 throttles
+     267 input errors, 171 CRC, 0 frame, 0 overrun, 0 ignored
+     0 output errors, 0 collisions, 0 interface resets
+     0 babbles, 0 late collision, 0 deferred
+```
+
+**Exhibit 3.** A server uplink during the two-hour nightly backup to the server on this port.
+
+```output SW-X# show interfaces gigabitethernet0/1
+GigabitEthernet0/1 is up, line protocol is up (connected)
+  Full-duplex, 1000Mb/s, media type is 10/100/1000BaseTX
+  Input queue: 0/75/0/0 (size/max/drops/flushes); Total output drops: 48211
+     0 runts, 0 giants, 0 throttles
+     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored
+     0 output errors, 0 collisions, 0 interface resets
+```
+
+**Exhibit 4.** A storage server's port, after the storage team changed the server's network settings.
+
+```output SW-X# show interfaces gigabitethernet0/2
+GigabitEthernet0/2 is up, line protocol is up (connected)
+  MTU 1500 bytes, BW 1000000 Kbit/sec, DLY 10 usec,
+  Full-duplex, 1000Mb/s, media type is 10/100/1000BaseTX
+     0 runts, 3402 giants, 0 throttles
+     3402 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored
+     0 output errors, 0 collisions, 0 interface resets
+```
+
+:::solution
+**Exhibit 1:** CRC errors with no collisions, and both ends agree on full duplex, so this is not a duplex mismatch. Received frames are arriving damaged: suspect the physical path. Replace the patch cable, then check the wall jack, the run and any nearby source of interference. Clear the counters and test again.
+
+**Exhibit 2:** a duplex mismatch. Collisions and late collisions are on the half-duplex end (SW-A); runts and CRC errors are on the full-duplex end (SW-B). Both run at 100 Mb/s, so speed agrees. SW-B was forced to full duplex while SW-A was left on auto and fell back to half duplex. Set both ends to `speed auto` and `duplex auto` (or force both identically), clear the counters and retest. SW-B's input errors are the sum of its receive errors: 96 runts + 171 CRC = 267.
+
+**Exhibit 3:** nothing physical. The receive counters are clean; only output drops rise. More traffic is aimed at this port during the backup than 1 Gbps can carry, so the output queue fills and frames are discarded. The fix is more capacity or traffic management (QoS, Chapter 28), not a new cable.
+
+**Exhibit 4:** giants: received frames larger than this port's maximum. With no CRC errors the frames are intact, just too big. The server is now sending jumbo frames that this port does not accept. Make the frame size agree at both ends: return the server to standard frames, or enable larger frames on the switch if the design calls for them.
+:::
+
+```state
+{"status":"Counters diagnosed on paper","roles":[{"node":"S1","peer":"S2","text":"a-full a-100","tone":"ok"},{"node":"S2","peer":"S1","text":"a-full a-100","tone":"ok"}],"rows":[["CRC only, both full","Cable or interference"],["Late collisions · runts and CRC","Duplex mismatch","bad"],["Output drops only","Congestion"],["Giants","Frame-size mismatch"]]}
+```
+
+## Step 8: Diagnose supplied physical-layer evidence
 
 These cases are paper exercises. Use the module facts in the lesson and the readings supplied here; do not attempt to generate optical measurements in Packet Tracer.
 
@@ -232,16 +302,20 @@ These cases are paper exercises. Use the module facts in the lesson and the read
 | D | A basic continuity tester passes pins 1–8, but a better tester reports a split pair | Why does the basic result not clear the cable? |
 | E | A new 1 Gbps copper run measures 130 m including patch leads | What should be checked before blaming the IP configuration? |
 | F | One FastEthernet end is forced to 10/full; its peer is forced to 100/full | Can the physical link operate with these settings? |
+| G | Router R1's Gi0/0 connects to switch SW-A, which has four PCs on four ports. R1's Gi0/1 connects to switch SW-B, which has two PCs on two ports and a hub on a third port; the hub has three PCs. Each switch uses one VLAN. | How many collision domains and how many broadcast domains? |
+| H | Name each: a small push-and-click duplex fiber connector on an SFP; an eight-pin copper connector; a pluggable 40 Gbps transceiver; a cable from a laptop to a port labeled Console | Which connector, module or cable is each? |
 
 :::expected
 A exceeds the supplied OM3 reach; use a design whose fiber and optics support the distance, such as suitable OM4 within the stated SR specification, after verifying the whole installation. B requires Tx at each end to reach Rx at the other. C is below the low limit: inspect the transmitter, path, connectors, polarity and compatibility rather than naming one unproven cause. D has the wrong physical pairing despite pin continuity, which can harm signal performance. E exceeds the normal 100 m channel design limit; verify measurement and redesign the physical path or select suitable fiber. F has a forced-speed mismatch despite matching duplex; coordinate compatible settings at both ends before retesting. Changing an IP address cannot repair it.
+
+G has **9** collision domains: SW-A has five links in use (four PCs and R1), and SW-B has four (two PCs, the hub port and R1); the hub and its three PCs share one medium, so they count once. It has **2** broadcast domains, one per router interface; the switches do not divide them. H: LC, RJ-45, QSFP+, and a rollover console cable, which is not an Ethernet crossover cable even if one end is RJ-45.
 :::
 
 ```state
-{"status":"Paper cases A–F","roles":[{"node":"S1","peer":"S2","text":"a-full a-100","tone":"ok"},{"node":"S2","peer":"S1","text":"a-full a-100","tone":"ok"}],"rows":[["Cases A–F","Decided on paper"],["Optical readings","Supplied, not generated in PT"],["Packet Tracer LAN","Unchanged since Step 6"]]}
+{"status":"Paper cases A–H","roles":[{"node":"S1","peer":"S2","text":"a-full a-100","tone":"ok"},{"node":"S2","peer":"S1","text":"a-full a-100","tone":"ok"}],"rows":[["Cases A–H","Decided on paper"],["Case G","9 collision · 2 broadcast domains"],["Optical readings","Supplied, not generated in PT"],["Packet Tracer LAN","Unchanged since Step 6"]]}
 ```
 
-## Step 8: Preserve the restored baseline
+## Step 9: Preserve the restored baseline
 
 Confirm both interswitch ends still use automatic speed and duplex and that neither is shut down. Repeat PC-A to PC-B and the reverse ping, then save each device separately:
 
@@ -276,10 +350,10 @@ Accept SW2's destination and save the project as `03-interfaces-complete.pkt`. K
 
 With the recovery instructions closed, state which observations would justify calling a link repaired: matching operational settings on both ends and successful fresh traffic tests. Then attempt the optional variation below in a separate copy.
 
-On paper first, predict the result of setting SW1 FastEthernet0/24 to `speed 100` and `duplex full` while leaving SW2 automatic. Which end may operate half duplex on a real 10/100 link, and why?
+On paper first, predict the result of setting SW2 FastEthernet0/24 to `speed 100` and `duplex full` while leaving SW1 automatic. This is the lesson's second-row case, with the same switch names. Which end operates half duplex on a real 10/100 link, and why?
 
 Test this optional variation in a copy of your Packet Tracer file. Compare the two operational displays, document any simulator limitation, then restore both ends to `speed auto` and `duplex auto`. Finish by proving communication works. Do not change the PCs' addresses or cable type during this test.
 
 :::solution
-The automatic SW2 end can detect 100 Mbps but cannot infer full duplex from the nonnegotiating forced end, so it can use half duplex. SW1 remains full duplex. The link can be up despite disagreement. After both ends are restored to automatic settings, they should agree on 100 Mbps full duplex and repeated pings should succeed. If Packet Tracer does not model that fallback, the correct written explanation still distinguishes the documented hardware behavior from what the simulation displayed.
+The automatic SW1 end can detect 100 Mbps from the signal but cannot learn the duplex from the nonnegotiating forced end, so it falls back to half duplex and shows `a-half` `a-100`. SW2 remains full duplex. The link can be up despite disagreement. After both ends are restored to automatic settings, they should agree on 100 Mbps full duplex and repeated pings should succeed. If Packet Tracer does not model that fallback, the correct written explanation still distinguishes the documented hardware behavior from what the simulation displayed.
 :::

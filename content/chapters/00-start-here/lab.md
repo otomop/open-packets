@@ -2,11 +2,11 @@
 title: Build and save your first LAN
 environment: packet-tracer
 devices: ["1 × Catalyst 2960 (S1)", "2 × PC-PT (PC-A, PC-B)"]
-minutes: 25
+minutes: 45
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build a small working network, give the switch its intended name, and save your work. The goal is to become comfortable finding the right device window and checking a result. Allow extra time for the initial Packet Tracer download and sign-in.
+Build a small working network, give the switch its intended name, and save your work. Then prove the save matters by restarting the switch, clear the most common CLI trap, and read the state of every port. The goal is to become comfortable finding the right device window and checking a result. All nine steps are the core and take about 45 minutes; there is no extension. Allow extra time for the initial Packet Tracer download and sign-in.
 
 Use the chapter's official installation guide before starting. The addresses below are supplied settings; you do not need to calculate a subnet yet. Output and interface timing vary by simulator version.
 
@@ -92,8 +92,19 @@ TEMP# show running-config
 
 If the display pauses at **--More--**, Space advances a page and **q** stops the remaining display. Find the hostname line. At the returned `TEMP#` prompt, try `show ?` to see the available next keywords; clear the unfinished input with Backspace. Help does not execute the command.
 
+Now meet two of the parser messages from the lesson. Predict each message before you press Enter:
+
+```ios S1
+TEMP# configure terminal
+TEMP(config)# hostname
+TEMP(config)# end
+TEMP# s
+```
+
 :::expected
 The CLI now says TEMP, and running configuration contains `hostname TEMP`. This is the active device setting. The workspace label may still say S1, so the label alone did not prove that configuration was correct. Leave the mistake in place until the next step.
+
+`hostname` with no name returns `% Incomplete command.`: the command needs another argument. `s` returns `% Ambiguous command: "s"`: several EXEC commands start with s, so IOS needs more letters. Neither command changed the configuration.
 :::
 
 ```state
@@ -139,7 +150,64 @@ The saved configuration contains `hostname S1`. A copy-completed message is usef
 {"status":"Saved","tone":"ok","cabled":true,"addressed":true,"focus":["S"],"prompt":{"node":"S","text":"S1#","tone":"ok"},"rows":[["Running configuration","hostname S1","ok"],["Startup configuration","hostname S1","ok"]]}
 ```
 
-## Step 7: Leave a working checkpoint
+## Step 7: Prove the save survives a reload
+
+Make one more unsaved change, then restart the switch without saving it. Predict the hostname S1 will have after the restart before you start.
+
+```ios S1
+S1# configure terminal
+S1(config)# hostname TEMP
+TEMP(config)# end
+TEMP# reload
+```
+
+IOS asks `System configuration has been modified. Save? [yes/no]:`. Type **no** and press Enter. At `Proceed with reload? [confirm]`, press Enter. Wait for the switch to finish starting, press Enter to get a prompt, and look at it.
+
+```ios S1
+S1> enable
+S1# show running-config
+```
+
+:::expected
+The switch starts as `S1>`, not `TEMP>`. A device loads its startup configuration when it starts, and that file says `hostname S1` because you saved it in Step 6. The unsaved TEMP change was in RAM only and is gone. This is the evidence that saving worked: a setting that comes back after a restart.
+:::
+
+```state
+{"status":"Reloaded · S1 kept","tone":"ok","cabled":true,"addressed":true,"focus":["S"],"prompt":{"node":"S","text":"S1>","tone":"ok"},"rows":[["Unsaved change","hostname TEMP · answered no","warn"],["After reload","Prompt S1>","ok"],["Loaded from","Startup configuration"]]}
+```
+
+## Step 8: Escape the domain-lookup trap and read the ports
+
+At the `S1#` prompt, mistype a command on purpose and wait:
+
+```ios S1
+S1# shwo
+```
+
+IOS treats an unknown word at an EXEC prompt as the name of a host to connect to and tries to look it up with DNS. The prompt does not return until the lookup times out. If it does not respond to Ctrl+Shift+6, wait for it. Then turn the lookup off and check every port without leaving configuration mode:
+
+```ios S1
+S1# configure terminal
+S1(config)# no ip domain-lookup
+S1(config)# do show ip interface brief
+S1(config)# end
+S1# shwo
+S1# copy running-config startup-config
+```
+
+Before you read the `show ip interface brief` output, predict the Status and Protocol of Fa0/1, Fa0/2, Fa0/3 and Vlan1.
+
+:::expected
+The first `shwo` prints `Translating "shwo"...domain server (255.255.255.255)` and the prompt hangs until the lookup fails. After `no ip domain-lookup`, the same mistake prints `% Unknown command or computer name, or unable to find computer address` at once.
+
+`show ip interface brief` lists Fa0/1 and Fa0/2 as `up` `up`, because PC-A and PC-B are attached. Fa0/3 and the other unused ports show `down` `down`: nothing is connected. Vlan1 shows `administratively down` `down`: it is the switch's management interface and is shut down by default. Every port shows `unassigned`, because a switch forwards frames without an IP address. The `do` form ran an EXEC command from configuration mode. The save keeps `no ip domain-lookup` for the next restart.
+:::
+
+```state
+{"status":"Lookup off · ports read","tone":"ok","cabled":true,"addressed":true,"focus":["S"],"prompt":{"node":"S","text":"S1#","tone":"ok"},"rows":[["Mistyped command","Answered at once","ok"],["Fa0/1 · Fa0/2","up/up","ok"],["Fa0/3","down/down","dim"],["Vlan1","administratively down","dim"],["Saved","no ip domain-lookup","ok"]]}
+```
+
+## Step 9: Leave a working checkpoint
 
 Repeat PC-A's ping to PC-B. Save the project as **00-first-lan-complete.pkt**. Record its location and the saved hostname in your notes. If you use this app's progress export, keep that file with your study backups; it is separate from the network project.
 
@@ -160,13 +228,15 @@ Your checkpoint contains a working two-PC network and the saved switch hostname 
 | Output appears stuck | Look for `--More--`. Use the pager keys; do not restart the device. |
 | The CLI still says TEMP | Correct the IOS hostname in configuration mode; the workspace label is separate. |
 | Startup configuration is absent or has the wrong name | Check the active name, copy in the running-to-startup direction, then inspect startup configuration again. |
+| The switch comes back from a reload with the wrong name | You answered **yes** at the Save prompt, or skipped the Step 6 save. Read `show startup-config`. |
+| The prompt hangs after a typing mistake | A DNS lookup of the mistyped word. Wait for it to time out, then use `no ip domain-lookup` (Step 8). |
 
 ## Challenge
 
-With the instructions closed, add PC-C on S1 FastEthernet0/3 using copper straight-through. Give it **192.168.10.30**, mask **255.255.255.0**, with gateway and DNS blank. Test it against both existing PCs and save a separate **00-first-lan-challenge.pkt** file.
+With the instructions closed, add PC-C on S1 FastEthernet0/3 using copper straight-through. Give it **192.168.10.30**, mask **255.255.255.0**, with gateway and DNS blank. Before you connect the cable, predict what `show ip interface brief` will show for Fa0/3 afterwards, then check. Test PC-C against both existing PCs and save a separate **00-first-lan-challenge.pkt** file.
 
 Keep three pieces of evidence: the new cable endpoints, PC-C's address settings, and the results of its two tests.
 
 :::solution
-PC-C receives replies from 192.168.10.10 and 192.168.10.20 after the link is ready. Its address is distinct from the other PCs. No router or switch management address is needed. Completion means the settings and tests agree with the requirements, not just that three device icons appear.
+Fa0/3 changes from `down` `down` to `up` `up` once the link is ready. PC-C receives replies from 192.168.10.10 and 192.168.10.20. Its address is distinct from the other PCs. No router or switch management address is needed. Completion means the settings and tests agree with the requirements, not just that three device icons appear.
 :::

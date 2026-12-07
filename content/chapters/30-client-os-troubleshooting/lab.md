@@ -1,14 +1,14 @@
 ---
 title: Isolate client address, gateway, DNS and wireless faults
 environment: mixed
-devices: [R1, SW1, PC-A, PC-B, Server-A, WRT1, Laptop]
-minutes: 45
+devices: ["1 × ISR 2911 (R1)", "1 × Catalyst 2960 (SW1)", "2 × PC-PT (PC-A, PC-B)", "1 × Server-PT (Server-A)", "Optional: 1 × WRT300N (WRT1)", "Optional: 1 × Laptop-PT with WPC300N"]
+minutes: 60
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will build a small LAN, record what a healthy client looks like, then break one client setting at a time and see which tests fail. Run the same tests each time, in the lesson's order: **settings → local host → gateway → remote address → DNS lookup → application**. Before each fault, write down which tests you expect to fail, then repair the fault in the next step.
 
-The core lab, Steps 1–9, takes about 45 minutes: you build the LAN, record a baseline, then break and repair the DNS server, the default gateway and the subnet mask, and finish with every test passing again. The optional extension, Steps 10–15, adds about 60 minutes: a DHCP failure that produces a 169.254 address, a Wi-Fi client with a wrong WPA2 passphrase, and a read-only look at the settings of one real computer you have. If your Packet Tracer version lacks the wireless devices, Step 13 includes a worksheet to use instead.
+The core lab, Steps 1–10, takes about 60 minutes: you build the LAN, record a baseline, then break and repair the DNS server, the default gateway and the subnet mask, finish with every test passing again, and then read macOS, Linux and Windows output on paper. The optional extension, Steps 11–16, adds about 60 minutes: a DHCP failure that produces a 169.254 address, a Wi-Fi client with a wrong WPA2 passphrase, and a read-only look at the settings of one real computer you have. If your Packet Tracer version lacks the wireless devices, Step 14 includes a worksheet to use instead.
 
 ## Topology
 
@@ -67,7 +67,7 @@ Both router interfaces are up/up and both /24 networks appear as connected route
 
 On Server-A → Services:
 
-1. **DHCP:** turn the service On. Create a pool named `CLIENTS` with default gateway `192.168.40.1`, DNS `192.168.40.20`, starting address `192.168.40.100`, mask `255.255.255.0` and maximum users `50`. Add/save the pool. Remove or correct any default pool that could serve this same interface with conflicting values. Packet Tracer's built-in `serverPool` usually cannot be removed: if so, give it exactly the values above and skip creating `CLIENTS`. Wherever this lab says pool CLIENTS, read `serverPool`.
+1. **DHCP:** turn the service On. Select the built-in pool `serverPool` and set default gateway `192.168.40.1`, DNS server `192.168.40.20`, start IP address `192.168.40.100`, subnet mask `255.255.255.0` and maximum number of users `50`, so the pool ends at .149. Click Save. Do not create a second pool for the same subnet.
 2. **DNS:** turn the service On. Add A records `lab.example` and `fresh.example`, each resolving to `192.168.40.20`.
 3. **HTTP:** explicitly turn HTTP On. The default page is adequate; its content is not part of the diagnosis.
 
@@ -78,7 +78,7 @@ PC-A receives an address in .100–.149, /24 mask, gateway .40.1 and DNS .40.20.
 :::
 
 ```state
-{"status":"PC-A leased from Server-A","tone":"ok","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["SRV","PCA"],"flows":[{"path":["PCA","SW1",["SRV","R1"]],"label":"PC-A asks for a lease","tags":{"PCA":"DHCP selected · broadcast","SW1":"Broadcast · flooded"}},{"path":["SRV","SW1","PCA"],"tone":"reply","label":"Server-A leases from CLIENTS","tags":{"SRV":"Pool CLIENTS · .100–.149","PCA":"/24 · GW .40.1 · DNS .40.20"}}],"chips":[{"node":"SRV","text":"DHCP · DNS · HTTP On","tone":"ok"}],"rows":[["PC-A address","In .100–.149 · /24","ok"],["Gateway · DNS","192.168.40.1 · 192.168.40.20","ok"],["A records","lab.example, fresh.example → .40.20"]]}
+{"status":"PC-A leased from Server-A","tone":"ok","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["SRV","PCA"],"flows":[{"path":["PCA","SW1",["SRV","R1"]],"label":"PC-A asks for a lease","tags":{"PCA":"DHCP selected · broadcast","SW1":"Broadcast · flooded"}},{"path":["SRV","SW1","PCA"],"tone":"reply","label":"Server-A leases from serverPool","tags":{"SRV":"serverPool · .100–.149","PCA":"/24 · GW .40.1 · DNS .40.20"}}],"chips":[{"node":"SRV","text":"DHCP · DNS · HTTP On","tone":"ok"}],"rows":[["PC-A address","In .100–.149 · /24","ok"],["Gateway · DNS","192.168.40.1 · 192.168.40.20","ok"],["A records","lab.example, fresh.example → .40.20"]]}
 ```
 
 ## Step 3: Record a known working baseline
@@ -89,13 +89,14 @@ Make a six-row worksheet: settings, local server, gateway, remote PC, DNS lookup
 ping 192.168.40.20
 ping 192.168.40.1
 ping 192.168.50.10
+tracert 192.168.50.10
 nslookup lab.example
 ```
 
 Open Desktop → Web Browser and visit `http://192.168.40.20`, then `http://lab.example`.
 
 :::expected
-After any initial ARP delay, local server, gateway and remote PC respond. The query resolves lab.example to .40.20 and both browser tests show the server page. The remote PC ping exercises routing; browsing the local server alone does not. Save `clients-baseline.pkt` and continue in `clients-faults.pkt`.
+After any initial ARP delay, local server, gateway and remote PC respond. `tracert` lists two hops: 192.168.40.1, then 192.168.50.10. The query resolves lab.example to .40.20 and both browser tests show the server page. The remote PC ping exercises routing; browsing the local server alone does not. Save `clients-baseline.pkt` and continue in `clients-faults.pkt`.
 :::
 
 ```state
@@ -109,7 +110,7 @@ Predict which worksheet rows should change when only the DNS selection changes. 
 Repeat numeric pings and try `nslookup fresh.example`. Read which DNS server the query uses; do not rely solely on a previously cached browser result.
 
 :::solution
-Numeric local and routed tests should still work. The DNS request to .99 has no configured server to answer it. Cached lab.example data might still work in an application, so it is not a reliable test of the new resolver setting. The demonstration identifies the wrong configured resolver by comparison with the known server address.
+Numeric local and routed tests should still work. The DNS request to .99 has no configured server to answer it, so `nslookup fresh.example` times out. Cached lab.example data might still work in an application, so it is not a reliable test of the new resolver setting. Compare the DNS server PC-A is using, .40.99, with the server you know is right, .40.20: that mismatch is the fault.
 :::
 
 ```state
@@ -135,17 +136,18 @@ Predict local delivery, remote delivery and the local DNS query separately. In P
 ```text
 ping 192.168.40.20
 ping 192.168.50.10
+tracert 192.168.50.10
 arp -a
 ```
 
 If the neighbor command is absent, watch ARP in Simulation mode.
 
 :::solution
-The local server remains reachable; the intended remote PC should fail because the configured next hop is unused. Observe the attempted resolution for .40.254 where the simulator exposes it. A local DNS server can still answer, so this fault need not make every name lookup fail. Exact ping error wording is platform-dependent.
+The local server remains reachable; the intended remote PC should fail because the configured next hop is unused. `tracert` never lists 192.168.40.1 as a hop: no router answers, because nothing at .40.254 forwards the packets. `arp -a` has entries for hosts PC-A reached, such as .40.20, but none for .40.254. A local DNS server can still answer, so this fault need not make every name lookup fail. Exact ping error wording is platform-dependent.
 :::
 
 ```state
-{"status":"Gateway set to unused .254","tone":"bad","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["PCA"],"chips":[{"node":"PCA","text":"GW 192.168.40.254","tone":"bad"}],"rows":[["Gateway field","192.168.40.254 · unused","bad"],["Kept","Address, /24 mask, DNS .40.20"],["Tests","Ping .40.20 and .50.10 · arp -a"]]}
+{"status":"Gateway set to unused .254","tone":"bad","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["PCA"],"chips":[{"node":"PCA","text":"GW 192.168.40.254","tone":"bad"}],"rows":[["Gateway field","192.168.40.254 · unused","bad"],["Kept","Address, /24 mask, DNS .40.20"],["Tests","Ping .40.20 and .50.10 · tracert · arp -a"]]}
 ```
 
 ## Step 7: Restore the gateway
@@ -153,7 +155,7 @@ The local server remains reachable; the intended remote PC should fail because t
 Return PC-A's gateway to `192.168.40.1` without changing its other values. Repeat the local and remote pings.
 
 :::expected
-Both tests work after necessary address resolution. Successful recovery agrees with the demonstrated wrong next hop. Keep the known configuration rather than making unrelated DNS or router changes.
+Both tests work after necessary address resolution. Changing only the gateway fixed the remote ping, which confirms the gateway was the fault. Do not change DNS or R1 as well: then you would not know which change fixed it.
 :::
 
 ```state
@@ -177,14 +179,108 @@ The local .40.20 server remains within the client's perceived /16. The client in
 Return PC-A's mask to `255.255.255.0`. Repeat the remote ping and inspect a new simulation event if available.
 
 :::expected
-PC-A now recognizes .50.10 as outside its /24 and sends toward .40.1. The remote ping succeeds. Repeat the full Step 3 worksheet: every row matches the baseline again. Save a separate checkpoint `clients-recovered.pkt`. This completes the core lab; Steps 10–15 are the optional extension.
+PC-A now recognizes .50.10 as outside its /24 and sends toward .40.1. The remote ping succeeds. Repeat the full Step 3 worksheet: every row matches the baseline again. Save a separate checkpoint `clients-recovered.pkt`.
 :::
 
 ```state
 {"status":"Mask restored","tone":"ok","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["PCA"],"flows":[{"path":["PCA","SW1","R1","PCB"],"back":true,"label":"Ping 192.168.50.10","tags":{"PCA":".50.10 outside /24 · to .40.1","R1":"Connected .50.0/24 · out Gi0/1"}}],"chips":[{"node":"PCA","text":"Mask 255.255.255.0","tone":"ok"}],"rows":[["Mask","255.255.255.0","ok"],["PC-B .50.10","Via 192.168.40.1 · replies","ok"],["Saved","clients-recovered.pkt"]]}
 ```
 
-## Step 10: Extension: Observe a DHCP acquisition failure
+## Step 10: Read client settings on macOS, Linux and Windows
+
+Packet Tracer PCs only imitate Windows, but the exam shows output from all three systems. Read each exhibit and answer its questions on paper.
+
+**Exhibit A, macOS.** The design for this office is subnet 10.30.8.128/25 with gateway 10.30.8.129.
+
+```output macOS: ifconfig en0 and netstat -rn
+en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
+	inet 10.30.8.140 netmask 0xffffff80 broadcast 10.30.8.255
+	status: active
+Internet:
+Destination        Gateway            Flags               Netif Expire
+default            10.30.8.1          UGScg                 en0
+10.30.8.128/25     link#6             UCS                   en0
+```
+
+A1. What prefix length is `0xffffff80`, and what host range does it give? A2. Which setting is wrong, and what do you expect when this Mac pings a host on another subnet?
+
+**Exhibit B, Linux.**
+
+```output Linux: ip address show enp0s3
+2: enp0s3: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc fq_codel state DOWN group default qlen 1000
+    link/ether 08:00:27:9c:41:0e brd ff:ff:ff:ff:ff:ff
+```
+
+B1. Is the interface enabled, and does it have a link? B2. What do you check first?
+
+**Exhibit C, Linux.**
+
+```output Linux: ip route
+default via 172.16.4.1 dev wlp2s0 proto dhcp src 172.16.4.37 metric 600
+172.16.4.0/24 dev wlp2s0 proto kernel scope link src 172.16.4.37 metric 600
+```
+
+C1. What is the default gateway, what is the host's own address, and how was the default route learned? C2. Which destinations does the host deliver directly?
+
+**Exhibit D, macOS, with a VPN connected.**
+
+```output macOS: scutil --dns (excerpt)
+resolver #1
+  nameserver[0] : 192.168.1.1
+  if_index : 6 (en0)
+
+resolver #2
+  domain   : corp.example
+  nameserver[0] : 10.99.0.53
+  if_index : 18 (utun3)
+```
+
+D1. Which server answers a query for `intranet.corp.example`, and which answers `www.example.net`? D2. The user disconnects the VPN. Which names stop working?
+
+**Exhibit E, Windows, with Ethernet and Wi-Fi both connected.**
+
+```output Windows: route print -4 (excerpt)
+Network Destination        Netmask          Gateway       Interface  Metric
+          0.0.0.0          0.0.0.0       10.30.20.1     10.30.20.57     25
+          0.0.0.0          0.0.0.0      192.168.8.1    192.168.8.23     35
+       10.30.20.0    255.255.255.0         On-link      10.30.20.57    281
+      192.168.8.0    255.255.255.0         On-link     192.168.8.23    291
+```
+
+E1. Which gateway does traffic to 203.0.113.9 use, and why? E2. Which interface carries traffic to 192.168.8.40, and why does the metric not matter here?
+
+**Exhibit F, Windows.** `ipconfig /all` shows `Autoconfiguration IPv4 Address . . : 169.254.18.7` on the Wi-Fi adapter, and:
+
+```output Windows: netsh wlan show interfaces (excerpt)
+    State                  : connected
+    SSID                   : CCNA-LAB
+    Authentication         : WPA2-Personal
+    Cipher                 : CCMP
+```
+
+F1. Did the passphrase work? F2. Which service failed, and what do you test next?
+
+:::solution
+A1. Each `f` is four one-bits, so `ffffff` is 24 bits, and `0x80` is `10000000`, one more bit: /25, mask 255.255.255.128. The subnet is 10.30.8.128/25, hosts .129–.254, broadcast .255. A2. The default gateway, 10.30.8.1, is outside the Mac's own subnet, so the Mac cannot reach it on the link. Hosts in .129–.254 answer; every host on another subnet fails. Correct the gateway to 10.30.8.129, then ping it.
+
+B1. `UP` means the interface is enabled. There is no `LOWER_UP`, and `NO-CARRIER` with `state DOWN` means there is no link. There is no `inet` line either, so there is no IPv4 address. B2. The cable and the switch port. Address settings do not matter until the link is up.
+
+C1. The gateway is 172.16.4.1, the address after `via`. The host's own address is 172.16.4.37, the address after `src`. `proto dhcp` means DHCP installed the default route. The interface name starting `wl` is a wireless adapter. C2. Everything in 172.16.4.0/24, the route with `scope link` and no `via`.
+
+D1. `intranet.corp.example` goes to 10.99.0.53 through the VPN interface utun3, because resolver #2 handles the corp.example domain. `www.example.net` goes to 192.168.1.1, the general resolver on en0. D2. Only corp.example names, because their resolver is reached through the VPN. Other names keep working through 192.168.1.1.
+
+E1. 10.30.20.1. Both default routes are /0, so neither is a longer match, and the lower metric, 25, wins. E2. The Wi-Fi interface 192.168.8.23, through its on-link 192.168.8.0/24 route. A /24 is a longer match than /0, and Windows compares metrics only between routes with the same prefix length.
+
+F1. Yes. `State: connected` with WPA2-Personal and CCMP, which is AES, means the four-way handshake succeeded; a wrong passphrase would not reach the connected state. F2. DHCP. A 169.254 address means the client got no lease. Check that the DHCP server is up and has a pool, or a relay, for the WLAN's VLAN, then run `ipconfig /renew`.
+:::
+
+```state
+{"status":"Paper: read three systems","rows":[["macOS","Hex mask · gateway off the subnet · VPN resolver"],["Linux","No LOWER_UP · via versus src"],["Windows","Two defaults: lower metric · longest match first"],["Wi-Fi connected · 169.254","Handshake fine · DHCP failed"]]}
+```
+
+This completes the core lab; Steps 11–16 are the optional extension.
+
+## Step 11: Extension: Observe a DHCP acquisition failure
 
 Predict why leaving a still-valid lease in place would be a poor test of fresh DHCP acquisition. First return PC-A to DHCP and verify it again receives the correct settings. Turn **Server-A's DHCP service Off**, leaving DNS and HTTP On. On this isolated PC-A only, discard the existing lease and request another:
 
@@ -203,19 +299,19 @@ PC-A cannot get a lease from the disabled server. After the request times out, P
 {"status":"Server-A DHCP Off","tone":"bad","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["SRV","PCA"],"chips":[{"node":"SRV","text":"DHCP Off · DNS, HTTP On","tone":"bad"}],"rows":[["PC-A before the test","DHCP · correct settings","ok"],["Server-A DHCP","Off","bad"],["DNS and HTTP","Still On"],["PC-A","Lease released · new one requested"]]}
 ```
 
-## Step 11: Extension: Restore DHCP without changing unrelated services
+## Step 12: Extension: Restore DHCP without changing unrelated services
 
-Turn Server-A's DHCP service On. Confirm the CLIENTS pool still contains .100–.149, gateway .40.1 and DNS .40.20. Renew on PC-A or click DHCP in its GUI. Repeat the baseline tests after a valid lease appears.
+Turn Server-A's DHCP service On. Confirm `serverPool` still contains .100–.149, gateway .40.1 and DNS .40.20. Renew on PC-A or click DHCP in its GUI. Repeat the baseline tests after a valid lease appears.
 
 :::expected
 The client again obtains intended settings, resolves lab.example and reaches PC-B. The numeric address may differ from its earlier lease. Server-A's static .20 address has not entered the pool, and DNS/HTTP did not need restarting.
 :::
 
 ```state
-{"status":"DHCP restored","tone":"ok","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["SRV","PCA"],"flows":[{"path":["PCA","SW1",["SRV","R1"]],"label":"PC-A requests a lease","tags":{"PCA":"Request a lease · broadcast"}},{"path":["SRV","SW1","PCA"],"tone":"reply","label":"Lease from CLIENTS","tags":{"SRV":"Pool CLIENTS · .100–.149","PCA":"GW .40.1 · DNS .40.20"}},{"path":["PCA","SW1","SRV"],"back":true,"label":"nslookup lab.example","tags":{"SRV":"lab.example → 192.168.40.20"}},{"path":["PCA","SW1","R1","PCB"],"back":true,"label":"Ping 192.168.50.10"}],"chips":[{"node":"SRV","text":"DHCP · DNS · HTTP On","tone":"ok"}],"rows":[["PC-A lease","In .100–.149 · may differ","ok"],["lab.example, PC-B","Resolves · reachable","ok"],["DNS and HTTP","Not restarted"]]}
+{"status":"DHCP restored","tone":"ok","absent":["WRT1","LAP"],"addressed":["R1","SRV","PCB","PCA"],"focus":["SRV","PCA"],"flows":[{"path":["PCA","SW1",["SRV","R1"]],"label":"PC-A requests a lease","tags":{"PCA":"Request a lease · broadcast"}},{"path":["SRV","SW1","PCA"],"tone":"reply","label":"Lease from serverPool","tags":{"SRV":"serverPool · .100–.149","PCA":"GW .40.1 · DNS .40.20"}},{"path":["PCA","SW1","SRV"],"back":true,"label":"nslookup lab.example","tags":{"SRV":"lab.example → 192.168.40.20"}},{"path":["PCA","SW1","R1","PCB"],"back":true,"label":"Ping 192.168.50.10"}],"chips":[{"node":"SRV","text":"DHCP · DNS · HTTP On","tone":"ok"}],"rows":[["PC-A lease","In .100–.149 · may differ","ok"],["lab.example, PC-B","Resolves · reachable","ok"],["DNS and HTTP","Not restarted"]]}
 ```
 
-## Step 12: Extension: Build the wireless client path
+## Step 13: Extension: Build the wireless client path
 
 Add a WRT300N named WRT1. Connect **Ethernet 1, a LAN port**, to SW1 Fa0/4; leave its Internet/WAN port disconnected. Through WRT1's GUI:
 
@@ -228,28 +324,28 @@ Add a WRT300N named WRT1. Connect **Ethernet 1, a LAN port**, to SW1 Fa0/4; leav
 For Laptop-PT, use an available compatible wireless module. If the model lacks one, open Physical, power it off, replace its removable Ethernet module with the listed WPC300N wireless module where supported, then power it on. In Desktop → PC Wireless, select/connect to CCNA-LAB with matching WPA2-Personal/AES settings and the lab passphrase. In IP Configuration, select DHCP for the wireless interface.
 
 :::expected
-The laptop joins the intended WLAN and obtains a .100–.149 address from Server-A, gateway .40.1 and DNS .40.20. Test its local server and PC-B, then browse lab.example. An address in the WRT's former default subnet means its DHCP service or cabling is wrong. If the installed version lacks the named model/security controls, use an available equivalent documented WPA2-Personal AP or use the supplied evidence in Step 13. Complete the real-OS inspection in Step 15 and record simulated wireless execution as unperformed.
+The laptop joins the intended WLAN and obtains a .100–.149 address from Server-A, gateway .40.1 and DNS .40.20. Test its local server and PC-B, then browse lab.example. An address in the WRT's own default subnet, 192.168.0.x, means its DHCP server is still on or the cable is in its Internet port. If your Packet Tracer version has no WRT300N or no WPA2-Personal option, skip to the worksheet in Step 14 and note that you did the wireless part on paper.
 :::
 
 ```state
-{"status":"Laptop on CCNA-LAB","tone":"ok","focus":["WRT1","LAP"],"flows":[{"path":["LAP","WRT1","SW1",["PCA","SRV","R1"]],"label":"Laptop asks for a lease","tags":{"LAP":"Joined CCNA-LAB · DHCP","WRT1":"Bridges to SW1 · own DHCP off"}},{"path":["SRV","SW1","WRT1","LAP"],"tone":"reply","label":"Lease from Server-A","tags":{"SRV":"Pool CLIENTS · .100–.149","LAP":"GW .40.1 · DNS .40.20"}},{"path":["LAP","WRT1","SW1","R1","PCB"],"back":true,"label":"Ping 192.168.50.10","tags":{"LAP":"Off-link · to gateway .40.1"}}],"chips":[{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"}],"rows":[["WRT1","192.168.40.2/24 · DHCP disabled"],["Laptop lease","From Server-A · .100–.149","ok"],["Tests","Server, PC-B, lab.example","ok"]]}
+{"status":"Laptop on CCNA-LAB","tone":"ok","focus":["WRT1","LAP"],"flows":[{"path":["LAP","WRT1","SW1",["PCA","SRV","R1"]],"label":"Laptop asks for a lease","tags":{"LAP":"Joined CCNA-LAB · DHCP","WRT1":"Bridges to SW1 · own DHCP off"}},{"path":["SRV","SW1","WRT1","LAP"],"tone":"reply","label":"Lease from Server-A","tags":{"SRV":"serverPool · .100–.149","LAP":"GW .40.1 · DNS .40.20"}},{"path":["LAP","WRT1","SW1","R1","PCB"],"back":true,"label":"Ping 192.168.50.10","tags":{"LAP":"Off-link · to gateway .40.1"}}],"chips":[{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"}],"rows":[["WRT1","192.168.40.2/24 · DHCP disabled"],["Laptop lease","From Server-A · .100–.149","ok"],["Tests","Server, PC-B, lab.example","ok"]]}
 ```
 
-## Step 13: Extension: Observe a wireless credential fault
+## Step 14: Extension: Observe a wireless credential fault
 
 Predict whether a retained IP address alone can demonstrate a successful new protected connection. On the simulated laptop, disconnect from CCNA-LAB and change only its saved profile passphrase to `WrongStudyKey!`. Reconnect with that profile. Do not change the AP, DHCP pool or router.
 
-If this simulator path is unavailable, use this **evidence worksheet** instead: an earlier successful connection leased .40.120; after the client profile edit a fresh connection reports key-exchange failure; that old address remains displayed; a wired control client still opens the lab web page; the approved credential comparison confirms the edited value differs. Identify which observation describes the current failure, what the retained address does not prove, and what must be retested after the correction.
+If your simulator cannot do this, use this **worksheet** instead. Before the change, the laptop connected and leased 192.168.40.120. After the passphrase change, a new connection attempt reports that authentication failed, but the window still shows 192.168.40.120. A wired PC can still open the lab web page. Answer: which observation shows the current failure, what does the old address not prove, and what must you test again after fixing the passphrase?
 
 :::solution
-The client should fail to establish usable protected access with the mismatched key. UI wording and whether an old IP address remains displayed vary. An old lease is not proof of a currently functioning wireless data path. Compare the failed new connection attempt and intended security settings instead of asserting a particular DHCP packet sequence without observing it.
+The client should fail to connect with the wrong passphrase, because the four-way handshake fails. UI wording and whether an old IP address remains displayed vary. The failed connection attempt is the current evidence. The old address is left over from the earlier lease and does not prove the laptop can send anything now. The wired PC working shows the server and LAN are fine, so the fault is on the wireless side. After correcting the passphrase, reconnect, confirm a lease, and repeat the server, PC-B and web tests from the laptop.
 :::
 
 ```state
 {"status":"Laptop key mismatched","tone":"bad","focus":["LAP"],"chips":[{"node":"LAP","text":"Profile key WrongStudyKey!","tone":"bad"},{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"}],"rows":[["AP, DHCP pool, router","Unchanged"],["Laptop profile","Only the passphrase changed","bad"],["Test","Reconnect with the edited profile"]]}
 ```
 
-## Step 14: Extension: Repair wireless access and save the complete lab
+## Step 15: Extension: Repair wireless access and save the complete lab
 
 Correct the laptop's profile to `StudyNet2026!`, reconnect and request DHCP if needed. Retest the server, remote PC and name-based page. Confirm PC-A is also using correct DHCP settings. Save `clients-complete.pkt`. Save R1 separately:
 
@@ -267,9 +363,9 @@ Both clients have intended addresses and can use the lab services. WRT1's DHCP s
 {"status":"All faults repaired","tone":"ok","focus":["LAP","WRT1"],"flows":[{"path":["LAP","WRT1","SW1","R1","PCB"],"back":true,"label":"Laptop pings 192.168.50.10","tags":{"WRT1":"Key matches · bridged to SW1"}},{"path":["LAP","WRT1","SW1","SRV"],"back":true,"label":"Laptop opens http://lab.example","tags":{"SRV":"HTTP · server page"}}],"chips":[{"node":"LAP","text":"Profile key corrected","tone":"ok"},{"node":"WRT1","text":"CCNA-LAB · WPA2-Personal/AES"},{"node":"R1","text":"Saved to startup-config","tone":"ok"}],"rows":[["Laptop","Server, PC-B, lab.example","ok"],["PC-A","Correct DHCP settings","ok"],["WRT1 DHCP","Still disabled"],["Saved","clients-complete.pkt · R1 startup","ok"]]}
 ```
 
-## Step 15: Extension: Inspect the operating systems without creating real faults
+## Step 16: Extension: Inspect a real computer without changing it
 
-Choose one actual OS environment you have. For the other two, interpret this chapter's Windows/macOS/Linux outputs and record the commands you would use to obtain the missing route or resolver evidence. Do not install three operating systems to complete this exercise. These are **read-only inspections**: do not release a working lease, alter DNS, disconnect Wi-Fi or disable security on a personal/work machine. Its addresses will not match the simulator unless it is intentionally part of that isolated network. For an unavailable OS, interpret the chapter's output and mark direct practice pending.
+Step 10 gave you exhibits from all three systems. Now read the same fields on one computer you actually use. Only look: do not release a lease, change DNS, disconnect Wi-Fi or change security on a personal or work machine. Its addresses will not match the lab.
 
 **Windows:** open Command Prompt and run:
 
@@ -317,35 +413,26 @@ nmcli -f IN-USE,SSID,SECURITY,SIGNAL device wifi list
 For an active wireless profile, use `nmcli -f 802-11-wireless-security.key-mgmt connection show "PROFILE-NAME"` with its actual profile name. On systemd-resolved systems, inspect `resolvectl status`. Missing NetworkManager or resolved tools can simply mean a different network manager is in use.
 
 :::expected
-For the chosen real OS and the other supplied examples, produce a small private worksheet mapping the active adapter to its address/prefix, usable routes, DNS configuration and wireless security evidence. Identify which observations came from saved configuration and which describe the current connection. A VPN-specific resolver or route may explain a path different from the default. Do not record passwords or claim direct practice on operating systems you did not access.
-
-Your completion record must include:
-- The intended adapter and actual address/prefix, selected route and resolver for the tested destination.
-- A baseline matrix and one observed failure matrix, with fresh tests distinguished from cached/saved information.
-- The narrow correction and the repeated failing test plus actual application outcome.
-- Current wireless security/data-path evidence, or a clearly labeled unsupported-environment worksheet.
-- One actual OS inspection and interpretations for unavailable systems, with direct practice honestly marked pending.
-
-A successful answer explains the evidence; it is not the number of commands typed.
+Write down, for the adapter that carries your traffic: its address and prefix length, its default gateway, its DNS servers, and, on Wi-Fi, the SSID, authentication and cipher. If two adapters have default routes, note which one wins and why, as in Exhibit E. If a VPN is connected, note any resolver or route it added, as in Exhibit D. Keep the notes private, and never record a Wi-Fi password.
 :::
 
 ```state
-{"status":"Lab unchanged · OS read-only","rows":[["Real OS","One, inspected read-only"],["Record","Adapter, prefix, route, resolver"],["Wireless","SSID, authentication, cipher"],["Other two OSes","Interpret · practice pending"]]}
+{"status":"Lab unchanged · OS read-only","rows":[["Real OS","One, inspected read-only"],["Record","Address, prefix, gateway, DNS"],["Wireless","SSID, authentication, cipher"],["VPN","Extra resolver or route, if any"]]}
 ```
 
 ## Troubleshooting
 
-- Initial link failure: check the exact ports, crossover for the direct router-to-PC link, interface shutdown state and switch forwarding.
-- DHCP serves .20 or the wrong subnet: repair/remove conflicting simulator pools; reserve .1, .2 and .20 outside .100–.149.
-- Local web access works but remote PC fails: that local application test did not exercise routing; inspect the client mask and selected next hop.
-- DNS change appears ineffective: query a fresh name and inspect the actual resolver; caches or another adapter may hide the change.
-- Wrong mask still reaches a remote endpoint: confirm proxy ARP is disabled in this controlled exercise and inspect actual packet decisions.
-- Wireless laptop receives a different subnet: check WRT DHCP is disabled and the switch cable is in a LAN port, not the WAN port.
-- Wi-Fi says connected but no lease: inspect current authentication/data-path evidence, WLAN-to-LAN mapping and DHCP exchange; the icon does not identify one unique cause.
+- No link at the start: check the ports in the table, the crossover cable between R1 and PC-B, `no shutdown` on both R1 interfaces, and wait for the switch ports to turn green.
+- PC-A gets an address outside .100–.149: correct `serverPool` on Server-A; .1, .2 and .20 must stay outside the range.
+- The local web page opens but PC-B does not answer: browsing Server-A never uses the gateway. Check PC-A's mask and gateway.
+- A DNS change seems to have no effect: query `fresh.example`, which has not been cached, and check which DNS server `ipconfig /all` lists.
+- PC-A still reaches PC-B with the wrong mask: proxy ARP is still on. Check `no ip proxy-arp` under R1 Gi0/0.
+- The laptop gets a 192.168.0.x address: WRT1's own DHCP server is still on, or the cable is in its Internet port instead of a LAN port.
+- Wi-Fi shows connected but the laptop has a 169.254 address: the passphrase worked, so check DHCP: is Server-A's service on, and is WRT1 bridged to SW1?
 
 ## Challenge
 
-A new routed application must work from a new wired client. This variation uses a different destination network and two independently testable client/service settings. Keep the recovered baseline and save a copy as `clients-challenge.pkt`.
+A new routed application must work from a new wired client. It adds a new server on a new subnet, and two settings are wrong: one on the client and one on the DNS server. Keep the recovered baseline and save a copy as `clients-challenge.pkt`.
 
 ### Supplied setup and service plan
 
@@ -384,7 +471,7 @@ From PC-C, record: actual parameters, local `.40.20` reachability, intended gate
 
 Explain why pinging the real gateway can succeed even when the configured default next hop is wrong. Make one demonstrated correction, repeat its numeric/applicable tests, then investigate the remaining named-service failure. Record the actual resolver and answer; a DNS response is not automatically the right answer.
 
-Submit the two causes, the evidence distinguishing them, each narrow repair, and a fresh successful `http://challenge.example` test. Keep the base clients working. If Packet Tracer cannot expose a query field, use Simulation-mode DNS evidence or the supplied initial record and clearly label your worksheet inference.
+Submit the two causes, the evidence distinguishing them, each narrow repair, and a fresh successful `http://challenge.example` test. Keep the base clients working. If Packet Tracer does not show the DNS answer, step the DNS reply in Simulation mode, or use the record you entered above and note that you inferred the answer.
 
 :::solution
 The new /27 is `192.168.60.0/27`: ordinary host range .1–.30, broadcast .31. Server-B .10 and router .1 are valid. PC-C .40.60 is on the existing /24 and outside .100–.149.
@@ -401,7 +488,7 @@ The initial evidence should distinguish these outcomes:
 
 First set only PC-C's gateway to `192.168.40.1`, retaining .40.60/24 and DNS .40.20. Check a fresh remote ping and `http://192.168.60.10`. The successful numeric page demonstrates the routed application path. The name can still fail because the record points to unused .60.30.
 
-Next correct only Server-A's `challenge.example` A record to `192.168.60.10`. Query that same resolver again and read the answer. Use `nslookup challenge.example 192.168.40.20`, which names the server to ask. An old cached answer is not the new result: refresh the client/browser using supported simulator controls or reopen the client test after the record correction.
+Next correct only Server-A's `challenge.example` A record to `192.168.60.10`. Query that same resolver again and read the answer. Use `nslookup challenge.example 192.168.40.20`, which names the server to ask. The browser may still hold the old answer: close and reopen PC-C's Web Browser before testing the name again.
 
 Open `http://challenge.example` and verify Server-B's page. Compare with the healthy PC-A numeric control; do not change its working configuration. Record the two repaired values and keep the new topology if desired. Save `clients-challenge-complete.pkt`. Save verified R1 configuration with a separate `copy running-config startup-config` and finish its destination prompt. No router static route, DHCP-pool change or wider client mask was needed.
 :::

@@ -2,16 +2,16 @@
 title: Build the wired foundation for a controller WLAN
 environment: mixed
 devices: ["1 × 2911 router", "1 × 2960-24TT switch", "1 × WLC-3504 where available", "1 × LAP-PT", "2 × PC-PT", "1 × Server-PT"]
-minutes: 50
+minutes: 60
 ---
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
-A lightweight AP is only as good as the wired network under it. In this lab you build that network for a centrally switched WLAN: a management VLAN for the AP and controller, a separate client VLAN, an access port for the AP and a trunk for the controller. Then you watch the AP get an address and join the controller. The core lab, Steps 1–8, takes about 50 minutes and ends with a verified, saved baseline. The optional extension, Steps 9–12, adds about 30 minutes: you see what happens to the join when the AP's port goes down, then two written exercises apply the same reasoning to a FlexConnect AP and to link aggregation.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+A lightweight AP is only as good as the wired network under it. In this lab you build that network for a centrally switched WLAN: a management VLAN for the AP and controller, a separate client VLAN, an access port for the AP and a trunk for the controller. Then you watch the AP get an address and join the controller. The core lab, Steps 1–9, takes about 60 minutes: Steps 1–8 build and save a verified baseline, and Step 9 is a paper exercise on the wireless architectures, AP modes, CAPWAP and controller discovery that the exam asks you to describe. The optional extension, Steps 10–13, adds about 30 minutes: you see what happens to the join when the AP's port goes down, then two written exercises apply the same reasoning to a FlexConnect AP and to link aggregation.
 
 Chapter 38 builds and tests the client WLAN in a separate, simpler project, so you do not need to carry this addressing plan forward.
 
 :::note Simulator boundary
-Start with a new file. Use a WLC-3504 and a LAP-PT. Their setup pages differ between Packet Tracer versions, but the switch and router work in Steps 1–4 does not depend on them. If your version lacks a control that a step names, or the AP will not register, complete that step on paper from the given values and record “not simulated”. Packet Tracer does not simulate PoE negotiation, FlexConnect, a Meraki dashboard or a Catalyst 9800, which is why Steps 11 and 12 are written exercises.
+Start with a new file. Use a WLC-3504 and a LAP-PT. Their setup pages differ between Packet Tracer versions, but the switch and router work in Steps 1–4 does not depend on them. If your version lacks a control that a step names, or the AP will not register, complete that step on paper from the given values and record “not simulated”. Packet Tracer does not simulate PoE negotiation, FlexConnect, a Meraki dashboard or a Catalyst 9800, which is why Steps 9, 12 and 13 are written exercises.
 :::
 
 ## Topology
@@ -209,7 +209,7 @@ R1's binding table shows AP1 with an address in `192.168.10.100–149`. The cont
 
 ## Step 7: Inspect the client VLAN mapping
 
-A dynamic interface maps a WLAN to a wired VLAN. On the controller choose Controller → Interfaces → New and create `users` with VLAN ID `20`, Port `1`, IP `192.168.20.5`, mask `255.255.255.0` and gateway `192.168.20.1`. No WLAN uses this interface yet, so leave the DHCP server blank. If the page will not save without one, enter the gateway address `192.168.20.1`.
+A dynamic interface maps a WLAN to a wired VLAN. On the controller choose Controller → Interfaces → New and create `users` with VLAN ID `20`, Port `1`, IP `192.168.20.5`, mask `255.255.255.0` and gateway `192.168.20.1`. No WLAN uses this interface yet, so leave the DHCP server blank. If the page will not save without one, enter the gateway address `192.168.20.1` as a placeholder; R1 has no VLAN 20 pool, so a WLAN that used this interface would also need one.
 
 From TEST20 ping `192.168.20.5`. Then inspect SW1:
 
@@ -245,14 +245,58 @@ SW1# copy running-config startup-config
 Press Enter there as well. On the controller use its Save Configuration action if available. Save `architecture-baseline.pkt`, then a second copy, `architecture-fault.pkt`.
 
 :::expected
-Both startup configurations are saved. You are working in the fault copy, and the baseline file is untouched. This completes the core; Steps 9–12 are optional.
+Both startup configurations are saved. You are working in the fault copy, and the baseline file is untouched. Step 9 completes the core on paper; Steps 10–13 are optional.
 :::
 
 ```state
 {"status":"Baseline saved","tone":"ok","focus":["R","S"],"chips":[{"node":"R","text":"startup-config saved","tone":"ok"},{"node":"S","text":"startup-config saved","tone":"ok"}],"rows":[["R1 · SW1","copy running-config startup-config","ok"],["WLC1","Save Configuration, if available"],["Files","architecture-baseline · -fault.pkt","ok"],["AP registration","Recorded as observed or described"]]}
 ```
 
-## Step 9: Extension: Remove the AP's Ethernet path and observe
+## Step 9: Describe architectures, AP modes and controller discovery
+
+Your lab used one design: a lightweight AP in local mode, centrally switched, joined to a unified controller on its own subnet. The exam asks you to describe the others. Answer on paper, then open the solution.
+
+**Part A.** Name the architecture, controller deployment model or AP mode that fits each case.
+
+1. Thirty shop APs are configured from a web dashboard. Client traffic is bridged into the shop VLAN, and there is no controller anywhere.
+2. A branch AP must keep forwarding staff traffic into a branch VLAN if the WAN to the headquarters controller fails.
+3. An AP serves no clients and spends all its time scanning for rogue APs and attacks.
+4. An AP captures 802.11 frames on channel 36 and sends them to a PC running Wireshark.
+5. An AP feeds raw radio measurements to spectrum-analysis software to find a non-Wi-Fi interferer.
+6. Two buildings are joined by APs that carry traffic over a wireless link instead of a cable.
+7. A Catalyst 9800-CL virtual machine in the company's private data center serves 2,000 APs.
+8. The controller function runs inside a Catalyst access switch at a site with 60 APs.
+9. The controller function runs inside one of the APs at a branch with 20 APs.
+10. A dedicated controller appliance at the main campus serves 4,000 APs.
+11. A single AP is configured through its own IP address and bridges each SSID into a VLAN by itself.
+
+**Part B.** In split-MAC, does the lightweight AP or the WLC do each job: sending beacons; acknowledging frames; encrypting each wireless frame; client authentication; choosing each AP's channel and power; mapping WLANs to VLANs?
+
+**Part C.** A firewall is added between the AP subnet and WLC1. Which ports must it allow toward the controller, and which of the two CAPWAP tunnels is always encrypted?
+
+**Part D.** A new AP is installed in `192.168.30.0/24`, behind R1, while WLC1 stays at `192.168.10.5`. Why does the discovery method AP1 used fail for it? Name the two methods that work across subnets. Then write the DHCP option 43 command for two controllers, `10.20.30.40` and `172.16.5.9`. Finally, if the AP receives discovery responses from three controllers and none is configured on the AP as primary, which does it join?
+
+:::solution Check the architecture answers
+**Part A.** 1 cloud-managed APs (Meraki dashboard, bridge mode); 2 FlexConnect with local switching; 3 monitor mode; 4 sniffer mode; 5 SE-Connect mode; 6 bridge (mesh) mode; 7 cloud-based controller; 8 embedded controller; 9 Mobility Express (on Catalyst APs, the Embedded Wireless Controller); 10 unified controller; 11 autonomous AP.
+
+**Part B.** The AP sends beacons, acknowledges frames and encrypts each wireless frame, because those jobs need microsecond timing. The WLC authenticates clients, chooses channels and power for all APs, and maps WLANs to VLANs, because those jobs need a view of the whole system.
+
+**Part C.** UDP 5246 for CAPWAP control and UDP 5247 for CAPWAP data, both to the controller. The control tunnel is always encrypted with DTLS; data encryption is optional and off by default.
+
+**Part D.** AP1 found WLC1 by a broadcast on its own subnet, and R1 does not forward broadcasts. Across subnets the AP needs DHCP option 43 or a DNS lookup of `CISCO-CAPWAP-CONTROLLER` in its domain. Each octet becomes two hex digits: `10.20.30.40` is `0a14.1e28` and `172.16.5.9` is `ac10.0509`. Two addresses are 8 bytes, so the length is `08`:
+
+```ios R1 — paper only
+R1(dhcp-config)# option 43 hex f108.0a14.1e28.ac10.0509
+```
+
+With no primary, secondary or tertiary controller configured on the AP, it joins a controller configured as master if one answered; otherwise it joins the controller with the most spare AP capacity.
+:::
+
+```state
+{"status":"Paper: architectures and discovery","focus":["W","A"],"chips":[{"node":"A","text":"Local mode · central switching"},{"node":"W","text":"Unified controller"}],"rows":[["Architectures","Autonomous · lightweight · cloud-managed"],["AP modes","Local · FlexConnect · monitor · sniffer · SE-Connect · bridge"],["CAPWAP","UDP 5246 control (DTLS) · 5247 data"],["Across subnets","Option 43 or DNS"]]}
+```
+
+## Step 10: Extension: Remove the AP's Ethernet path and observe
 
 An AP's registration depends on its management path to the controller. Predict which of these change when the AP's port goes down: AP registration, ADMIN's access to the controller, and the WEB20 page. Then shut only the AP port on SW1:
 
@@ -274,7 +318,7 @@ Fa0/1 is administratively down, and AP1 leaves the controller's AP list once the
 {"status":"AP port shut","tone":"bad","focus":["S","A"],"cut":[["S","A"]],"flows":[{"event":["S"],"wait":1.2,"tags":{"S":"Fa0/1 shutdown · admin down"}},{"path":["W","S","A"],"label":"CAPWAP toward AP1","stop":"S","stopText":"Fa0/1 admin down · AP1 cut off"},{"path":["P","S","R"],"back":true,"label":"ADMIN reaches R1"},{"path":["P","S","W"],"back":true,"label":"ADMIN opens WLC1 management"}],"chips":[{"node":"A","text":"No path to WLC1","tone":"bad"},{"node":"W","text":"AP1 registered","tone":"ok","until":1},{"node":"W","text":"AP1 record may linger","tone":"warn","from":1}],"rows":[["SW1 Fa0/1","Administratively down","bad"],["AP1 ↔ WLC1","Communication interrupted","bad"],["ADMIN → R1 · WLC1","Still reachable (WLC1 normally)","ok"],["Stale lease or AP record","Not proof AP1 works","warn"]]}
 ```
 
-## Step 10: Extension: Restore the AP path
+## Step 11: Extension: Restore the AP path
 
 ```ios SW1
 SW1# configure terminal
@@ -294,7 +338,7 @@ Fa0/1 is up and the controller lists AP1 again. AP1 may keep its old address or 
 {"status":"AP path restored","tone":"ok","focus":["S","A"],"wake":["A"],"flows":[{"event":["S"],"wait":1.2,"tags":{"S":"Fa0/1 no shutdown · link up"}},{"path":["A","S","W"],"back":true,"label":"AP1 re-registers with WLC1","tags":{"W":"AP1 operational again"}},{"path":["P","S","R"],"label":"ADMIN opens http://192.168.20.30","tags":{"R":"Gi0/0.10 in · routed to Gi0/0.20"}},{"path":["T","S","V"],"back":true,"tone":"alt","label":"TEST20 opens http://192.168.20.30","with":true},{"path":["R","S","V"],"back":true,"label":"Routed into VLAN 20"},{"path":["R","S","P"],"tone":"reply","label":"Page returned to ADMIN"}],"chips":[{"node":"A","text":"No path to WLC1","tone":"bad","until":1},{"node":"W","text":"AP1 operational","tone":"ok","from":2}],"rows":[["SW1 Fa0/1","Up again","ok"],["AP1 lease","Retained or renewed · both fine"],["WLC1 AP list","AP1 operational, where supported","ok"],["WEB20 page","Loads from ADMIN and TEST20","ok"]]}
 ```
 
-## Step 11: Extension: Work through a local-switching change
+## Step 12: Extension: Work through a local-switching change
 
 This step is a written exercise, because Packet Tracer's AP does not implement FlexConnect local switching. A second AP, AP2, will connect to SW1 Fa0/5. It sends management untagged in VLAN 10 and locally switches a staff WLAN tagged in VLAN 20. Write the configuration for Fa0/5, then compare it with the answer.
 
@@ -317,7 +361,7 @@ Compare this with Fa0/1. AP1 needs only an access port because its clients' traf
 {"status":"Worksheet: AP2 on Fa0/5","focus":["S"],"chips":[{"node":"S","text":"Fa0/5 · AP2 worksheet"}],"rows":[["AP2 cable","SW1 Fa0/5 · described, not built"],["Untagged","Management VLAN 10"],["Tagged","Locally switched staff VLAN 20"],["Lab devices","Unchanged · written answer","dim"]]}
 ```
 
-## Step 12: Extension: Check power and supported aggregation
+## Step 13: Extension: Check power and supported aggregation
 
 This step is also written, because the lab's 2960-24TT has no PoE (Packet Tracer rejects `power inline` and `show power inline` on it) and the lab has no two-port AP. Answer both parts.
 
@@ -366,11 +410,11 @@ Packet Tracer accepts `power inline auto` and `show power inline` on a 3650-24PS
 
 ### Evidence to keep
 
-Keep your port table (which ports are access, which are trunks, and why), the gateway and HTTP results, AP1's address and registration record, your observations from Steps 9 and 10, and your answers to Steps 11 and 12.
+Keep your port table (which ports are access, which are trunks, and why), the gateway and HTTP results, AP1's address and registration record, your observations from Steps 10 and 11, and your answers to Steps 9, 12 and 13.
 
 ## Challenge
 
-Use a copy of the recovered design. This is a written design exercise for AP2, the FlexConnect AP from Step 11. AP2 on SW1 Fa0/5 locally switches staff VLAN 20 and a new guest VLAN 30; management remains untagged VLAN 10. Its documented management address is `192.168.10.50/24` with gateway `192.168.10.1`. The gateway and DHCP for VLAN 30 must be provided by R1: `192.168.30.1/24` and only `.100–.109` leases. VLAN 30 clients need routed access to WEB20 `192.168.20.30`; no guest-isolation ACL is part of this exercise. The R1 trunk currently allows only 10,20.
+Use a copy of the recovered design. This is a written design exercise for AP2, the FlexConnect AP from Step 12. AP2 on SW1 Fa0/5 locally switches staff VLAN 20 and a new guest VLAN 30; management remains untagged VLAN 10. Its documented management address is `192.168.10.50/24` with gateway `192.168.10.1`. The gateway and DHCP for VLAN 30 must be provided by R1: `192.168.30.1/24` and only `.100–.109` leases. VLAN 30 clients need routed access to WEB20 `192.168.20.30`; no guest-isolation ACL is part of this exercise. The R1 trunk currently allows only 10,20.
 
 Write the smallest complete switch/router additions, the AP tagging contract and required client evidence. Preserve AP1 management and existing wired HTTP service. Say which tests you can run in Packet Tracer and which need a real FlexConnect AP and client. Finally, suppose the WAN to a remote RADIUS server fails while local forwarding and DHCP stay available: can a new 802.1X client still join, and why?
 

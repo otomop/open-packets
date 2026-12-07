@@ -2,15 +2,15 @@
 title: Read, predict and verify an IPv4 forwarding decision
 environment: mixed
 devices: ["2 × ISR 2911 routers (R1 and R2)", "2 × PCs (PC-A and PC-B)", "Paper route-selection worksheets"]
-minutes: 50
+minutes: 60
 ---
-The core lab, Steps 1–7, takes about 50 minutes: you build two routers and two PCs, read connected and local entries, predict overlapping-prefix lookups on paper, watch a more-specific route override a working /24, and add and verify a default route. The optional extension, Steps 8–10, adds about 20 minutes: two paper exercises on administrative distance and ECMP, and a final evidence record.
+The core lab, Steps 1–8, takes about 60 minutes: you build two routers and two PCs, read connected and local entries, watch a ping fail one way before the return route exists, predict overlapping-prefix lookups on paper, watch a more-specific route override a working /24, watch administrative distance keep a floating static route out of the table, and add and verify a default route. The optional extension, Steps 9–11, adds about 20 minutes: two paper exercises on administrative distance between protocols and ECMP, and a final evidence record.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build two routers and two PCs, then predict which route each packet uses before you send it. The static-route commands are supplied for you to type; Chapter 18 teaches how to design them. Steps 4, 8 and 9 are paper exercises, so you do not need OSPF yet.
+Build two routers and two PCs, then predict which route each packet uses before you send it. The static-route commands are supplied for you to type; Chapter 18 teaches how to design them. Steps 4, 9 and 10 are paper exercises, so you do not need OSPF yet.
 
-Packet Tracer runs every device step. It does not accept an address after `show ip cef`, so this lab checks each forwarding decision with `show ip route ADDRESS` instead. Steps 1–3, 5–7 and 10 were run in Packet Tracer 9.0.1, and the output quoted for them is what its 2911 routers and PCs print.
+Packet Tracer runs every device step. It does not accept an address after `show ip cef`, so this lab checks each forwarding decision with `show ip route ADDRESS` instead. Steps 1, 2, 5, 6, 8 and 11 were run in Packet Tracer 9.0.1, and the output quoted for them is what its 2911 routers and PCs print. Step 3 was rewritten and Step 7 was added in December 2026; neither has yet been run in Packet Tracer in its new form.
 
 ## Topology
 
@@ -21,7 +21,7 @@ Packet Tracer runs every device step. It does not accept an address after `show 
 | R2 Gi0/1 ↔ PC-B FastEthernet0 | R2 `198.51.100.1/24`; PC-B `198.51.100.200/24`, gateway `198.51.100.1` |
 | R2 Loopback0 | `203.0.113.9/32`, test destination |
 
-Use Packet Tracer's automatic cable selection or copper crossover cables; there is no switch. A loopback is a logical interface inside the router that is always up. R2's loopback gives the default-route test in Step 7 a real destination.
+Use Packet Tracer's automatic cable selection or copper crossover cables; there is no switch. A loopback is a logical interface inside the router that is always up. R2's loopback gives the default-route test in Step 8 a real destination.
 
 ```diagram
 {"type":"topology","title":"A route in each direction","caption":"R1 and R2 need routes to the opposite PC's subnet. The R2 loopback is used later to test a default.","nodes":[{"id":"A","kind":"pc","label":"PC-A","sub":"192.0.2.10/24","x":1,"y":3},{"id":"R1","kind":"router","label":"R1","sub":"10.0.12.1/30","x":4,"y":3},{"id":"R2","kind":"router","label":"R2","sub":"10.0.12.2/30","x":8,"y":3},{"id":"B","kind":"pc","label":"PC-B","sub":"198.51.100.200/24","x":11,"y":3}],"links":[{"from":"A","to":"R1","toLabel":"Gi0/1"},{"from":"R1","to":"R2","fromLabel":"Gi0/0","toLabel":"Gi0/0","accent":true},{"from":"R2","to":"B","fromLabel":"Gi0/1"}]}
@@ -89,12 +89,12 @@ Each router has only `C` and `L` entries so far, and below the code legend the t
 :::
 
 ```state
-{"status":"Connected and local entries","focus":["R1"],"chips":[{"node":"R1","text":"C 192.0.2.0/24 · L 192.0.2.1/32"},{"node":"R2","text":"Lo0 203.0.113.9/32"}],"rows":[["192.0.2.1","Matches L /32 · R1 itself"],["192.0.2.10 · PC-A","Matches C /24 · Gi0/1"],["Grouping heading","Not another route"],["R2 Lo0 /32","May not show the C/L pair","dim"]]}
+{"status":"Connected and local entries","focus":["R1"],"chips":[{"node":"R1","text":"C 192.0.2.0/24 · L 192.0.2.1/32"},{"node":"R2","text":"Lo0 203.0.113.9/32"}],"rows":[["192.0.2.1","Matches L /32 · R1 itself"],["192.0.2.10 · PC-A","Matches C /24 · Gi0/1"],["Grouping heading","Not another route"],["R2 Lo0 /32","One C line · no L line","dim"]]}
 ```
 
-## Step 3: Install the supplied bidirectional baseline
+## Step 3: Install the routes one direction at a time
 
-A static route has the form `ip route NETWORK MASK NEXT-HOP`: the remote network, its mask, and the neighboring router to send to. R1 needs a route to PC-B's LAN through R2. R2 needs a route back to PC-A's LAN through R1, or PC-B's replies are dropped at R2.
+A static route has the form `ip route NETWORK MASK NEXT-HOP`: the remote network, its mask, and the neighboring router to send to. R1 needs a route to PC-B's LAN through R2. Add only that one first.
 
 ```ios R1
 R1# configure terminal
@@ -102,6 +102,14 @@ R1(config)# ip route 198.51.100.0 255.255.255.0 10.0.12.2
 R1(config)# end
 R1# show ip route
 ```
+
+Predict the result of a ping from PC-A to `198.51.100.200` now, and which router decides it. Then run it on PC-A and compare the message with the one you saw in Step 1.
+
+:::expected
+The ping fails again, but the message changes from `Destination host unreachable` to `Request timed out.` four times. R1 now forwards the request, so it no longer reports a missing route, and PC-B receives it. PC-B's reply is addressed to `192.0.2.10`. R2 has no route that contains that address and no default, so it drops the reply. R2 cannot send an unreachable message either, because that message would also be addressed to `192.0.2.10`. A correct route on R1 proves only the outbound half.
+:::
+
+Now add R2's route back to PC-A's LAN through R1:
 
 ```ios R2
 R2# configure terminal
@@ -119,7 +127,7 @@ Both pings succeed; the first may lose a packet to ARP. The replies carry `TTL=1
 :::
 
 ```state
-{"status":"Routes in both directions","tone":"ok","focus":["R1","R2"],"flows":[{"path":["A","R1","R2","B"],"back":true,"label":"PC-A pings 198.51.100.200","tags":{"R1":"S 198.51.100.0/24 via 10.0.12.2","R2":"C 198.51.100.0/24 · Gi0/1"},"backTags":{"R2":"S 192.0.2.0/24 via 10.0.12.1","R1":"C 192.0.2.0/24 · Gi0/1"}},{"path":["B","R2","R1","A"],"back":true,"label":"PC-B pings 192.0.2.10"}],"rows":[["R1 to PC-B's LAN","S /24 [1/0] via 10.0.12.2 · Gi0/0"],["R2 to PC-A's LAN","S /24 [1/0] via 10.0.12.1 · Gi0/0"],["PC-A ↔ PC-B","Both pings succeed","ok"],["Route on R1 only","No working reply path","dim"]]}
+{"status":"Routes in both directions","tone":"ok","focus":["R1","R2"],"flows":[{"path":["A","R1","R2","B"],"back":true,"label":"PC-A pings 198.51.100.200","tags":{"R1":"S 198.51.100.0/24 via 10.0.12.2","R2":"C 198.51.100.0/24 · Gi0/1"},"backTags":{"R2":"S 192.0.2.0/24 via 10.0.12.1","R1":"C 192.0.2.0/24 · Gi0/1"}},{"path":["B","R2","R1","A"],"back":true,"label":"PC-B pings 192.0.2.10"}],"rows":[["R1 to PC-B's LAN","S /24 [1/0] via 10.0.12.2 · Gi0/0"],["R2 to PC-A's LAN","S /24 [1/0] via 10.0.12.1 · Gi0/0"],["PC-A ↔ PC-B","Both pings succeed","ok"],["Before R2's route","Request timed out · reply dropped at R2","dim"]]}
 ```
 
 ## Step 4: Predict overlapping-prefix lookups
@@ -128,19 +136,25 @@ This is a paper exercise; type nothing on the routers. A router has these four r
 
 | Installed route | Next hop |
 |---|---|
-| `S 172.16.32.0/19 [1/0]` | `10.0.0.2` |
-| `O 172.16.40.0/21 [110/20]` | `10.0.0.3` |
-| `O 172.16.44.0/23 [110/30]` | `10.0.0.4` |
-| `S 172.16.44.128/25 [200/0]` | `10.0.0.5` |
+| `S 172.16.64.0/19 [1/0]` | `10.0.0.2` |
+| `O 172.16.80.0/21 [110/20]` | `10.0.0.3` |
+| `O 172.16.86.0/23 [110/30]` | `10.0.0.4` |
+| `S 172.16.86.128/25 [200/0]` | `10.0.0.5` |
 
-Write the address range of each route first. Then find the next hop for `172.16.44.9`, `172.16.44.200`, `172.16.45.200` and `172.16.60.7`.
+The router has no default route. Write the address range of each route first. Then find the next hop for `172.16.86.127`, `172.16.86.130`, `172.16.87.200`, `172.16.88.1` and `172.16.96.1`.
 
 :::solution
-The ranges are `172.16.32.0–172.16.63.255` for the /19, `172.16.40.0–172.16.47.255` for the /21, `172.16.44.0–172.16.45.255` for the /23 and `172.16.44.128–172.16.44.255` for the /25. The next hops are `10.0.0.4`, `10.0.0.5`, `10.0.0.4` and `10.0.0.2`, in that order. The /25 wins for `172.16.44.200` despite its AD of 200, because a packet lookup compares prefix lengths, not distances.
+The ranges are `172.16.64.0–172.16.95.255` for the /19, `172.16.80.0–172.16.87.255` for the /21, `172.16.86.0–172.16.87.255` for the /23 and `172.16.86.128–172.16.86.255` for the /25.
+
+- `172.16.86.127` is inside the /19, the /21 and the /23, but one address short of the /25, which starts at `.128`. The /23 wins: `10.0.0.4`.
+- `172.16.86.130` is inside all four. The /25 wins: `10.0.0.5`, despite its AD of 200, because a packet lookup compares prefix lengths, not distances.
+- `172.16.87.200` is inside the /19, the /21 and the /23. The /25 covers only `172.16.86.x`, so the /23 wins: `10.0.0.4`.
+- `172.16.88.1` is outside the /21, which ends at `172.16.87.255`, so only the /19 matches: `10.0.0.2`.
+- `172.16.96.1` is outside the /19, which ends at `172.16.95.255`. No route matches and there is no default, so the router drops the packet.
 :::
 
 ```state
-{"status":"Paper worksheet","rows":[["Configuration","None entered · Step 3 baseline"],["Worksheet routes","/19, /21, /23, /25 · all installed"],["Destinations","172.16.44.9, .44.200, .45.200, .60.7"]]}
+{"status":"Paper worksheet","rows":[["Configuration","None entered · Step 3 baseline"],["Worksheet routes","/19, /21, /23, /25 · all installed"],["Destinations","172.16.86.127, .86.130, .87.200, .88.1, .96.1"]]}
 ```
 
 ## Step 5: Introduce a more-specific discard route
@@ -188,7 +202,51 @@ PC-B's address matches the /24 through `10.0.12.2` again: `show ip route 198.51.
 {"status":"Discard removed","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tags":{"R1":"/25 Null0 route removed"}},{"path":["A","R1","R2","B"],"back":true,"label":"PC-A pings 198.51.100.200","tags":{"R1":".200 matches /24 via 10.0.12.2"}},{"path":["B","R2","R1","A"],"back":true,"label":"PC-B pings 192.0.2.10"}],"chips":[{"node":"R1","text":"S 198.51.100.128/25 → Null0","tone":"bad","until":0}],"rows":[["/25 Null0 route","Removed","ok"],["PC-B .200","/24 via 10.0.12.2 again","ok"],["/24 route","Kept · never removed"],["End-to-end tests","All three pings work","ok"]]}
 ```
 
-## Step 7: Add and verify a default route
+## Step 7: Watch administrative distance hide a floating route
+
+Step 5 added a *different* prefix, so both routes were installed and longest prefix match chose between them. Now offer R1 a second route to *exactly* the same prefix, `198.51.100.0/24`, from the same source type but with administrative distance 250 instead of the default 1. It points to `Null0`, so you will know at once if it is ever used. Before you type it, predict whether it appears in `show ip route`, and what happens to PC-A's ping to PC-B.
+
+```ios R1
+R1# configure terminal
+R1(config)# ip route 198.51.100.0 255.255.255.0 Null0 250
+R1(config)# end
+R1# show ip route
+R1# show running-config | include ip route
+```
+
+Ping PC-B from PC-A. Then remove the distance-1 route, look again and repeat the ping:
+
+```ios R1
+R1# configure terminal
+R1(config)# no ip route 198.51.100.0 255.255.255.0 10.0.12.2
+R1(config)# end
+R1# show ip route
+R1# show ip route 198.51.100.200
+```
+
+Restore the distance-1 route and remove the test route:
+
+```ios R1
+R1# configure terminal
+R1(config)# ip route 198.51.100.0 255.255.255.0 10.0.12.2
+R1(config)# no ip route 198.51.100.0 255.255.255.0 Null0 250
+R1(config)# end
+R1# show ip route
+```
+
+:::expected
+With both routes configured, `show running-config | include ip route` lists two lines for `198.51.100.0 255.255.255.0`, but `show ip route` shows only `S 198.51.100.0/24 [1/0] via 10.0.12.2`. The two candidates are for the same prefix, so the lower administrative distance wins and the distance-250 route is not installed. It is a **floating static route**: configured, waiting, invisible in the routing table. PC-A's ping to PC-B works.
+
+After you remove the distance-1 route, the floating route is installed: the table shows `198.51.100.0/24` as directly connected to `Null0`, and `show ip route 198.51.100.200` reports `distance 250`. PC-A's ping to PC-B now fails with `Destination host unreachable` from R1, because R1 discards the traffic. After the restore, the table again shows `[1/0] via 10.0.12.2` and the ping works.
+
+Compare this with Step 5. There a /25 with the same AD as the /24 took traffic away from it, because the prefixes differed. Here a route to the identical prefix lost, because only distance compares routes to the same prefix.
+:::
+
+```state
+{"status":"Floating route tested","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tags":{"R1":"AD 250 route configured · not installed"}},{"path":["A","R1","R2","B"],"back":true,"label":"PC-A pings PC-B","tags":{"R1":"[1/0] via 10.0.12.2 wins"}},{"event":["R1"],"wait":1.6,"tone":"warn","tags":{"R1":"AD 1 route removed · AD 250 installed"}},{"path":["A","R1"],"label":"PC-A pings PC-B","stop":"R1","stopText":"AD 250 route → Null0"}],"rows":[["Same prefix, AD 1 and AD 250","Only AD 1 installed","ok"],["AD 1 removed","AD 250 → Null0 installed","warn"],["After restore","[1/0] via 10.0.12.2 · ping works","ok"]]}
+```
+
+## Step 8: Add and verify a default route
 
 R2's loopback `203.0.113.9` is in neither LAN. Ping it from PC-A, then read `show ip route` on R1 and confirm that no entry contains that address. Now add a default route on R1. It is the same `ip route` command with a network and mask of all zeros:
 
@@ -208,15 +266,15 @@ Before the default, the ping fails and R1 answers PC-A with destination host unr
 In Packet Tracer's `show ip cef`, the first line is `0.0.0.0/0` with next hop `10.0.12.2` on GigabitEthernet0/0. That is the entry forwarding PC-A's packet. The same table lists `198.51.100.0/24` with the same next hop and interface, which is the second lookup from Step 3 already worked out. From PC-A, `tracert 203.0.113.9` shows two hops: `192.0.2.1`, then `203.0.113.9`. `show ip route 203.0.113.9` typically still answers `% Network not in table`, because that command does not report the default route. Traffic to PC-B keeps using the more-specific /24.
 :::
 
-This completes the core lab. Repeat the PC-A to PC-B ping in both directions, then run `copy running-config startup-config` on each router and save the Packet Tracer project. Steps 8–10 are optional.
+This completes the core lab. Repeat the PC-A to PC-B ping in both directions, then run `copy running-config startup-config` on each router and save the Packet Tracer project. Steps 9–11 are optional.
 
 ```state
 {"status":"Default route via R2","tone":"ok","focus":["R1"],"flows":[{"path":["A","R1"],"label":"PC-A pings 203.0.113.9 before the default","stop":"R1","stopText":"No matching route · no default"},{"event":["R1"],"tags":{"R1":"ip route 0.0.0.0 0.0.0.0 10.0.12.2"}},{"path":["A","R1","R2"],"back":true,"label":"PC-A pings 203.0.113.9 again","tags":{"R1":"Only S* 0.0.0.0/0 matches","R2":"Local: its own Lo0 address"},"backTags":{"R2":"S 192.0.2.0/24 via 10.0.12.1"}}],"chips":[{"node":"R1","text":"S* 0.0.0.0/0 via 10.0.12.2","tone":"ok","from":1},{"node":"R2","text":"Lo0 203.0.113.9/32"}],"rows":[["R1 default","S* 0.0.0.0/0 via 10.0.12.2","ok"],["PC-A to 203.0.113.9","Replies","ok"],["Return route","R2 already has 192.0.2.0/24"],["To PC-B","More-specific /24 still used"]]}
 ```
 
-## Step 8: Extension: Distinguish AD from protocol metrics
+## Step 9: Extension: Distinguish AD from protocol metrics
 
-This is a paper exercise. Three sources offer a route to exactly `10.50.0.0/16`: OSPF with cost 20, RIP with hop count 2, and a static route configured with AD 130. All next hops are reachable. Write the route line that is installed, including its brackets. Then assume OSPF loses the route and write the new line.
+This is a paper exercise. Step 7 compared two static routes; here the competitors come from different protocols. Three sources offer a route to exactly `10.50.0.0/16`: OSPF with cost 20, RIP with hop count 2, and a static route configured with AD 130. All next hops are reachable. Write the route line that is installed, including its brackets. Then assume OSPF loses the route and write the new line.
 
 :::solution
 First `O 10.50.0.0/16 [110/20]`: OSPF has the lowest AD. Without OSPF, `R 10.50.0.0/16 [120/2]`: 120 beats 130. OSPF's cost of 20 is never compared with RIP's 2 hops. The static route is a floating static route; it is installed only after both protocols lose the prefix.
@@ -226,7 +284,7 @@ First `O 10.50.0.0/16 [110/20]`: OSPF has the lowest AD. Without OSPF, `R 10.50.
 {"status":"Paper · AD comparison","rows":[["Configuration","None · lab unchanged"],["Prefix","10.50.0.0/16 · three sources"],["Candidates","OSPF 110/20 · RIP 120/2 · static 130"],["Second pass","OSPF candidate removed on paper"]]}
 ```
 
-## Step 9: Extension: Interpret two equal-cost next hops
+## Step 10: Extension: Interpret two equal-cost next hops
 
 Read this entry:
 
@@ -245,12 +303,12 @@ R1 can use `10.0.12.2` through Gi0/0 and `10.0.13.2` through Gi0/2: two equal-co
 {"status":"Paper · ECMP entry","rows":[["Worksheet entry","O 10.70.0.0/16 · two next hops"],["Your topology","One R1–R2 link · no second path"]]}
 ```
 
-## Step 10: Extension: Save the corrected lab and evidence
+## Step 11: Extension: Save the corrected lab and evidence
 
 Check the final state: R1's Null0 route is gone, each router has its route to the opposite LAN, and R1 has the default route through R2. Repeat the PC-to-PC pings and the PC-A ping to `203.0.113.9`. On each router run `copy running-config startup-config` and press Enter to accept the filename. Save the Packet Tracer project.
 
 :::expected
-All pings work and both configurations are saved; each save answers `Building configuration...` and `[OK]`. For your notes, list the five states you observed: connected routes only, static routes both ways, the /25 discard, the repaired /24, and the default route. For each, write the destination you tested, the route it matched, your prediction and the actual result. Keep the three paper exercises separate from what you observed on the devices.
+All pings work and both configurations are saved; each save answers `Building configuration...` and `[OK]`. For your notes, list the seven states you observed: connected routes only, a route in one direction only, static routes both ways, the /25 discard, the repaired /24, the floating route waiting and then installed, and the default route. For each, write the destination you tested, the route it matched, your prediction and the actual result. Keep the three paper exercises separate from what you observed on the devices.
 :::
 
 ```state

@@ -5,7 +5,7 @@ title: NAT and PAT
 subtitle: Translate addresses, share an outside address, and verify both directions of a connection.
 part: services
 domain: services
-minutes: { lesson: 85, lab: 45 }
+minutes: { lesson: 85, lab: 50 }
 summary: Configure static, dynamic pool and overload translations, read address and port mappings, and separate translation evidence from routing and application failures.
 objectives:
   v1: ["4.1"]

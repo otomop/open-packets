@@ -5,7 +5,7 @@ title: Network models
 subtitle: Use layers and addresses to follow one packet across a network.
 part: foundations
 domain: infra
-minutes: { lesson: 65, lab: 30 }
+minutes: { lesson: 65, lab: 45 }
 summary: Name the OSI and TCP/IP layers and the data unit at each, explain encapsulation, and say what a MAC address, an IP address and a port each identify. Follow one ping from a PC through a switch and a router to another LAN, and say which addresses change at each hop.
 sectionIds:
   "Where the layers live": where-the-layers-live-devices-and-commands

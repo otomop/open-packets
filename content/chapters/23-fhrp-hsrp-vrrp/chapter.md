@@ -5,7 +5,7 @@ title: "HSRP and VRRP"
 subtitle: Read gateway redundancy status and prove that traffic survives the loss of one router.
 part: routing
 domain: routing
-minutes: { lesson: 95, lab: 45 }
+minutes: { lesson: 95, lab: 60 }
 summary: Understand a virtual default gateway, interpret HSRP and VRRP roles, and distinguish a successful election from working end-to-end forwarding. Use a guided HSRP lab to observe failover, preemption, and uplink tracking.
 objectives:
   v1: ["3.5"]

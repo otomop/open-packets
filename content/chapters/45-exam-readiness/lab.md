@@ -2,13 +2,13 @@
 title: Independent build, verification and fault diagnosis
 environment: packet-tracer
 devices: ["2 × ISR 4331 (R1, R2)", "1 × 2960 (SW1)", "2 × PC-PT (PC-A, PC-B)", "1 × Server-PT (SRV)"]
-minutes: 120
+minutes: 150
 ---
 Use the specification for an independent attempt, then compare with the reference configuration. The suggested 50-minute attempt plus 10-minute verification is a practice budget, not the length, content or scoring of an actual CCNA lab item. Allow additional time for reference review and the fault exercise.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. The closed reference panels are for after the first attempt, not part of its evidence.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. The closed reference panels are for after the first attempt, not part of its evidence.
 
-Split the 120 minutes into two sittings. **Sitting 1, Steps 1–4 (about 75 minutes):** preparation, the timed 50-minute attempt, testing and scoring; it ends with the Step 3 checks and your Step 4 score, then save the project as `readiness-attempt.pkt`. **Sitting 2, Steps 5–11 (about 45 minutes):** compare with the reference, observe and repair the DHCP fault; it ends with the Step 10 retest and the `readiness-repaired.pkt` save in Step 11. The changed challenge at the end is a later, separate attempt in a fresh project.
+Split the 150 minutes into three sittings. **Sitting 1, Steps 1–4 (about 75 minutes):** preparation, the timed 50-minute attempt, testing and scoring; it ends with the Step 3 checks and your Step 4 score, then save the project as `readiness-attempt.pkt`. **Sitting 2, Steps 5–11 (about 45 minutes):** compare with the reference, observe and repair the DHCP fault; it ends with the Step 10 retest and the `readiness-repaired.pkt` save in Step 11. **Sitting 3, Steps 12–13 (about 30 minutes):** two blind tickets. Each starts from `readiness-repaired.pkt`; you paste a script you have not studied, read only the symptom, and find the fault from the devices' own output. The changed challenge at the end is a later, separate attempt in a fresh project.
 
 ## Topology
 
@@ -353,10 +353,95 @@ On SW1, R1 and R2, issue `copy running-config startup-config` one device at a ti
 All three devices have saved their configuration, and your record holds the first-attempt score, the fault you observed and the verified repair, kept apart.
 :::
 
-Then check the result against your blueprint. This build does not cover IPv6 routing and OSPFv3, EtherChannel failover, wireless, DNS diagnosis, NAT, VPNs, secure file transfer, AAA servers or automation and AI. NTP, syslog, SNMP and QoS need their own evidence too where your track lists them. Use the earlier labs and the mixed checkpoint for those; 16 checks on one topology measure this topology.
+Then check the result against your blueprint. This build does not cover IPv6 routing and OSPFv3, EtherChannel failover, wireless, DNS diagnosis, NAT, VPNs, secure file transfer, AAA servers or automation and AI. NTP, syslog, SNMP and QoS need their own evidence too where your track lists them. Use the earlier labs and the mixed checkpoint for those; 16 checks on one topology measure this topology. For the topics most often missed, redo these labs: 19, 20 and 22 (IPv6 addressing, IPv6 static routes, OSPFv3), 23 (HSRP), 24 (DHCP relay), 16 (DHCP snooping), 18 (floating static routes), 12 (CDP and LLDP), 37 and 38 (wireless) and 33 (AAA).
 
 ```state
 {"status":"Repaired build saved","tone":"ok","focus":["SW1","R1","R2"],"chips":[{"node":"SW1","text":"startup-config saved","tone":"ok"},{"node":"R1","text":"startup-config saved","tone":"ok"},{"node":"R2","text":"startup-config saved","tone":"ok"}],"rows":[["SW1 · R1 · R2","copy running-config startup-config","ok"],["File","readiness-repaired.pkt","ok"],["Scores","First attempt and repair kept apart"],["Next attempt","Fresh project · changed challenge"]]}
+```
+
+## Step 12 — Blind ticket 1: a staff desk is cut off
+
+Open `readiness-repaired.pkt` and Save As `readiness-ticket1.pkt`. On SW1, type `enable` to reach the `SW1#` prompt. Open the break script below and paste it at that prompt without reading it; scroll past it at once. It makes several harmless changes and one fault. Then close the panel and read only the ticket.
+
+:::solution Break script for SW1 — paste at the `SW1#` prompt without studying it
+```ios SW1
+configure terminal
+interface fastethernet0/1
+description PC-A USERS desk
+interface fastethernet0/2
+description PC-B STAFF desk
+interface gigabitethernet0/1
+description Trunk to R1 G0/0/0
+switchport trunk allowed vlan remove 20
+exit
+vlan 20
+name STAFF
+exit
+no ip domain-lookup
+end
+```
+:::
+
+**Ticket:** "The staff PC (PC-B) cannot reach anything, not even its gateway 10.220.20.1. PC-A in USERS is fine." Before touching a configuration, write the order you will check in: PC-B's own settings, its switch port, the path to R1, then R1. Use only `show` commands and PC tests until you can name the one changed line that explains the symptom.
+
+:::solution Diagnosis and fix
+`ipconfig` on PC-B still shows 10.220.20.10/24 with gateway 10.220.20.1, so the host is unchanged. On SW1, `show vlan brief` still lists Fa0/2 in VLAN 20 STAFF and `show port-security interface fastethernet0/2` shows the port secure-up, so the access side is correct. `show interfaces trunk` is where it breaks: Gi0/1 is trunking, but "Vlans allowed on trunk" now reads only `10`, so frames from VLAN 20 never reach R1. On R1, G0/0/0.20 stays up/up because a subinterface does not track one VLAN on the far switch, and PC-B's ARP for 10.220.20.1 gets no reply. The descriptions, the repeated VLAN name and `no ip domain-lookup` are harmless.
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface gigabitethernet0/1
+SW1(config-if)# switchport trunk allowed vlan add 20
+SW1(config-if)# end
+SW1# show interfaces trunk
+```
+
+`add` puts VLAN 20 back without retyping the list; `switchport trunk allowed vlan 10,20` would also work. Retest PC-B's gateway ping and its ping to SRV, then confirm its HTTP is still denied by NO-WEB-V20.
+:::
+
+```state
+{"status":"Blind ticket 1 · VLAN 20 off the trunk","tone":"bad","focus":["SW1","PCB"],"flows":[{"path":["PCA","SW1","R1"],"back":true,"label":"PC-A pings 10.220.10.1","tags":{"SW1":"VLAN 10 · allowed on Gi0/1"}},{"path":["PCB","SW1"],"tone":"alt","label":"PC-B pings 10.220.20.1","stop":"SW1","stopText":"VLAN 20 not allowed on Gi0/1"}],"chips":[{"node":"SW1","text":"Gi0/1 allowed 10","tone":"bad"}],"rows":[["PC-B settings","10.220.20.10/24 · gw .1 · unchanged","ok"],["Fa0/2","Access VLAN 20 · secure-up","ok"],["Gi0/1 trunk","Allowed VLANs: 10 only","bad"],["Fix","switchport trunk allowed vlan add 20"]]}
+```
+
+## Step 13 — Blind ticket 2: the server is unreachable
+
+Open `readiness-repaired.pkt` again and Save As `readiness-ticket2.pkt`. On R2, type `enable` to reach the `R2#` prompt, then paste the script below the same way, without reading it.
+
+:::solution Break script for R2 — paste at the `R2#` prompt without studying it
+```ios R2
+configure terminal
+interface gigabitethernet0/0/0
+description Transit to R1
+ip ospf hello-interval 10
+interface gigabitethernet0/0/1
+description Server LAN
+exit
+router ospf 1
+log-adjacency-changes
+passive-interface gigabitethernet0/0/0
+end
+```
+:::
+
+**Ticket:** "Nobody on the branch can reach SRV at 10.220.30.10. SRV itself looks fine." Decide first what single test would tell you whether the problem is SRV or the path, then follow the path one router at a time.
+
+:::solution Diagnosis and fix
+From SRV, a ping to its gateway 10.220.30.1 replies, so the server LAN works. On R1, `show ip route` no longer has `O 10.220.30.0/24`, and `show ip ospf neighbor` lists no neighbor. A ping from R1 to 10.255.12.2 still replies, so the /30 link and addressing are fine: this is a routing protocol problem, not a cabling one. On R2, `show ip protocols` lists GigabitEthernet0/0/0 under passive interfaces, and `show ip ospf interface gigabitethernet0/0/0` says no hellos are sent (passive interface). A passive interface sends no hellos, so the adjacency on the transit link goes down and both routers lose each other's routes.
+
+The other lines are decoys. The hello interval of 10 seconds is already the default on a broadcast Ethernet interface, so it matches R1; `log-adjacency-changes` is on by default; the descriptions change nothing.
+
+```ios R2
+R2# configure terminal
+R2(config)# router ospf 1
+R2(config-router)# no passive-interface gigabitethernet0/0/0
+R2(config-router)# end
+R2# show ip ospf neighbor
+```
+
+The neighbor returns to FULL once the routers exchange hellos and databases. Check `show ip route ospf` on both routers, then retest PC-A's HTTP and PC-B's ping to SRV. The passive interface that belongs on R2 is G0/0/1 to the server LAN, and it should still be there.
+:::
+
+```state
+{"status":"Blind ticket 2 · transit made passive","tone":"bad","focus":["R1","R2"],"flows":[{"path":["SRV","R2"],"back":true,"label":"SRV pings 10.220.30.1","tags":{"R2":"G0/0/1 up · server LAN fine"}},{"event":["R1","R2"],"wait":1.2,"tags":{"R1":"No OSPF neighbor","R2":"G0/0/0 passive · no hellos"}},{"path":["PCA","SW1","R1"],"label":"PC-A HTTP to 10.220.30.10","stop":"R1","stopText":"No route to 10.220.30.0/24"}],"chips":[{"node":"R2","text":"passive G0/0/0","tone":"bad"}],"rows":[["SRV → gateway","Replies","ok"],["R1 → 10.255.12.2","Replies · link fine","ok"],["OSPF adjacency","Down · R2 transit passive","bad"],["Decoys","Hello 10 · log-adjacency-changes · descriptions","dim"],["Fix","no passive-interface gigabitethernet0/0/0"]]}
 ```
 
 ## Troubleshooting

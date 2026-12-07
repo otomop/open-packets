@@ -2,13 +2,13 @@
 title: Configure two LANs and isolate address, mask, and gateway faults
 environment: packet-tracer
 devices: ["1 × Cisco 2911 router (R1)", "2 × Catalyst 2960 switches (SW1, SW2)", "3 × PC-PT devices (PC-A, PC-C, PC-B)"]
-minutes: 40
+minutes: 60
 ---
 Calculate two directly connected LANs, compare your predictions with the configured devices, and isolate a gateway fault without changing unrelated settings. Finish by adding a third LAN from a fresh prefix. The IOS commands are supplied as guided setup; address calculations and verification are your work. No VLAN, static-route, routing-protocol or DNS configuration is needed.
 
-The core lab, Steps 1–5, takes about 40 minutes: you calculate the plan, address R1 and the three PCs, verify the masks, and prove local and remote communication, ending with a saved baseline. The optional extension, Steps 6–9, adds about 25 minutes: you watch IOS reject a network address, introduce and repair a gateway fault, and save the final file. The challenge builds on the saved baseline from either point.
+All nine steps are the core and take about 60 minutes; there is no extension. In Steps 1–5 you calculate the plan, address R1 and the three PCs, verify the masks, and prove local and remote communication, ending with a saved baseline. In Steps 6–9 you watch IOS reject an overlapping subnet and a network address, introduce and repair a gateway fault, and save the final file. The challenge builds on the saved baseline.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 Keep a worksheet with four parts: calculated address plan, predicted next hops, actual test results, and the independent challenge. Before opening an answer, write a result and the rule that produced it. Correct an error in the worksheet before applying its values to a device. The estimated time includes that reasoning; this is not a speed test.
 
@@ -35,7 +35,7 @@ Compare addresses, prefixes, and interface state rather than exact spacing, mess
   ] }
 ```
 
-Use copper straight-through for all five links. The Packet Tracer automatic connection tool is an alternative. Gi0/2 on R1 remains unused during the required exercise.
+Use copper straight-through for all five links, and click the exact ports in the diagram: later steps rely on these interface names. Gi0/2 on R1 remains unused during the required exercise.
 
 ## Step 1: Calculate the plan, then build the devices
 
@@ -73,7 +73,9 @@ LAN-A has six host bits, 64 total addresses and 62 usable. LAN-B has five host b
 LAN-A is `192.168.44.128/26`: hosts .129–.190, broadcast .191. LAN-B is `192.168.44.192/27`: hosts .193–.222, broadcast .223. These ranges do not overlap.
 
 PC-A resolves local PC-C `.150` directly. For remote PC-B `.194`, it resolves its gateway `.129`; the packet destination stays `.194`.
+:::
 
+:::expected
 The router prompt is now `R1#`. Switch links may initially be amber while ports transition to forwarding. Router-facing links may stay down until you enable R1's interfaces. Device labels and port connections match the diagram.
 :::
 
@@ -138,7 +140,7 @@ R1# show ip route
 ```
 
 :::expected
-The detailed interface output identifies .129/26 and .193/27. In the full running configuration, find each interface heading and its `ip address` line. The connected-route lines look like this:
+The detailed interface output identifies .129/26 and .193/27. Its `Broadcast address is 255.255.255.255` line is the address IOS uses for its own broadcasts, whatever the mask; it is not the subnet broadcast .191 or .223, which you calculate from the prefix. In the full running configuration, find each interface heading and its `ip address` line. The connected-route lines look like this:
 ```output R1# show ip route
 C        192.168.44.128/26 is directly connected, GigabitEthernet0/0  ← LAN-A
 C        192.168.44.192/27 is directly connected, GigabitEthernet0/1  ← LAN-B
@@ -180,20 +182,21 @@ ping 192.168.44.130
 :::expected
 After links settle, repeated tests receive replies. Initial ARP resolution can delay an early reply; repeat once before diagnosing persistent loss. PC-A reaches PC-C directly on LAN-A, while traffic between PC-A and PC-B crosses R1. A successful echo request and reply tests both forward and return paths for that exchange. Read both PC masks and gateways as well: ping alone does not verify every setting.
 
-Stop here if repeated tests fail. Use the troubleshooting checks before introducing a deliberate fault. Once the baseline works, save a checkpoint with Packet Tracer's Save As, named `ipv4-two-lans-baseline.pkt`. Also run `copy running-config startup-config` on R1. This completes the core lab; Steps 6–9 are optional.
+Stop here if repeated tests fail. Use the troubleshooting checks before introducing a deliberate fault. Once the baseline works, save a checkpoint with Packet Tracer's Save As, named `ipv4-two-lans-baseline.pkt`. Also run `copy running-config startup-config` on R1. Steps 6–9 now test how IOS and the hosts react to bad addressing.
 :::
 
 ```state
 {"status":"Local and remote work","tone":"ok","focus":["A","R"],"flows":[{"path":["A","S1","R"],"back":true,"label":"PC-A pings gateway 192.168.44.129","tags":{"A":"Local · next hop .129"}},{"path":["A","S1","C"],"back":true,"label":"PC-A pings 192.168.44.150","tags":{"A":"Local · next hop .150"}},{"path":["A","S1","R","S2","B"],"back":true,"label":"PC-A pings 192.168.44.194","tags":{"A":"Remote · next hop gateway .129","R":"C 192.168.44.192/27 → Gi0/1"},"backTags":{"B":"Remote · next hop gateway .193","R":"C 192.168.44.128/26 → Gi0/0"}}],"rows":[["PC-A → .129, .150","Replies · local","ok"],["PC-A → .194","Replies · crosses R1","ok"],["PC-B → .193, .130","Replies","ok"],["Checkpoint","ipv4-two-lans-baseline.pkt"]]}
 ```
 
-## Step 6: Extension: Observe rejection of an invalid address
+## Step 6: Observe rejection of an overlapping subnet and an invalid address
 
-Before entering anything, calculate the network and broadcast of `192.168.44.224/27` and predict whether `.224` can be a host. Use unused Gi0/2 to try the network address of that /27. This isolates the test from the working LANs. Read the router's response, then inspect the interface.
+Use unused Gi0/2 for two bad addresses. This isolates the tests from the working LANs. Before entering anything, answer two questions. First, what range does `192.168.44.200/24` cover, and which existing subnets does it include? Second, what are the network and broadcast of `192.168.44.224/27`, and can `.224` be a host? Then try both, reading the router's response after each line.
 
 ```ios R1
 R1# configure terminal
 R1(config)# interface gigabitethernet0/2
+R1(config-if)# ip address 192.168.44.200 255.255.255.0
 R1(config-if)# ip address 192.168.44.224 255.255.255.224
 R1(config-if)# end
 R1# show running-config
@@ -201,14 +204,18 @@ R1# show ip interface brief
 ```
 
 :::expected
-The proposed address has all host bits zero. IOS rejects it with a message such as `Bad mask /27 for address 192.168.44.224`. Gi0/2 should remain unassigned, and Gi0/0 and Gi0/1 retain their working addresses. Do not interpret a prompt returning as proof that the command succeeded.
+`192.168.44.200/24` lies in `192.168.44.0/24`, which covers .0–.255 and therefore contains both LAN-A (.128/26) and LAN-B (.192/27). IOS rejects it with a message such as `% 192.168.44.0 overlaps with GigabitEthernet0/0`, naming an interface whose subnet falls inside the proposed one.
+
+`192.168.44.224/27` has all host bits zero: it is the network address of `.224/27`, whose broadcast is .255. IOS rejects it with a message such as `Bad mask /27 for address 192.168.44.224`.
+
+Gi0/2 remains unassigned, and Gi0/0 and Gi0/1 keep their working addresses. Do not interpret a prompt returning as proof that a command succeeded.
 :::
 
 ```state
-{"status":"Invalid host rejected","tone":"warn","focus":["R"],"chips":[{"node":"R","text":"Gi0/2 .224/27 rejected","tone":"warn"}],"rows":[["192.168.44.224/27","Network address · host bits all zero"],["Gi0/2","Stays unassigned","ok"],["Gi0/0, Gi0/1","Keep .129 and .193","ok"]]}
+{"status":"Bad addresses rejected","tone":"warn","focus":["R"],"chips":[{"node":"R","text":"Gi0/2 .200/24 and .224/27 rejected","tone":"warn"}],"rows":[["192.168.44.200/24","Overlaps LAN-A and LAN-B","bad"],["192.168.44.224/27","Network address · host bits all zero"],["Gi0/2","Stays unassigned","ok"],["Gi0/0, Gi0/1","Keep .129 and .193","ok"]]}
 ```
 
-## Step 7: Extension: Introduce a gateway fault and record the symptoms
+## Step 7: Introduce a gateway fault and record the symptoms
 
 Predict the effect of replacing only PC-A's gateway with an unused but otherwise valid local address. In your worksheet, add separate columns for **before fault**, **during fault**, and **after repair** for the three destinations below. Leave the last column blank until Step 8.
 
@@ -229,7 +236,7 @@ The local peer .150 and the router's actual local address .129 should still resp
 {"status":"Gateway fault on PC-A","tone":"bad","focus":["A"],"chips":[{"node":"A","text":"gateway 192.168.44.190","tone":"bad"}],"flows":[{"path":["A","S1","C"],"back":true,"label":"PC-A pings 192.168.44.150","tags":{"A":"Local · next hop .150"}},{"path":["A","S1","R"],"back":true,"label":"PC-A pings 192.168.44.129","tags":{"A":"Local · gateway setting not used"}},{"path":["A","S1"],"label":"PC-A pings 192.168.44.194","stop":"A","stopText":"Remote · next hop .190 is unused"}],"rows":[["PC-A → .150, .129","Still reply","ok"],["PC-A → .194","Fails","bad"],["PC-A address and mask","Unchanged · .130/26"]]}
 ```
 
-## Step 8: Extension: Restore the gateway and check mask decisions
+## Step 8: Restore the gateway and check mask decisions
 
 Restore PC-A's gateway to `192.168.44.129`. Confirm the mask remains `255.255.255.192`, then repeat the same local and remote tests.
 
@@ -250,7 +257,7 @@ Remote communication works again after the gateway correction. Complete the afte
 {"status":"Gateway restored","tone":"ok","focus":["A"],"chips":[{"node":"A","text":"gateway 192.168.44.190","tone":"bad","until":0},{"node":"A","text":"gateway 192.168.44.129","tone":"ok","from":0}],"flows":[{"event":["A"],"wait":1.6,"tags":{"A":"Gateway .190 → .129 · /26 kept"}},{"path":["A","S1","C"],"back":true,"label":"PC-A pings 192.168.44.150"},{"path":["A","S1","R"],"back":true,"label":"PC-A pings 192.168.44.129"},{"path":["A","S1","R","S2","B"],"back":true,"label":"PC-A pings 192.168.44.194","tags":{"A":"Remote · next hop gateway .129","R":"C 192.168.44.192/27 → Gi0/1"}}],"rows":[["PC-A → .150, .129, .194","All reply","ok"],["PC-A mask","255.255.255.192","ok"],["On paper: PC-A as /24",".194 local · ARP for .194"]]}
 ```
 
-## Step 9: Extension: Restore and save
+## Step 9: Restore and save
 
 Confirm all three PCs match the original address table and the unused Gi0/2 has no address. Save the router configuration, then save the Packet Tracer file.
 

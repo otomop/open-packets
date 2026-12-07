@@ -10,7 +10,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 
 You will trigger each protection from the lesson and then recover from it: BPDU guard on a host port, root guard against a downstream switch that claims root, and loop guard on an uplink that stops hearing BPDUs. Build a new project from the configuration below; no saved file from another chapter is needed. The three switches form a line with no redundant link, so nothing you do here can create a real loop.
 
-Steps 1–6 (PortFast, BPDU guard, root guard) are written for Packet Tracer. Packet Tracer does not accept `spanning-tree guard loop` or the `errdisable recovery` commands on any of its switches, so Steps 7–9 (loop guard and the BPDU-filter fault) and Step 10 (errdisable recovery) need CML or real switches; in Packet Tracer, follow each step's paper path. Those expected results follow Cisco's documented behaviour. Steps 1–6, the Packet Tracer parts of Steps 7 and 9, and Step 11 were run in Packet Tracer 9.0.1, and the output quoted for them is what its 2960 and PCs print. One difference matters: in Step 5 Packet Tracer reports the root-guard block but keeps forwarding data across the blocked port, so one ping that fails on real switches still succeeds there. The step tells you what to look at instead.
+Steps 1–6 (PortFast, BPDU guard, root guard) are written for Packet Tracer. Packet Tracer does not accept `spanning-tree guard loop` or the `errdisable recovery` commands on any of its switches, so Steps 7–9 (loop guard and the BPDU-filter fault) and Step 10 (errdisable recovery) need CML or real switches; in Packet Tracer, follow each step's paper path. Those expected results follow Cisco's documented behaviour. Steps 1–6, the Packet Tracer parts of Steps 7 and 9, and Step 11 were run in Packet Tracer 9.0.1, and the output quoted for them is what its 2960 and PCs print. The PortFast before-and-after comparison in Step 2 was added in December 2026 and has not yet been run in Packet Tracer. One difference matters: in Step 5 Packet Tracer reports the root-guard block but keeps forwarding data across the blocked port, so one ping that fails on real switches still succeeds there. The step tells you what to look at instead.
 
 ## Topology
 
@@ -147,7 +147,20 @@ While one end of a link is a trunk and the other end is not configured yet, both
 
 ## Step 2: Configure PCs and protected edge ports
 
-Enter each PC address and mask using Desktop → IP Configuration → Static; leave gateway and DNS blank. Run `ping 10.0.10.12` and `ping 10.0.10.3` from PC-A after convergence. Then configure PortFast and BPDU guard on SW1's specific host port; on SW2 demonstrate the equivalent global defaults for its nontrunking host ports.
+Enter each PC address and mask using Desktop → IP Configuration → Static; leave gateway and DNS blank. Run `ping 10.0.10.12` and `ping 10.0.10.3` from PC-A after convergence. Next, see what PortFast changes. Before configuring it, bounce PC-A's port and read its state straight away, then again every few seconds until it forwards. Predict the states it passes through and roughly how long PC-A has no connection.
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface fastethernet0/5
+SW1(config-if)# shutdown
+SW1(config-if)# no shutdown
+SW1(config-if)# end
+SW1# show spanning-tree vlan 10
+```
+
+Without PortFast, Fa0/5 is not an edge port. A PC does not answer Rapid PVST+'s proposal, so the port cannot use the fast handshake and waits out the timers: it reads `BLK` (discarding), then `LRN`, and reaches `FWD` about 30 seconds after the link comes up, two forward-delay periods of 15 seconds. During that time PC-A cannot send or receive anything.
+
+Then configure PortFast and BPDU guard on SW1's specific host port, and bounce the port again. This time `show spanning-tree vlan 10` should list Fa0/5 as `FWD` as soon as the link is up. On SW2, demonstrate the equivalent global defaults for its nontrunking host ports.
 
 ```ios SW1
 SW1# configure terminal
@@ -157,6 +170,7 @@ SW1(config-if)# spanning-tree bpduguard enable
 SW1(config-if)# shutdown
 SW1(config-if)# no shutdown
 SW1(config-if)# end
+SW1# show spanning-tree vlan 10
 SW1# show spanning-tree interface fastethernet0/5 detail
 ```
 
@@ -178,7 +192,7 @@ On SW2, `show spanning-tree summary` reads `Portfast Default is enabled` and `Po
 :::
 
 ```state
-{"status":"Host edge ports protected","tone":"ok","focus":["SW1","SW2"],"flows":[{"path":["PCA","SW1","SW2","PCB"],"back":true,"label":"ping 10.0.10.12"},{"path":["PCA","SW1","SW3"],"back":true,"label":"ping 10.0.10.3","tags":{"SW3":"VLAN 10 SVI 10.0.10.3"}}],"chips":[{"node":"SW2","text":"Root · 24576","tone":"accent"},{"node":"SW2","text":"Global PortFast + BPDU guard"},{"node":"SW1","text":"Fa0/5 PortFast + BPDU guard"}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Root FWD"},{"node":"SW1","peer":"SW3","text":"Desg FWD"},{"node":"SW3","peer":"SW1","text":"Root FWD"},{"node":"SW1","peer":"PCA","text":"Edge FWD","tone":"ok"}],"rows":[["PC-A → PC-B, SW3 SVI","Replies","ok"],["SW1 Fa0/5","Edge, forwarding · no violation","ok"],["SW2 defaults","Fa0/5, not trunk Fa0/24"]]}
+{"status":"Host edge ports protected","tone":"ok","focus":["SW1","SW2"],"flows":[{"path":["PCA","SW1","SW2","PCB"],"back":true,"label":"ping 10.0.10.12"},{"path":["PCA","SW1","SW3"],"back":true,"label":"ping 10.0.10.3","tags":{"SW3":"VLAN 10 SVI 10.0.10.3"}}],"chips":[{"node":"SW2","text":"Root · 24576","tone":"accent"},{"node":"SW2","text":"Global PortFast + BPDU guard"},{"node":"SW1","text":"Fa0/5 PortFast + BPDU guard"}],"roles":[{"node":"SW2","peer":"SW1","text":"Desg FWD"},{"node":"SW1","peer":"SW2","text":"Root FWD"},{"node":"SW1","peer":"SW3","text":"Desg FWD"},{"node":"SW3","peer":"SW1","text":"Root FWD"},{"node":"SW1","peer":"PCA","text":"Edge FWD","tone":"ok"}],"rows":[["PC-A → PC-B, SW3 SVI","Replies","ok"],["SW1 Fa0/5","Edge, forwarding · no violation","ok"],["SW1 Fa0/5 link-up","About 30 s without PortFast · at once with it"],["SW2 defaults","Fa0/5, not trunk Fa0/24"]]}
 ```
 
 ## Step 3: Trigger BPDU guard with the third switch

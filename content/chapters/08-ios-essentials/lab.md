@@ -2,11 +2,11 @@
 title: Configure local accounts and SSH, diagnose a refusal, and restore access
 environment: packet-tracer
 devices: ["1 × ISR 2911 (R1)", "1 × Catalyst 2960-24TT (SW1)", "1 × PC-PT (ADMIN)", "1 × Laptop-PT (CONSOLE)"]
-minutes: 45
+minutes: 50
 ---
-You will take a new router from "no password, console only" to the policy the lesson described: named users, a protected console, and SSH-only remote access. The core lab, Steps 1–8, takes about 45 minutes: you build and test that policy, verify both access paths and save. The optional extension, Steps 9–11, adds about 25 minutes: you change the remote idle timeout, then break remote access on purpose and repair it from the console. Keep the console session open throughout; it is your way back in. Build this as a new Packet Tracer project. The credentials shown are for this lab only. Steps 1–11 were run in Packet Tracer 9.0.1, and the output quoted is what its 2911 router, PC and laptop print. Your release may word some of it differently.
+You will take a new router from "no password, console only" to the policy the lesson described: named users, a protected console, and SSH-only remote access. The core lab, Steps 1–9, takes about 50 minutes: you build and test that policy, see a stored password turn into type 7, verify both access paths and save. The optional extension, Steps 10–13, adds about 40 minutes: you change the remote idle timeout, break remote access on purpose and repair it from the console, then give SW1 a management address and find the switch's extra VTY lines still accepting Telnet. Keep the console session open throughout; it is your way back in. Build this as a new Packet Tracer project. The credentials shown are for this lab only. Steps 1–3 and 5–12 were run in Packet Tracer 9.0.1, and the output quoted in them is what its 2911 router, PC and laptop print. Your release may word some of it differently. Step 4 was added in December 2026 and has not yet been run in Packet Tracer. Step 13 was added in December 2026 and has not yet been run in Packet Tracer.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 ## Topology
 
@@ -21,7 +21,7 @@ Practice revised September 2026. If you completed an earlier version, repeat the
 | SW1 Gi0/1 → R1 Gi0/0 | Copper straight-through |
 | ADMIN IPv4 | `10.8.0.10`, mask `255.255.255.0`, gateway `10.8.0.1` |
 | R1 Gi0/0 | `10.8.0.1/24` |
-| SW1 | Default access VLAN for this single-LAN exercise; no management IP required |
+| SW1 | Default access VLAN for this single-LAN exercise; management IP `10.8.0.2/24` on Vlan1 only in Step 13 |
 
 The gateway is recorded for a complete host configuration; this lab's SSH destination is on ADMIN's own subnet. DNS is not needed because the SSH test uses an IP address.
 
@@ -44,7 +44,7 @@ The Terminal first shows R1's boot text and the question `Would you like to ente
 
 The prompt is `R1#`. `show version` reports the model and IOS image, and `show line` lists the console and VTY lines; note how many VTY lines there are. In Packet Tracer, `show version` names `C2900 Software (C2900-UNIVERSALK9-M), Version 15.1(4)M4` and `Cisco CISCO2911/K9`; press the space bar at each `--More--`. `show line` lists `0 CTY`, which is the console, with `*` marking the line you are on, then `1 AUX` and five lines of type `VTY` numbered 388 to 392. Those five are VTY 0–4.
 
-If you close the laptop window, the console session keeps running. When you open Terminal again, Packet Tracer shows the serial settings once more: select OK and the session is where you left it. `no ip domain-lookup`, from Start here, stops a mistyped command from hanging on a name lookup. If the terminal is blank, check both ends of the console cable.
+If you close the laptop window, the console session keeps running. When you open Terminal again, Packet Tracer shows the serial settings once more: select OK and the session is where you left it. `no ip domain-lookup`, from the lesson's IOS review, stops a mistyped command from hanging on a name lookup. If the terminal is blank, check both ends of the console cable.
 :::
 
 ```state
@@ -102,7 +102,47 @@ Both usernames and the enable secret appear, each stored as a hash (`secret 5` i
 {"status":"Local users created","focus":["R"],"chips":[{"node":"L","text":"Terminal open"},{"node":"R","text":"2 users · enable secret"}],"rows":[["admin","privilege 15"],["trainee","Default level 1"],["enable secret","Set · stored as a verifier"],["Lines","Not yet using login local","dim"]]}
 ```
 
-## Step 4: Protect the console line
+## Step 4: See a line password stored in clear text and as type 7
+
+Before you switch the console to named users, give it the simplest protection, a shared line password, and look at how IOS stores it. Predict whether `service password-encryption` will change the enable secret as well as the line password.
+
+```ios R1
+R1# configure terminal
+R1(config)# line console 0
+R1(config-line)# password ConsoleLabPass8
+R1(config-line)# login
+R1(config-line)# end
+R1# show running-config | section line con
+R1# configure terminal
+R1(config)# service password-encryption
+R1(config)# end
+R1# show running-config | section line con
+R1# show running-config | include secret
+```
+
+Your current session stays open. If it ends before Step 5, the console asks only for `Password:`; enter `ConsoleLabPass8`.
+
+:::expected
+The first section output shows `password ConsoleLabPass8` and `login` under `line con 0`: a type 0 password, readable by anyone who sees the configuration. After `service password-encryption` the same line reads `password 7` followed by a string of hex digits. Your digits can differ from the lesson's, because the first two digits choose a starting point in a fixed, published table. That string is scrambled, not hashed, and free tools reverse it. The `secret 5` lines for `enable` and both users are unchanged: the service converts type 0 passwords only.
+
+Now remove the shared password and its `login` line, so the console line holds only the settings Step 5 adds. `login local` in Step 5 would otherwise leave the password in place unused, as the lesson's running configuration shows. Go straight on to Step 5: until then the console asks for nothing.
+
+```ios R1
+R1# configure terminal
+R1(config)# line console 0
+R1(config-line)# no password
+R1(config-line)# no login
+R1(config-line)# end
+```
+
+Leave `service password-encryption` on. It does no harm, and it hides any type 0 password added later.
+:::
+
+```state
+{"status":"Type 7 seen","focus":["R"],"chips":[{"node":"L","text":"Terminal open"},{"node":"R","text":"service password-encryption"}],"rows":[["Line password","Type 0, then type 7","warn"],["Secrets","Still type 5","ok"],["Shared password","Removed before Step 5"]]}
+```
+
+## Step 5: Protect the console line
 
 Keep the console session open, and do not log out until a remote session has been tested. If the five-minute idle timeout ends the session, press Enter and sign in as `admin` with `AdminLabSecret8`.
 
@@ -124,7 +164,7 @@ The console line uses `login local` and a five-minute idle timeout: the command 
 {"status":"Console uses login local","focus":["L","R"],"chips":[{"node":"L","text":"Terminal open"},{"node":"R","text":"con 0 · login local"}],"rows":[["Console 0","login local · exec-timeout 5 0"],["logging synchronous","On"],["Next console login","Needs a Step 3 account","warn"]]}
 ```
 
-## Step 5: Configure the SSH server and VTY policy
+## Step 6: Configure the SSH server and VTY policy
 
 Follow the lesson's order: domain name, key pair, SSH version, then the VTY lines.
 
@@ -164,7 +204,7 @@ The key command answers `The name for the keys will be: R1.lab.test`, then `% Ge
 {"status":"SSH server ready","focus":["R"],"chips":[{"node":"L","text":"Terminal open"},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok"}],"rows":[["Domain · RSA keys","lab.test · 2048 bits"],["show ip ssh","Enabled · version 2.0","ok"],["Every VTY range","login local · transport input ssh"],["VTY exec-timeout","5 minutes"]]}
 ```
 
-## Step 6: Test both users from a new session
+## Step 7: Test both users from a new session
 
 On ADMIN, enter:
 
@@ -210,7 +250,7 @@ Telnet is refused because the VTY lines accept only SSH. Packet Tracer prints `T
 {"status":"Both users verified","tone":"ok","focus":["P","R"],"chips":[{"node":"L","text":"Terminal open"},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok"}],"flows":[{"path":["P","S","R"],"back":true,"label":"ssh -l trainee 10.8.0.1","tags":{"R":"trainee · level 1, enable → 15"}},{"path":["P","S","R"],"back":true,"label":"ssh -l admin 10.8.0.1","tags":{"R":"admin · privilege 15 at login"}},{"path":["P","S","R"],"label":"telnet 10.8.0.1","stop":"R","stopText":"No Telnet session · SSH-only VTY"}],"rows":[["trainee","Level 1, then 15 after enable","ok"],["admin","Level 15 at login","ok"],["Telnet","No terminal session","ok"]]}
 ```
 
-## Step 7: Verify the complete access policy
+## Step 8: Verify the complete access policy
 
 Open a new SSH session from ADMIN as `admin`. From the console, inspect the active sessions while that SSH session is open.
 
@@ -233,7 +273,7 @@ After `exit`, the console prints `R1 con0 is now available` and `Press RETURN to
 {"status":"Both paths verified","tone":"ok","focus":["L","P","R"],"chips":[{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok"}],"flows":[{"path":["P","S","R"],"back":true,"label":"ADMIN's open SSH session","tags":{"R":"admin on a VTY line"}},{"path":["L","R"],"back":true,"with":true,"tone":"alt","label":"Fresh console login","tags":{"R":"login local · admin accepted"}}],"rows":[["show users","User, line, any client address"],["show ssh · show ip ssh","Sessions · server state"],["Console login","admin accepted","ok"],["VTY review","Every range, not just one"]]}
 ```
 
-## Step 8: Save the verified configuration
+## Step 9: Save the verified configuration
 
 Save only after both access paths work.
 
@@ -250,7 +290,7 @@ R1# show startup-config
 Save the Packet Tracer project as `08-secure-device-access.pkt`.
 
 :::expected
-The save asks `Destination filename [startup-config]?` and then prints `Building configuration...` and `[OK]`. The saved configuration includes the users, the interface address, the SSH settings and the line settings, with `transport input ssh` on every VTY range. Packet Tracer does not accept a filter such as `| section line` after `show startup-config`, so page through it with the space bar; the lines are at the end. This completes the core lab; Steps 9–11 are the optional extension.
+The save asks `Destination filename [startup-config]?` and then prints `Building configuration...` and `[OK]`. The saved configuration includes the users, the interface address, the SSH settings and the line settings, with `transport input ssh` on every VTY range. Packet Tracer does not accept a filter such as `| section line` after `show startup-config`, so page through it with the space bar; the lines are at the end. This completes the core lab; Steps 10–13 are the optional extension.
 :::
 
 Before the challenge, check that you saw each of these yourself:
@@ -267,7 +307,7 @@ Before the challenge, check that you saw each of these yourself:
 {"status":"Configuration saved","tone":"ok","focus":["R"],"chips":[{"node":"L","text":"Terminal open"},{"node":"R","text":"Saved · startup-config","tone":"ok"}],"rows":[["startup-config","Users, interface, SSH, lines","ok"],["VTY lines","transport input ssh","ok"],["Project","08-secure-device-access.pkt"]]}
 ```
 
-## Step 9: Extension: Complete a changed line requirement
+## Step 10: Extension: Complete a changed line requirement
 
 The administrator now requires a **three-minute remote EXEC idle timeout**, while the console must remain at five minutes. Keep SSH-only transport and local-user authentication. Write the commands yourself before you open the reference below, then apply them through the console to every VTY range.
 
@@ -291,7 +331,7 @@ The VTY ranges show `exec-timeout 3 0`, while the console still shows `exec-time
 {"status":"VTY timeout 3 minutes","tone":"ok","focus":["R"],"chips":[{"node":"L","text":"Terminal open"},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok"}],"flows":[{"event":["R"],"wait":1.6,"tags":{"R":"VTY exec-timeout 3 0"}},{"path":["P","S","R"],"back":true,"label":"Fresh admin login","tags":{"R":"Fresh admin login succeeds"}}],"rows":[["Every VTY range","exec-timeout 3 0","ok"],["Console","exec-timeout 5 0","ok"],["Unchanged","login local · transport input ssh"],["Fresh login","Not a timer measurement","dim"]]}
 ```
 
-## Step 10: Extension: Introduce a remote-transport fault
+## Step 11: Extension: Introduce a remote-transport fault
 
 Confirm that ADMIN has exited its SSH session. On the console, set the incoming transport to `none` on every VTY range, which makes the lines accept no remote protocol at all. Do not save this fault.
 
@@ -318,7 +358,7 @@ Ping still succeeds, and on the console `show ip ssh` still reports the server e
 {"status":"SSH refused","tone":"bad","focus":["R"],"chips":[{"node":"L","text":"Terminal open"},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok","until":0},{"node":"R","text":"SSH server on · VTY none","tone":"bad","from":0}],"flows":[{"event":["R"],"wait":1.6,"tags":{"R":"VTY transport input none"}},{"path":["P","S","R"],"back":true,"label":"ping 10.8.0.1","tags":{"R":"IP interface still up"}},{"path":["P","S","R"],"label":"ssh -l admin 10.8.0.1","stop":"R","stopText":"Refused · transport input none"}],"rows":[["Ping 10.8.0.1","Still succeeds","ok"],["New SSH session","Refused","bad"],["show ip ssh","Can still report enabled"],["Every VTY range","transport input none","bad"]]}
 ```
 
-## Step 11: Extension: Restore the intended transport and save
+## Step 12: Extension: Restore the intended transport and save
 
 Use the console to restore SSH on every VTY range.
 
@@ -352,12 +392,70 @@ The save answers `[OK]`. The saved configuration has `transport input ssh` and `
 {"status":"SSH restored","tone":"ok","focus":["R"],"chips":[{"node":"L","text":"Terminal open"},{"node":"R","text":"SSH server on · VTY none","tone":"bad","until":0},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok","from":0}],"flows":[{"event":["R"],"wait":1.6,"tags":{"R":"VTY transport input ssh"}},{"path":["P","S","R"],"back":true,"label":"New SSH session as admin","tags":{"R":"admin · privilege 15"}}],"rows":[["Every VTY range","transport input ssh","ok"],["New admin login","Privilege 15","ok"],["Telnet","Still disallowed"]]}
 ```
 
+## Step 13: Extension: Manage SW1 and close its second VTY range
+
+A Layer 2 switch is managed through an IP address on a VLAN interface (SVI). SW1's ports are all in VLAN 1, so give `interface vlan 1` the address `10.8.0.2/24`. `ip default-gateway 10.8.0.1` lets SW1 answer managers in other subnets; it does not make SW1 route. Configure SW1 from its own CLI tab. The block below repeats a common half-finished job: the administrator sets local login on every VTY line, then restricts only lines 0–4 to SSH.
+
+```ios SW1
+Switch> enable
+Switch# configure terminal
+Switch(config)# hostname SW1
+SW1(config)# banner motd #Authorized lab users only#
+SW1(config)# username admin privilege 15 secret AdminLabSecret8
+SW1(config)# ip domain-name lab.test
+SW1(config)# crypto key generate rsa general-keys modulus 2048
+SW1(config)# ip ssh version 2
+SW1(config)# interface vlan 1
+SW1(config-if)# ip address 10.8.0.2 255.255.255.0
+SW1(config-if)# no shutdown
+SW1(config-if)# exit
+SW1(config)# ip default-gateway 10.8.0.1
+SW1(config)# line vty 0 15
+SW1(config-line)# login local
+SW1(config-line)# exit
+SW1(config)# line vty 0 4
+SW1(config-line)# transport input ssh
+SW1(config-line)# end
+SW1# show ip interface brief
+SW1# show running-config
+```
+
+If the switch rejects the full key command, enter `crypto key generate rsa` and type `2048` when it asks for the modulus. Before testing, predict what `telnet 10.8.0.2` from ADMIN will do. Then, on ADMIN:
+
+```text
+ssh -l admin 10.8.0.2
+telnet 10.8.0.2
+```
+
+:::expected
+`show ip interface brief` lists Vlan1 with `10.8.0.2` as `up` and `up`. The running configuration shows `banner motd ^CAuthorized lab users only^C`, with `^C` in place of the `#` you typed, and two VTY sections: `line vty 0 4` with `login local` and `transport input ssh`, and `line vty 5 15` with `login local` only.
+
+The SSH login as `admin` succeeds and lands at `SW1#`. Telnet also succeeds: a connection that lines 0–4 refuse is given a free line in 5–15, which still accepts every transport, and it asks for a username. Log in as `admin`, run `show users` to see your Telnet session on a VTY line, then `exit`. The password you typed crossed the network in clear text. This is the lesson's most common SSH-only mistake.
+
+Fix it by applying the transport to every line the switch has:
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# line vty 0 15
+SW1(config-line)# transport input ssh
+SW1(config-line)# end
+SW1# copy running-config startup-config
+```
+
+Repeat both tests from ADMIN. SSH still works; Telnet gets no `Username:` prompt. On the SW1 console, enter `exit` and press Enter: the MOTD banner prints before the prompt, because a banner is a notice and asks for nothing. Save the Packet Tracer project again.
+:::
+
+```state
+{"status":"SW1 SSH only on 0–15","tone":"ok","focus":["P","S"],"flows":[{"path":["P","S"],"back":true,"label":"ssh -l admin 10.8.0.2","tags":{"S":"Vlan1 10.8.0.2 · VTY 0–4 SSH"}},{"path":["P","S"],"label":"telnet 10.8.0.2","stop":"S","stopText":"Refused once 0–15 are SSH only"}],"rows":[["SW1 Vlan1","10.8.0.2/24 · gateway 10.8.0.1","ok"],["Before the fix","Telnet accepted on VTY 5–15","bad"],["After the fix","line vty 0 15 · transport input ssh","ok"],["Banner","MOTD shown at the console"]]}
+```
+
 ## Troubleshooting
 
 - **No console prompt:** check the serial connection and terminal settings; the Ethernet IP address is not the first check.
 - **Repeated ping failure:** check host addressing, cable endpoints and R1 Gi0/0 before changing user accounts.
 - **SSH server disabled:** check support, RSA-key configuration and SSH settings.
-- **Server enabled but session refused (the Step 10 fault):** inspect every VTY range and its accepted transports; a reachable server can still reject terminal access.
+- **Server enabled but session refused (the Step 11 fault):** inspect every VTY range and its accepted transports; a reachable server can still reject terminal access.
+- **Telnet still connects to a switch set to SSH only (the Step 13 fault):** compare `line vty 0 4` with `line vty 5 15`; apply `transport input ssh` to `line vty 0 15`.
 - **Password rejected:** check exact username, secret and line authentication method. Do not assume an enable secret is the login password.
 - **Unexpected privilege:** inspect the user entry and `show privilege`; an authenticated level-1 session is different from a failed login.
 - **Change disappears after restart:** inspect the saved configuration and boot state rather than assuming the earlier save succeeded.

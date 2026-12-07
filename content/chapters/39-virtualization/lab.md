@@ -2,12 +2,16 @@
 title: "Trace a host uplink and compare routing contexts"
 environment: mixed
 devices: ["2 × Packet Tracer 2960 switches", "4 × Packet Tracer PCs", "Optional: one Cisco CML IOSv router"]
-minutes: 40
+minutes: 55
 ---
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Packet Tracer has no hypervisor, so in steps 1 to 5 a second 2960 stands in for a host's virtual switch. Its access ports are the virtual ports, the two PCs behind it are the VMs, and its Gi0/1 is the host's physical uplink. The tagging and MAC learning you see on SW1 are what a real virtualized host produces. The core lab, Steps 1–5, takes about 40 minutes in Packet Tracer: you build the host uplink, break one VLAN and restore it, and save a verified baseline. The optional extension, Steps 6–9, adds about 30 minutes: it builds two VRFs on one router. Packet Tracer cannot run these steps, because its routers have no VRF commands; they need a full IOS image, such as IOSv in Cisco Modeling Labs (CML). Without one, read those steps as a worked example and work from the outputs shown.
+Packet Tracer has no hypervisor, so in Steps 1 to 5 a second 2960 stands in for a host's virtual switch. Its access ports are the virtual ports, the two PCs behind it are the VMs, and its Gi0/1 is the host's physical uplink. The tagging and MAC learning you see on SW1 are what a real virtualized host produces.
+
+The core lab, Steps 1–6, takes about 55 minutes. Steps 1–5 (about 40 minutes, in Packet Tracer) build the host uplink, break one VLAN, restore it and save a baseline. Step 6 (about 15 minutes, on paper) classifies hypervisors, counts kernels, names cloud models and reads VRF routing tables.
+
+The optional extension, Steps 7–10, adds about 30 minutes: it builds two VRFs on one router. Packet Tracer cannot run these steps, because its routers have no VRF commands; they need a full IOS image, such as IOSv in Cisco Modeling Labs (CML). Without one, read those steps as a worked example and work from the outputs shown.
 
 ## Topology
 
@@ -169,16 +173,110 @@ VSW# copy running-config startup-config
 Press Enter at the prompt, repeat both pings and save the file as `host-uplink-baseline.pkt`.
 
 :::expected
-Both VLANs pass again, and both switches keep their configuration after a reload.
+Both VLANs pass again. Each switch's startup-config now holds the trunk and access settings, so they survive a reload.
 :::
 
 ```state
 {"status":"Restored and saved","tone":"ok","focus":["S","V"],"flows":[{"event":["S"],"wait":1.6,"tags":{"S":"allowed 10,999 → 10,20,999"}},{"path":["A","V","S","C"],"back":true,"label":"VM-A pings 10.39.10.20"},{"path":["B","V","S","D"],"back":true,"with":true,"tone":"alt","label":"VM-B pings 10.39.20.20","tags":{"S":"VLAN 20 allowed on Gi0/1"}}],"chips":[{"node":"V","text":"allowed 10,20,999"},{"node":"S","text":"allowed 10,999","tone":"bad","until":0},{"node":"S","text":"allowed 10,20,999","tone":"ok","from":0}],"rows":[["Both VLANs","Pass again","ok"],["SW1, VSW","Saved to startup-config","ok"],["Project","host-uplink-baseline.pkt","ok"],["Evidence","Baseline, failure and recovery"]]}
 ```
 
-## Step 6: Extension: Set up two VRFs on a supported image
+## Step 6: Classify the boundaries on paper
 
-Packet Tracer cannot run Steps 6 to 9: its routers reject `vrf definition`, `show vrf` and the other VRF commands. Run them on an IOSv router in CML, or read them and their expected output as a worked example. The exam asks you to explain VRFs, and these steps let you see the behaviour for yourself. Start a new CML lab with one IOSv router and open its console. It needs no cables, PCs or external connector. If you have no CML, or your image rejects `vrf definition`, read on and work from the outputs shown.
+The exam tests hypervisors, containers, cloud models and VRFs by explanation. Answer each part in your notebook before you open its solution.
+
+**Part A: hypervisor type.** Classify each as Type 1 or Type 2 and name the layer directly above the hardware.
+
+1. Oracle VirtualBox started on a macOS laptop to run a Linux lab VM.
+2. VMware ESXi installed on a new blade server, with no other operating system on the blade.
+3. VMware Workstation started on an Ubuntu desktop.
+4. Microsoft Hyper-V enabled as a role on Windows Server, then managed from Hyper-V Manager.
+
+:::solution
+1. Type 2: macOS owns the hardware and VirtualBox runs as an application on it.
+2. Type 1: ESXi runs directly on the blade hardware.
+3. Type 2: Ubuntu owns the hardware and Workstation runs as an application on it.
+4. Type 1: enabling the role puts the hypervisor under Windows Server, which then runs in the parent partition. The Windows management screen does not change the architecture.
+:::
+
+**Part B: kernels and failure scope.** An ESXi host runs three VMs. VM1 runs Linux with eight containers. VM2 runs Linux with three containers. VM3 runs Windows Server with no containers.
+
+1. How many guest operating-system kernels are running?
+2. VM1's kernel crashes. Which workloads stop?
+3. A developer wants to run a Windows-only application as a fourth container inside VM2. Can it run there?
+4. The ESXi host loses power. Which workloads stop?
+
+:::solution
+1. Three: one in each VM. The eleven containers bring no kernel of their own.
+2. VM1 and its eight containers. VM2, its three containers and VM3 keep running, because each VM has its own kernel.
+3. No. Containers share the kernel of the system they run on, and VM2 runs a Linux kernel. The application needs a Windows VM or a Windows container host.
+4. All three VMs and all eleven containers, because the physical host is the layer they all share.
+:::
+
+**Part C: cloud models.** Give the service model (IaaS, PaaS or SaaS) for cases 1–3 and the deployment model (public, private, community or hybrid) for cases 4–6. Then answer case 7.
+
+1. Your team rents VMs from a public provider, picks their size and installs Linux patches every month.
+2. Your developers upload application code to a managed platform. The provider patches and scales the operating system underneath.
+3. Staff sign in to hosted email through a browser. You manage only user accounts and mailbox settings.
+4. A university runs its own virtualization cluster with a self-service portal used only by its departments.
+5. Several hospitals that must meet the same health-data regulation share one cloud built for them.
+6. A retailer keeps its order database in its own private cloud and starts extra web servers in a public cloud during sales, over a VPN between the two.
+7. An administrator builds VMs by hand on one host each time a ticket arrives. Is that a cloud?
+
+:::solution
+1. IaaS: you manage the guest OS, so the provider runs only hardware, network and hypervisor.
+2. PaaS: you supply code; the provider runs everything up to the runtime.
+3. SaaS: you supply users and data only.
+4. Private: one organization uses it, on its own premises.
+5. Community: organizations with a shared concern use it.
+6. Hybrid: a private and a public cloud are joined so that workloads move between them.
+7. No. It is virtualized, but it lacks on-demand self-service and rapid elasticity, two of the NIST characteristics.
+:::
+
+**Part D: VRF lookups.** R1 has two VRFs and no interface in the global table. Read the exhibit, then answer.
+
+```output R1# show vrf
+  Name                             Default RD            Protocols   Interfaces
+  CORP                             <not set>             ipv4        Gi0/1
+                                                                     Gi0/4
+  GUEST                            <not set>             ipv4        Gi0/2
+                                                                     Gi0/3
+```
+
+```output R1# show ip route vrf CORP (abbreviated)
+Routing Table: CORP
+Gateway of last resort is not set
+S        10.0.0.0/8 [1/0] via 10.255.0.2
+C        10.255.0.0/30 is directly connected, GigabitEthernet0/4
+C        172.16.10.0/24 is directly connected, GigabitEthernet0/1
+```
+
+```output R1# show ip route vrf GUEST (abbreviated)
+Routing Table: GUEST
+Gateway of last resort is 192.0.2.1 to network 0.0.0.0
+S*       0.0.0.0/0 [1/0] via 192.0.2.1
+C        172.16.50.0/24 is directly connected, GigabitEthernet0/2
+C        192.0.2.0/29 is directly connected, GigabitEthernet0/3
+```
+
+1. Guest host `172.16.50.20` sends a packet to `203.0.113.80`. Which table does R1 use, and where does the packet go?
+2. The same guest host sends a packet to `10.20.0.5`. Where does it go?
+3. Corporate host `172.16.10.30` sends a packet to `203.0.113.80`. What happens?
+4. What does a plain `show ip route` list for these interfaces?
+
+:::solution
+1. The packet arrives on Gi0/2, which is in GUEST, so R1 looks only in GUEST. The default route matches: next hop `192.0.2.1` out Gi0/3.
+2. GUEST has no `10.0.0.0/8` route, so the default matches and the packet goes to `192.0.2.1` out Gi0/3. It never reaches the corporate network, because CORP's `10.0.0.0/8` route is in another table.
+3. The packet arrives on Gi0/1, in CORP. CORP has no route for `203.0.113.80` and no default, so R1 drops it. GUEST's default is never consulted.
+4. Nothing from these interfaces. All four are in VRFs, and plain `show ip route` shows only the global table.
+:::
+
+```state
+{"status":"Boundaries classified on paper","rows":[["Part A","Hypervisor type by layer above hardware"],["Part B","Three guest kernels · failure scope"],["Part C","Service and deployment models"],["Part D","VRF lookup uses the ingress interface's table"]]}
+```
+
+## Step 7: Extension: Set up two VRFs on a supported image
+
+Packet Tracer cannot run Steps 7 to 10: its routers reject `vrf definition`, `show vrf` and the other VRF commands. Run them on an IOSv router in CML, or read them and their expected output as a worked example. The exam asks you to explain VRFs, and these steps let you see the behaviour for yourself. Start a new CML lab with one IOSv router and open its console. It needs no cables, PCs or external connector. If you have no CML, or your image rejects `vrf definition`, read on and work from the outputs shown.
 
 The configuration creates VRFs BLUE and RED, then gives a loopback in each of them the same address. Loopback0 stays in the global table for comparison. Each `vrf forwarding` line comes before its `ip address` line, because assigning a VRF removes an address that is already there.
 
@@ -211,7 +309,7 @@ R1(config-if)# end
 IOS accepts 10.39.0.1/32 on both Loopback10 and Loopback20, because they are in different VRFs. Loopback0 is in the global table.
 :::
 
-## Step 7: Extension: Compare three contexts
+## Step 8: Extension: Compare three contexts
 
 Predict which table holds each /32, and whether a plain `ping 10.39.0.1` will succeed. Write your predictions down, then check them:
 
@@ -238,7 +336,7 @@ C 10.39.0.1/32 is directly connected, Loopback20   ← RED's interface
 The plain `ping 10.39.0.1` fails. It uses the global table, which has no route to that address. The exact layout of the route entries varies by release.
 :::
 
-## Step 8: Extension: Observe address removal on reassignment
+## Step 9: Extension: Observe address removal on reassignment
 
 Move Loopback10 into RED, and do not re-enter its address yet:
 
@@ -255,7 +353,7 @@ R1# show ip route vrf BLUE
 IOS warns that the interface's IPv4 address was removed. The running configuration shows `vrf forwarding RED` and no IP address on Loopback10, and BLUE's table has lost its connected /32. Loopback20 in RED keeps its own address.
 :::
 
-## Step 9: Extension: Restore membership and address
+## Step 10: Extension: Restore membership and address
 
 ```ios R1
 R1# configure terminal
@@ -284,7 +382,7 @@ Loopback10 is back in BLUE with its /32, and both VRF pings succeed. Press Enter
 
 ### Evidence to keep
 
-Keep your drawing of guest, virtual port and uplink, both baseline ping results, SW1's MAC-table entries, the fault and recovery results, and your step 7 predictions. Note whether you ran the VRF steps on a real image or on paper.
+Keep your drawing of guest, virtual port and uplink, both baseline ping results, SW1's MAC-table entries, the fault and recovery results, your Step 6 answers and your Step 8 predictions. Note whether you ran the VRF steps on a real image or on paper.
 
 ## Challenge
 
@@ -292,7 +390,7 @@ In a copy of the file, add a third application network without disturbing the fi
 
 Write your plan before you open the answer. Configure only what is needed at both ends: the VLAN, the access port and the addition to the allowed list. Verify the new pair and both original pairs, and record the VLAN and port where SW1 learns VM-C's MAC. Explain why VM-C still cannot reach VLAN 10.
 
-Then answer two questions on paper. A real host has a management NIC that sends only untagged frames in VLAN 99, and an application NIC that tags VLANs 10, 20 and 30: which port type does each switch port need? On R1 from step 6, BLUE has no route to `192.0.2.39/32` but the global table does: what happens to a packet for that address that arrives in BLUE?
+Then answer two questions on paper. A real host has a management NIC that sends only untagged frames in VLAN 99, and an application NIC that tags VLANs 10, 20 and 30: which port type does each switch port need? On R1 from Step 7, BLUE has no route to `192.0.2.39/32` but the global table does: what happens to a packet for that address that arrives in BLUE?
 
 :::solution
 Create VLAN 30 and add it to the trunk without replacing the working VLANs:

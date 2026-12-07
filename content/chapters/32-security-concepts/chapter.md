@@ -5,7 +5,7 @@ title: Security concepts
 subtitle: Connect threats and weaknesses to practical controls, policy, and authentication choices.
 part: security
 domain: none
-minutes: { lesson: 90, lab: 35 }
+minutes: { lesson: 90, lab: 45 }
 summary: Distinguish security risks and attack mechanisms, explain security-program and password-policy elements, and evaluate local management controls without mistaking a lab feature for a complete security policy.
 objectives:
   v1: ["5.1", "5.2", "5.4"]

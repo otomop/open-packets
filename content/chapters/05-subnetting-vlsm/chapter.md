@@ -5,7 +5,7 @@ title: Subnetting & VLSM
 subtitle: Size each subnet, place it correctly, and check the plan before configuring devices.
 part: foundations
 domain: infra
-minutes: { lesson: 105, lab: 45 }
+minutes: { lesson: 105, lab: 55 }
 summary: Calculate subnet capacities and boundaries, build a nonoverlapping VLSM plan, recognize private and special-purpose addresses, and verify the plan against router and host configurations.
 objectives:
   v1: ["1.6", "1.7"]
@@ -246,33 +246,33 @@ Use the table to check your work after attempting each calculation. In allocatio
 
 A plan is only correct once the devices match it, so read the masks back from the router. On a router, `show ip interface brief` checks addresses and state, while `show ip interface` includes the prefix. `show running-config` shows the configured dotted mask. The routing table shows connected prefixes when the corresponding interfaces are operational.
 
-For the lab's operations LAN, the correct command sequence is:
+For the Guests LAN from the VLSM section's `192.168.40.0/24` plan, on the router's Gi0/1, the command sequence is:
 
 ```ios R1
 R1# configure terminal
 R1(config)# interface gigabitethernet0/1
-R1(config-if)# ip address 10.44.8.129 255.255.255.192
+R1(config-if)# ip address 192.168.40.129 255.255.255.192
 R1(config-if)# no shutdown
 R1(config-if)# end
 R1# show ip interface gigabitethernet0/1
 R1# show ip route
 ```
 
-Abbreviated output for the lab's core build, before the optional Operations move:
+Abbreviated output with Engineering on Gi0/0, Guests on Gi0/1 and Sales on Gi0/2:
 
 ```output R1# show ip route
 ...
-C        10.44.8.0/25 is directly connected, GigabitEthernet0/0
-L        10.44.8.1/32 is directly connected, GigabitEthernet0/0
-C        10.44.8.128/26 is directly connected, GigabitEthernet0/1  ← operations has a /26
-L        10.44.8.129/32 is directly connected, GigabitEthernet0/1  ← the router's own address
-C        10.44.8.192/27 is directly connected, GigabitEthernet0/2
-L        10.44.8.193/32 is directly connected, GigabitEthernet0/2
+C        192.168.40.0/25 is directly connected, GigabitEthernet0/0
+L        192.168.40.1/32 is directly connected, GigabitEthernet0/0
+C        192.168.40.128/26 is directly connected, GigabitEthernet0/1  ← Guests has a /26
+L        192.168.40.129/32 is directly connected, GigabitEthernet0/1  ← the router's own address
+C        192.168.40.192/27 is directly connected, GigabitEthernet0/2
+L        192.168.40.193/32 is directly connected, GigabitEthernet0/2
 ```
 
-If Gi0/1 were configured with /25, its range would be .128–.255 and overlap the Devices /27. Check the masks on existing interfaces before blaming the new address. If IOS rejects an address command, verify the retained configuration; a failed replacement may leave the previous address in place.
+If Gi0/1 were configured with /25, its range would be .128–.255 and overlap the Sales /27. Check the masks on existing interfaces before blaming the new address. If IOS rejects an address command, verify the retained configuration; a failed replacement may leave the previous address in place.
 
-For a host fault, compute both the PC's subnet and the gateway's location. `10.44.9.140/25` belongs to `10.44.9.128/25`, while gateway `10.44.9.1` belongs to `10.44.9.0/25`. The correct repair must follow the intended LAN plan, not simply widen the mask until the numbers seem to fit. In the lab's expanded operations LAN, use `10.44.9.10/25` with gateway `10.44.9.1`.
+For a host fault, compute both the PC's subnet and the gateway's location. `192.168.41.140/25` belongs to `192.168.41.128/25`, while gateway `192.168.41.1` belongs to `192.168.41.0/25`. The correct repair must follow the intended LAN plan, not simply widen the mask until the numbers seem to fit. If the plan puts this LAN in the lower /25, renumber the host into `.1–.126`, for example `192.168.41.10/25`, and keep gateway `192.168.41.1`.
 
 Test local and remote destinations separately. A PC whose mask is too wide still pings its own LAN, so a successful local ping does not clear the mask. Read the configured values, make one change, then repeat the same tests.
 

@@ -2,16 +2,16 @@
 title: Build and troubleshoot a single-area IPv4 network
 environment: packet-tracer
 devices: ["3 x 2911 routers", "1 x 2960 switch", "2 x PC"]
-minutes: 45
+minutes: 55
 ---
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will build the lesson's three-router network from blank devices and watch OSPF do what the lesson described: elect a DR and BDR on the shared segment, form a point-to-point adjacency on the direct link, prefer the cost-11 path over the cost-26 path, and fail over when the shared link goes down. The addressing and OSPF settings are supplied. Your work is to predict each election and route, then check the prediction against what the routers show.
 
-The core lab, Steps 1–5, takes about 45 minutes: you build the network, watch the DR/BDR election and the point-to-point adjacency form, prove both client routes and their costs, test that a higher priority does not preempt, and save. The optional extension, Steps 6–9, adds about 50 minutes: you shut R1's shared link to force a failover and a new election, restore it, and mismatch the timers on the direct link so that you can see what a rejected Hello looks like. The challenge adds a LAN that you plan yourself.
+The core lab, Steps 1–6, takes about 55 minutes: you build the network, with R3 enabling OSPF through `network` statements and wildcard masks, watch the DR/BDR election and the point-to-point adjacency form, prove both client routes and their costs, test that a higher priority does not preempt, find a wildcard that leaves an interface out of OSPF, and save. The optional extension, Steps 7–11, adds about 35 minutes: you shut R1's shared link to force a failover and a new election, restore it, mismatch the timers on the direct link so that you can see what a rejected Hello looks like, and watch how a router chooses its router ID. The challenge adds a LAN that you plan yourself.
 
-Use a new Packet Tracer file with **three 2911 routers**, **one 2960 switch**, and **two PCs**. The 2911 provides Gi0/0, Gi0/1, and Gi0/2. Use straight-through copper for router–switch links, and crossover or the auto-connect tool for router–router and PC–router links. On other platforms, map the interface names before typing. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently.
+Use a new Packet Tracer file with **three 2911 routers**, **one 2960 switch**, and **two PCs**. The 2911 provides Gi0/0, Gi0/1, and Gi0/2. Use straight-through copper for router–switch links, and crossover or the auto-connect tool for router–router and PC–router links. On other platforms, map the interface names before typing. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently. Steps 6 and 11 were added in December 2026 and have not yet been run in Packet Tracer, and neither have R3's `network` statements in Step 3.
 
 ## Topology
 
@@ -42,9 +42,11 @@ Fill in the prediction column before each step. Record the actual result once th
 | Sequential shared startup | DR, BDR and DROTHER; reason | Each shared interface role and neighbor RID |
 | Both paths healthy | R1-to-LAN-30 and R3-to-LAN-10 next hop, interface and cost | Both route entries and PC pings |
 | R3 priority raised | Whether existing roles change | Priority and operational role separately |
+| R3 wildcard 0.0.0.0 | Which interface leaves OSPF; whether client pings fail | Neighbors on Gi0/1 and R3's Routing for Networks |
 | R1 shared link shut | Successor DR/BDR and both route costs | Roles, route entries and client result before restoration |
 | R1 restored | Existing election versus preferred path | Roles and both route costs |
 | Direct timers mismatched | Direct adjacency and client reachability | Both effective timer pairs, neighbors and selected route |
+| R1 without router-id | Router ID before and after the restart | `show ip protocols` both times |
 
 Calculate each path from the router whose routing table you are predicting. Add the outgoing interface costs along the path, including the destination LAN's. Do not add the cost of an interface the packet arrives on.
 
@@ -192,30 +194,34 @@ R2# show ip ospf interface gigabitethernet0/0
 R2# show ip ospf neighbor
 ```
 
+R3 uses the other way of enabling OSPF: `network` statements under the process, each with a wildcard mask. A `0` bit in the wildcard means "must match" and a `1` bit means "any value", so `10.0.123.0 0.0.0.255` matches every address in 10.0.123.0/24 and `10.0.13.0 0.0.0.3` matches the four addresses of the /30. OSPF runs on each interface whose address falls inside a statement. R3 sets its interface options first, so that each interface already has the right network type, cost and priority when OSPF starts on it. Before you type the block, write which interface each `network` line will select.
+
 ```ios R3
 R3# configure terminal
+R3(config)# interface gigabitethernet0/0
+R3(config-if)# ip ospf cost 10
+R3(config-if)# ip ospf priority 0
+R3(config-if)# exit
+R3(config)# interface gigabitethernet0/1
+R3(config-if)# ip ospf network point-to-point
+R3(config-if)# ip ospf cost 25
+R3(config-if)# exit
+R3(config)# interface gigabitethernet0/2
+R3(config-if)# ip ospf cost 1
+R3(config-if)# exit
 R3(config)# router ospf 30
 R3(config-router)# router-id 3.3.3.3
 R3(config-router)# passive-interface default
 R3(config-router)# no passive-interface gigabitethernet0/0
 R3(config-router)# no passive-interface gigabitethernet0/1
+R3(config-router)# network 10.0.123.0 0.0.0.255 area 0
+R3(config-router)# network 10.0.13.0 0.0.0.3 area 0
+R3(config-router)# network 192.168.30.0 0.0.0.255 area 0
 R3(config-router)# exit
 R3(config)# interface gigabitethernet0/0
-R3(config-if)# ip ospf 30 area 0
-R3(config-if)# ip ospf cost 10
-R3(config-if)# ip ospf priority 0
 R3(config-if)# no shutdown
-R3(config-if)# exit
-R3(config)# interface gigabitethernet0/1
-R3(config-if)# ip ospf 30 area 0
-R3(config-if)# ip ospf network point-to-point
-R3(config-if)# ip ospf cost 25
-R3(config-if)# exit
-R3(config)# interface gigabitethernet0/2
-R3(config-if)# ip ospf 30 area 0
-R3(config-if)# ip ospf cost 1
-R3(config-if)# exit
-R3(config)# end
+R3(config-if)# end
+R3# show ip protocols
 R3# show ip ospf interface gigabitethernet0/0
 R3# show ip ospf neighbor
 ```
@@ -224,7 +230,11 @@ R2 has no interface up when you start, so `router ospf 20` prints `OSPF process 
 
 :::expected
 R1 remains DR, R2 becomes BDR, and R3 is DROTHER on Gi0/0. R1 sees R2 as FULL/BDR and R3 as FULL/DROTHER on Gi0/0, plus R3 as FULL/ - on Gi0/1. R3 sees R1 as FULL/DR and R2 as FULL/BDR on the shared link. Each new adjacency is logged within a few seconds, for example `%OSPF-5-ADJCHG: Process 20, Nbr 1.1.1.1 on GigabitEthernet0/0 from LOADING to FULL, Loading Done`. The neighbor on Gi0/1 is listed with priority 0, because a point-to-point link holds no election. The different process IDs make no difference.
+
+On R3, `show ip protocols` lists the three statements under `Routing for Networks`, each with its wildcard and area. R1 and R2 have no `network` statements, because they enabled OSPF on each interface instead. The two methods produce the same adjacencies and routes, so R1 cannot tell which one R3 used.
 :::
+
+R3's `network` statements were added to Step 3 in December 2026 and have not yet been run in Packet Tracer; the rest of Step 3 was run with R3 using `ip ospf 30 area 0` on each interface.
 
 ```state
 {"status":"R1 DR · R2 BDR · R3 DROTHER","tone":"ok","focus":["R2","R3"],"wake":["R2","R3"],"flows":[{"event":["R2"],"wait":1.2,"tags":{"R2":"Full with R1 · Gi0/0 BDR"}},{"event":["R1","R3"],"tags":{"R3":"Priority 0 · DROTHER","R1":"Stays DR · R3 FULL/ - on Gi0/1"}}],"roles":[{"node":"R1","peer":"SW","text":"DR","tone":"accent"},{"node":"R2","peer":"SW","text":"BDR","tone":"ok","from":0},{"node":"R3","peer":"SW","text":"DROTHER","from":1},{"node":"R1","peer":"R3","text":"P2P"},{"node":"R3","peer":"R1","text":"P2P","from":1},{"node":"R1","peer":"A","text":"passive"},{"node":"R3","peer":"B","text":"passive","from":1}],"chips":[{"node":"R1","text":"RID 1.1.1.1 · pri 100"},{"node":"R2","text":"RID 2.2.2.2 · pri 50"},{"node":"R3","text":"RID 3.3.3.3 · pri 0"}],"rows":[["R1 sees on Gi0/0","R2 FULL/BDR · R3 FULL/DROTHER","ok"],["R1 sees on Gi0/1","R3 FULL/ -","ok"],["R3 sees on Gi0/0","R1 FULL/DR · R2 FULL/BDR","ok"],["Process IDs","10 · 20 · 30 need not match"]]}
@@ -282,17 +292,61 @@ R3# show ip ospf interface gigabitethernet0/0
 R3 now has priority 200 but is still a DROTHER: the output reads `State DROTHER, Priority 200`. R1 is still DR and R2 still BDR. The election is non-preemptive: a higher priority matters only at the next election.
 :::
 
-This ends the core lab. Save each device with `copy running-config startup-config`, accepting the default filename, and save the Packet Tracer project file. The extension starts from this saved network.
-
 ```state
 {"status":"R3 priority 200 · no preempt","tone":"warn","focus":["R3"],"flows":[{"event":["R3"],"wait":1.2,"tags":{"R3":"Priority 0 → 200 · still DROTHER"}}],"roles":[{"node":"R1","peer":"SW","text":"DR","tone":"accent"},{"node":"R2","peer":"SW","text":"BDR","tone":"ok"},{"node":"R3","peer":"SW","text":"DROTHER"},{"node":"R1","peer":"R3","text":"P2P"},{"node":"R3","peer":"R1","text":"P2P"}],"chips":[{"node":"R1","text":"pri 100"},{"node":"R2","text":"pri 50"},{"node":"R3","text":"pri 0","until":0},{"node":"R3","text":"pri 200","tone":"warn","from":0}],"rows":[["R3 configured priority","200","warn"],["R3 role","Still DROTHER"],["R1 · R2","Still DR · BDR","ok"],["Proves","Election is non-preemptive"]]}
 ```
 
-## Step 6: Extension: Remove the preferred transit and observe failover
+## Step 6: Find a wildcard that misses an interface
+
+A colleague tidying R3's configuration replaced the /30 statement with one they thought was more exact. Make their change on R3:
+
+```ios R3
+R3# configure terminal
+R3(config)# router ospf 30
+R3(config-router)# no network 10.0.13.0 0.0.0.3 area 0
+R3(config-router)# network 10.0.13.0 0.0.0.0 area 0
+R3(config-router)# end
+```
+
+Wait about a minute, then work from the symptoms. On R1, run `show ip ospf neighbor`. From PC-A, ping PC-B. On R3, collect the evidence:
+
+```ios R3
+R3# show ip protocols
+R3# show ip ospf neighbor
+```
+
+Write down the fault and its fix before you open the answer.
+
+:::solution
+R1 loses its point-to-point neighbor 3.3.3.3 on Gi0/1 once its 40-second dead interval runs out, and R3 no longer lists R1 on Gi0/1. The shared-segment adjacencies stay Full, so PC-A still reaches PC-B over the cost-11 path, and the client ping hides the fault. `show ip protocols` on R3 now lists `10.0.13.0 0.0.0.0 area 0` under `Routing for Networks`. A wildcard of `0.0.0.0` matches one address exactly, here `10.0.13.0`, the subnet number, which no interface owns. R3's Gi0/1 is `10.0.13.2`, so OSPF no longer runs on it and R3 stops sending Hellos there. The `no passive-interface gigabitethernet0/1` line does not help: it only matters on an interface OSPF is running on.
+
+Repair it with either of two correct statements: the /30 wildcard, or the interface's own address with `0.0.0.0`.
+
+```ios R3
+R3# configure terminal
+R3(config)# router ospf 30
+R3(config-router)# no network 10.0.13.0 0.0.0.0 area 0
+R3(config-router)# network 10.0.13.0 0.0.0.3 area 0
+R3(config-router)# end
+R3# show ip ospf neighbor
+```
+
+Within a few seconds R1 is `FULL/ -` on Gi0/1 again. The same mistake on the shared segment would be worse: the chapter's example `network 10.0.0.0 0.0.15.255` covers 10.0.0.0 to 10.0.15.255 and misses `10.0.123.3`, so R3 would lose both shared neighbors and its only route to LAN 10 would be the direct link.
+:::
+
+This ends the core lab. Save each device with `copy running-config startup-config`, accepting the default filename, and save the Packet Tracer project file. The extension starts from this saved network.
+
+Step 6 was added in December 2026 and has not yet been run in Packet Tracer.
+
+```state
+{"status":"Wildcard fault found and fixed","tone":"ok","focus":["R3"],"flows":[{"event":["R3"],"wait":1.6,"tone":"warn","tags":{"R3":"network 10.0.13.0 0.0.0.0 · misses 10.0.13.2"}},{"event":["R1","R3"],"wait":1.2,"tone":"warn","tags":{"R1":"No neighbor on Gi0/1","R3":"OSPF off on Gi0/1"}},{"path":["A","R1","SW","R3","B"],"back":true,"label":"Client ping still works","tags":{"R1":"LAN 30 via 10.0.123.3 · cost 11"}},{"event":["R1","R3"],"tags":{"R1":"R3 FULL/ - on Gi0/1 again","R3":"network 10.0.13.0 0.0.0.3"}}],"roles":[{"node":"R1","peer":"SW","text":"DR","tone":"accent"},{"node":"R2","peer":"SW","text":"BDR","tone":"ok"},{"node":"R3","peer":"SW","text":"DROTHER"},{"node":"R1","peer":"R3","text":"P2P"},{"node":"R3","peer":"R1","text":"P2P"}],"rows":[["Wrong statement","10.0.13.0 0.0.0.0 · matches no interface","bad"],["Symptom","Direct adjacency gone · pings still work","warn"],["Evidence","show ip protocols · Routing for Networks"],["Repair","10.0.13.0 0.0.0.3 · direct link Full","ok"]]}
+```
+
+## Step 7: Extension: Remove the preferred transit and observe failover
 
 Predict the new roles on the shared segment and both route costs before you shut anything.
 
-On R1 only, shut the shared interface. Keep the direct link and both client LANs up. SW1 keeps R2's and R3's own links up, so those two routers drop R1 as a neighbor only when their 40-second dead interval for it runs out. Record all three routers before you move on; Step 7 restores the link.
+On R1 only, shut the shared interface. Keep the direct link and both client LANs up. SW1 keeps R2's and R3's own links up, so those two routers drop R1 as a neighbor only when their 40-second dead interval for it runs out. Record all three routers before you move on; Step 8 restores the link.
 
 ```ios R1
 R1# configure terminal
@@ -321,7 +375,7 @@ R1 logs both shared neighbors `from FULL to DOWN, Neighbor Down: Interface down 
 {"status":"Shared transit lost at R1","tone":"warn","focus":["R1","R2","R3"],"cut":[["R1","SW"]],"flows":[{"event":["R1","R2","R3"],"wait":1.2,"tags":{"R1":"Gi0/0 down · R3 still FULL/ - on Gi0/1","R2":"BDR → DR","R3":"DROTHER → BDR"}},{"path":["A","R1","R3","B"],"back":true,"label":"PC traffic after convergence","tags":{"R1":"LAN 30 via 10.0.13.2 · cost 26"},"backTags":{"R3":"LAN 10 via 10.0.13.1 · cost 26"}}],"roles":[{"node":"R2","peer":"SW","text":"BDR","tone":"ok","until":0},{"node":"R2","peer":"SW","text":"DR","tone":"accent","from":0},{"node":"R3","peer":"SW","text":"DROTHER","until":0},{"node":"R3","peer":"SW","text":"BDR","tone":"ok","from":0},{"node":"R1","peer":"R3","text":"P2P"},{"node":"R3","peer":"R1","text":"P2P"}],"chips":[{"node":"R1","text":"Gi0/0 shutdown","tone":"warn"}],"rows":[["Shared segment","R2 DR · R3 BDR"],["R1 → LAN 30","via 10.0.13.2, Gi0/1 · 25 + 1 = 26","warn"],["R3 → LAN 10","via 10.0.13.1 · 26","warn"],["PC traffic","May drop in convergence, then recovers","warn"]]}
 ```
 
-## Step 7: Extension: Restore transit and inspect the surviving election
+## Step 8: Extension: Restore transit and inspect the surviving election
 
 Restore R1 Gi0/0. Check both shared interface roles and client routes.
 
@@ -347,7 +401,7 @@ R2 is still DR and R3 still BDR. R1 returns as a DROTHER despite its priority of
 {"status":"R1 returns as DROTHER","tone":"ok","focus":["R1"],"wake":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"Gi0/0 up · rejoins as DROTHER"}},{"event":["R1","R3"],"tags":{"R1":"LAN 30 via 10.0.123.3 · cost 11","R3":"LAN 10 via 10.0.123.1 · cost 11"}}],"roles":[{"node":"R1","peer":"SW","text":"DROTHER","from":0},{"node":"R2","peer":"SW","text":"DR","tone":"accent"},{"node":"R3","peer":"SW","text":"BDR","tone":"ok"},{"node":"R1","peer":"R3","text":"P2P"},{"node":"R3","peer":"R1","text":"P2P"}],"rows":[["Shared roles","R2 DR · R3 BDR · R1 DROTHER"],["R1 → LAN 30","Cost 11 shared path again","ok"],["R3 → LAN 10","Cost 11 shared path again","ok"],["Returning R1","Does not reclaim DR"]]}
 ```
 
-## Step 8: Extension: Introduce a timer mismatch on the direct link
+## Step 9: Extension: Introduce a timer mismatch on the direct link
 
 `ip ospf hello-interval` and `ip ospf dead-interval` set the timers on one interface. Change both on R1 Gi0/1 only and leave R3 at its defaults. Wait for the adjacency to disappear, then compare both ends. The shared segment stays up.
 
@@ -375,7 +429,7 @@ Each router now ignores the other's Hellos, because the timers inside them do no
 {"status":"Direct timers mismatched","tone":"bad","focus":["R1","R3"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"Gi0/1 Hello 5 · dead 20"}},{"event":["R1","R3"],"tags":{"R1":"Direct adjacency disappears","R3":"Gi0/1 still Hello 10 · dead 40"}},{"path":["A","R1","SW","R3","B"],"back":true,"label":"Client ping can still succeed","tags":{"R1":"LAN 30 via 10.0.123.3 · cost 11"}}],"roles":[{"node":"R1","peer":"SW","text":"DROTHER"},{"node":"R2","peer":"SW","text":"DR","tone":"accent"},{"node":"R3","peer":"SW","text":"BDR","tone":"ok"},{"node":"R1","peer":"R3","text":"P2P","until":0},{"node":"R1","peer":"R3","text":"P2P · 5/20","tone":"bad","from":0},{"node":"R3","peer":"R1","text":"P2P","until":0},{"node":"R3","peer":"R1","text":"P2P · 10/40","from":0}],"rows":[["R1 Gi0/1","Hello 5 · dead 20","bad"],["R3 Gi0/1","Hello 10 · dead 40"],["Direct adjacency","Disappears","bad"],["Client pings","Can still succeed via shared","warn"]]}
 ```
 
-## Step 9: Extension: Restore the timers and save the working network
+## Step 10: Extension: Restore the timers and save the working network
 
 Remove the two timer overrides. Check that the direct neighbor returns and both client pings work, then save each device.
 
@@ -412,6 +466,53 @@ Both direct interfaces use 10/40 and the point-to-point adjacency is Full again 
 {"status":"Timers restored · saved","tone":"ok","focus":["R1","R3"],"flows":[{"event":["R1","R3"],"wait":1.2,"tags":{"R1":"Gi0/1 back to 10/40 · R3 FULL/ -"}},{"path":["A","R1","SW","R3","B"],"back":true,"label":"Client pings work"}],"roles":[{"node":"R1","peer":"SW","text":"DROTHER"},{"node":"R2","peer":"SW","text":"DR","tone":"accent"},{"node":"R3","peer":"SW","text":"BDR","tone":"ok"},{"node":"R1","peer":"R3","text":"P2P · 5/20","tone":"bad","until":0},{"node":"R1","peer":"R3","text":"P2P","from":0},{"node":"R3","peer":"R1","text":"P2P · 10/40","until":0},{"node":"R3","peer":"R1","text":"P2P","from":0}],"rows":[["Direct link","10/40 both ends · Full","ok"],["Client pings","Both work","ok"],["Saved priorities","R1 100 · R2 50 · R3 200"],["Saved","All four devices · project file","ok"]]}
 ```
 
+## Step 11: Extension: Watch how R1 chooses its router ID
+
+Every router so far has had its router ID typed by hand. Without `router-id`, IOS takes the highest IPv4 address on an up loopback interface; if there is no loopback, it takes the highest IPv4 address on an up physical interface. It chooses only when the process starts, so a change takes effect after the process restarts. R1 is a DROTHER and the DR and BDR roles are taken, so restarting its process does not change the election.
+
+Give R1 a loopback and remove its manual ID. Before you run the commands, predict the router ID `show ip protocols` reports straight after `no router-id`, and the one it reports after the restart. R1's physical addresses are 10.0.123.1, 10.0.13.1 and 192.168.10.1.
+
+```ios R1
+R1# configure terminal
+R1(config)# interface loopback0
+R1(config-if)# ip address 10.1.1.1 255.255.255.255
+R1(config-if)# exit
+R1(config)# router ospf 10
+R1(config-router)# no router-id
+R1(config-router)# end
+R1# show ip protocols
+R1# clear ip ospf process
+R1# show ip protocols
+R1# show ip ospf neighbor
+```
+
+`clear ip ospf process` asks `Reset ALL OSPF processes? [no]:`. Answer `yes`. It drops R1's adjacencies, so expect them to re-form within a few seconds.
+
+:::expected
+Straight after `no router-id` the ID is still 1.1.1.1: the process keeps its ID until it restarts. After the restart it is 10.1.1.1, the loopback, even though 192.168.10.1 is a higher address, because an up loopback comes before any physical interface. The loopback does not need to run OSPF to supply the ID. R1 forms its adjacencies again as 10.1.1.1, a DROTHER on Gi0/0 and Full on Gi0/1. Without the loopback, R1 would have chosen 192.168.10.1, its highest physical address.
+
+Put the manual ID back, restart again, and remove the loopback. A configured `router-id` overrides both rules.
+:::
+
+```ios R1
+R1# configure terminal
+R1(config)# router ospf 10
+R1(config-router)# router-id 1.1.1.1
+R1(config-router)# exit
+R1(config)# no interface loopback0
+R1(config)# end
+R1# clear ip ospf process
+R1# show ip protocols
+```
+
+Answer `yes` again. R1 reports router ID 1.1.1.1 and forms its adjacencies as before. The configuration now matches what you saved in Step 10, so there is nothing new to save.
+
+Step 11 was added in December 2026 and has not yet been run in Packet Tracer.
+
+```state
+{"status":"Router ID selection seen","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tone":"warn","tags":{"R1":"no router-id · still 1.1.1.1 until restart"}},{"event":["R1"],"wait":1.2,"tone":"warn","tags":{"R1":"After clear · RID 10.1.1.1 from Loopback0"}},{"event":["R1"],"tags":{"R1":"router-id 1.1.1.1 restored"}}],"roles":[{"node":"R1","peer":"SW","text":"DROTHER"},{"node":"R2","peer":"SW","text":"DR","tone":"accent"},{"node":"R3","peer":"SW","text":"BDR","tone":"ok"},{"node":"R1","peer":"R3","text":"P2P"},{"node":"R3","peer":"R1","text":"P2P"}],"rows":[["Manual router-id","Always wins"],["No router-id","Highest up loopback, then highest up physical"],["Change takes effect","After clear ip ospf process","warn"],["R1 now","RID 1.1.1.1 · loopback removed","ok"]]}
+```
+
 ## Troubleshooting
 
 - No shared neighbor: check SW1 access VLAN 1, the three /24 addresses, shutdown state, area 0, and passive exceptions.
@@ -426,7 +527,7 @@ Both direct interfaces use 10/40 and the point-to-point adjacency is Full again 
 
 Work in a copy of the restored lab. Add PC-C using its FastEthernet0 directly to **R2 Gi0/2**, which was unused. Use a copper crossover cable or Packet Tracer's auto-connect. The new LAN must use the **third /26, counting from 1**, inside `192.168.20.0/24`. Assign the router the first usable address and the PC the tenth usable address. Keep this client interface passive, advertise it in R2's existing area-0 process, and set its outgoing OSPF cost to **5**. Do not change any existing interface address, area, or router ID.
 
-Before commands, write the subnet/mask, host/gateway addresses, chosen activation command, and R1/R3 route cost and next hop to the new LAN. Implement your plan and verify PC-C can reach PC-A and PC-B, with replies returning to PC-C. Record routes on all three routers and confirm the client-facing interface is passive.
+Before commands, write the subnet/mask, host/gateway addresses, chosen activation command, and R1/R3 route cost and next hop to the new LAN. Also write the `network` statement, with its wildcard, that would enable OSPF on exactly this /26 if R2 used R3's method. Implement your plan and verify PC-C can reach PC-A and PC-B, with replies returning to PC-C. Record routes on all three routers and confirm the client-facing interface is passive.
 
 Then, as an independent directional-cost test, change only R1's shared outgoing cost to **40**. Predict R1's route to LAN 30 and R3's reverse route to LAN 10 before applying the change. Collect both route entries and PC tests while the change is present. Restore R1 shared cost **10** in a separate recovery action and verify again. Save the extended lab as a new file so the original baseline remains available.
 
@@ -444,6 +545,8 @@ R2(config-if)# end
 R2# show ip ospf interface gigabitethernet0/2
 R2# show ip route ospf
 ```
+
+With R3's method the statement would be `network 192.168.20.128 0.0.0.63 area 0`: a /26 mask of `255.255.255.192` gives a wildcard of `255 - 192 = 63` in the last octet. Use one method or the other on this interface, not both.
 
 The process already has `passive-interface default` and only Gi0/0 is an exception, so the new client interface is passive: `show ip ospf interface gigabitethernet0/2` prints `Cost: 5` and `No Hellos (Passive interface)`, and `show ip protocols` lists the interface under `Passive Interface(s)`. Both R1 and R3 should learn `192.168.20.128/26` at cost `10 + 5 = 15` through `10.0.123.2`, Gi0/0. The entry reads `O 192.168.20.128 [110/15] via 10.0.123.2` under the heading `192.168.20.0/26 is subnetted, 1 subnets`. R2 reaches LAN 10 and LAN 30 at cost `10 + 1 = 11` through their respective shared neighbors. The new PC must have the planned address and gateway; a router-originated test alone would not verify those fields.
 

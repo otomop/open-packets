@@ -2,11 +2,11 @@
 title: Watch a TCP handshake and a UDP lookup in Simulation mode
 environment: packet-tracer
 devices: ["1 × Catalyst 2960 (SW1)", "1 × PC-PT (PC-A)", "1 × Server-PT (SRV1)"]
-minutes: 50
+minutes: 60
 ---
-The lesson described a TCP handshake and a UDP query; here you watch both, one PDU at a time. You build a one-switch LAN, turn on HTTP and DNS, and compare the two exchanges in Simulation mode. Then you switch one service off and see that ping keeps working while the page fails. Client ports and sequence numbers differ on every run, so read them from your own PDUs. The lab was not run against every Packet Tracer release; where your version cannot show a field, use the worksheet alternative given in the step.
+The lesson described a TCP handshake and a UDP query; here you watch both, one PDU at a time, and check the sequence and acknowledgment numbers against the lesson's two rules. You build a one-switch LAN, turn on HTTP and DNS, and compare the two exchanges in Simulation mode. Then you switch the DNS service off and see that ping and a page requested by address keep working while a page requested by name fails. Client ports and sequence numbers differ on every run, so read them from your own PDUs. The lab was not run against every Packet Tracer release; where your version cannot show a field, use the worksheet alternative given in the step. All eight steps are the core and take about 60 minutes; there is no extension.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 ## Topology
 
@@ -78,24 +78,30 @@ Both pages load and the name returns `192.168.40.20`. HTTP uses TCP destination 
 
 Enter **Simulation** mode. In **Edit Filters**, select ARP, TCP, HTTP and DNS; also select UDP if your release lists it separately. Clear old events with **Reset Simulation**. This clears the event list; ARP and DNS caches on the devices may remain.
 
-Close and reopen PC-A's browser and request `http://192.168.40.20`. Advance using **Capture/Forward** and inspect the TCP PDUs. Read source/destination IP, source/destination port and flags.
+Close and reopen PC-A's browser and request `http://192.168.40.20`. Advance using **Capture/Forward** and inspect the TCP PDUs. Read source/destination IP, source/destination port, flags, and the sequence and acknowledgment numbers in the TCP header.
 
 Use this worked row only as a format:
 
-| Direction | Source endpoint | Destination endpoint | TCP flags |
-|---|---|---|---|
-| Illustrative request | `192.168.40.10:51000` | `192.168.40.20:80` | SYN |
+| # | Direction | Source endpoint | Destination endpoint | TCP flags | Seq | Ack |
+|---|---|---|---|---|---|---|
+| 1 | Illustrative request | `192.168.40.10:51000` | `192.168.40.20:80` | SYN | Record | — |
+| 2 | Server reply | Record | Record | Record | Record | Record |
+| 3 | Client's third segment | Record | Record | Record | Record | Record |
+| 4 | Client's HTTP request | Record | Record | Record | Record | Record |
+| 5 | Server's first reply segment carrying the page | Record | Record | Record | Record | Record |
 
-Replace `51000` with the client port in your own exchange. Fill in the server's reply and the client's third segment before you compare with the expected result.
+Replace `51000` with the client port in your own exchange. Before you read rows 2 and 3, predict their Ack values from row 1 and the lesson's rules: a SYN consumes one sequence number, and an acknowledgment names the next byte expected. Then fill in the table.
 
 :::expected
 An ordinary opening shows client SYN, server SYN/ACK and client ACK. The server reply has source `192.168.40.20:80` and destination `192.168.40.10:<observed-client-port>`. The third segment returns to the server port. Sequence numbers identify positions in each direction's byte stream; ports identify transport endpoints.
+
+The numbers follow the two rules. The SYN/ACK's Ack is the client's SYN Seq + 1. The client's third segment has Seq = its SYN Seq + 1 and Ack = the server's SYN Seq + 1. The HTTP request starts at that same client Seq, because an ACK with no data consumes no sequence number. The server's reply segment acknowledges the request: its Ack is the request's Seq plus the request's data length. If your display shows small numbers starting at 0, they are relative sequence numbers; the rules hold either way.
 
 If you see HTTP data with no SYN before it, the browser reused an existing connection: close the browser, reset the simulation and request the page again.
 :::
 
 ```state
-{"status":"TCP opening observed","tone":"ok","focus":["A","V"],"flows":[{"path":["A","S","V"],"label":"SYN","tags":{"A":"SYN · to 192.168.40.20:80"}},{"path":["V","S","A"],"tone":"reply","label":"SYN/ACK","tags":{"V":"SYN/ACK · from port 80","A":"To the observed client port"}},{"path":["A","S","V"],"label":"ACK","tags":{"A":"ACK · back to port 80","V":"Opening complete"}}],"chips":[{"node":"V","text":"HTTP On","tone":"ok"},{"node":"V","text":"DNS On","tone":"ok"}],"rows":[["Opening","SYN → SYN/ACK → ACK","ok"],["SYN/ACK source","192.168.40.20:80"],["Client port","Observed, not guessed"],["Sequence number","Stream position, not a port"]]}
+{"status":"TCP opening observed","tone":"ok","focus":["A","V"],"flows":[{"path":["A","S","V"],"label":"SYN","tags":{"A":"SYN · to 192.168.40.20:80"}},{"path":["V","S","A"],"tone":"reply","label":"SYN/ACK","tags":{"V":"SYN/ACK · from port 80","A":"To the observed client port"}},{"path":["A","S","V"],"label":"ACK","tags":{"A":"ACK · back to port 80","V":"Opening complete"}}],"chips":[{"node":"V","text":"HTTP On","tone":"ok"},{"node":"V","text":"DNS On","tone":"ok"}],"rows":[["Opening","SYN → SYN/ACK → ACK","ok"],["SYN/ACK source","192.168.40.20:80"],["Client port","Observed, not guessed"],["Sequence number","Stream position, not a port"],["Ack after a SYN","Peer's Seq + 1"],["Ack after data","Seq + data length"]]}
 ```
 
 ## Step 4: Compare a fresh UDP lookup
@@ -133,41 +139,53 @@ Optionally run `netstat` on PC-A if your release supports it, or `netstat -an` o
 The PC accepts SSH from `10.6.0.30:52000` at local port 22. It has one established HTTP connection from `10.6.0.10:52100` to `10.6.0.20:80`. The other HTTP row is closing, not established. The reply endpoints are source `10.6.0.20:80` to destination `10.6.0.10:52100`.
 :::
 
+Now three more paper questions on windowing and transport choice.
+
+1. A server sends to PC-A in 1,000-byte segments. PC-A's latest ACK carries Ack `3001` and window `2000`. Up to which byte may the server send before it must wait? The next ACK carries Ack `5001` and window `0`: what must the server do, and is the network path at fault?
+2. An access list permits only UDP 53 toward a DNS server. Most lookups work, but a few names with large answers fail. Why?
+3. A user logs in to an FTP server, but every file transfer hangs. Which of FTP's two connections is working, and which is blocked?
+
+:::solution
+1. The sender may have bytes in flight up to `ack + window − 1` = 3001 + 2000 − 1 = **5000**: two more 1,000-byte segments, bytes 3001–5000. With Ack 5001 and window 0, PC-A has received everything through byte 5000 but its receive buffer is full. The server stops sending new data and periodically probes the window until PC-A advertises space. That is flow control by the receiver, not a path fault.
+2. DNS uses UDP 53 for ordinary lookups, but when an answer is too large the server marks the UDP reply as truncated and the resolver retries over **TCP 53**. The access list blocks TCP 53, so those lookups fail.
+3. The control connection on TCP 21 works, because the login succeeds. The data connection, which carries the files and listings (TCP 20 in active mode, a server-chosen port in passive mode), is blocked.
+:::
+
 ```state
-{"status":"Paper: netstat snapshot","chips":[{"node":"V","text":"HTTP On","tone":"ok"},{"node":"V","text":"DNS On","tone":"ok"}],"rows":[["Server role","SSH on local port 22"],["Client role","HTTP to 10.6.0.20:80"],["Established HTTP","1 · the other is TIME_WAIT"],["Reply endpoints","10.6.0.20:80 → 10.6.0.10:52100"]]}
+{"status":"Paper: netstat, window and ports","chips":[{"node":"V","text":"HTTP On","tone":"ok"},{"node":"V","text":"DNS On","tone":"ok"}],"rows":[["Server role","SSH on local port 22"],["Client role","HTTP to 10.6.0.20:80"],["Established HTTP","1 · the other is TIME_WAIT"],["Ack 3001, window 2000","May send up to byte 5000"],["Window 0","Receiver full · flow control"],["Large DNS answers","Need TCP 53"]]}
 ```
 
-## Step 6: Observe a known service fault
+## Step 6: Separate name resolution from the web service
 
-Save the working project as `06-transport-baseline.pkt`. On SRV1, set **Services → HTTP → Off**. Keep DNS and addressing unchanged. This reproduces the lesson's opening problem: the server answers ping but the page will not load.
+Save the working project as `06-transport-baseline.pkt`. On SRV1, add the record `faultcheck.lab.test` pointing to `192.168.40.20`, so the test name has never been looked up. Then set **Services → DNS → Off**. Keep HTTP and addressing unchanged. This reproduces one version of the lesson's opening complaint, "the intranet site is down", with a cause that is neither the path nor the web server.
 
-Before testing, predict the outcome of ping, a name lookup and a new HTTP request to the address. Add `faultcheck.lab.test` pointing to SRV1 so the lookup is not answered from cache, then run:
+Before testing, predict the outcome of each test: ping by address, a page requested by address, a name lookup, and a page requested by the new name.
 
 ```text
 ping 192.168.40.20
 nslookup faultcheck.lab.test
 ```
 
-Open a new browser request to `http://192.168.40.20` and record what the browser shows.
+In the Web Browser, request `http://192.168.40.20`, then `http://faultcheck.lab.test`. Record what each shows.
 
 :::expected
-Ping and the DNS lookup still succeed; the HTTP request fails. DNS and HTTP share one server address but are separate services on separate ports, and ping tests neither. Here you know the cause because you switched HTTP off. On a real network, "ping works, page fails" tells you only to look at TCP port 80 and the service next.
+Ping succeeds and the page loads by address: the path and the HTTP service on TCP port 80 both work. The lookup gets no answer, and the request by name fails, because the browser cannot turn the name into an address before it can open a TCP connection. DNS (UDP 53) and HTTP (TCP 80) share one server address but are separate services, and ping tests neither. Here you know the cause because you switched DNS off. On a real network, "the address loads but the name does not" tells you to check the PC's DNS server field and the DNS server next.
 :::
 
 ```state
-{"status":"HTTP Off on SRV1","tone":"bad","focus":["V"],"flows":[{"event":["V"],"wait":1.2,"tags":{"V":"Services → HTTP → Off"}},{"path":["A","S","V"],"back":true,"label":"ping 192.168.40.20"},{"path":["A","S","V"],"back":true,"label":"nslookup faultcheck.lab.test","tags":{"A":"DNS · UDP dst port 53"},"backTags":{"A":"faultcheck.lab.test resolves"}},{"path":["A","S","V"],"label":"http://192.168.40.20","tags":{"A":"HTTP · TCP dst port 80"},"stop":"V","stopText":"HTTP Off · request fails"}],"chips":[{"node":"V","text":"DNS On","tone":"ok"},{"node":"V","text":"HTTP On","tone":"ok","until":0},{"node":"V","text":"HTTP Off","tone":"bad","from":0}],"rows":[["ping 192.168.40.20","Replies","ok"],["Fresh name lookup","Resolves","ok"],["New HTTP request","Fails","bad"],["Saved first","06-transport-baseline.pkt"]]}
+{"status":"DNS Off on SRV1","tone":"bad","focus":["V"],"flows":[{"event":["V"],"wait":1.2,"tags":{"V":"Services → DNS → Off"}},{"path":["A","S","V"],"back":true,"label":"ping 192.168.40.20"},{"path":["A","S","V"],"back":true,"label":"http://192.168.40.20","tags":{"A":"HTTP · TCP dst port 80"},"backTags":{"A":"Page loads"}},{"path":["A","S","V"],"label":"nslookup faultcheck.lab.test","tags":{"A":"DNS · UDP dst port 53"},"stop":"V","stopText":"DNS Off · no answer"}],"chips":[{"node":"V","text":"HTTP On","tone":"ok"},{"node":"V","text":"DNS On","tone":"ok","until":0},{"node":"V","text":"DNS Off","tone":"bad","from":0}],"rows":[["ping 192.168.40.20","Replies","ok"],["Page by address","Loads","ok"],["Fresh name lookup","No answer","bad"],["Page by name","Fails","bad"],["Saved first","06-transport-baseline.pkt"]]}
 ```
 
 ## Step 7: Restore and verify the original service
 
-Set **SRV1 → Services → HTTP → On**. Start fresh browser requests to the address and to `http://www.lab.test`. Repeat the fresh name query if needed. Save the repaired project as `06-transport-complete.pkt` only after the intended service works.
+Set **SRV1 → Services → DNS → On**. Run `nslookup faultcheck.lab.test` again, then start fresh browser requests to `http://faultcheck.lab.test` and `http://www.lab.test`. Save the repaired project as `06-transport-complete.pkt` only after the intended service works.
 
 :::expected
-Both new HTTP requests load the page, and the name resolves to SRV1. You verified the fix with the test that had failed, a page request, not with another ping.
+The name resolves to 192.168.40.20 and both requests by name load the page. You verified the fix with the test that had failed, a request by name, not with another ping or a request by address.
 :::
 
 ```state
-{"status":"HTTP restored","tone":"ok","focus":["V"],"flows":[{"event":["V"],"wait":1.2,"tags":{"V":"Services → HTTP → On"}},{"path":["A","S","V"],"back":true,"label":"http://192.168.40.20","tags":{"A":"HTTP · TCP dst port 80"},"backTags":{"A":"Page loads"}},{"path":["A","S","V"],"back":true,"label":"http://www.lab.test","tags":{"A":"www.lab.test → 192.168.40.20"},"backTags":{"A":"Page loads by name"}}],"chips":[{"node":"V","text":"HTTP Off","tone":"bad","until":0},{"node":"V","text":"HTTP On","tone":"ok","from":0},{"node":"V","text":"DNS On","tone":"ok"}],"rows":[["http://192.168.40.20","Page loads","ok"],["http://www.lab.test","Page loads","ok"],["Changed","HTTP On only · no gateway or switch"],["Saved","06-transport-complete.pkt"]]}
+{"status":"DNS restored","tone":"ok","focus":["V"],"flows":[{"event":["V"],"wait":1.2,"tags":{"V":"Services → DNS → On"}},{"path":["A","S","V"],"back":true,"label":"nslookup faultcheck.lab.test","tags":{"A":"DNS · UDP dst port 53"},"backTags":{"A":"faultcheck.lab.test → 192.168.40.20"}},{"path":["A","S","V"],"back":true,"label":"http://faultcheck.lab.test","tags":{"A":"TCP dst port 80"},"backTags":{"A":"Page loads by name"}}],"chips":[{"node":"V","text":"DNS Off","tone":"bad","until":0},{"node":"V","text":"DNS On","tone":"ok","from":0},{"node":"V","text":"HTTP On","tone":"ok"}],"rows":[["Name lookup","Resolves","ok"],["Pages by name","Load","ok"],["Changed","DNS On only · no gateway or switch"],["Saved","06-transport-complete.pkt"]]}
 ```
 
 ## Step 8: Summarize what each test proved
@@ -176,10 +194,10 @@ Write one line for each row from your own notes. Mark anything you worked on pap
 
 | What you saw | What it shows |
 |---|---|
-| TCP opening, three rows | Directions, server port 80, your client port, and the flags |
+| TCP opening and first data, five rows | Directions, server port 80, your client port, the flags, and how each Ack follows from the other side's Seq |
 | UDP query and reply | The endpoints reverse; there is no opening |
-| `netstat` snapshot | Which rows are server or client roles, and which are established |
-| HTTP fault and recovery | Which of ping, lookup and page request each failed or passed, and why |
+| `netstat` snapshot and window questions | Which rows are server or client roles, which are established, and how far a window lets a sender go |
+| DNS fault and recovery | Which of ping, page by address, lookup and page by name each failed or passed, and why |
 
 Then attempt the challenge before opening its solution.
 
@@ -188,7 +206,7 @@ Your notes separate four things that can each fail on their own: reachability of
 :::
 
 ```state
-{"status":"Evidence recorded","chips":[{"node":"V","text":"HTTP On","tone":"ok"},{"node":"V","text":"DNS On","tone":"ok"}],"rows":[["TCP","SYN, SYN/ACK, ACK · port 80"],["UDP","Query and reply on 53 · no opening"],["Fault","HTTP Off, then restored"],["Unavailable checks","Marked worksheet or not yet observed"]]}
+{"status":"Evidence recorded","chips":[{"node":"V","text":"HTTP On","tone":"ok"},{"node":"V","text":"DNS On","tone":"ok"}],"rows":[["TCP","SYN, SYN/ACK, ACK · port 80"],["UDP","Query and reply on 53 · no opening"],["Fault","DNS Off, then restored"],["Unavailable checks","Marked worksheet or not yet observed"]]}
 ```
 
 ## Troubleshooting

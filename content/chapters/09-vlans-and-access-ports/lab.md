@@ -4,7 +4,7 @@ environment: mixed
 devices: ["1 × Catalyst 2960-24TT (SW1)", "3 × PC-PT (PC-A, PC-B, PC-C)", "1 × Printer-PT", "1 × Cisco 7960 IP phone with its external power adapter", "optional PoE observation: Catalyst 3560-24PS (SW2)"]
 minutes: 50
 ---
-You will split one switch into the lesson's user, printer and voice VLANs, then cause the two faults that catch people out: a VLAN that has been deleted, and a port that is connected but in the wrong VLAN. Build the switching part as a new Packet Tracer project. The PoE budget in Step 9 is a paper exercise. The output quoted in this lab is what the 2960, the 3560 and the PCs print in Packet Tracer 9.0.1; other versions may word it differently. There is no router or call server, so traffic between VLANs fails by design and the phone does not register.
+You will split one switch into the lesson's user, printer and voice VLANs, then cause the two faults that catch people out: a VLAN that has been deleted, and a port that is connected but in the wrong VLAN. Build the switching part as a new Packet Tracer project. The PoE budget in Step 9 and the endpoint table in Step 8 are paper exercises. The output quoted in this lab is what the 2960, the 3560 and the PCs print in Packet Tracer 9.0.1; other versions may word it differently. The endpoint table in Step 8 was added in December 2026 and is answered on paper, not in Packet Tracer. There is no router or call server, so traffic between VLANs fails by design and the phone does not register.
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -137,12 +137,15 @@ SW1(config)# no vlan 20
 SW1(config)# end
 SW1# show vlan brief
 SW1# show interfaces fastethernet0/3 switchport
+SW1# show interfaces status
 ```
 
 Repeat PC-C's ping to the printer. Also repeat PC-A's ping to PC-B.
 
 :::expected
 VLAN 20 is gone from `show vlan brief`, and Fa0/3 and Fa0/4 are listed under no VLAN at all. The switchport output shows `Access Mode VLAN: 20 (Inactive)`. The links stay up, and `show interfaces status` still lists both ports as `connected` with `20` in the Vlan column, yet PC-C's ping to the printer prints `Request timed out.` four times. PC-A still reaches PC-B in VLAN 10. The hosts' addresses are fine; the fault is the missing VLAN.
+
+A real Catalyst switch lists these two ports in `show interfaces status` as `inactive`, not `connected`, as the lesson's troubleshooting table says. Packet Tracer does not model that status, so here the proof is `Access Mode VLAN: 20 (Inactive)` in the switchport output and the ports' absence from `show vlan brief`. On the exam, expect `inactive`.
 :::
 
 ```state
@@ -214,6 +217,24 @@ Repeat both same-VLAN tests. In your notes, list each endpoint's physical port, 
 Both same-VLAN pairs work again; PC-A's first echo to PC-B may time out just after the port moves back. Fa0/1 has data VLAN 10 and voice VLAN 30, Fa0/2 has data VLAN 10, and Fa0/3–Fa0/4 have data VLAN 20. No trunk is needed because no link carries more than one data VLAN to another switch, and no LACP bundle is needed because every endpoint has a single cable.
 :::
 
+Now extend the plan on paper to endpoints this lab does not contain. For each row, choose access port, access port with voice VLAN, trunk, or LACP bundle; name the VLAN or VLANs; and say whether the port must supply PoE.
+
+| Endpoint | What it puts on the wire |
+|---|---|
+| Ceiling camera | One untagged network, VLAN 40; no local power socket |
+| AP in a controller design | Its own management untagged in VLAN 50; tunnels all client traffic to the WLC; powered from the switch |
+| AP switching clients locally | Management untagged in VLAN 100; staff clients tagged 110; guests tagged 120 |
+| Virtualization host | Its virtual switch tags VLANs 10, 20 and 30 onto one uplink |
+| Storage appliance | Two NICs configured as one LACP team, one VLAN 20 |
+
+:::solution
+- **Ceiling camera:** access port in VLAN 40, with PoE. One untagged network means access mode.
+- **AP in a controller design:** access port in VLAN 50, with PoE. The client VLANs travel inside the tunnel, so the wire carries one untagged network.
+- **AP switching clients locally:** trunk with native VLAN 100 and allowed VLANs 100, 110 and 120, with PoE. Several VLANs on one link need a trunk (Chapter 10).
+- **Virtualization host:** trunk allowing 10, 20 and 30, no PoE. The number of SSIDs or VMs does not decide; whether the frames arrive tagged does.
+- **Storage appliance:** an LACP port channel on two switch ports, both in access VLAN 20 (Chapter 13). Two separate access ports would not match an LACP team.
+:::
+
 ```state
 {"status":"Endpoint plan verified","tone":"ok","focus":["S"],"flows":[{"event":["S"],"wait":1.6,"tags":{"S":"Fa0/2 back in access VLAN 10"}},{"path":["A","PH","S","B"],"back":true,"label":"PC-A pings PC-B","tags":{"S":"VLAN 10 lookup → Fa0/2"}},{"path":["C","S","PR"],"back":true,"with":true,"tone":"alt","label":"PC-C pings the printer","tags":{"S":"VLAN 20 lookup → Fa0/4"}}],"roles":[{"node":"S","peer":"PH","text":"VLAN 10 · voice 30"},{"node":"S","peer":"B","text":"VLAN 20","tone":"bad","until":0},{"node":"S","peer":"B","text":"VLAN 10","from":0},{"node":"S","peer":"C","text":"VLAN 20"},{"node":"S","peer":"PR","text":"VLAN 20"}],"rows":[["Fa0/1","Data 10 · voice 30","ok"],["Fa0/2","Data 10","ok"],["Fa0/3–Fa0/4","Data 20","ok"],["Both local pairs","Recover","ok"]]}
 ```
@@ -267,7 +288,7 @@ Before the challenge, check that you can explain each of these from what you saw
 | 3 | Why two pings worked and the ping between VLANs failed |
 | 4 | How one access port carries a data VLAN and a voice VLAN |
 | 5 and 6 | What a deleted VLAN does to its ports, and what restores them |
-| 7 and 8 | How the MAC table exposed a port in the wrong VLAN |
+| 7 and 8 | How the MAC table exposed a port in the wrong VLAN, and which port type each endpoint in the table needs |
 | 9 | Why spare ports do not mean spare power |
 
 ```state

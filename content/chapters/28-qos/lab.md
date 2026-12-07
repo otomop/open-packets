@@ -2,11 +2,11 @@
 title: Trace a QoS policy and verify a marking
 environment: mixed
 devices: ["Core: paper policy worksheet", "Optional: 1 × Cisco 2911 router", "Optional: 2 × Catalyst 2960 switches", "Optional: 2 × PC-PT endpoints"]
-minutes: 45
+minutes: 55
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-The exam asks you to explain QoS, not to configure it, so the core lab is on paper and takes about 45 minutes: Steps 1–4 (about 25 minutes), then the challenge at the end of this page (about 20 minutes), which you can do straight after Step 4. The optional extension, Steps 5–12, adds about 40 minutes: Steps 5–10 and the save in Step 12 are a router experiment that marks packets and shows why a policy's interface and direction matter, and Step 11 is one more paper prediction about WRED that needs no devices. The experiment's commands are given to you and you do not need to memorise them.
+The exam asks you to explain QoS, not to configure it, so the core lab is on paper: Steps 1–7 take about 55 minutes and cover the voice rate, DSCP conversion, the trust boundary, policing and shaping, drop counters, the schedulers and WRED. The challenge at the end of this page is optional and takes about 20 minutes more. The optional extension, Steps 8–14, adds about 35 minutes: a router experiment that marks packets and shows why a policy's interface and direction matter. The experiment's commands are given to you and you do not need to memorise them. Steps 2, 3 and 6 and the shaping calculation in Step 4 were added in December 2026; they are paper steps with worked answers.
 
 ## Topology
 
@@ -14,7 +14,7 @@ The exam asks you to explain QoS, not to configure it, so the core lab is on pap
 {"type":"topology","title":"Lab 28 — Optional marking experiment","caption":"PC-A and PC-B are on separate /24 subnets and use R1 at 10.28.1.1 and 10.28.2.1 as their gateways.","nodes":[{"id":"PCA","kind":"pc","label":"PC-A","sub":"10.28.1.10/24 · gw 10.28.1.1","x":1,"y":3},{"id":"SWA","kind":"switch","label":"SW-A","x":3,"y":3},{"id":"R1","kind":"router","label":"R1","sub":"Gi0/0 10.28.1.1/24 · Gi0/1 10.28.2.1/24","x":6,"y":3},{"id":"SWB","kind":"switch","label":"SW-B","x":9,"y":3},{"id":"PCB","kind":"pc","label":"PC-B","sub":"10.28.2.10/24 · gw 10.28.2.1","x":11,"y":3}],"links":[{"from":"PCA","to":"SWA","fromLabel":"Fa0","toLabel":"Fa0/1"},{"from":"SWA","to":"R1","fromLabel":"Fa0/2","toLabel":"Gi0/0"},{"from":"R1","to":"SWB","fromLabel":"Gi0/1","toLabel":"Fa0/2"},{"from":"SWB","to":"PCB","fromLabel":"Fa0/1","toLabel":"Fa0"}]}
 ```
 
-The paper steps need only a notebook. The optional experiment uses Packet Tracer or another IOS lab. Packet Tracer supports only part of IOS QoS, so the experiment uses the command forms it accepts. If a counter or packet field is missing, note it and continue on paper. Steps 5–9 were run in Packet Tracer 9.0.1, which showed both the policy counters and the DSCP field. The restore in Step 10 and the save in Step 12 were not run.
+The paper steps need only a notebook. The optional experiment uses Packet Tracer or another IOS lab. Packet Tracer supports only part of IOS QoS, so the experiment uses the command forms it accepts. If a counter or packet field is missing, note it and continue on paper. Steps 8–12 were run in Packet Tracer 9.0.1, which showed both the policy counters and the DSCP field. The restore in Step 13 and the save in Step 14 were not run.
 
 For the optional experiment, create one ISR 2911 named R1, two 2960 switches named SW-A and SW-B, and two PC-PT endpoints. Use copper straight-through cables for every listed link. Default switch VLAN 1 is sufficient; neither switch needs an IP address or QoS commands.
 
@@ -39,31 +39,76 @@ One call sends 50 packets/s, 10,000 bytes/s and 80,000 bits/s. Two calls require
 {"status":"Paper: offered voice rate","cabled":false,"addressed":false,"rows":[["Per packet","160 payload + 40 header bytes"],["Interval","One packet every 20 ms · one way"],["Compare","Two calls with a 128 kb/s allowance"]]}
 ```
 
-## Step 2: Follow the classifier and marking
+## Step 2: Convert DSCP names and numbers
 
-For this worksheet, a boundary policy classifies managed phone traffic as VOICE and writes EF. Other client traffic receives DSCP 0. A later router selects its priority class using DSCP EF. Trace these two packets: a managed phone initially marked 0, and an ordinary PC initially marked EF.
+Work these out without the lesson open. For each name, give the decimal value and the six DSCP bits. For each number, give the name. Then say which IP precedence a router that reads only the top three bits sees for AF43, EF, CS2 and AF12.
+
+| Name to number | Number to name |
+|---|---|
+| AF12 | 10 |
+| AF22 | 14 |
+| AF43 | 32 |
+| CS2 | 56 |
+| EF | |
 
 :::solution
-After the boundary, the phone packet is EF and the PC packet is 0. At the later router, only the phone packet matches the EF class. Classification chose a category; marking changed the header; the later classification used that resulting header. Neither marking alone nor the category name creates a queue reservation.
+Use AFxy = 8x + 2y and CSn = 8n.
+
+| Name | Decimal | Bits |
+|---|---:|---|
+| AF12 | 8 + 4 = 12 | 001100 |
+| AF22 | 16 + 4 = 20 | 010100 |
+| AF43 | 32 + 6 = 38 | 100110 |
+| CS2 | 16 | 010000 |
+| EF | 46 | 101110 |
+
+Number to name: 10 = 8 × 1 + 2, so x = 1 and y = 1: AF11. 14 = 8 × 1 + 6, so y = 3: AF13, dropped before AF11 and AF12 when class 1 is congested. 32 = 8 × 4 with remainder 0: CS4. 56 = 8 × 7: CS7.
+
+Precedence is the top three bits: AF43 `100` = 4, EF `101` = 5, CS2 `010` = 2, AF12 `001` = 1.
 :::
 
 ```state
-{"status":"Paper: classify, then mark","cabled":false,"addressed":false,"rows":[["Boundary policy","Phone → VOICE, EF · others DSCP 0"],["Later router","Priority class matches DSCP EF"],["Packets to trace","Phone marked 0 · PC marked EF"]]}
+{"status":"Paper: DSCP conversions","cabled":false,"addressed":false,"rows":[["Name to number","AF12, AF22, AF43, CS2, EF"],["Number to name","10, 14, 32, 56"],["Rules","AFxy = 8x + 2y · CSn = 8n · EF = 46"]]}
 ```
 
-## Step 3: Distinguish the two rate actions
+## Step 3: Trace CoS and DSCP across the trust boundary
+
+A desk has an IP phone on SW1 Fa0/5, with a PC plugged into the phone's PC port. SW1 trusts the port only while it detects a Cisco phone through CDP, and tells the phone not to trust its PC port. SW1's trunk carries both VLANs to R1, and R1 routes onto the WAN. The phone sends voice marked CoS 5 and DSCP EF. The PC's user has marked a game's traffic DSCP EF.
+
+For each packet, fill in the CoS and the DSCP at four points: (a) leaving the phone toward SW1, (b) after SW1 has applied its trust decision, (c) on the trunk from SW1 to R1, (d) leaving R1 on the WAN. Then answer: which field does R1 classify on, and why? What happens to the PC's marking if someone unplugs the phone and plugs a laptop into Fa0/5?
+
+:::solution
+| Point | Voice packet | PC's game packet |
+|---|---|---|
+| (a) Phone to SW1 | Tagged in the voice VLAN, CoS 5, DSCP 46 | Untagged in the data VLAN; the phone reset any CoS to 0; DSCP still 46 |
+| (b) After SW1's trust decision | Trusted: CoS 5, DSCP 46 kept | Untrusted: DSCP rewritten to 0 |
+| (c) Trunk SW1 to R1 | Tagged, CoS 5, DSCP 46 | Tagged in the data VLAN, CoS 0, DSCP 0 |
+| (d) R1 onto the WAN | No CoS, DSCP 46 | No CoS, DSCP 0 |
+
+R1 classifies on DSCP. Routing strips the Ethernet header and the 802.1Q tag with it, so CoS does not survive the routed hop; DSCP is in the IP header and does. With the phone unplugged, SW1 no longer detects a phone, so conditional trust ends and the laptop's self-marked EF is rewritten to 0 like the PC's.
+:::
+
+```state
+{"status":"Paper: trust boundary","cabled":false,"addressed":false,"rows":[["Voice","CoS 5 · EF to R1 · EF only on the WAN"],["PC game","EF reset to 0 at SW1"],["Routed hop","CoS lost · DSCP kept"],["Laptop without phone","Untrusted · DSCP 0"]]}
+```
+
+## Step 4: Distinguish the two rate actions and work out a shaper's interval
 
 On paper, compare these policies for a 20 Mb/s service: A transmits conforming packets and drops excess packets; B queues packets until allowed to transmit. A burst arrives after each rate meter's token allowance has been used. State what happens immediately and what happens if the offered rate stays above 20 Mb/s indefinitely.
 
+Then work out a shaper. A branch has a 100 Mb/s Ethernet handoff and a 30 Mb/s contract. The shaper uses a time interval (Tc) of 10 ms. Calculate the committed burst (Bc) in bits and bytes, how long the interface takes to send Bc at 100 Mb/s, and how long it then waits before the next interval starts. Finally, say what the average rate is over one second.
+
 :::solution
 A is policing and drops the excess described by its action. B is shaping and initially buffers traffic. Persistent overload eventually fills a finite shaping queue unless the sender slows; shaping can also drop. Neither policy lowers the Ethernet physical link speed.
+
+Bc = CIR × Tc = 30,000,000 b/s × 0.010 s = 300,000 bits, which is 37,500 bytes. At 100 Mb/s, 300,000 bits take 300,000 ÷ 100,000,000 = 0.003 s, so the interface sends for 3 ms and then holds traffic for the remaining 7 ms of the interval. There are 100 intervals in a second, so the average is 100 × 300,000 = 30,000,000 b/s: 30 Mb/s, even though each bit still leaves at 100 Mb/s.
 :::
 
 ```state
-{"status":"Paper: police vs shape","cabled":false,"addressed":false,"rows":[["Service","20 Mb/s"],["Policy A","Sends conforming · drops excess"],["Policy B","Queues until allowed to transmit"],["Burst","After the token allowance is used"]]}
+{"status":"Paper: police vs shape","cabled":false,"addressed":false,"rows":[["Service","20 Mb/s"],["Policy A","Sends conforming · drops excess"],["Policy B","Queues until allowed to transmit"],["Shaper","30 Mb/s on 100 Mb/s · Tc 10 ms"],["Bc","300,000 bits · 3 ms sending, 7 ms waiting"]]}
 ```
 
-## Step 4: Read evidence before changing a policy
+## Step 5: Read evidence before changing a policy
 
 Study this worksheet excerpt from R1.
 
@@ -87,9 +132,47 @@ There were 500 additional priority bandwidth-exceed drops during the interval. I
 {"status":"Paper: read the drop counter","cabled":false,"addressed":false,"rows":[["VOICE","priority 128 kb/s · dscp ef"],["b/w exceed drops","400, then 900 after a busy minute"],["DATA","bandwidth 512 kb/s"]]}
 ```
 
-This completes the paper steps of the core lab. Work through the Challenge at the end of this page now to finish the core; Steps 5–12 are the optional extension.
+## Step 6: Place the schedulers and the order of operations
 
-## Step 5: Extension: Build and verify the optional IP baseline
+Match each scheduler to the description that fits it best, then answer the two questions below.
+
+| Scheduler | Description |
+|---|---|
+| FIFO | (1) One strict-priority queue plus guaranteed shares for the other classes; the priority queue is policed during congestion |
+| PQ | (2) Classes you define each get a guaranteed share of the bandwidth, with no strict-priority queue |
+| WFQ | (3) One queue; packets leave in arrival order |
+| CBWFQ | (4) Flows are detected automatically and share the link fairly; you cannot assign classes |
+| LLQ | (5) Strict priority queues; a busy high queue can starve the lower queues |
+
+(a) Which scheduler suits a branch that carries voice and three data classes, and why are the other two class-based choices worse? (b) Put these actions in the order a packet meets them on the way out of an edge router: queuing and scheduling, classification, transmission, marking, policing or shaping.
+
+:::solution
+FIFO = 3, PQ = 5, WFQ = 4, CBWFQ = 2, LLQ = 1.
+
+(a) LLQ. Voice needs low delay, which only a strict-priority queue gives, and the data classes need guaranteed shares. CBWFQ alone gives shares but no strict priority, so voice waits behind data. PQ alone gives priority but can starve the data classes; LLQ prevents that by policing its priority queue during congestion.
+
+(b) Classification, marking, policing or shaping, queuing and scheduling, transmission. A packet must be classified before anything can act on its class, and it must be marked before later devices can classify on that mark.
+:::
+
+```state
+{"status":"Paper: scheduler ladder","cabled":false,"addressed":false,"rows":[["Ladder","FIFO · PQ · WFQ · CBWFQ · LLQ"],["Voice plus data","Pick a scheduler"],["Order","Classify → mark → police or shape → queue → send"]]}
+```
+
+## Step 7: Predict a congestion-avoidance result
+
+Given two traffic aggregates in the **same AF class**, one marked AF11 and one AF13, the downstream router is explicitly configured to give AF13 a higher WRED drop probability at the current average queue depth. Predict the relative treatment over many packets. Then state whether that determines which particular packet is dropped next.
+
+:::solution
+AF13 has greater discard probability under the stated policy. It does not mean every AF13 packet must disappear before any AF11 packet is dropped, and it says nothing about the scheduler's next packet without a scheduling policy. Probability and transmission priority answer different questions.
+:::
+
+```state
+{"status":"Paper: WRED prediction","cabled":false,"addressed":false,"rows":[["Same AF class","One aggregate AF11 · one AF13"],["Downstream WRED","AF13 higher drop probability"],["Predict","Treatment over many packets"]]}
+```
+
+This completes the core lab. The Challenge at the end of this page is optional paper practice that pulls Steps 3–7 together; Steps 8–14 are the optional device extension.
+
+## Step 8: Extension: Build and verify the optional IP baseline
 
 Configure both PC addresses in Desktop → IP Configuration → Static using the topology table. Leave DNS blank. On a new R1, decline the initial setup dialog if presented, then enter:
 
@@ -125,9 +208,9 @@ Both router interfaces should be up/up. After initial ARP resolution, PC-A shoul
 {"status":"IP baseline works","tone":"ok","cabled":true,"addressed":true,"led":true,"focus":["R1"],"flows":[{"path":["PCA","SWA","R1"],"back":true,"label":"ping 10.28.1.1","tags":{"PCA":"ping 10.28.1.1 · own gateway"}},{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"ping 10.28.2.10","tags":{"PCA":"Off subnet → gateway 10.28.1.1","R1":"10.28.2.0/24 connected · Gi0/1"}}],"rows":[["R1 Gi0/0 and Gi0/1","up/up","ok"],["PC-A to 10.28.1.1","Replies","ok"],["PC-A to 10.28.2.10","Replies","ok"],["Project","qos-baseline.pkt, then qos-marking.pkt"]]}
 ```
 
-## Step 6: Extension: Create a simple marking policy
+## Step 9: Extension: Create a simple marking policy
 
-The policy below uses the three MQC parts from the lesson. A class map named DEFAULT-IP matches packets whose DSCP is 0, and a policy map named MARK-IN sets those packets to AF21. Step 7 attaches it to an interface with a service policy. Leave the switches alone: enabling `mls qos` on a 2960 would reset the markings.
+The policy below uses the three MQC parts from the lesson. A class map named DEFAULT-IP matches packets whose DSCP is 0, and a policy map named MARK-IN sets those packets to AF21. Step 10 attaches it to an interface with a service policy. Leave the switches alone: enabling `mls qos` on a 2960 would reset the markings.
 
 ```ios R1
 R1# configure terminal
@@ -152,7 +235,7 @@ DEFAULT-IP matches DSCP 0. MARK-IN contains the AF21 marking action. `show class
 {"status":"MARK-IN defined","focus":["R1"],"chips":[{"node":"R1","text":"MARK-IN · not attached"}],"rows":[["DEFAULT-IP","match ip dscp default · DSCP 0"],["MARK-IN","DEFAULT-IP → set ip dscp af21"],["Traffic","Unchanged until attached","dim"]]}
 ```
 
-## Step 7: Extension: Attach the policy where requests enter
+## Step 10: Extension: Attach the policy where requests enter
 
 PC-A's requests enter R1 on Gi0/0. Attach MARK-IN there in the input direction.
 
@@ -172,7 +255,7 @@ The output identifies MARK-IN as an input policy on Gi0/0: under `GigabitEtherne
 {"status":"MARK-IN input on Gi0/0","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"service-policy input MARK-IN"}}],"chips":[{"node":"R1","text":"MARK-IN · not attached","until":0}],"roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok","from":0}],"rows":[["Gi0/0","Input policy MARK-IN","ok"],["DEFAULT-IP counters","Recorded before testing"],["show policy-map alone","Not proof of attachment","dim"]]}
 ```
 
-## Step 8: Extension: Generate and inspect a known packet
+## Step 11: Extension: Generate and inspect a known packet
 
 Before sending a packet, draw its request and reply paths. Predict which packet crosses the input policy and whether observing replies in the wrong direction would prove the request was marked.
 
@@ -188,7 +271,7 @@ Packet Tracer 9.0.1 shows both. One four-echo ping raised DEFAULT-IP from `0 pac
 {"status":"Request leaves as AF21","tone":"ok","focus":["R1"],"flows":[{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"PC-A pings 10.28.2.10","tags":{"R1":"In Gi0/0 · DSCP 0 → AF21 (18)"},"backTags":{"R1":"Reply in Gi0/1 · no MARK-IN"}}],"roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok"}],"rows":[["Request toward PC-B","AF21 · decimal 18 where modeled","ok"],["Service byte, ECN 0","72 · 0x48, not DSCP 72"],["Echo reply","Enters Gi0/1 · not covered"],["Counters · packet fields","Support matching · marking"]]}
 ```
 
-## Step 9: Extension: Introduce a direction fault
+## Step 12: Extension: Introduce a direction fault
 
 Remove the correct attachment and attach the same policy to Gi0/1 in the input direction.
 
@@ -215,9 +298,9 @@ In the Packet Tracer run, `show policy-map interface` listed only `GigabitEthern
 {"status":"MARK-IN on Gi0/1 input","tone":"bad","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"MARK-IN moved to Gi0/1 input"}},{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"PC-A pings 10.28.2.10","tags":{"R1":"In Gi0/0 · no MARK-IN · DSCP kept"},"backTags":{"R1":"Reply in Gi0/1 · may match"}}],"roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok","until":0},{"node":"R1","peer":"SWB","text":"input MARK-IN","tone":"bad","from":0}],"rows":[["Request","Keeps its original DSCP","bad"],["Replies","May match on Gi0/1"],["Gi0/1 counters","Do not prove the intended direction"],["Connectivity","Still works · marks, not drops","ok"]]}
 ```
 
-## Step 10: Extension: Restore the intended direction
+## Step 13: Extension: Restore the intended direction
 
-Only after recording Step 9's observation, restore the attachments:
+Only after recording Step 12's observation, restore the attachments:
 
 ```ios R1
 R1# configure terminal
@@ -240,21 +323,9 @@ MARK-IN is input on Gi0/0 only. Requests again receive AF21 where the platform s
 {"status":"Gi0/0 input restored","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"MARK-IN back on Gi0/0 input"}},{"path":["PCA","SWA","R1","SWB","PCB"],"back":true,"label":"Repeat the request","tags":{"R1":"In Gi0/0 · DSCP 0 → AF21 (18)"},"backTags":{"R1":"Reply in Gi0/1 · no MARK-IN"}}],"roles":[{"node":"R1","peer":"SWB","text":"input MARK-IN","tone":"bad","until":0},{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok","from":0}],"rows":[["MARK-IN","Input on Gi0/0 only","ok"],["Requests","AF21 again where supported","ok"],["Repair","Attachment and direction only"]]}
 ```
 
-## Step 11: Extension: Predict a congestion-avoidance result
+## Step 14: Extension: Save the evidence and finish cleanly
 
-Given two traffic aggregates in the **same AF class**, one marked AF11 and one AF13, the downstream router is explicitly configured to give AF13 a higher WRED drop probability at the current average queue depth. Predict the relative treatment over many packets. Then state whether that determines which particular packet is dropped next.
-
-:::solution
-AF13 has greater discard probability under the stated policy. It does not mean every AF13 packet must disappear before any AF11 packet is dropped, and it says nothing about the scheduler's next packet without a scheduling policy. Probability and transmission priority answer different questions.
-:::
-
-```state
-{"status":"Paper: WRED prediction","roles":[{"node":"R1","peer":"SWA","text":"input MARK-IN","tone":"ok"}],"rows":[["Same AF class","One aggregate AF11 · one AF13"],["Downstream WRED","AF13 higher drop probability"],["Predict","Treatment over many packets"]]}
-```
-
-## Step 12: Extension: Save the evidence and finish cleanly
-
-For the paper steps, keep the voice-rate calculation, the two packet traces, the policing and shaping comparison, the drop-counter difference and the WRED prediction. For each, note what evidence on a real device would confirm it.
+For the paper steps, keep the voice-rate calculation, the DSCP conversions, the trust-boundary trace, the policing and shaping comparison with the Bc calculation, the drop-counter difference, the scheduler answers and the WRED prediction. For each, note what evidence on a real device would confirm it.
 
 If you performed the optional device experiment, add a three-state table for correct attachment, wrong-direction attachment and recovery. Record ingress/egress interface, request DSCP, relevant counter changes and an actual packet observation when available. Save that project as `qos-complete.pkt`. In an actual isolated router lab, save the intended configuration separately:
 
@@ -298,11 +369,11 @@ Evaluate a new branch policy on paper. This does not require adding devices to t
 4. Specify a service-level retest for both corrections. Explain why a successful ping or a larger queue alone is insufficient.
 
 :::solution
-Matched packet observations show that the boundary changes the phone's mark. Provider policer evidence shows a separate mismatch between offered bursts and the contracted allowance; the physical link's low average utilization does not rule that out. Neither observation proves that one fix will solve the other.
+1. Problem one: the boundary switch does not trust the phone, so it rewrites the phone's EF to 0. The evidence is the same packet seen with EF before the switch and DSCP 0 after it. Problem two: the branch sends 18 Mb/s bursts into a 12 Mb/s policer. The evidence is provider policer drops that line up with the bursts. A 7 Mb/s average does not rule this out, because the policer acts on short bursts, not on the average. The two problems are independent: fixing either one leaves the other.
 
-Apply the approved classification/trust policy at the boundary so verified phone packets retain the intended mark and ordinary client self-marking is validated or replaced. Do not blanket-trust all PCs or mark all uplink traffic EF. Confirm the same packets' fields on both sides and their assignment to the intended downstream class.
+2. Marking: configure conditional trust on the phone ports, so the switch keeps the phone's EF while it detects the phone through CDP and rewrites everything else, including EF set by a PC, to 0. Rate: shape outbound on the branch router to 12 Mb/s, and put an LLQ policy inside the shaper so EF voice goes first in each interval.
 
-A shaper can queue a short excess burst and regulate departure timing to a rate and burst profile compatible with the provider, including its overhead accounting. A drop policer loses excess packets; remark-and-transmit changes their label but does not smooth departure. Shaping does not change physical speed. Sustained demand above the service capacity eventually requires source backoff, reduced demand, more capacity or drops from a finite queue.
+3. Dropping the excess loses those packets, and TCP backs off in a sawtooth. Re-marking and sending the excess keeps the packets but does not smooth them; the provider's policer still sees 18 Mb/s bursts. Queuing the excess (shaping) is the only one that smooths departures to 12 Mb/s. If demand stays above 12 Mb/s, the shaper's queue fills and starts dropping too: shaping smooths bursts but does not add capacity.
 
-Retest under comparable load: record classification/marking, local queue and policer deltas, provider drops, and the phone stream's actual delay, variation and loss. Compare before and after over a stated interval. Ping verifies one ICMP exchange; a larger queue changes storage and can add delay. Neither proves correct marking, service-rate compatibility or satisfactory application behavior.
+4. Retest under the same busy load. For marking: capture the phone's packets on both sides of the switch and confirm EF on both, then confirm the router's VOICE class counter rises during a call. For rate: confirm the provider's policer drops stay at zero while the router's shaper queue absorbs the bursts, and measure the call's delay, jitter and loss. A ping proves only that one ICMP exchange got through, and a larger queue only stores more packets and can add delay; neither proves the marking or the rate fix.
 :::

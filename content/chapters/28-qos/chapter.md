@@ -5,7 +5,7 @@ title: QoS
 subtitle: How a device identifies traffic, allocates a busy link, and enforces a rate.
 part: services
 domain: none
-minutes: { lesson: 90, lab: 45 }
+minutes: { lesson: 90, lab: 55 }
 summary: Explain classification, marking, queuing, congestion avoidance, policing and shaping, then trace their effects using packet fields, counters and a small optional marking experiment.
 objectives:
   v1: ["4.7"]

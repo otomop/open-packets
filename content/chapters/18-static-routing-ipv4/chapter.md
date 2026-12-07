@@ -5,7 +5,7 @@ title: Static routing (IPv4)
 subtitle: Configure a path to a remote network and verify the route back.
 part: routing
 domain: routing
-minutes: { lesson: 85, lab: 45 }
+minutes: { lesson: 85, lab: 60 }
 summary: Configure network, host, default and floating IPv4 routes. Distinguish a configured route from an installed route, choose a suitable next-hop form, and test both directions.
 objectives:
   v1: ["3.3", "3.3.a", "3.3.b", "3.3.c", "3.3.d"]

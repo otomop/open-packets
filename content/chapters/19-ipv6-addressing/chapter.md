@@ -5,7 +5,7 @@ title: IPv6 addressing
 subtitle: Read IPv6 addresses, identify their purpose and verify how a host obtains one.
 part: routing
 domain: infra
-minutes: { lesson: 110, lab: 45 }
+minutes: { lesson: 110, lab: 60 }
 summary: Work through IPv6 notation, prefix sizes, address types, modified EUI-64, Neighbor Discovery and SLAAC. Configure interfaces and diagnose address and gateway mistakes.
 objectives:
   v1: ["1.8", "1.9", "1.9.a", "1.9.b", "1.9.c", "1.9.d"]

@@ -2,13 +2,13 @@
 title: Separate a network path from an application service
 environment: mixed
 devices: ["1 × Catalyst 2960 (SW1)", "1 × PC-PT (PC-A)", "1 × Server-PT (Server-A)", "Supplied architecture and power worksheets"]
-minutes: 35
+minutes: 45
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build an office LAN and prove that its switch and server do different jobs. Then investigate a web-service failure while the same network still carries ping traffic. Finish by reading larger topology plans and checking a PoE allocation.
+Build an office LAN and prove that its switch and server do different jobs. Then investigate a web-service failure while the same network still carries ping traffic. Finish with design worksheets: choose devices for an expansion, trace and count paths in campus, data-center and WAN plans, place services on premises or in the cloud, and diagnose a PoE switch from its output.
 
-Chapter 01 already followed traffic through a router. Here the practical setup stays on one LAN so you can concentrate on device roles. The design worksheets extend those roles to a campus, WAN and wireless expansion without requiring their later configuration commands.
+Chapter 01 already followed traffic through a router. Here the practical setup stays on one LAN so you can concentrate on device roles. The design worksheets extend those roles to a campus, WAN and wireless expansion without requiring their later configuration commands. All nine steps are the core and take about 45 minutes: about 20 in Packet Tracer (Steps 1–4 and 9) and 25 on paper (Steps 5–8). There is no extension.
 
 ## Topology
 
@@ -59,7 +59,7 @@ The two ports reach `connected` after initialization. If the compact command is 
 
 ## Step 2: Establish two different baseline tests
 
-On Server-A, open **Services → HTTP** and set **HTTP On**. Keep its supplied page, or change a short line of its index page to **Office service baseline** and save that page.
+On Server-A, open **Services → HTTP** and set **HTTP On**. In the same window, edit **index.html**, change one short line of text to **Office service baseline**, and save the page. Seeing your own text in the browser later proves the reply came from this server.
 
 On PC-A's **Desktop → Command Prompt**, run:
 
@@ -105,24 +105,34 @@ Both tests work again. Your explanation identifies the stopped HTTP service and 
 {"status":"Service restored","tone":"ok","cabled":true,"addressed":true,"focus":["S"],"flows":[{"event":["S"],"wait":1.6,"tags":{"S":"HTTP set back to On"}},{"path":["A","SW1","S"],"back":true,"label":"Fresh request for http://192.0.2.20","backTags":{"S":"HTTP service returns the page"}},{"path":["A","SW1","S"],"back":true,"label":"ping 192.0.2.20","backTags":{"S":"Answers the ICMP echo"}}],"chips":[{"node":"S","text":"HTTP Off","tone":"bad","until":0},{"node":"S","text":"HTTP On","tone":"ok","from":0}],"rows":[["http://192.0.2.20","Page received","ok"],["ping 192.0.2.20","Replies","ok"],["Cause of the failure","Stopped HTTP service"]]}
 ```
 
-## Step 5: Choose functions for an office expansion
+## Step 5: Choose devices and predict the firewall's decisions
 
-Complete this worksheet without adding devices or commands. For each requirement, name the needed function and explain its role in one sentence.
+Work this step on paper. For each row, give the device or decision and one sentence of reasoning before you open the answer.
 
-| Requirement | Function to identify |
-|---|---|
-| Laptops need wireless access to this office LAN | Wireless attachment |
-| The office needs to reach another IP network | Routing between networks |
-| Administrators need consistent settings across many managed APs | AP coordination |
-| Traffic between the office and an outside network must follow a security policy | Traffic-policy enforcement |
-| Staff need a device that supplies shared web content | Application service |
+| # | Situation | Decide |
+|---|---|---|
+| 1 | A shop adds two APs for customer Wi-Fi. Nobody on site manages the network. | Autonomous APs or lightweight APs with a WLC? |
+| 2 | An office floor gets 30 APs. A new Wi-Fi password must reach every AP at once. | Autonomous APs or lightweight APs with a WLC? |
+| 3 | Six department networks in one building must route to each other at full port speed. | Router or Layer 3 switch? |
+| 4 | The office must connect to its provider and build a VPN to another site. | Router or Layer 3 switch? |
+| 5 | A stateful firewall's policy: inside hosts may open web connections to the Internet; nothing from the Internet may open a connection inward. Inside host 192.0.2.25 sends TCP from port 50123 to 203.0.113.50 port 443. | Forwarded or dropped? What does the firewall record? |
+| 6 | The server replies from 203.0.113.50 port 443 to 192.0.2.25 port 50123. No rule permits inbound traffic. | Forwarded or dropped? Would a router filtering with an access list behave the same way? |
+| 7 | An Internet host, 198.51.100.9, sends TCP to 192.0.2.25 port 22. | Forwarded or dropped? |
+| 8 | An HTTPS request to the DMZ web server is allowed by the firewall policy, but it carries a known exploit. | Which device can drop it: an inline IPS or an IDS? |
 
-:::expected
-An AP supplies wireless attachment; a router or appropriately configured Layer 3 switch routes; a WLC coordinates supported APs; a firewall enforces traffic policy; a server supplies the application. One enclosure can combine roles, but naming it does not prove that every needed role is configured. An inline IPS may add prevention according to the required security design.
+:::solution
+1. Autonomous APs. With two APs there is little to coordinate, and each is configured on its own.
+2. Lightweight APs with a WLC. The controller pushes the new setting to all 30 APs and coordinates their channels and power.
+3. A Layer 3 switch. It routes between local networks in hardware at full port speed and has many Ethernet ports.
+4. A router. It offers WAN interfaces and edge services such as VPNs that a switch usually lacks.
+5. Forwarded: the policy permits inside-to-outside web traffic. The firewall records the connection: both addresses, both ports and TCP.
+6. Forwarded, because it matches the connection recorded in row 5. A router's access list keeps no record of earlier packets, so it would need an explicit rule to let this reply in.
+7. Dropped. It matches no recorded connection and no permit rule.
+8. The inline IPS. It sits in the forwarding path and can drop traffic that matches an attack signature. An IDS watches a copy and can only raise an alert. A firewall answers "is this connection allowed?"; the IPS answers "does this allowed traffic contain an attack?"
 :::
 
 ```state
-{"status":"Functions named","cabled":true,"addressed":true,"focus":["S"],"chips":[{"node":"S","text":"HTTP On","tone":"ok"}],"rows":[["Wireless attachment","AP"],["Routing between networks","Router or Layer 3 switch"],["AP coordination · policy","WLC · firewall"],["Application service","Server"]]}
+{"status":"Devices chosen · firewall predicted","cabled":true,"addressed":true,"chips":[{"node":"S","text":"HTTP On","tone":"ok"}],"rows":[["2 APs · 30 APs","Autonomous · WLC"],["Inside routing · WAN edge","Layer 3 switch · router"],["Reply to an inside request","Allowed by connection state","ok"],["New inbound connection","Dropped","bad"],["Exploit in allowed traffic","Inline IPS drops it"]]}
 ```
 
 ## Step 6: Read paths and failure dependencies
@@ -141,25 +151,92 @@ Nothing here is configured. Assume the design forwards over any listed path that
 The campus is two-tier despite having two CC switches; a path can remain through CC2. The spine-leaf path is X → L1 → a spine → L2 → Y; S2 remains after S1 fails. The WAN's only interbranch path uses HQ, so that path is lost. Each branch's own LAN keeps working.
 :::
 
-```state
-{"status":"Paper paths traced","cabled":true,"addressed":true,"chips":[{"node":"S","text":"HTTP On","tone":"ok"}],"rows":[["Campus (two-tier), no CC1","Path remains via CC2","ok"],["Spine-leaf, no S1","X → L1 → S2 → L2 → Y","ok"],["WAN, no HQ","Interbranch path lost","bad"]]}
-```
+Now count links to choose a design. A full mesh of n sites or switches needs n(n − 1) / 2 links.
 
-## Step 7: Check a proposed PoE allocation
+| Case | Count | Then decide |
+|---|---|---|
+| A campus of five buildings, each with one distribution switch | Links for a full mesh between the distribution switches, and links to a core of two switches (one link from each distribution switch to each core switch) | Which needs fewer links? |
+| The same campus grows to ten buildings | The same two counts | Two-tier or three-tier, and why? |
+| HQ and five branches | Links for hub-and-spoke through HQ, and for a full mesh of all six sites | Which survives the loss of HQ for branch-to-branch traffic? |
 
-A proposed PoE switch has **120 W available**, with **60 W already allocated**. Each proposed compatible AP needs **30 W allocated at the source**, and each selected port can supply that allocation. Decide whether two more APs fit and whether a third would fit.
+:::solution
+Five buildings: a full mesh needs 5 × 4 / 2 = **10** links, and a two-switch core needs 5 × 2 = **10** links, so they tie. Ten buildings: a full mesh needs 10 × 9 / 2 = **45** links, against 10 × 2 = **20** through a core. Choose three-tier: the core joins the distribution blocks, and each new building adds only two links instead of a link to every existing building.
 
-Then consider a separate switch with 60 W remaining whose selected port can supply only 15.4 W. Would that port satisfy one 30 W allocation?
-
-:::expected
-Two additional 30 W allocations use the 60 W remainder exactly. A third would exceed the budget. The second switch fails the per-port requirement despite its sufficient aggregate remainder. On a PoE switch, such as a 3560-24PS or 3650-24PS in Packet Tracer, `show power inline` shows these figures. The 2960-24TT has no PoE and rejects the command, which is why this step is on paper.
+HQ and five branches: hub-and-spoke needs **5** links, one per branch; a full mesh of six sites needs 6 × 5 / 2 = **15**. Only the mesh keeps branch-to-branch traffic working when HQ fails. A partial mesh adds direct links only between the branches that need them.
 :::
 
 ```state
-{"status":"PoE allocation checked","cabled":true,"addressed":true,"chips":[{"node":"S","text":"HTTP On","tone":"ok"}],"rows":[["Remaining budget","120 W − 60 W = 60 W"],["Two more 30 W APs","Fit exactly","ok"],["A third AP","Exceeds the budget","bad"],["15.4 W port, 30 W need","Fails the per-port check","bad"]]}
+{"status":"Paper paths traced and counted","cabled":true,"addressed":true,"chips":[{"node":"S","text":"HTTP On","tone":"ok"}],"rows":[["Campus (two-tier), no CC1","Path remains via CC2","ok"],["Spine-leaf, no S1","X → L1 → S2 → L2 → Y","ok"],["WAN, no HQ","Interbranch path lost","bad"],["Ten buildings","Mesh 45 · core 20 → three-tier"],["Six sites","Hub-and-spoke 5 · mesh 15"]]}
 ```
 
-## Step 8: Save and explain the working result
+## Step 7: Diagnose a SOHO box and place services
+
+Work this step on paper. Give each answer with its reason.
+
+| # | Situation | Decide |
+|---|---|---|
+| 1 | A home office has one appliance that acts as switch, AP, DHCP server, router and NAT device. A laptop joins the Wi-Fi and receives 192.168.1.23/24 with gateway 192.168.1.1. A wired PC prints to the local printer. Neither can open any website. | Which of the five functions are proven to work, and where do you look next? |
+| 2 | Machine-control servers must sit next to a production line, with very low delay, and their data must stay on site by company policy. | On-premises or cloud? |
+| 3 | A ticket-sales site normally runs on two servers but expects ten times its normal traffic for two days when a concert goes on sale. | On-premises or cloud, and which cloud characteristic matters? |
+| 4 | A company rents virtual machines and installs its own operating systems and applications on them. | IaaS, PaaS or SaaS? |
+| 5 | Developers upload their application code to a managed platform that runs it. | IaaS, PaaS or SaaS? |
+| 6 | Staff use a hosted email application through a web browser. | IaaS, PaaS or SaaS? |
+| 7 | An office reaches its cloud-hosted accounting application only across the Internet. The Internet link fails. | What still works, and what does not? |
+
+:::solution
+1. The AP works (the laptop associated), DHCP works (it received an address), and the switch works (the wired PC reaches the printer). The fault is on the path off the LAN: the routing and NAT function toward the Internet port, or the provider connection itself.
+2. On-premises: the data must stay on site and the servers need very low delay.
+3. Cloud. **Rapid elasticity** lets capacity expand for the two days and contract afterwards, without buying hardware that sits idle.
+4. IaaS: the provider supplies virtual machines, storage and networks; the customer runs its own operating systems.
+5. PaaS: the provider runs the platform; the customer supplies only the application code.
+6. SaaS: the provider supplies a ready-to-use application.
+7. Everything local still works: wired and wireless clients, local servers and printers. The cloud application is unreachable even though every local device is healthy.
+:::
+
+```state
+{"status":"SOHO and cloud decided","cabled":true,"addressed":true,"chips":[{"node":"S","text":"HTTP On","tone":"ok"}],"rows":[["SOHO fault","Path to the Internet, not AP or DHCP"],["Control servers","On-premises"],["Two-day traffic peak","Cloud · elasticity"],["VMs · code · email app","IaaS · PaaS · SaaS"]]}
+```
+
+## Step 8: Diagnose a PoE switch from its output
+
+The lab's 2960-24TT has no PoE, so this step uses supplied output from a PoE switch. Read the budget table first, then each port line. The **Power** column is what the port has allocated and **Class** is what the device announced.
+
+```output SW-POE# show power inline
+Module   Available     Used     Remaining
+          (Watts)     (Watts)    (Watts)
+------   ---------   --------   ---------
+1           120.0       90.8        29.2
+Interface Admin  Oper       Power   Device              Class Max
+                            (Watts)
+--------- ------ ---------- ------- ------------------- ----- ----
+Gi1/0/1   auto   on         15.4    Ieee PD             3     30.0
+Gi1/0/2   auto   on         15.4    Ieee PD             3     30.0
+Gi1/0/3   auto   on         30.0    Ieee PD             4     30.0
+Gi1/0/4   auto   on         30.0    Ieee PD             4     30.0
+Gi1/0/5   auto   power-deny 0.0     Ieee PD             4     30.0
+Gi1/0/6   off    off        0.0     n/a                 n/a   30.0
+Gi1/0/7   auto   off        0.0     n/a                 n/a   30.0
+```
+
+1. Check the budget: do the four powered ports add up to the Used figure?
+2. A new AP on Gi1/0/5 stays dark. Why? Would moving it to Gi1/0/8 help?
+3. An IP phone on Gi1/0/6 stays dark. What is the cause, and what command fixes it?
+4. Gi1/0/7 has a cable connected, but nothing is powered. Name two possible causes.
+5. Another switch has 60 W remaining, but the free port's Max is 15.4 W. Will a class 4 AP get power there?
+
+:::solution
+1. Yes: 15.4 + 15.4 + 30.0 + 30.0 = 90.8 W used, and 120.0 − 90.8 = 29.2 W remaining.
+2. A class 4 AP needs a 30 W allocation, and only 29.2 W remain, so the switch detected it and denied power (`power-deny`). Moving it to another port on the same switch changes nothing: the budget is shared by the whole switch. The fixes are a larger budget, fewer powered devices on this switch, or moving the AP to another switch.
+3. Admin `off` means `power inline never` is configured on the port. Enter `power inline auto` under interface Gi1/0/6. The phone is class 3 and needs 15.4 W, which fits in the 29.2 W remaining, leaving 13.8 W.
+4. Admin `auto` with Oper `off` and no class means no powered device was detected. The attached device does not support PoE, such as an ordinary PC, or a damaged cable prevents detection.
+5. No. The switch budget is large enough, but the port fails the per-port check: it can supply only 15.4 W and the AP needs a 30 W allocation. Check both the port capability and the total budget.
+:::
+
+```state
+{"status":"PoE output diagnosed","cabled":true,"addressed":true,"chips":[{"node":"S","text":"HTTP On","tone":"ok"}],"rows":[["Remaining budget","120.0 − 90.8 = 29.2 W"],["Gi1/0/5 class 4 AP","power-deny: needs 30 W","bad"],["Gi1/0/6","power inline never","warn"],["15.4 W port, 30 W need","Fails the per-port check","bad"]]}
+```
+
+## Step 9: Save and explain the working result
 
 Save the switch's configuration:
 

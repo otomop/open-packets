@@ -5,7 +5,7 @@ title: Virtualization
 subtitle: "Understand virtual machines, containers, host uplinks and separate routing contexts."
 part: automation
 domain: infra
-minutes: { lesson: 105, lab: 40 }
+minutes: { lesson: 105, lab: 55 }
 summary: "Compare virtualization boundaries, trace a virtual machine's Ethernet traffic, and explain why VRFs keep identical prefixes separate."
 objectives:
   v1: ["1.12", "1.2.f"]

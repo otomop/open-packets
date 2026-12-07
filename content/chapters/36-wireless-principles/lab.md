@@ -2,7 +2,7 @@
 title: Build a WLAN and interpret channel, signal and service evidence
 environment: mixed
 devices: ["WRT300N", "Laptop-PT with compatible wireless module", "Server-PT", "optional AccessPoint-PT"]
-minutes: 55
+minutes: 60
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -61,7 +61,7 @@ The saved page shows the 192.168.80.0/24 LAN and a DHCP range of .100–.149. Th
 
 ## Step 3 — Set the WLAN name and channel
 
-Under Wireless → Basic Wireless Settings, set the Network Name (SSID) to CCNA-LAB and leave Network Mode on Mixed. Set Radio Band to Standard - 20MHz Channel if your version offers it, set Standard Channel to 1 - 2.412GHz, and leave SSID Broadcast Enabled. Save Settings.
+Under Wireless → Basic Wireless Settings, set the Network Name (SSID) to CCNA-LAB and leave Network Mode on Mixed, which accepts 802.11b, g and n clients on this 2.4 GHz radio. Set Radio Band to Standard - 20MHz Channel if your version offers it, set Standard Channel to 1 - 2.412GHz, and leave SSID Broadcast Enabled. Save Settings.
 
 The channel list shows each channel with its center frequency. Compare channels 1, 6 and 11 with the centers given in the lesson.
 
@@ -175,13 +175,17 @@ The WRT is back on channel 1 and the page loads. In the optional part, both cell
 
 ## Step 11 — Compare RF evidence before deciding on a change
 
-Work through these five questions on paper before you open the answers. The readings are supplied for the exercise; they are not measurements of your Packet Tracer project.
+Work through these nine questions on paper before you open the answers. The readings are supplied for the exercise; they are not measurements of your Packet Tracer project.
 
 1. Three APs that can all hear one another use 2.4 GHz with 20 MHz channels in North America. Which channels do you give them, and why not 1, 2 and 3? Does it matter whether they share an SSID?
 2. At one location a client measures a signal of −68 dBm and noise of −94 dBm. At a second location it measures −58 dBm and −64 dBm. Calculate both SNRs. Which location has the stronger signal, and which has the better link?
 3. A 5 GHz AP uses an 80 MHz channel made of channels 36, 40, 44 and 48. A neighboring AP uses 20 MHz channel 44. Do they overlap? Would giving them different SSIDs change that?
 4. A client has a strong signal but slow transfers at lunchtime. More clients are active then, and a microwave oven nearby is in use. What would you measure before naming a cause?
 5. A client reports a 600 Mb/s PHY rate, and 24 clients share its channel. What file-transfer speed can you state from those two facts?
+6. Your WRT300N runs in Mixed mode on 2.4 GHz. Which of 802.11a, b, g, n, ac and ax can a client use to join it? A laptop's adapter supports only 802.11ac: can it join? What is Wi-Fi 6E?
+7. An AP transmits at 17 dBm. Roughly how many milliwatts is that? Its power is raised to 20 dBm: by what factor did it change? A received signal falls from −62 dBm to −72 dBm: by what factor did the power fall?
+8. Name the interference type in each case: (a) your AP on channel 1 and a neighbor's AP on channel 3; (b) your AP and a neighbor's AP both on channel 6, with high channel utilization but few retries; (c) the noise floor on channel 11 rises from −95 to −80 dBm whenever a cordless camera is on.
+9. Fill in the cipher for each: WEP \_\_, WPA \_\_, WPA2 \_\_. What two changes does WPA3-Personal add over WPA2-Personal?
 
 :::solution Check the RF reasoning
 1. Channels 1, 6 and 11. Channels 1, 2 and 3 have centers only 5 MHz apart, so their 20 MHz transmissions overlap and interfere. The SSID makes no difference: it is a name, not a frequency.
@@ -189,6 +193,10 @@ Work through these five questions on paper before you open the answers. The read
 3. Yes, they overlap: channel 44 is one of the four channels inside the 80 MHz channel. Different SSIDs change nothing.
 4. Record the band, channel and width, signal and noise, channel utilization and the retry rate, at lunchtime and at a quiet time. High utilization points to Wi-Fi load; a raised noise floor on 2.4 GHz points to a non-Wi-Fi source. Switching the oven on and off while you watch the retry rate confirms or clears it.
 5. None. The PHY rate is the speed of the radio link, not a share reserved for this client. Throughput depends on overhead, retries and how the 24 clients share the airtime, so it has to be measured.
+6. 802.11b, g and n, the standards that use 2.4 GHz. 802.11a and ac are 5 GHz only, and the WRT300N's radio is 2.4 GHz, so an ac-only adapter cannot join it. 802.11ax also uses 2.4 GHz, but this router predates it. Wi-Fi 6E is 802.11ax operating in the 6 GHz band.
+7. 17 dBm is 20 dBm − 3 dB, half of 100 mW: about 50 mW. Going from 17 to 20 dBm is +3 dB, so the power doubled. From −62 to −72 dBm is −10 dB, so the received power fell to a tenth.
+8. (a) Adjacent-channel interference: channels 1 and 3 overlap, the radios cannot decode each other, and frames are damaged and retried. (b) Co-channel interference: the radios decode each other and take turns, so airtime is shared but frames are not corrupted. (c) Non-Wi-Fi interference: the camera raises the noise floor and lowers SNR; a spectrum analyzer shows it, an SSID scan does not.
+9. WEP uses RC4, WPA uses TKIP (also RC4-based), WPA2 uses AES-CCMP. WPA3-Personal replaces the PSK exchange with SAE and makes Protected Management Frames mandatory.
 :::
 
 ```state
@@ -237,14 +245,14 @@ Plan channels on paper for a training site with four APs. The site uses 2.4 GHz 
 A site survey shows which pairs of APs hear each other strongly: **A–B, A–C, B–C, B–D and C–D**. AP-A and AP-D barely hear each other. No other transmitters were found.
 
 1. Choose channels for AP-C and AP-D without changing AP-A or AP-B. Check every pair in the survey list, and say which channel is reused.
-2. A test client measures a signal of −64 dBm and noise of −90 dBm at one location. At a busier location it measures −59 dBm and −66 dBm. Calculate each SNR. Which location has the stronger signal, and which has the better SNR?
+2. Each AP also gets a 5 GHz radio, and all four can hear one another on 5 GHz. In the United States, how many nonoverlapping 40 MHz channels exist, and can each AP have its own? The site wants to avoid DFS channels: which 40 MHz channels remain, and is that still enough? What would 80 MHz cost?
 3. A client roams from AP-A's BSSID to AP-C's BSSID. It shows the same SSID and keeps its IP address. What else do you check to confirm that it still works? Does the unchanged SSID prove it?
 4. List what you would record before and after a channel change to decide whether the change helped.
 
 :::solution Check the independent plan
 1. AP-C uses channel 11, because it hears both AP-A on 1 and AP-B on 6. AP-D uses channel 1: it hears AP-B on 6 and AP-C on 11, and the survey shows it barely hears AP-A, so those two can share a channel. Every pair in the list is now on different nonoverlapping channels. Channel 1 is the reused channel, and that choice comes from the survey, not from a rule that a fourth AP always takes channel 1.
 
-2. The first SNR is `−64 − (−90) = 26 dB` and the second is `−59 − (−66) = 7 dB`. The busier location has the stronger signal but the worse SNR; the first location has the better link.
+2. Twelve 40 MHz channels exist at 5 GHz, so each AP can have its own. Without DFS (channels 52–144), the 20 MHz channels left are 36–48 and 149–165; they pair into four 40 MHz channels: 36+40, 44+48, 149+153 and 157+161. That is exactly enough for four APs that all hear each other. At 80 MHz only six channels exist in total and only two avoid DFS (36–48 and 149–161), so neighbors would have to share.
 
 3. Check that the address, mask and gateway are still right for the network behind AP-C, ping the gateway, and use the application again. The unchanged SSID proves nothing by itself: two APs can advertise one SSID and place clients in different VLANs. Here it works because the scenario puts all four APs on the same client LAN.
 

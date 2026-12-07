@@ -5,7 +5,7 @@ title: "Components & topologies"
 subtitle: Understand the equipment in a network and follow traffic through a small office, a campus, and a data center.
 part: foundations
 domain: infra
-minutes: { lesson: 85, lab: 35 }
+minutes: { lesson: 85, lab: 45 }
 summary: Learn what switches, routers, firewalls, access points, controllers, endpoints, and servers do. Compare common network designs and check the power and connectivity a device needs.
 objectives:
   v1: ["1.1", "1.1.a", "1.1.b", "1.1.c", "1.1.d", "1.1.e", "1.1.f", "1.1.g", "1.1.h", "1.2", "1.2.a", "1.2.b", "1.2.c", "1.2.d", "1.2.e", "1.2.f"]

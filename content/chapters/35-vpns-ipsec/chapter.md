@@ -255,7 +255,7 @@ Here R-BR encrypted four more packets and decrypted none. Its own side is workin
 
 If both counters rise on both routers, the tunnel is carrying traffic in both directions. A failure beyond that point is an application, DNS or permission problem, not a VPN problem. The one VPN-specific exception is packet size: the extra headers make every packet larger, so a small ping can succeed while full-size packets exceed the path MTU.
 
-When IKE itself fails, the usual causes are proposals with no algorithms in common, a mismatched pre-shared key, a wrong peer address, or a filter blocking UDP 500. Packet Tracer does not support the IKEv2 commands, so the lab supplies that output for you to read.
+When IKE itself fails, the usual causes are proposals with no algorithms in common, a mismatched pre-shared key, a wrong peer address, or a filter blocking UDP 500. Packet Tracer does not support the IKEv2 commands, so the lab builds the same tunnel with IKEv1 and verifies it with `show crypto isakmp sa` and `show crypto ipsec sa`.
 
 On the exam you will not troubleshoot a live tunnel, but this order of checks is also the best way to remember what each part of the framework does, and that is what the exam asks you to describe.
 

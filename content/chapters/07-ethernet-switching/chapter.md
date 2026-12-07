@@ -5,7 +5,7 @@ title: Ethernet switching
 subtitle: How source addresses build the MAC table and destination addresses determine forwarding.
 part: foundations
 domain: switching
-minutes: { lesson: 95, lab: 40 }
+minutes: { lesson: 95, lab: 45 }
 summary: Follow frames through a switched LAN, distinguish learning from forwarding, read the MAC address table, and investigate flooding, aging, and an incorrect static entry.
 objectives:
   v1: ["1.13", "1.13.a", "1.13.b", "1.13.c", "1.13.d"]
@@ -174,7 +174,7 @@ SW1# show mac address-table vlan 10
 SW1# show mac address-table aging-time
 ```
 
-The last command confirms the timer. A global value applies to every VLAN unless a per-VLAN value is listed beneath it.
+The last command confirms the timer on real IOS; Packet Tracer rejects it, so the lab works aging on paper. A global value applies to every VLAN unless a per-VLAN value is listed beneath it.
 
 ```output SW1# show mac address-table aging-time
 Global Aging Time:  300     ← seconds; the default

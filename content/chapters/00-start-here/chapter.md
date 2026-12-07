@@ -5,7 +5,7 @@ title: Start here
 subtitle: Choose your exam track, prepare your lab, and learn a reliable configuration workflow.
 part: start
 domain: none
-minutes: { lesson: 45, lab: 25 }
+minutes: { lesson: 45, lab: 45 }
 summary: Set up Packet Tracer, build a first LAN, navigate Cisco IOS, and distinguish the active configuration, the saved configuration, and the lab project. Establish a repeatable method for studying and verifying your work.
 objectives:
   v1: []

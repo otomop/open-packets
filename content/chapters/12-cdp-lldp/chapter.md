@@ -5,7 +5,7 @@ title: "CDP & LLDP"
 subtitle: "Identify adjacent devices, verify both ends of a link, and correct network documentation."
 part: switching
 domain: switching
-minutes: { lesson: 70, lab: 45 }
+minutes: { lesson: 70, lab: 50 }
 summary: "Configure CDP and LLDP, interpret local and remote neighbor fields, assess cached evidence and management reachability, and build an accurate link inventory."
 objectives:
   v1: ["2.3"]
@@ -32,7 +32,7 @@ Earlier chapters built links and tested them with ping. This chapter adds a diff
 
 ## What neighbor discovery tells you
 
-Chapter 11 gave each switch a management SVI. Neighbor discovery is a different kind of evidence: it tells you what is physically adjacent, whether or not IP works. A switch whose management SVI is unreachable still advertises itself to its neighbors. The lab reuses Chapter 11's SVI setup so you can compare the two.
+Chapter 11 gave each switch a management SVI. Neighbor discovery is a different kind of evidence: it tells you what is physically adjacent, whether or not IP works. A switch whose management SVI is unreachable still advertises itself to its neighbors. The lab gives both switches a management SVI, as Chapter 11 describes, so you can compare the two.
 
 A **neighbor discovery protocol** exchanges information over a local link. **Cisco Discovery Protocol (CDP)** is Cisco's discovery protocol; **Link Layer Discovery Protocol (LLDP)** is the vendor-neutral standard defined by IEEE 802.1AB. They are separate protocols. Enabling LLDP does not enable CDP, and a device running only one cannot discover advertisements sent only in the other format.
 

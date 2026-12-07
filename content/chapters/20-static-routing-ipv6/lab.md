@@ -2,14 +2,14 @@
 title: Route IPv6 between two LANs and diagnose a scoped next-hop error
 environment: packet-tracer
 devices: ["2 × Cisco 2911 routers (R1, R2)", "2 × Catalyst 2960 switches (SW1, SW2)", "2 × PCs (PC-A, PC-B)"]
-minutes: 45
+minutes: 55
 ---
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will build every route type from the lesson on two routers joined by a primary and a backup link: network routes in both directions, floating backups, a host route and a default route. Along the way you will see three faults from the lesson for yourself: a missing return route, a failed primary link, and a link-local next hop paired with the wrong interface.
 
-The core lab, Steps 1–8, takes about 45 minutes: you enable IPv6 routing, add network routes in both directions, find the missing return route, add floating backups, fail the primary and restore it, then save. The optional extension, Steps 9–14, adds about 35 minutes: a host route with the wrong scoped next hop and its repair, a default route to a test loopback, and cleanup.
+The core lab, Steps 1–10, takes about 55 minutes: you enable IPv6 routing, add network routes in both directions, find the missing return route, add floating backups, fail the primary and restore it, then add a host route with the wrong scoped next hop, diagnose it and repair it. The optional extension, Steps 11–14, adds about 20 minutes: a default route to a test loopback, cleanup and a saved baseline.
 
 Start a new Packet Tracer project. The layout is the one from the IPv4 static-routing chapter, but all the IPv6 configuration is given here. Before each step, predict which route the router will use, then compare your prediction with the output.
 
@@ -282,9 +282,7 @@ Once Gi0/0 is up on both routers, each reinstalls its distance-1 route within a 
 {"status":"Primary restored","tone":"ok","focus":["R1","R2"],"chips":[{"node":"R1","text":"Gi0/0 shut","tone":"bad","until":0}],"flows":[{"event":["R1","R2"],"wait":1.2,"tags":{"R1":"Gi0/0 up · distance 1 via fe80::2","R2":"Gi0/0 up · distance 1 via fe80::1"}},{"path":["PCA","SW1","R1","R2","SW2","PCB"],"via":[null,null,2,null,null],"back":true,"label":"PC-A pings PC-B","tags":{"R1":"2001:db8:20::/64 via fe80::2 Gi0/0"},"backTags":{"R2":"2001:db8:10::/64 via fe80::1 Gi0/0"}},{"path":["PCB","SW2","R2","R1","SW1","PCA"],"via":[null,null,2,null,null],"back":true,"label":"PC-B pings PC-A"}],"rows":[["Installed on both","Distance 1 via Gi0/0","ok"],["Floating routes","Still in running-config"],["Both PC pings","Succeed","ok"]]}
 ```
 
-This completes the core lab. Save the routers with `copy running-config startup-config` on R1 and on R2, and save the project as `20-ipv6-static-baseline.pkt`. Steps 9–14 are the optional extension; they start from this baseline and return to it in Step 13.
-
-## Step 9: Extension: Introduce a host route with the wrong scoped neighbor
+## Step 9: Introduce a host route with the wrong scoped neighbor
 
 This step adds a host route for PC-B that contains a deliberate mistake: it pairs R2's **primary** link-local address, `fe80::2`, with R1's **backup** interface, Gi0/1. IOS accepts the command. Before typing it, predict which route R1 will use for PC-B and which for R2's LAN address `2001:db8:20::1`, and whether distance 200 stops the /128 from being used.
 
@@ -309,7 +307,7 @@ In Packet Tracer 9.0.1 the table lists `S 2001:DB8:20::12/128 [200/0]` with `via
 {"status":"Wrong /128 next hop","tone":"bad","focus":["R1"],"chips":[{"node":"R2","text":"Gi0/1 is fe80::3"}],"flows":[{"path":["PCA","SW1","R1","R2"],"via":[null,null,3],"label":"PC-A pings 2001:db8:20::12","tags":{"R1":"/128 wins · fe80::2 on Gi0/1"},"stop":"R1","stopText":"Cannot resolve fe80::2 on Gi0/1"},{"path":["PCA","SW1","R1","R2"],"via":[null,null,2],"back":true,"label":"PC-A pings 2001:db8:20::1","tags":{"R1":"Not in the /128 · /64 via Gi0/0"}}],"rows":[["R1 → 2001:db8:20::12","/128 · distance 200 · Gi0/1 fe80::2","bad"],["R2 Gi0/1 link-local","fe80::3, not fe80::2"],["PC-A → PC-B","Fails: next hop unresolved","bad"],["PC-A → 2001:db8:20::1","Works via the /64 primary","ok"]]}
 ```
 
-## Step 10: Extension: Repair the host next hop and verify longest match
+## Step 10: Repair the host next hop and verify longest match
 
 ```ios R1
 R1# configure terminal
@@ -324,6 +322,8 @@ R1# show ipv6 route 2001:db8:20::12
 
 If you trace the path, read the result with care. Each hop shows the address of the interface that router uses to send its answer back to you. From PC-A, `tracert 2001:db8:20::12` shows `2001:DB8:12::2` as the second hop, because R2 answers PC-A over the primary link. From PC-B, `tracert 2001:db8:10::11` shows `2001:DB8:13::1`, because R1 answers PC-B through the /128 over the backup link. The two traces together show the two directions using different links.
 :::
+
+This completes the core lab. If you stop here, remove the host route on R1 with `no ipv6 route 2001:db8:20::12/128 gigabitethernet0/1 fe80::3 200`, so that each router keeps only its primary and floating routes. Then save the routers with `copy running-config startup-config` on R1 and on R2, and save the project as `20-ipv6-static-baseline.pkt`. Steps 11–14 are the optional extension; if you continue, keep the host route, because Step 12 checks it against the default route and Step 13 removes it.
 
 ```state
 {"status":"Host route repaired","tone":"ok","focus":["R1"],"flows":[{"path":["PCA","SW1","R1","R2","SW2","PCB"],"via":[null,null,3,null,null],"label":"PC-A pings PC-B","tags":{"R1":"/128 · fe80::3 on Gi0/1"}},{"path":["PCB","SW2","R2","R1","SW1","PCA"],"via":[null,null,2,null,null],"tone":"reply","label":"Reply over the primary","tags":{"R2":"2001:db8:10::/64 via fe80::1 Gi0/0"}}],"rows":[["R1 → 2001:db8:20::12","/128 via fe80::3 Gi0/1","ok"],["Rest of LAN B","/64 via fe80::2 Gi0/0"],["Reply path","Primary: a valid asymmetry"]]}
@@ -440,6 +440,8 @@ Before configuring anything, write the two R1 routes with their next hops and in
 
 As a separate paper comparison, replace R1's original LAN-B primary with the global-next-hop-only form through `2001:db8:12::2`. Identify its resolving prefix and explain why `fe80::2` cannot omit the interface in the same way.
 
+As a second paper question: suppose R1 later learns LAN B through OSPFv3 over the primary link, and you want the static route through Gi0/1 to stay a backup to it. Which distance would you give the static route, and why would distance 5 be wrong?
+
 :::solution
 R1's service routes are `2001:db8:77::7/128` through Gi0/0 `fe80::2` at ordinary distance 1 and Gi0/1 `fe80::3` at distance 25. R2 already returns to PC-A's `2001:db8:10::/64` through the appropriate primary or distance-5 backup. The two routers' distances need not match; each makes its own local selection.
 
@@ -493,4 +495,6 @@ R2# show ipv6 route
 The original primary and floating LAN routes remain. Recheck both PC pings, save each router separately, and save the project.
 
 For the paper comparison, `ipv6 route 2001:db8:20::/64 2001:db8:12::2` resolves through connected `2001:db8:12::/64`. In this cleaned topology no default or alternative resolver exists, so primary-link loss removes that resolver and makes the backup eligible. A link-local next hop must include its local exit interface. This paper comparison does not change the saved device configuration.
+
+For the second question, OSPF's administrative distance is 110, so the floating static route needs a higher distance, for example `ipv6 route 2001:db8:20::/64 gigabitethernet0/1 fe80::3 130`. At distance 5 the static route would beat the OSPF route and be used all the time, so it would not be a backup.
 :::

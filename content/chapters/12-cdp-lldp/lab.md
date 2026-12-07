@@ -2,13 +2,13 @@
 title: Discover neighbors and correct a link inventory
 environment: packet-tracer
 devices: ["2 × Catalyst 2960 switches (SW1, SW2)", "1 × Cisco 2911 router (R1)", "1 × PC-PT (PC-A)"]
-minutes: 45
+minutes: 50
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 Build one small management LAN, collect neighbor evidence from both switches, and correct a deliberately inaccurate connection record. Then create one-way LLDP visibility and restore it without changing IP addressing.
 
-Packet Tracer runs both CDP and LLDP on these models. Where it lacks a single show command, the step gives the alternative; do not treat a missing simulator command as a cabling fault. The output quoted in this lab is what the 2960, the 2911 and the PC print in Packet Tracer 9.0.1; other versions may word it differently.
+Packet Tracer runs both CDP and LLDP on these models. Where it lacks a single show command, the step gives the alternative; do not treat a missing simulator command as a cabling fault. The output quoted in this lab is what the 2960, the 2911 and the PC print in Packet Tracer 9.0.1; other versions may word it differently. Step 3's inherited record was replaced in December 2026; it is answered from your own Step 2 tables. Step 4's management-address fault was added in December 2026 and has not yet been run in Packet Tracer.
 
 ## Topology
 
@@ -57,6 +57,7 @@ SW1(config-if)# no shutdown
 SW1(config-if)# exit
 SW1(config)# ip default-gateway 192.168.12.1
 SW1(config)# end
+SW1# show ip interface brief | include up
 ```
 
 ```ios SW2
@@ -124,14 +125,16 @@ SW1 may also list a device called `Switch` on Gi0/1. That is SW2 under its facto
 
 ## Step 3: Correct an inaccurate drawing
 
-Treat this as the inherited record: **SW1 Gi0/1 → R1 Gi0/0**, and **SW1 Gi0/2 → SW2 Gi0/1**. Create a correction table with the old claim, your observation, the reverse observation, and the proposed connection. Keep the command's device name attached to each local interface.
+Treat this as the inherited record, written before the last recabling: **SW1 Gi0/1 → SW2 Gi0/1**, **SW1 Gi0/2 → R1 Gi0/1**, and **SW1 Fa0/1 → PC-A Fa0**. Create a correction table with the old claim, your observation, the reverse observation, and the proposed connection. Keep the command's device name attached to each local interface. Mark any claim the neighbor tables cannot confirm, and say what other evidence you would use.
 
 :::solution Compare your correction table
-Both records are wrong. The supported corrections are **SW1 Gi0/2 → R1 Gi0/0** and **SW1 Gi0/1 → SW2 Gi0/2**. Your table includes evidence from both ends, rather than merely copying the workspace drawing.
+The first two claims each have the right local port and the wrong far end. SW1's table shows SW2 on local Gi0/1 with port ID Gi0/2, and SW2's table shows SW1 on local Gi0/2 with port ID Gi0/1, so the correction is **SW1 Gi0/1 → SW2 Gi0/2**. SW1's table shows R1 on local Gi0/2 with port ID Gi0/0, and R1's table confirms local Gi0/0, so the correction is **SW1 Gi0/2 → R1 Gi0/0**. Both are now confirmed from both ends.
+
+The third claim may be right, but CDP cannot confirm it: PC-A runs no discovery protocol, so no table lists it. Use other evidence, such as PC-A's MAC address (from `ipconfig /all`) learned on Fa0/1 in `show mac address-table`, or the cable itself.
 :::
 
 ```state
-{"status":"Inherited record to check","focus":["S1"],"chips":[{"node":"S2","text":"Inherited: SW1 Gi0/2 → SW2 Gi0/1"},{"node":"R","text":"Inherited: SW1 Gi0/1 → R1 Gi0/0"}],"rows":[["Evidence","Neighbor tables from both ends"],["Correction table","Claim · observation · reverse · proposal"]]}
+{"status":"Inherited record to check","focus":["S1"],"chips":[{"node":"S2","text":"Inherited: SW1 Gi0/1 → SW2 Gi0/1"},{"node":"R","text":"Inherited: SW1 Gi0/2 → R1 Gi0/1"},{"node":"P","text":"Inherited: SW1 Fa0/1 → PC-A"}],"rows":[["Evidence","Neighbor tables from both ends"],["Correction table","Claim · observation · reverse · proposal"]]}
 ```
 
 ## Step 4: Separate advertised addresses from reachability
@@ -148,11 +151,42 @@ From PC-A, ping `192.168.12.11`, `.12`, and `.1` using the full addresses. Recor
 :::expected
 The detailed record for SW2 reads `Device ID: SW2`, `IP address : 192.168.12.12`, `Platform: cisco 2960, Capabilities: Switch` and `Interface: GigabitEthernet0/1, Port ID (outgoing port): GigabitEthernet0/2`, followed by the holdtime, the IOS version, `advertisement version: 2` and `Duplex: full`. R1's record shows `IP address : 192.168.12.1` and `Platform: cisco C2900, Capabilities: Router`. The output pauses at `--More--`.
 
-With the given address plan and operational VLAN, repeated pings should receive replies. The first ping to an address can lose an echo or two while ARP resolves: SW1's first attempt can print `..!!!` and `Success rate is 60 percent (3/5)`, and PC-A's can begin with one `Request timed out.` Repeat the ping and every echo is answered. PC-A's replies show `TTL=255`. That is additional IP evidence. Discovery could still work if you introduced a management-address error, so the neighbor table is not the reason the ping succeeds.
+With the given address plan and operational VLAN, repeated pings should receive replies. The first ping to an address can lose an echo or two while ARP resolves: SW1's first attempt can print `..!!!` and `Success rate is 60 percent (3/5)`, and PC-A's can begin with one `Request timed out.` Repeat the ping and every echo is answered. PC-A's replies show `TTL=255`. That is additional IP evidence. The neighbor table is not the reason the ping succeeds, as the next test shows.
+:::
+
+Now give SW2 a management address in the wrong subnet, as a typing slip would. Predict three things: whether SW1 still lists SW2, which address SW1's detail record shows, and whether SW1 can ping SW2.
+
+```ios SW2
+SW2# configure terminal
+SW2(config)# interface vlan 1
+SW2(config-if)# ip address 192.168.21.12 255.255.255.0
+SW2(config-if)# end
+```
+
+Wait one CDP interval, 60 seconds, so SW2's next advertisement reaches SW1. Then on SW1:
+
+```ios SW1
+SW1# show cdp neighbors
+SW1# show cdp neighbors detail
+SW1# ping 192.168.12.12
+SW1# ping 192.168.21.12
+```
+
+:::expected
+SW1 still lists SW2 on local Gi0/1, port ID Gi0/2: the cable and CDP are untouched. The detail record now advertises `192.168.21.12`, the address SW2 actually has. Both pings fail. Nothing owns 192.168.12.12 any more, and 192.168.21.12 is outside SW1's subnet, so SW1 sends it to its gateway R1, which has no route to that network. A fresh neighbor entry proves adjacency, not IP reachability. The detail record is still useful here: it shows the wrong address without a login to SW2.
+
+Restore SW2's address, then repeat SW1's ping to 192.168.12.12; it succeeds again.
+
+```ios SW2
+SW2# configure terminal
+SW2(config)# interface vlan 1
+SW2(config-if)# ip address 192.168.12.12 255.255.255.0
+SW2(config-if)# end
+```
 :::
 
 ```state
-{"status":"Management pings succeed","tone":"ok","focus":["S1","P"],"flows":[{"path":["S1","S2"],"back":true,"label":"SW1 pings 192.168.12.12"},{"path":["P","S1"],"back":true,"label":"PC-A pings 192.168.12.11"},{"path":["P","S1","S2"],"back":true,"label":"PC-A pings 192.168.12.12"},{"path":["P","S1","R"],"back":true,"label":"PC-A pings 192.168.12.1"}],"rows":[["SW1 → 192.168.12.12","Replies","ok"],["PC-A → .11, .12, .1","Replies","ok"],["Why they work","Address plan and VLAN, not CDP"]]}
+{"status":"Management pings succeed","tone":"ok","focus":["S1","P"],"flows":[{"path":["S1","S2"],"back":true,"label":"SW1 pings 192.168.12.12"},{"path":["P","S1"],"back":true,"label":"PC-A pings 192.168.12.11"},{"path":["P","S1","S2"],"back":true,"label":"PC-A pings 192.168.12.12"},{"path":["P","S1","R"],"back":true,"label":"PC-A pings 192.168.12.1"}],"rows":[["SW1 → 192.168.12.12","Replies","ok"],["PC-A → .11, .12, .1","Replies","ok"],["Why they work","Address plan and VLAN, not CDP"],["SW2 at 192.168.21.12","CDP still lists SW2 · ping fails","bad"],["SW2 restored","192.168.12.12 replies","ok"]]}
 ```
 
 ## Step 5: Inspect the configured timers and cached lifetime

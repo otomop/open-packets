@@ -1,14 +1,14 @@
 ---
 title: Follow an IPv4 exchange across two LANs
 environment: packet-tracer
-devices: ["1 × 2911 router (R1)", "2 × Catalyst 2960 (SW1, SW2)", "2 × PC-PT (PC-A, PC-B)"]
-minutes: 30
+devices: ["1 × 2911 router (R1)", "2 × Catalyst 2960 (SW1, SW2)", "2 × PC-PT (PC-A, PC-B)", "1 × Server-PT (Server-B)"]
+minutes: 45
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build two Ethernet LANs connected by one router, ping across them, and watch one packet in Simulation mode to see the layers and the addresses that change at R1. PC-B plays the role called Server-B in the lesson; no application server is needed for a ping.
+Build two Ethernet LANs connected by one router, ping across them, and watch one packet in Simulation mode to see the layers and the addresses that change at R1. Then add the lesson's web server, Server-B, and follow a web request to see the Layer 4 header that a ping does not have.
 
-**Steps 1–4 are the core lab, about 30 minutes.** Steps 5–8 are optional extensions: they compare local and remote delivery, give you a first look at the three tables the lesson named, and break and repair a gateway. Chapters 04, 07 and 17 teach those tables properly.
+**Steps 1–5 are the core lab, about 45 minutes.** Steps 6–9 are optional extensions: they compare local and remote delivery, give you a first look at the three tables the lesson named, and break and repair a gateway. Chapters 04, 07 and 17 teach those tables properly.
 
 The router commands in Step 2 are supplied setup, not a memory test. Read what each line does, then use the network. Chapter 04 teaches IPv4 addressing and Chapter 08 the IOS command line.
 
@@ -24,17 +24,19 @@ Use a new project with the listed device models. The commands assume their inter
     { "id": "SW1", "kind": "switch", "label": "SW1", "x": 3.5, "y": 3 },
     { "id": "R1", "kind": "router", "label": "R1", "sub": "2911", "x": 6, "y": 3, "highlight": true },
     { "id": "SW2", "kind": "switch", "label": "SW2", "x": 8.5, "y": 3 },
-    { "id": "PCB", "kind": "pc", "label": "PC-B", "sub": "192.168.20.20/24", "x": 11, "y": 3 }
+    { "id": "PCB", "kind": "pc", "label": "PC-B", "sub": "192.168.20.20/24", "x": 11, "y": 2 },
+    { "id": "SRV", "kind": "server", "label": "Server-B", "sub": "192.168.20.30/24 · Step 5", "x": 11, "y": 4.5 }
   ],
   "links": [
     { "from": "PCA", "to": "SW1", "label": "Copper straight-through", "fromLabel": "Fa0", "toLabel": "Fa0/1" },
     { "from": "SW1", "to": "R1", "label": "Copper straight-through", "fromLabel": "Fa0/24", "toLabel": "Gi0/0" },
     { "from": "R1", "to": "SW2", "label": "Copper straight-through", "fromLabel": "Gi0/1", "toLabel": "Fa0/24" },
-    { "from": "SW2", "to": "PCB", "label": "Copper straight-through", "fromLabel": "Fa0/1", "toLabel": "Fa0" }
+    { "from": "SW2", "to": "PCB", "label": "Copper straight-through", "fromLabel": "Fa0/1", "toLabel": "Fa0" },
+    { "from": "SW2", "to": "SRV", "label": "Copper straight-through", "fromLabel": "Fa0/2", "toLabel": "Fa0" }
   ] }
 ```
 
-Use copper straight-through cables for all four links shown. Select the ports explicitly.
+Use copper straight-through cables for all links shown. Select the ports explicitly. Server-B is added in Step 5; build the rest first.
 
 | Device | Interface | IPv4 address | Mask | Gateway |
 |---|---|---|---|---|
@@ -42,6 +44,7 @@ Use copper straight-through cables for all four links shown. Select the ports ex
 | R1 | GigabitEthernet0/0 | 192.168.10.1 | 255.255.255.0 | — |
 | R1 | GigabitEthernet0/1 | 192.168.20.1 | 255.255.255.0 | — |
 | PC-B | FastEthernet0 | 192.168.20.20 | 255.255.255.0 | 192.168.20.1 |
+| Server-B | FastEthernet0 | 192.168.20.30 | 255.255.255.0 | 192.168.20.1 |
 
 The switches need no configuration beyond a hostname: every port starts in the same default LAN. R1 needs no routing configuration to reach its two directly connected subnets.
 
@@ -122,12 +125,14 @@ Switch to **Simulation** mode. In the event filters, show only **ARP** and **ICM
 ping 192.168.20.20
 ```
 
-Click **Capture/Forward** (or the step-forward control in your version) to move the packets one step at a time. Click the ICMP envelope when it is on the PC-A to SW1 link, and again when it is on the R1 to SW2 link. The **OSI Model** tab shows which layers each device used: PC-A uses all of them, the switches stop at Layer 2, and R1 goes up to Layer 3. The **Outbound PDU Details** tab shows the Ethernet and IP headers.
+Click **Capture/Forward** (or the step-forward control in your version) to move the packets one step at a time. Click the ICMP envelope when it is on the PC-A to SW1 link, again on the SW1 to R1 link, and again on the R1 to SW2 link. Compare the first two: SW1 should have changed nothing. The **OSI Model** tab shows which layers each device used: PC-A uses all of them, the switches stop at Layer 2, and R1 goes up to Layer 3. The **Outbound PDU Details** tab shows the Ethernet and IP headers.
 
 Record the source MAC, destination MAC, source IP, destination IP and TTL on both sides of R1. If an ARP request appears first, note which IP address it asks for. If a device already has the MAC in its ARP cache, no ARP request appears.
 
 :::expected
-On LAN-A, the frame goes from PC-A's MAC to R1's Gi0/0 MAC. On LAN-B, it goes from R1's Gi0/1 MAC to PC-B's MAC. The IP addresses are 192.168.10.10 → 192.168.20.20 on both sides, and the TTL is one lower after R1.
+On LAN-A, the frame goes from PC-A's MAC to R1's Gi0/0 MAC, and it is identical before and after SW1: a switch forwards a frame without rewriting it. On LAN-B, it goes from R1's Gi0/1 MAC to PC-B's MAC. The IP addresses are 192.168.10.10 → 192.168.20.20 on both sides, and the TTL is one lower after R1.
+
+The unit you inspected at Layer 3 is a **packet**; the Ethernet header and FCS around it make a **frame** at Layer 2, sent as **bits** at Layer 1. ICMP has no transport header, so there is no segment in this exchange. Step 5 adds one.
 :::
 
 If your version does not show every field, compare with this worksheet. It is not a capture; the device names stand for interface MAC addresses.
@@ -137,13 +142,36 @@ If your version does not show every field, compare with this worksheet. It is no
 | LAN-A, before R1 | PC-A → R1 Gi0/0 | 192.168.10.10 → 192.168.20.20 | 128 |
 | LAN-B, after R1 | R1 Gi0/1 → PC-B | 192.168.10.10 → 192.168.20.20 | 127 |
 
-Switch back to **Realtime** mode and run the ping again. Replies show `TTL=127`. The first ping may lose a reply while ARP completes. Save the project as **01-models-complete.pkt**. This ends the core lab.
+Switch back to **Realtime** mode and run the ping again. Replies show `TTL=127`. The first ping may lose a reply while ARP completes.
 
 ```state
 {"status":"Routed through R1","tone":"ok","cabled":true,"addressed":true,"focus":["R1"],"flows":[{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings 192.168.20.20","tags":{"PCA":"Frame to R1's LAN-A MAC","R1":"New frame to PC-B's MAC · TTL − 1"}}],"rows":[["Ethernet, before R1","PC-A → R1 Gi0/0"],["Ethernet, after R1","R1 Gi0/1 → PC-B"],["IPv4, both sides","192.168.10.10 → 192.168.20.20"],["TTL (worksheet)","128 → 127"]]}
 ```
 
-## Step 5: Extension: Compare local and remote delivery
+## Step 5: Follow a web request through R1
+
+Add a **Server-PT** named Server-B and connect its FastEthernet0 to SW2 Fa0/2 with a copper straight-through cable. In **Desktop → IP Configuration**, give it 192.168.20.30, mask 255.255.255.0 and gateway 192.168.20.1. Under **Services → HTTP**, check that HTTP is **On**.
+
+Before you browse, predict for the request from PC-A: the TCP destination port, which device chooses the source port, and which of these R1 will change: MAC addresses, IP addresses, TTL, TCP ports.
+
+In **Simulation** mode, set the event filters to **ARP**, **TCP** and **HTTP**. On PC-A, open **Desktop → Web Browser** and go to `http://192.168.20.30`. Step through the events. Click the first TCP envelope (the SYN) when it is on the PC-A to SW1 link, and again when it is on the R1 to SW2 link. Record on each side the source and destination MAC, IP and TCP port. Open the **OSI Model** tab at PC-A and note the highest layer used now.
+
+| Location of the same TCP segment | Ethernet source → destination | IPv4 source → destination | TCP source → destination port |
+|---|---|---|---|
+| LAN-A, before R1 | Record | Record | Record |
+| LAN-B, after R1 | Record | Record | Record |
+
+:::expected
+The destination port is **80** on both sides of R1, and the source port is the same temporary number that PC-A chose. The IP addresses are 192.168.10.10 → 192.168.20.30 on both sides. The MAC addresses change at R1, exactly as for the ping, and the TTL drops by one. R1 reads the IP header to route the packet but never changes the TCP ports: only the end hosts use them. PC-A's OSI Model tab now shows Layer 4 (TCP), because the request is a **segment** inside the packet. The browser displays Server-B's default page.
+
+Switch back to **Realtime** mode and save the project as **01-models-complete.pkt**. This ends the core lab.
+:::
+
+```state
+{"status":"Web request through R1","tone":"ok","cabled":true,"addressed":true,"focus":["PCA","R1","SRV"],"flows":[{"path":["PCA","SW1","R1","SW2","SRV"],"back":true,"label":"http://192.168.20.30","tags":{"PCA":"TCP to port 80 · own source port","R1":"New frame · TTL − 1 · ports untouched"},"backTags":{"SRV":"Reply from port 80"}}],"rows":[["TCP ports","Same on both sides of R1","ok"],["MAC addresses","Change at R1"],["IPv4 addresses","Unchanged end to end"],["Highest layer at PC-A","Layer 4 TCP and above"]]}
+```
+
+## Step 6: Extension: Compare local and remote delivery
 
 From PC-A, ping **192.168.10.1**, R1's own address on LAN-A. Use Simulation mode to inspect the request and compare it with the request to PC-B.
 
@@ -157,7 +185,7 @@ Both pings get replies. A frame sent to the gateway's MAC does not mean the pack
 {"status":"Local and remote","tone":"ok","cabled":true,"addressed":true,"focus":["PCA","R1"],"flows":[{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"Repeat ping 192.168.20.20","tags":{"PCA":"R1 LAN-A MAC · to 192.168.20.20","R1":"Forwards toward PC-B"}},{"path":["PCA","SW1","R1"],"back":true,"label":"Ping 192.168.10.1","tags":{"PCA":"R1 LAN-A MAC · to 192.168.10.1"},"backTags":{"R1":"Request was for R1 itself"}}],"rows":[["To 192.168.20.20","Forwarded toward PC-B","ok"],["To 192.168.10.1","For R1 itself","ok"],["Frame destination, both","R1's LAN-A MAC"]]}
 ```
 
-## Step 6: Extension: Look at the three tables
+## Step 7: Extension: Look at the three tables
 
 This step previews tables that Chapters 04, 07 and 17 teach. Run:
 
@@ -177,14 +205,14 @@ SW2# show mac address-table
 On each PC, run `arp -a`. Do not try to read every column. For each table, find one row you recognize and say which question it answers: which interface leads to a subnet (routing table), which MAC belongs to a local IP (ARP), or which switch port leads to a MAC (MAC address table).
 
 :::expected
-R1's routing table lists 192.168.10.0/24 and 192.168.20.0/24 as connected. R1's ARP table holds PC-A's and PC-B's MACs. SW1 lists PC-A's MAC on Fa0/1 and R1's LAN-A MAC on Fa0/24. PC-A's ARP cache holds the gateway's MAC, not PC-B's.
+R1's routing table lists 192.168.10.0/24 and 192.168.20.0/24 as connected. R1's ARP table holds the MACs of the hosts it has forwarded to or from, such as PC-A, PC-B and Server-B, plus one row for each of its own two interfaces, shown with age `-`. A dynamic MAC table entry is removed after five minutes without traffic from that host, so ping again just before `show mac address-table` if a row is missing. SW1 lists PC-A's MAC on Fa0/1 and R1's LAN-A MAC on Fa0/24. PC-A's ARP cache holds the gateway's MAC, not PC-B's.
 :::
 
 ```state
 {"status":"Three tables","cabled":true,"addressed":true,"focus":["R1","SW1","SW2"],"chips":[{"node":"PCA","text":"arp -a"},{"node":"SW1","text":"show mac address-table"},{"node":"R1","text":"show ip route · show arp"},{"node":"SW2","text":"show mac address-table"},{"node":"PCB","text":"arp -a"}],"rows":[["Routing table","Subnet → interface"],["ARP table","IP → MAC"],["MAC address table","MAC → switch port"],["SW1 learns","PC-A on Fa0/1 · R1 LAN-A on Fa0/24"]]}
 ```
 
-## Step 7: Extension: Break the return path
+## Step 8: Extension: Break the return path
 
 In PC-B's IP Configuration, change only the gateway from **192.168.20.1** to the unused address **192.168.20.254**. Keep its address and mask.
 
@@ -198,7 +226,7 @@ PC-B still reaches 192.168.20.1, because that address is in its own subnet and n
 {"status":"Return-path fault","tone":"bad","cabled":true,"addressed":true,"focus":["PCB"],"flows":[{"event":["PCB"],"wait":1.6,"tags":{"PCB":"Gateway set to 192.168.20.254"}},{"path":["PCB","SW2","R1"],"back":true,"label":"PC-B pings 192.168.20.1","tags":{"PCB":"Local destination · direct"}},{"path":["PCA","SW1","R1","SW2","PCB"],"back":true,"label":"PC-A pings PC-B","backStop":"PCB","backStopText":"Reply off subnet · gateway unavailable"}],"chips":[{"node":"PCB","text":"gateway 192.168.20.1","until":0},{"node":"PCB","text":"gateway 192.168.20.254","tone":"bad","from":0}],"rows":[["PC-B to 192.168.20.1","Replies: local destination","ok"],["PC-A to PC-B","No reply: gateway unavailable","bad"],["Changed","PC-B gateway only"]]}
 ```
 
-## Step 8: Extension: Restore and verify
+## Step 9: Extension: Restore and verify
 
 Restore PC-B's gateway to **192.168.20.1**. Ping PC-A to PC-B and PC-B to PC-A. Save the project as **01-models-extension.pkt**, so the core lab's file stays as you left it.
 

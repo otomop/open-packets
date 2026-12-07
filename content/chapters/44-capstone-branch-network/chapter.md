@@ -5,7 +5,7 @@ title: "Capstone: the branch network"
 subtitle: Combine switching, routing, addressing, translation and access policy, then verify the complete path.
 part: capstone
 domain: none
-minutes: { lesson: 115, lab: 300 }
+minutes: { lesson: 115, lab: 345 }
 summary: Build a small branch and HQ network, record expected behavior, and diagnose separate trunk, OSPF and ACL faults from evidence.
 objectives:
   v1: ["1.6", "2.1", "2.1.c", "2.2", "2.4", "2.5", "3.3", "3.4", "4.2", "4.3", "4.5", "4.6", "4.8", "5.3", "5.6"]

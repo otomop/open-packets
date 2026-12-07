@@ -5,7 +5,7 @@ title: The routing table
 subtitle: Read route entries, distinguish route selection from forwarding, and verify the chosen path.
 part: routing
 domain: routing
-minutes: { lesson: 95, lab: 50 }
+minutes: { lesson: 95, lab: 60 }
 summary: Interpret destination prefixes, route codes, next hops, administrative distance and metrics. Work through overlapping routes, defaults and equal-cost paths, then use routing and forwarding evidence to diagnose a controlled failure.
 objectives:
   v1: ["3.1", "3.1.a", "3.1.b", "3.1.c", "3.1.d", "3.1.e", "3.1.f", "3.1.g", "3.2", "3.2.a", "3.2.b", "3.2.c"]

@@ -2,12 +2,16 @@
 title: "Separate management access from forwarding"
 environment: mixed
 devices: ["2 × Packet Tracer 2911 routers", "2 × Packet Tracer PCs", "Paper architecture worksheet"]
-minutes: 45
+minutes: 60
 ---
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-This lab makes the three planes visible on two routers. You build OSPF (control plane), ping across it (data plane), then block one SSH source with a VTY ACL (management plane) and see that forwarding and OSPF carry on untouched. The core lab, Steps 1–6, takes about 45 minutes and ends with management access restored and verified. The optional extension, Steps 7–10, adds about 30 minutes: you find and fix configuration drift, work a paper exercise on controller APIs and VXLAN overhead, and save the result. The OSPF and SSH configuration is revision from chapters 21 and 08. Packet Tracer cannot emulate a controller or VXLAN, so those parts stay on paper.
+This lab makes the three planes visible on two routers. You build OSPF (control plane), ping across it (data plane), then block one SSH source with a VTY ACL (management plane) and see that forwarding and OSPF carry on untouched. The OSPF and SSH configuration is revision from chapters 21 and 08.
+
+The core lab, Steps 1–7, takes about 60 minutes. Steps 1–6 (about 45 minutes, in Packet Tracer) end with management access restored and verified. Step 7 (about 15 minutes, on paper) covers what the exam asks you to describe: northbound and southbound APIs, the SD-Access, ACI and SD-WAN components, VXLAN overhead and the five management approaches. Packet Tracer has no VXLAN, and this lab does not use a controller, so those parts stay on paper.
+
+The optional extension, Steps 8–10, adds about 20 minutes: you find and fix configuration drift, apply only the difference and save the result.
 
 ## Topology
 
@@ -115,10 +119,10 @@ From PC-A's command window:
 ping 10.2.2.10
 ```
 
-From PC-B also run `ping 10.1.1.10`; record the two directed tests separately. Repeat after ARP learning. Record router interface counters before and after several attempts using `show interfaces gigabitethernet0/0`. In Simulation mode, filter ICMP and follow the packets through both routers.
+From PC-B also run `ping 10.1.1.10`; record the two directed tests separately. Repeat after ARP learning. In Simulation mode, filter ICMP and follow the packets through both routers.
 
 :::expected
-The PCs can communicate in both directions. Routers forward transit ICMP using installed information; they do not invoke a new OSPF calculation per echo. Counters include other traffic as well, so their total increase is not necessarily the exact number of your pings.
+The PCs can communicate in both directions. Routers forward transit ICMP using installed information; they do not invoke a new OSPF calculation per echo. For R1 and R2 the echoes are data-plane traffic: neither router is the source or the destination.
 :::
 
 ```state
@@ -203,13 +207,84 @@ Open a fresh SSH session and repeat the transit ping. Close the SSH session afte
 PC-A now matches the permit at sequence 15. Management access and transit forwarding both work. Counter changes can support the test, but cumulative counters alone do not identify the source of every packet.
 :::
 
-This completes the core. If you stop here, run `copy running-config startup-config` on R1 and R2 and save the Packet Tracer file; Step 10 does the same at the end of the extension.
-
 ```state
 {"status":"Management restored","tone":"ok","focus":["R2"],"flows":[{"event":["R2"],"wait":1.2,"tags":{"R2":"15 permit host 10.1.1.10"}},{"path":["A","R1","R2"],"back":true,"label":"Fresh ssh -l observer 10.2.2.1","tags":{"R2":"Matches permit 15 · VTY session"}},{"path":["A","R1","R2","B"],"back":true,"label":"PC-A pings PC-B"}],"roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"VTY ACL permits PC-B only","tone":"warn","until":0},{"node":"R2","text":"VTY ACL permits PC-B, PC-A","tone":"ok","from":0}],"rows":[["LAB-MGMT","10 PC-B · 15 PC-A · 20 deny any"],["New PC-A SSH","Matches permit 15","ok"],["Transit ping","Works","ok"]]}
 ```
 
-## Step 7: Extension: Identify drift before changing anything
+## Step 7: Map the architecture on paper
+
+Answer each part in your notebook before you open its solution.
+
+**Part A: northbound or southbound.** Label each exchange by its participants.
+
+1. A Python inventory script asks Catalyst Center for every switch through its REST Intent API.
+2. Catalyst Center pushes two `ntp server` lines to a switch over SSH.
+3. APIC sends policy to an ACI leaf switch with OpFlex.
+4. A ticketing system asks a controller's API to start a VLAN change job.
+5. A controller reads a router's interface counters with SNMP.
+6. An OpenFlow controller installs a flow entry in a switch.
+
+:::solution
+1 and 4 are northbound: an application talks to the controller. 2, 3, 5 and 6 are southbound: the controller talks to a managed device. The protocol does not decide the direction; the participants do.
+:::
+
+**Part B: name the component.** For each job, name the Cisco component or protocol.
+
+1. Records which SD-Access edge node each endpoint sits behind.
+2. Tunnels an endpoint's frame from one SD-Access edge to another.
+3. Carries the group tag that SD-Access policy is written against.
+4. Holds ACI policy; application packets never pass through it.
+5. In ACI, keeps two endpoint groups from talking until it permits them.
+6. Distributes routes and policy to SD-WAN edge routers with OMP.
+7. Authenticates a new SD-WAN router and points it to the controllers.
+8. Provides the SD-WAN GUI, API and configuration templates.
+9. The campus controller with Design, Policy, Provision and Assurance workflows.
+
+Then answer: the SD-WAN Manager is unreachable for an hour. What still works, and what does not?
+
+:::solution
+1. LISP, on the fabric control-plane node. 2. VXLAN. 3. The Cisco TrustSec scalable group tag (SGT). 4. APIC. 5. A contract between EPGs. 6. The SD-WAN Controller (formerly vSmart). 7. The Validator (formerly vBond). 8. The Manager (formerly vManage). 9. Catalyst Center (formerly DNA Center).
+
+Without the Manager, the edge routers keep their IPsec tunnels and the routes the Controllers send, so user traffic flows. You cannot change templates or push new configuration until it returns.
+:::
+
+**Part C: overlay overhead.** Use inner Ethernet 14, 802.1Q tag 4, VXLAN 8, UDP 8, outer IPv4 20 and outer IPv6 40 bytes.
+
+1. A 1400-byte inner IPv4 packet travels in an untagged inner frame over an IPv4 underlay. What is the outer IP packet size?
+2. The same packet travels in a tagged inner frame over an IPv6 underlay. What is the outer IP packet size?
+3. An IPv6 underlay link has an IP MTU of 1500 and carries tagged inner frames. What is the largest inner packet that crosses without fragmentation?
+4. Which addresses does an intermediate underlay router use to forward these packets?
+
+:::solution
+1. 1400 + 14 + 8 + 8 + 20 = 1450 bytes.
+2. 1400 + 14 + 4 + 8 + 8 + 40 = 1474 bytes.
+3. The overhead is 14 + 4 + 8 + 8 + 40 = 74 bytes, so 1500 − 74 = 1426 bytes.
+4. The outer source and destination, the tunnel endpoints. The inner addresses matter only at the egress edge. The underlay and overlay together, managed as one system, are the fabric.
+:::
+
+**Part D: management approaches.** Name every approach that applies: device-based, cloud-based, controller-based, automation-based or infrastructure as code.
+
+1. You changed R2's VTY ACL over its console in Step 5.
+2. Branch switches and access points are managed from a vendor dashboard hosted on the internet.
+3. A campus is provisioned from Catalyst Center templates.
+4. A nightly Ansible playbook collects `show version` from 200 routers.
+5. VLAN definitions live in reviewed files in Git, and a pipeline applies each approved change through a cloud dashboard's API.
+
+Finally: a management controller becomes unreachable, but one existing user flow still works. What does that working flow prove?
+
+:::solution
+1. Device-based. 2. Cloud-based, and controller-based because the dashboard coordinates many devices. 3. Controller-based. 4. Automation-based. 5. Infrastructure as code, and also automation-based and cloud-based: the approaches overlap.
+
+The working flow proves that forwarding on that path works at that moment. It does not prove that new devices can be provisioned, that new endpoints can authenticate or that later changes will reach the devices.
+:::
+
+This completes the core. If you stop here, run `copy running-config startup-config` on R1 and R2 and save the Packet Tracer file; Step 10 does the same at the end of the extension.
+
+```state
+{"status":"Architecture worksheet","roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"VTY ACL permits PC-B, PC-A"}],"rows":[["Part A","Northbound vs southbound"],["Part B","SD-Access · ACI · SD-WAN components"],["Part C","VXLAN overhead · outer addresses"],["Part D","Five management approaches"]]}
+```
+
+## Step 8: Extension: Identify drift before changing anything
 
 On paper, the approved description for R2 Gi0/1 is exactly `Branch-B LAN`. Read:
 
@@ -227,7 +302,7 @@ The fresh interface has no description, so it differs from approved intent. Exis
 {"status":"Drift: no description","focus":["R2"],"roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"VTY ACL permits PC-B, PC-A"},{"node":"R2","text":"Gi0/1 · no description","tone":"warn"}],"rows":[["Approved Gi0/1 description","Branch-B LAN"],["Running config","No description","warn"],["Addresses · OSPF · state","Already match","ok"],["Smallest change","Add the description only"]]}
 ```
 
-## Step 8: Extension: Apply and verify the intended metadata
+## Step 9: Extension: Apply and verify the intended metadata
 
 ```ios R2
 R2# configure terminal
@@ -245,20 +320,6 @@ The description matches, so a second comparison reports no difference. Entering 
 
 ```state
 {"status":"Description matches intent","tone":"ok","focus":["R2"],"flows":[{"event":["R2"],"wait":1.2,"tags":{"R2":"Gi0/1 description Branch-B LAN"}}],"roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"VTY ACL permits PC-B, PC-A"},{"node":"R2","text":"Gi0/1 · no description","tone":"warn","until":0},{"node":"R2","text":"Gi0/1 · Branch-B LAN","tone":"ok","from":0}],"rows":[["Gi0/1 description","Branch-B LAN","ok"],["Second comparison","No further change needed"],["Reapplying it","Same result · idempotent"]]}
-```
-
-## Step 9: Extension: Map the architecture on paper
-
-Draw an inventory application, controller and two managed switches. Label each interface by its participants without copying protocol names as the answer. Then draw an inner 1500-byte IPv4 packet carried in an untagged inner Ethernet frame through VXLAN over outer IPv4.
-
-Calculate the outer IP packet size using inner Ethernet 14, VXLAN 8, UDP 8 and outer IPv4 20 bytes. Identify which addresses an intermediate router uses. Finally explain what you can conclude when a management controller becomes unavailable but one existing user flow still works.
-
-:::solution
-Application/controller is northbound; controller/infrastructure is southbound. Outer IP length is 1500 + 14 + 8 + 8 + 20 = 1550 bytes. The intermediate router uses the outer destination. The working flow proves that particular forwarding path still works at that moment; it does not prove new endpoint discovery, authentication or later convergence. No VXLAN packets were generated by this Packet Tracer lab.
-:::
-
-```state
-{"status":"Paper architecture worksheet","roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"VTY ACL permits PC-B, PC-A"},{"node":"R2","text":"Gi0/1 · Branch-B LAN"}],"rows":[["Worksheet","App · controller · two switches"],["Inner packet","1500-byte IPv4 · untagged frame"],["Header bytes","Inner Eth 14 · VXLAN 8 · UDP 8 · IPv4 20"]]}
 ```
 
 ## Step 10: Extension: Save the verified configuration

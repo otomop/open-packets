@@ -5,7 +5,7 @@ title: OSPFv3
 subtitle: Configure IPv6 routing with link-local neighbors, explicit router IDs, and verifiable paths.
 part: routing
 domain: routing
-minutes: { lesson: 100, lab: 45 }
+minutes: { lesson: 100, lab: 55 }
 summary: Apply single-area OSPF to IPv6. Separate router IDs from IPv6 next hops, configure both supported IOS syntax families, interpret broadcast and point-to-point neighbors, and prove remote prefixes work.
 objectives:
   v1: []

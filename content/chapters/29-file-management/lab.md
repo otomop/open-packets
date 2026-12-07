@@ -2,9 +2,9 @@
 title: Back up configurations, stage an image and recover a password
 environment: packet-tracer
 devices: ["1 × ISR 2911 (R1)", "1 × Catalyst 2960 (SW1)", "1 × Server-PT (SRV1)"]
-minutes: 45
+minutes: 50
 ---
-Practice revised November 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **The core lab, Steps 1–7, takes about 45 minutes in Packet Tracer:** inspect file systems, back up and restore a configuration with TFTP and FTP, and stage a new image in flash without activating it. **The optional extension, Steps 8–10, adds about 30 minutes:** boot the staged image with `boot system`, use the configuration register to recover a password, and read an SCP and an SFTP transfer. Packet Tracer does not run SCP or SFTP, so Step 10 gives you real output to interpret. Steps 1–9 and Challenge tasks 1 and 2 were run in Packet Tracer 9.0.1, and the output quoted in them is what its 2911 router and server print.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **The core lab, Steps 1–8, takes about 50 minutes in Packet Tracer:** inspect file systems, back up and restore a configuration with TFTP and FTP, see the difference between copying into running-config and into startup-config, and stage a new image in flash without activating it. **The optional extension, Steps 9–11, adds about 30 minutes:** boot the staged image with `boot system`, use the configuration register to recover a password, and read an SCP and an SFTP transfer. Packet Tracer does not run SCP or SFTP, so Step 11 gives you real output to interpret. Steps 1–6 and 8–10 and Challenge tasks 1 and 2 were run in Packet Tracer 9.0.1, and the output quoted in them is what its 2911 router and server print. Step 7 and the host-key prompt in Step 11 were added in December 2026; Step 7 has not yet been run in Packet Tracer.
 
 Before each copy, write its source, destination, client, server and expected effect on running-config and startup-config. After it, verify the destination rather than trusting the success message.
 
@@ -36,7 +36,7 @@ R1# copy running-config startup-config
 Accept the destination filename with Enter. Save the project as `files-baseline.pkt` and continue in `files-working.pkt`.
 
 :::expected
-Gi0/0 is up/up and the ping succeeds after the first reply is lost to ARP: it prints `.!!!!` and `Success rate is 80 percent (4/5)`. A new switch port needs about 30 seconds before it forwards, so if every echo fails, wait for the link lights to turn green and ping again. The save prints `Building configuration...` and `[OK]`. The saved startup-config now contains the hostname, the interface address and an enable secret hash. The optional Step 9 uses that secret.
+Gi0/0 is up/up and the ping succeeds after the first reply is lost to ARP: it prints `.!!!!` and `Success rate is 80 percent (4/5)`. A new switch port needs about 30 seconds before it forwards, so if every echo fails, wait for the link lights to turn green and ping again. The save prints `Building configuration...` and `[OK]`. The saved startup-config now contains the hostname, the interface address and an enable secret hash. The optional Step 10 uses that secret.
 :::
 
 ```state
@@ -161,7 +161,37 @@ The filter prints `ip ftp username filelab` and the `ip ftp password` line with 
 {"status":"FTP backup stored","addressed":["R1","SRV1"],"tone":"ok","focus":["R1","SRV1"],"flows":[{"path":["R1","SW1","SRV1"],"label":"FTP control · login","tags":{"R1":"Client · user filelab","SRV1":"Login accepted"}},{"path":["R1","SW1","SRV1"],"tone":"alt","label":"FTP data · R1-ftp.cfg","tags":{"SRV1":"Stores R1-ftp.cfg"}}],"chips":[{"node":"R1","text":"R1#"},{"node":"SRV1","text":"FTP On · filelab","tone":"ok"},{"node":"R1","text":"ip ftp password fixed","tone":"ok"}],"rows":[["SRV1 file list","R1-ftp.cfg","ok"],["Control and data","Separate TCP connections"],["Backup contains","The FTP password"]]}
 ```
 
-## Step 7: Copy a new image into flash
+## Step 7: Replace the saved configuration, not the running one
+
+Running-config now holds the two `ip ftp` lines; `R1-before.cfg` on SRV1 was taken before you added them. You will copy that backup into startup-config. Predict which of the two configurations contains the `ip ftp` lines afterwards.
+
+:::solution
+Only running-config. Copying a file into startup-config replaces the saved file and leaves the active configuration alone, so startup-config becomes `R1-before.cfg`, without the `ip ftp` lines, while R1 keeps running with them. The file would take effect at the next reload.
+:::
+
+```ios R1
+R1# copy tftp: startup-config
+R1# show startup-config
+R1# show running-config | include ftp
+R1# copy running-config startup-config
+R1# show startup-config
+```
+
+Read each `show startup-config` listing in full and look for the two `ip ftp` lines; press the space bar at each `--More--`. Packet Tracer refuses an output filter on `show startup-config`, so the filter is used on running-config only.
+
+At the copy prompts, enter host `10.29.0.100` and source `R1-before.cfg`, and accept `startup-config` as the destination. The second copy puts the current configuration back into startup-config; accept its destination with Enter.
+
+:::expected
+The first copy asks for the host, the source filename and `Destination filename [startup-config]?`, and reports the same byte count as the Step 3 backup. The first `show startup-config` listing has no `ip ftp` lines, because the saved file is now the Step 3 backup. The running-config filter still prints `ip ftp username filelab` and the `ip ftp password` line: the copy replaced the saved file only. After `copy running-config startup-config`, the second `show startup-config` listing contains both lines again, so a reload now would keep them.
+
+Compare this with Step 4: copying into running-config merges, copying into startup-config replaces. A backup can also be kept on the router itself: `copy running-config flash:R1-local.cfg` writes a named file to flash and changes neither configuration until you copy it into one of them.
+:::
+
+```state
+{"status":"Saved file replaced, then restored","addressed":["R1","SRV1"],"tone":"ok","focus":["R1","SRV1"],"flows":[{"path":["R1","SW1","SRV1"],"back":true,"label":"copy tftp: startup-config","tags":{"R1":"Requests R1-before.cfg"},"backTags":{"SRV1":"Sends R1-before.cfg","R1":"Replaces startup-config"}},{"event":["R1"],"tags":{"R1":"copy running-config startup-config"}}],"chips":[{"node":"R1","text":"R1#"}],"rows":[["startup-config","Replaced · no ip ftp lines","warn"],["running-config","Unchanged · ip ftp lines kept","ok"],["Final save","Both match again","ok"]]}
+```
+
+## Step 8: Copy a new image into flash
 
 In SRV1 → Services → TFTP, find a `c2900-universalk9` image whose name differs from the one `show version` reported, such as `c2900-universalk9-mz.SPA.155-3.M4a.bin`. Copy its exact name. Compare the free bytes you recorded in Step 2 with the image size before copying.
 
@@ -186,7 +216,7 @@ This completes the core. If you stop here, run `copy running-config startup-conf
 {"status":"Image staged, not running","addressed":["R1","SRV1"],"tone":"ok","focus":["R1","SRV1"],"flows":[{"path":["R1","SW1","SRV1"],"back":true,"label":"copy tftp: flash:","tags":{"R1":"Requests the 15.5 image"},"backTags":{"SRV1":"Sends the image","R1":"Writes flash:"}}],"chips":[{"node":"R1","text":"R1#"},{"node":"SRV1","text":"TFTP On","tone":"ok"}],"rows":[["flash:","Two images","ok"],["Running image","Still the original","dim"]]}
 ```
 
-## Step 8: Extension: Boot the new image with boot system
+## Step 9: Extension: Boot the new image with boot system
 
 Without a `boot system` command, R1 loads the first image it finds in flash. Name the new image explicitly, save, and reload:
 
@@ -199,7 +229,7 @@ R1# copy running-config startup-config
 R1# reload
 ```
 
-Use the exact filename you copied in Step 7. Confirm the reload. After R1 starts, log in with the enable secret and run `show version`.
+Use the exact filename you copied in Step 8. Confirm the reload. After R1 starts, log in with the enable secret and run `show version`.
 
 :::expected
 `show running-config` shows the `boot system` line. Packet Tracer stores it as `boot system flash c2900-universalk9-mz.SPA.155-3.M4a.bin`, with a space where you typed the colon. `reload` asks `Proceed with reload? [confirm]`; press Enter. After the reload `show version` reports the new image file and its release: `System image file is "flash0:c2900-universalk9-mz.SPA.155-3.M4a.bin"` and `Version 15.5(3)M4a`.
@@ -211,7 +241,7 @@ Wait for `Press RETURN to get started!` and for the interface messages to stop b
 {"status":"New image running","addressed":["R1","SRV1"],"tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tags":{"R1":"Reload · boot system flash:…155-3"}}],"chips":[{"node":"R1","text":"R1#"}],"rows":[["boot system","New image file","ok"],["show version","New release","ok"],["Configuration","Saved before reload","ok"]]}
 ```
 
-## Step 9: Extension: Recover a lost enable password with the configuration register
+## Step 10: Extension: Recover a lost enable password with the configuration register
 
 Pretend nobody knows the enable secret. On a real router you reach ROMMON by sending a break during startup, set `confreg 0x2142` and type `reset`. Because you are already logged in, set the same value from IOS; everything after the break is identical:
 
@@ -253,7 +283,7 @@ If the last ping prints `.....`, SW1's port is still starting up after `no shutd
 {"status":"Password recovered","addressed":["R1","SRV1"],"tone":"ok","focus":["R1","SRV1"],"flows":[{"event":["R1"],"wait":1.6,"tags":{"R1":"0x2142 · startup-config ignored"}},{"event":["R1"],"tags":{"R1":"startup → running · new secret"}},{"path":["R1","SW1","SRV1"],"back":true,"label":"Ping 10.29.0.100"}],"chips":[{"node":"R1","text":"Router#","tone":"warn","until":0},{"node":"R1","text":"R1#","from":1}],"rows":[["0x2142","Ignore startup-config at boot"],["Gi0/0","Needs no shutdown after the merge","warn"],["Next reload","0x2102 · normal start","ok"]]}
 ```
 
-## Step 10: Extension: Read an SCP and an SFTP transfer
+## Step 11: Extension: Read an SCP and an SFTP transfer
 
 Packet Tracer does not run SCP or SFTP. Read these exhibits from a Catalyst 9300 (`S1`, `10.29.0.1`) and an Ubuntu workstation (`10.29.0.100`), then answer the questions.
 
@@ -261,6 +291,11 @@ Exhibit A. S1 runs SSH, `ip scp server enable`, and has a privilege-15 user `lab
 
 ```output
 $ scp labbackup@10.29.0.1:flash:S1-before.cfg ./
+The authenticity of host '10.29.0.1 (10.29.0.1)' can't be established.
+RSA key fingerprint is SHA256:q8Vd2…Lm4E.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '10.29.0.1' (RSA) to the list of known hosts.
 (labbackup@10.29.0.1) Password:
 subsystem request failed on channel 0
 scp: Connection closed
@@ -269,7 +304,7 @@ $ scp -O labbackup@10.29.0.1:flash:S1-before.cfg ./
 S1-before.cfg                         100% 4120   402.3KB/s   00:00
 ```
 
-Exhibit B. On S1:
+Exhibit B. On S1. The single slash after the address makes `probe.txt` a path relative to the `ccnafile` login directory; the lesson's form with two slashes, `//home/ccnafile/...`, gives an absolute path instead.
 
 ```output
 S1# copy sftp://ccnafile@10.29.0.100/probe.txt flash:probe-sftp.txt
@@ -286,6 +321,7 @@ verify /sha512 (flash:probe-sftp.txt) = 9b1c…e04a
 3. In Exhibit B, which device is the client, and which device is the SFTP server?
 4. Did either transfer change S1's running-config or startup-config?
 5. What must you compare the `verify` value with before trusting the file?
+6. In Exhibit A, what should you compare the SHA256 fingerprint with before typing `yes`, and why did the second `scp` not ask again?
 
 :::expected
 1. The workstation is the SCP client and S1 is the SCP server.
@@ -293,7 +329,12 @@ verify /sha512 (flash:probe-sftp.txt) = 9b1c…e04a
 3. S1 is the SFTP client. The Ubuntu workstation is the server; a Catalyst 9300 cannot act as an SFTP server.
 4. No. Exhibit A read a file from flash, and Exhibit B wrote a new file to flash. Neither destination is running-config or startup-config.
 5. A SHA-512 value obtained by a trusted route: for this text file, `sha512sum probe.txt` on the server; for software, the hash on Cisco's download page.
+6. With the fingerprint of S1's host key obtained by a trusted route, such as from S1's console. Typing `yes` saved the key in the workstation's known-hosts file, so the second connection matched the stored key without asking. If that key ever changes unexpectedly, the client warns you; find out why before sending a password.
 :::
+
+```state
+{"status":"Paper: SCP and SFTP exhibits","focus":["R1","SRV1"],"rows":[["Exhibit A","Workstation client · S1 SCP server · scp -O"],["Exhibit B","S1 SFTP client · workstation server"],["Configurations","Unchanged by either transfer","dim"],["Trust","Host-key fingerprint · SHA-512 hash"]]}
+```
 
 ## Troubleshooting
 

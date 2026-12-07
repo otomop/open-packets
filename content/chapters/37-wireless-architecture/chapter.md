@@ -5,7 +5,7 @@ title: Wireless architectures
 subtitle: Follow AP management, client data and VLANs through each deployment model.
 part: wireless
 domain: switching
-minutes: { lesson: 65, lab: 50 }
+minutes: { lesson: 65, lab: 60 }
 summary: Compare autonomous, controller-based and cloud-managed WLANs, follow CAPWAP discovery and forwarding, and choose AP and controller switchport settings from the traffic they actually carry.
 objectives:
   v1: ["2.6", "2.7"]

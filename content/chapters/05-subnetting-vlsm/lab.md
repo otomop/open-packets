@@ -2,13 +2,13 @@
 title: Build a VLSM branch and correct a growth plan
 environment: packet-tracer
 devices: ["1 × Cisco 2911 router (R1)", "3 × Catalyst 2960 switches (SW-USERS, SW-OPS, SW-DEV)", "3 × PC-PT devices (PC-USERS, PC-OPS, PC-DEV)"]
-minutes: 45
+minutes: 55
 ---
 You will do on a real topology what the lesson did on paper: size three LANs from one /24 with VLSM, configure the plan, and read it back from the router. Then a growth request arrives that the block cannot absorb, and you see how IOS reacts to an overlapping subnet and how to renumber one LAN into new space.
 
-The core lab, Steps 1–5, takes about 45 minutes: you allocate the block, build and address the three LANs, read the plan back from R1's routing table, and prove all six cross-LAN paths, ending with a saved baseline. The optional extension, Steps 6–8, adds about 30 minutes: the growth request, the rejected overlap, and the renumbering of Operations into new space. The challenge is independent of the extension.
+The core lab, Steps 1–6, takes about 55 minutes: you allocate the block, build and address the three LANs, read the plan back from R1's routing table, prove all six cross-LAN paths and save a baseline, then classify private and special-purpose addresses and calculate summaries on paper. The optional extension, Steps 7–9, adds about 30 minutes: the growth request, the rejected overlap, and the renumbering of Operations into new space. The challenge is independent of the extension.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 Every command here was introduced in Chapter 04 or earlier. The router's directly connected routes are enough: you need no static routes, DHCP or VLAN changes. Your version may differ from the output below in spacing, extra routes and messages.
 
@@ -190,14 +190,46 @@ ping 10.44.8.140
 ```
 
 :::expected
-All six tests succeed; repeat any whose first echo times out while ARP resolves. R1 needs no static routes because all three LANs are directly connected. The gateways are Users `.1`, Operations `.129`, and Devices `.193`, all under `10.44.8`. Fix any failure before continuing. Run `copy running-config startup-config` on R1 and save the file as `vlsm-original-baseline.pkt`. This completes the core lab. If you continue with the optional Steps 6–8, work in a copy for the growth steps.
+All six tests succeed; repeat any whose first echo times out while ARP resolves. R1 needs no static routes because all three LANs are directly connected. The gateways are Users `.1`, Operations `.129`, and Devices `.193`, all under `10.44.8`. Fix any failure before continuing. Run `copy running-config startup-config` on R1 and save the file as `vlsm-original-baseline.pkt`. Step 6 finishes the core on paper. If you continue with the optional Steps 7–9, work in a copy for the growth steps.
 :::
 
 ```state
 {"status":"All six pairs reply","tone":"ok","cabled":true,"addressed":true,"focus":["R1"],"flows":[{"path":["PU","SU","R1","SO","PO"],"back":true,"label":"PC-USERS pings 10.44.8.140","tags":{"PU":"Off-subnet → gateway 10.44.8.1","R1":"Connected 10.44.8.128/26 → Gi0/1"}},{"path":["PO","SO","R1","SD","PD"],"back":true,"label":"PC-OPS pings 10.44.8.200","tags":{"PO":"Off-subnet → gateway 10.44.8.129","R1":"Connected 10.44.8.192/27 → Gi0/2"}},{"path":["PD","SD","R1","SU","PU"],"back":true,"label":"PC-DEV pings 10.44.8.10","tags":{"PD":"Off-subnet → gateway 10.44.8.193","R1":"Connected 10.44.8.0/25 → Gi0/0"}}],"rows":[["Six remote pings","All reply","ok"],["Gateways","Users .1 · Operations .129 · Devices .193"],["R1 routes","No static routes needed"],["Checkpoint","vlsm-original-baseline.pkt"]]}
 ```
 
-## Step 6: Extension: Check a proposed Operations expansion
+## Step 6: Classify addresses and summarize blocks
+
+Work this step on paper. First, classify each address as **RFC 1918 private**, **public**, or the **special-purpose** block it belongs to (loopback, link-local, shared address space, documentation, multicast). Say what a PC showing the link-local address tells you.
+
+| Address | Class it as |
+|---|---|
+| `10.255.0.1` | Write |
+| `172.15.4.4` | Write |
+| `172.24.10.1` | Write |
+| `192.168.255.254` | Write |
+| `100.100.1.1` | Write |
+| `169.254.20.7` | Write |
+| `198.51.100.25` | Write |
+| `127.0.0.5` | Write |
+| `224.0.0.10` | Write |
+
+Then summarize, using the shared-bits method from the lesson. For each set, give the smallest single prefix that covers it and say whether it is exact.
+
+1. `10.60.12.0/24`, `10.60.13.0/24`, `10.60.14.0/24` and `10.60.15.0/24`.
+2. `10.60.13.0/24` through `10.60.16.0/24`. If the single prefix is not exact, give the fewest prefixes that cover exactly these four /24s.
+
+:::solution
+`10.255.0.1` is private (`10.0.0.0/8`). `172.15.4.4` is public: only 172.16–172.31 is private. `172.24.10.1` is private (`172.16.0.0/12`). `192.168.255.254` is private (`192.168.0.0/16`). `100.100.1.1` is shared address space (`100.64.0.0/10`, second octet 64–127), not RFC 1918. `169.254.20.7` is IPv4 link-local: the PC asked for a DHCP lease, got no answer and assigned itself an address, so check its link and the DHCP server. `198.51.100.25` is documentation space. `127.0.0.5` is loopback. `224.0.0.10` is multicast.
+
+1. In binary the third octets are 12 = `00001100` and 15 = `00001111`; they share six leading bits, so the summary is `10.60.12.0/22` (8 + 8 + 6 = 22). It covers `10.60.12.0–10.60.15.255`, exactly the four /24s: 4 × 256 = 1,024 addresses, and 12 is a multiple of the /22 block size of 4.
+2. 13 = `00001101` and 16 = `00010000` share only three leading bits, so the smallest single cover is `10.60.0.0/19`, covering `10.60.0.0–10.60.31.255`: 32 /24s, not exact. The exact cover is `10.60.13.0/24`, `10.60.14.0/23` (14 and 15) and `10.60.16.0/24`.
+:::
+
+```state
+{"status":"Classified and summarized","rows":[["RFC 1918","10.255.0.1 · 172.24.10.1 · 192.168.255.254"],["Not private","172.15.4.4 · 100.100.1.1 and the special blocks"],["169.254.20.7","No DHCP lease","warn"],["12–15 summary","10.60.12.0/22 · exact","ok"],["13–16 summary","10.60.0.0/19 · not exact","warn"]]}
+```
+
+## Step 7: Extension: Check a proposed Operations expansion
 
 Operations now requires 70 total usable addresses. Work out its minimum prefix and the complete range that would contain its existing `.129` gateway. Compare that range with Devices and the reserved link before reading the command. Also add the minimum block sizes of Users, enlarged Operations, Devices and the reserved /30: can any rearrangement keep all of them inside the original /24?
 
@@ -222,7 +254,7 @@ The block is full, so the next step uses new address space instead.
 {"status":"Overlap rejected","tone":"warn","cabled":true,"addressed":true,"focus":["R1"],"flows":[{"event":["R1"],"wait":1,"tags":{"R1":"Rejected · overlaps Devices /27"}},{"path":["PO","SO","R1","SD","PD"],"back":true,"label":"PC-OPS pings 10.44.8.200","tags":{"R1":"Connected 10.44.8.192/27 → Gi0/2"}}],"chips":[{"node":"R1","text":"Gi0/1 keeps 10.44.8.129/26","tone":"ok","from":0}],"rows":[["70 usable","Needs /25; a /26 has 62"],["10.44.8.128/25",".128–.255 overlaps Devices","bad"],["Gi0/1 after the command","Still 10.44.8.129/26","ok"],["Blocks needed","128 + 128 + 32 + 4 = 292 > 256","warn"]]}
 ```
 
-## Step 7: Extension: Move Operations into additional allocated space
+## Step 8: Extension: Move Operations into additional allocated space
 
 Assume the address administrator has now assigned `10.44.9.0/24` to this site as well. Use its lower /25 for Operations. Users, Devices, and the reserved link keep their original allocations. Before reading the configuration, calculate the new Operations network, usable range and broadcast. Choose the first usable gateway and a test PC ending in `.10`. Decide whether carrying forward `.140` would be valid in that lower /25.
 
@@ -255,7 +287,7 @@ The new network is `10.44.9.0/25`, usable range `.9.1–.9.126`, broadcast `.9.1
 {"status":"Operations moved","tone":"ok","cabled":true,"addressed":true,"focus":["R1","PO"],"flows":[{"event":["R1","PO"],"wait":1,"tags":{"R1":"Gi0/1 now 10.44.9.1/25","PO":"10.44.9.10/25 · gw 10.44.9.1"}},{"path":["PO","SO","R1","SU","PU"],"back":true,"label":"PC-OPS pings 10.44.8.10","tags":{"PO":"Off-subnet → gateway 10.44.9.1","R1":"Connected 10.44.8.0/25 → Gi0/0"},"backTags":{"R1":"Connected 10.44.9.0/25 → Gi0/1"}},{"path":["PO","SO","R1","SD","PD"],"back":true,"label":"PC-OPS pings 10.44.8.200","tags":{"R1":"Connected 10.44.8.192/27 → Gi0/2"}}],"chips":[{"node":"SO","text":"Operations · 10.44.8.128/26","until":0},{"node":"SO","text":"Operations · 10.44.9.0/25","tone":"ok","from":0}],"rows":[["Operations route","10.44.8.128/26 → 10.44.9.0/25","ok"],["Usable · broadcast",".9.1–.9.126 · .9.127"],["PC-OPS pings",".9.1, .8.10 and .8.200 reply","ok"],["10.44.9.140/25","Upper /25: off the gateway's subnet","dim"]]}
 ```
 
-## Step 8: Extension: Verify the final plan and save
+## Step 9: Extension: Verify the final plan and save
 
 Read each device's actual settings and compare them with the updated plan.
 
@@ -299,22 +331,24 @@ All three LANs work under the updated plan. Accept the default startup-config fi
 
 ## Challenge
 
-Without looking at the guided allocation above, allocate `192.168.72.0/24` for four LANs requiring 60, 28, 12, and 6 total usable addresses, plus one /30 router link. Use the smallest suitable subnet for each, allocate largest first, and place each block at the lowest available aligned boundary. List all broadcasts, usable capacities, gateway reservations and the exact remaining free blocks. Prove containment and check every adjacent allocation for overlap before revealing the solution. Predict whether an additional LAN needing 100 total usable addresses could fit without moving these allocations, and identify its prefix if so.
+Without looking at the guided allocation above, allocate `172.20.6.0/23` for four LANs requiring 200, 100, 50, and 20 total usable addresses, plus one /30 router link. Use the smallest suitable subnet for each, allocate largest first, and place each block at the lowest available aligned boundary. The parent spans two third-octet values, so watch where each block crosses into `172.20.7`. List all broadcasts, usable capacities, gateway reservations and the exact remaining free blocks. Prove containment and check every adjacent allocation for overlap before revealing the solution. Predict whether an additional LAN needing 25 total usable addresses could fit without moving these allocations, and whether one needing 12 could; identify the prefix of any that fits.
 
-Save your existing file, then create a separate challenge copy. Reuse only R1 Gi0/0 and Gi0/1 with the two largest new LANs, and shut Gi0/2. Choose the first usable gateway and the next usable address for each test PC. Write the intended router commands and PC settings in your notes before entering them. Configure the matching masks and gateways, then verify the two connected prefixes and bidirectional PC pings. Only the two largest new LANs are implemented, so expect two connected routes, not five; the other allocations stay on paper.
+Save your existing file, then create a separate challenge copy. Reuse only R1 Gi0/0 and Gi0/1 with the two largest new LANs, and shut Gi0/2. Readdress PC-USERS for the Gi0/0 LAN and PC-OPS for the Gi0/1 LAN; leave PC-DEV unchanged. Choose the first usable gateway and the next usable address for each test PC. Write the intended router commands and PC settings in your notes before entering them. Configure the matching masks and gateways, then verify the two connected prefixes and bidirectional PC pings. Only the two largest new LANs are implemented, so expect two connected routes, not five; the other allocations stay on paper.
 
 Keep your calculated table, the two C entries, both PC configurations and both ping results. Save the challenge file separately so the completed growth exercise remains available.
 
 :::solution
-| Requirement | Network | Gateway | Test PC | Broadcast |
-|---|---|---|---|---|
-| 60 | `192.168.72.0/26` | `.1` | `.2` | `.63` |
-| 28 | `192.168.72.64/27` | `.65` | `.66` | `.95` |
-| 12 | `192.168.72.96/28` | `.97` | — | `.111` |
-| 6 | `192.168.72.112/29` | `.113` | — | `.119` |
-| Link | `192.168.72.120/30` | Two endpoints .121 and .122 | — | `.123` |
+| Requirement | Network | Usable | Gateway | Test PC | Broadcast |
+|---|---|---|---|---|---|
+| 200 | `172.20.6.0/24` | 254 | `172.20.6.1` | `172.20.6.2` | `172.20.6.255` |
+| 100 | `172.20.7.0/25` | 126 | `172.20.7.1` | `172.20.7.2` | `172.20.7.127` |
+| 50 | `172.20.7.128/26` | 62 | `172.20.7.129` | — | `172.20.7.191` |
+| 20 | `172.20.7.192/27` | 30 | `172.20.7.193` | — | `172.20.7.223` |
+| Link | `172.20.7.224/30` | 2 | Two endpoints .225 and .226 | — | `172.20.7.227` |
 
-Free blocks are `192.168.72.124/30` and `192.168.72.128/25`. Configure Gi0/0 with `ip address 192.168.72.1 255.255.255.192`, and Gi0/1 with `ip address 192.168.72.65 255.255.255.224`; keep both enabled. Use the matching masks on PCs .2 and .66 and their listed gateways. Under Gi0/2, enter `shutdown`. The active connected routes should be `192.168.72.0/26` and `192.168.72.64/27`; the two PCs should reach each other. Gi0/2 can retain its old address in the configuration while shut, but it does not supply an active connected LAN.
+The allocations use 256 + 128 + 64 + 32 + 4 = 484 of the parent's 512 addresses. The free range `172.20.7.228–172.20.7.255` holds 28 addresses, recorded as `172.20.7.228/30`, `172.20.7.232/29` and `172.20.7.240/28`.
 
-The extra 100-address requirement needs /25. The free `192.168.72.128/25` supplies 126 usable addresses and is aligned without overlapping any existing allocation. The other free block `.124/30` is separate. This is a paper growth check; do not add more devices or change the implemented two-LAN challenge.
+Configure Gi0/0 with `ip address 172.20.6.1 255.255.255.0`, and Gi0/1 with `ip address 172.20.7.1 255.255.255.128`; keep both enabled. Give PC-USERS `172.20.6.2`, mask `255.255.255.0`, gateway `172.20.6.1`, and PC-OPS `172.20.7.2`, mask `255.255.255.128`, gateway `172.20.7.1`. Under Gi0/2, enter `shutdown`. The active connected routes should be `172.20.6.0/24` and `172.20.7.0/25`; the two PCs should reach each other. Gi0/2 can retain its old address in the configuration while shut, but it does not supply an active connected LAN.
+
+The extra 25-address LAN needs a /27, 32 aligned addresses. The only free /27-sized boundary, `172.20.7.224/27`, contains the router link, and the free space is only 28 addresses, so it does not fit. The 12-address LAN needs a /28, and the free `172.20.7.240/28` supplies 14 usable addresses without overlapping anything, so it fits. This is a paper growth check; do not add more devices or change the implemented two-LAN challenge.
 :::

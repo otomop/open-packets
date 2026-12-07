@@ -2,17 +2,17 @@
 title: Evaluate security controls and observe an optional login block
 environment: mixed
 devices: ["Required: paper policy worksheet", "Optional: 1 × 2911 router (R1)", "Optional: 1 × 2960 switch (SW1)", "Optional: 2 × PC-PT (Admin-PC, Test-PC)"]
-minutes: 35
+minutes: 45
 ---
-This chapter is about concepts, so the required lab is a 35-minute paper exercise: you apply the lesson's vocabulary to three short cases (an exposed backup, a weak password policy, and a security program with a login block). Steps 4–9 are an optional 45-minute device extension in which you watch `login block-for` put a router into quiet mode. Packet Tracer accepts `login block-for` and `show login`; the expected results follow the IOS documentation, so the exact messages you see may differ.
+This chapter is about concepts, so the required lab, Steps 1–4, is a 45-minute paper exercise: you apply the lesson's vocabulary to an exposed backup, a set of attack descriptions, a weak password policy, and a security program with a login block. Steps 5–11 are an optional 55-minute device extension: you compare how IOS stores `enable password`, `enable secret` and line passwords, then watch `login block-for` put a router into quiet mode. Packet Tracer accepts `login block-for` and `show login`; the expected results follow the IOS documentation, so the exact messages you see may differ.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 For each decision, write the asset at risk, the evidence, a suitable control, how you would verify it, and what the control would not prove. Complete your answer before opening each solution. Public example passwords in the optional exercise belong only in this disposable lab.
 
 ## Topology
 
-The following topology is needed only for the optional device extension, Steps 4–9. The required paper exercise needs no simulator.
+The following topology is needed only for the optional device extension, Steps 5–11. The required paper exercise needs no simulator.
 
 ```diagram
 {"type":"topology","title":"Management LAN with a separate console path","caption":"Keep the console available while testing remote access; both PCs are controlled lab clients.","nodes":[{"id":"A","kind":"pc","label":"Admin-PC","sub":"10.0.0.10/24","x":1,"y":1},{"id":"T","kind":"pc","label":"Test-PC","sub":"10.0.0.66/24","x":1,"y":5},{"id":"S","kind":"switch","label":"SW1","x":5,"y":3},{"id":"R","kind":"router","label":"R1","sub":"10.0.0.1/24","x":10,"y":3}],"links":[{"from":"A","to":"S","toLabel":"Fa0/1"},{"from":"T","to":"S","toLabel":"Fa0/2"},{"from":"S","to":"R","fromLabel":"Fa0/24","toLabel":"Gi0/0"},{"from":"A","to":"R","label":"RS-232 to Console","style":"dashed"}]}
@@ -43,50 +43,104 @@ The unsuccessful login does not identify a person or establish that this backup 
 {"status":"Paper: exposure findings","cabled":false,"addressed":false,"rows":[["Configuration backup","Readable by every employee"],["Stored password","Type 7 · still accepted"],["Failed login","Unexpected source · not attributed"],["Backup also needed for","Legitimate recovery"]]}
 ```
 
-## Step 2: Review a password and authentication policy
+## Step 2: Recognize the attack and choose the control
+
+Exam questions describe an incident in one or two sentences. For each incident below, write four things: the attack name, the CIA property it harms most, the layer or target it works on, and one control from the lesson that addresses it. Use the lesson's attack table only after you have written your own answers.
+
+1. From one outside address, a ping sweep of 192.0.2.0/24 is followed by connection attempts to TCP ports 22, 23, 80 and 443 on every host that replied.
+2. A web server's table of half-open TCP connections is full. The SYNs come from thousands of source addresses, none of which ever sends the final ACK.
+3. A branch's Internet link is saturated by large DNS responses that nobody in the branch requested. Each response is about 40 times the size of a query.
+4. Hosts in VLAN 10 start sending their off-subnet traffic to a laptop that has been sending ARP replies claiming the gateway's IP address.
+5. One access port sends frames from 20,000 different source MAC addresses in a minute. Afterwards the switch floods traffic for known hosts out of every port in the VLAN.
+6. Malicious code spreads from host to host through a flaw in an unpatched file-sharing service. No user opens anything.
+7. An employee downloads a free "PDF converter". It works, and it also installs software that encrypts the shared drive and demands payment.
+8. Staff type the correct name of the payroll site and land on a convincing copy. The office DNS server's cache holds a forged record for that name.
+9. A specialist forum that the company's engineers read every day is compromised. Visitors' browsers are infected through it.
+10. The VPN portal log shows one password, `Spring2026!`, tried once against each of 400 accounts within an hour.
+11. The same portal later receives username and password pairs that match a breach of an unrelated shopping site.
+12. A caller who knows a supervisor's name asks an employee to read out the code from their authenticator app.
+13. A crafted, oversized request to a router's HTTP server makes the router reload.
+14. A visitor follows an employee through a badge-controlled door into the equipment room.
+
+:::solution Check the attack classification
+| # | Attack | Property harmed most | Layer or target | Control |
+|---|---|---|---|---|
+| 1 | Reconnaissance (ping sweep and port scan) | Confidentiality, as preparation | L3–L4 | Disable unused services, filter with ACLs, log and alert on scans |
+| 2 | SYN flood, a DoS (DDoS if many real sources) | Availability | L4 | SYN protection and rate limiting; upstream filtering by the provider |
+| 3 | Reflection and amplification (DNS) | Availability | Network and UDP services | Anti-spoofing filters at network edges, closed open resolvers, provider filtering upstream |
+| 4 | ARP poisoning, an on-path attack | Confidentiality and integrity | L2 | DHCP snooping with DAI; encrypted, authenticated protocols |
+| 5 | MAC flooding | Confidentiality | L2 | Port security limiting MACs per port |
+| 6 | Worm | Integrity and availability | Endpoint software | Patching, segmentation |
+| 7 | Trojan that installs ransomware | Availability (and confidentiality if data is copied out) | Endpoint | Least privilege, endpoint protection, tested offline backups |
+| 8 | Pharming | Confidentiality | Name resolution | Secured DNS servers; heed certificate warnings |
+| 9 | Watering hole | Integrity of endpoints | Endpoint, through the web | Browser and endpoint patching, web filtering |
+| 10 | Password spraying | Confidentiality | Authentication service | MFA, blocklist screening; per-account lockout alone does not see it |
+| 11 | Credential stuffing | Confidentiality | Authentication service | MFA; unique passwords from a password manager |
+| 12 | Vishing (and spear phishing, because it is targeted) | Confidentiality | People | Training and verification through an independently known contact |
+| 13 | Buffer overflow | Availability | Device software | Patch IOS; disable the HTTP server if it is not needed |
+| 14 | Tailgating | Confidentiality and integrity of equipment | Physical | Physical access control, escorts and visitor procedures |
+
+Items 2 and 3 are both denial of service. Item 3 adds reflection, because third-party servers send the traffic, and amplification, because each reply is larger than its request. Items 10 and 11 are both online guessing; spraying invents the guesses, stuffing reuses pairs stolen elsewhere.
+:::
+
+```state
+{"status":"Paper: attack recognition","cabled":false,"addressed":false,"rows":[["Incidents","14 short descriptions"],["For each","Attack · CIA property · layer · control"],["Grouping","DoS, L2, malware, people, passwords"],["Reference","Lesson attack table, after answering"]]}
+```
+
+## Step 3: Review a password and authentication policy
 
 The proposed policy for a password-only administration portal is: “Use one shared administrator account, at least eight characters with three character classes, and change the password every 60 days. Anyone who forgets it can ask a colleague for the current value.” The portal can support named accounts, common/compromised-password screening, managed recovery, and an additional possession factor.
 
 Write a replacement policy summary using the lesson's current NIST guidance. Separate password selection, accountability, recovery, and multifactor authentication. Identify one requirement that a router minimum-length command alone cannot implement. Then explain why a password plus a second secret question remains the same factor category.
 
+Finish with the two alternatives the policy does not yet mention. (a) An attacker copies an administrator's VPN client certificate file but not its private key. Can the attacker log in with it, and what does the gateway check? (b) Administrators unlock their laptops with a fingerprint reader. Which factor category is that, what does the remote service actually verify, and why can a copied fingerprint not simply be replaced like a password?
+
 :::solution
 Use named accounts and unique secrets with managed recovery. For the stated password-only use under NIST SP 800-63B-4, require at least 15 characters and screen proposed values against an appropriate blocklist. Do not impose mandatory composition rules or routine expiry in the absence of evidence of compromise; require a change when compromise is indicated. An additional possession factor can make the authentication multifactor, depending on its implementation.
 
 A length command does not implement screening, account lifecycle, secure recovery, or the whole MFA process. Passwords and secret-question answers are both knowledge factors. A longer shared password still fails to provide individual accountability, and colleagues should not distribute the active credential as a recovery process.
+
+(a) No. A certificate is public: it binds a public key to an identity and carries the CA's signature. To log in, the client must sign a challenge with the matching private key. The gateway checks that signature, that a trusted CA issued the certificate, that it names the right identity and that it has not expired or been revoked. Without the private key the copy proves nothing.
+
+(b) A fingerprint is something you are. The reader compares it with a template stored on the laptop and, on a match, unlocks a key held on that device; the service verifies the device's proof of that key, not the fingerprint. A fingerprint cannot be changed once copied, which is why it stays on the device.
 :::
 
 ```state
 {"status":"Paper: policy review","cabled":false,"addressed":false,"rows":[["Proposed","Shared admin · 8+ chars · 3 classes"],["Change and recovery","Every 60 days · ask a colleague"],["Portal supports","Named accounts · managed recovery"],["Also available","Screening · possession factor"]]}
 ```
 
-## Step 3: Choose program actions and interpret a login control
+## Step 4: Choose program actions and interpret a login control
 
 Design three different actions for the branch: a brief reporting reminder for all staff, practice for help-desk staff who recover accounts, and protection of unattended console access. For each, specify one observable sign that it was implemented. A reminder being sent is evidence of delivery, not proof that every recipient can perform the recovery procedure.
 
-Next, read the device evidence below. Predict whether a new SSH attempt with the correct password should succeed during the displayed state, whether the already tested console remains available, and what to verify after the remaining interval expires. The output is supplied for reasoning; it is not a recorded simulator run.
+Next, read the device evidence below, taken from the console of a router whose console uses local authentication that was tested earlier. Predict whether a new SSH attempt with the correct password should succeed during the displayed state, whether the console remains available, and what to verify after the remaining interval expires. Before the solution, write down the configured threshold, watch window and block interval that the output reveals. The output is supplied for reasoning; it is not a recorded simulator run.
 
-```output IOS login state
-Configured remote-login block: 120 seconds
-Failure threshold: 3 attempts within 60 seconds
-Current state: Quiet-Mode
-Remaining quiet interval: 87 seconds
-Quiet-mode access exception: none
-Console local authentication: configured and previously verified
+```output R1# show login
+     A login delay of 1 seconds is applied.
+     No Quiet-Mode access list has been configured.
+
+     Router enabled to watch for login Attacks.
+     If more than 3 login failures occur in 60 seconds or less,
+       logins will be disabled for 120 seconds.
+
+     Router presently in Quiet-Mode.
+     Will remain in Quiet-Mode for 87 seconds.
+     Denying logins from all sources.
 ```
 
 :::solution
 A reporting reminder develops awareness; role-specific recovery practice develops the ability to perform the task; restricted physical access protects the console. Suitable evidence includes delivery records, a supervised recovery exercise, and an inspected access-control process. Each check has limits, and attendance alone does not prove practical competence.
 
-On the documented IOS feature, the displayed quiet state restricts new remote logins even when the password is correct. Console access remains available. After expiry, inspect `show login` and test a fresh valid SSH session. Do not change a known-correct password to repair a temporary remote-login block. This output establishes a device state, not the identity or intent of whoever generated the failed attempts.
+The output encodes `login block-for 120 attempts 3 within 60`: a threshold of 3 failures, a 60-second watch window and a 120-second block. "No Quiet-Mode access list" means no source is exempt. On the documented IOS feature, the displayed quiet state restricts new remote logins even when the password is correct. Console access remains available. After expiry, inspect `show login` and test a fresh valid SSH session. Do not change a known-correct password to repair a temporary remote-login block. This output establishes a device state, not the identity or intent of whoever generated the failed attempts.
 :::
 
-At this point the required guided exercise is complete. Keep your findings and attempt the independent Challenge below. Steps 4–9 are optional device observation; leave their checkmarks incomplete if you did not execute them, and label any substituted worksheet results as predictions.
+At this point the required guided exercise is complete. Keep your findings and attempt the independent Challenge below. Steps 5–11 are optional device observation; leave their checkmarks incomplete if you did not execute them, and label any substituted worksheet results as predictions.
 
 ```state
 {"status":"Paper: quiet-mode evidence","cabled":false,"addressed":false,"rows":[["Configured block","120 s · 3 fails within 60 s"],["Current state","Quiet-Mode · 87 s remain","warn"],["Quiet-mode exception","None"],["Console login","Local · previously verified"]]}
 ```
 
-## Step 4: Optional — prepare the supplied management LAN
+## Step 5: Extension: Prepare the supplied management LAN
 
 Use fresh devices and the table's exact cables. Set the two PCs under Desktop → IP Configuration. Open Admin-PC → Desktop → Terminal for R1; decline the initial configuration dialog if offered.
 
@@ -122,11 +176,61 @@ R1 Gi0/0 is up/up at .1/24 and both PC pings work. A successful ping tests addre
 {"status":"LAN up · pings work","tone":"ok","cabled":true,"addressed":true,"led":true,"focus":["S","R"],"flows":[{"path":["A","S","R"],"back":true,"label":"Admin-PC pings 10.0.0.1","tags":{"S":"VLAN 1 · Fa0/1 → Fa0/24","R":"Gi0/0 10.0.0.1 · up/up"}},{"path":["T","S","R"],"back":true,"label":"Test-PC pings 10.0.0.1"}],"chips":[{"node":"A","text":"Console to R1 open"},{"node":"R","text":"R1#"},{"node":"S","text":"SW1#"}],"rows":[["R1 Gi0/0","10.0.0.1/24 · up/up","ok"],["SW1 Fa0/1, Fa0/2, Fa0/24","Access · VLAN 1"],["Pings to 10.0.0.1","Both PCs reply","ok"],["Remote management","Not proven by a ping","dim"]]}
 ```
 
-## Step 5: Optional — establish and test local management access
+## Step 6: Extension: Compare how IOS stores passwords
+
+This step shows the storage types from the lesson on a live device. Use the console session on Admin-PC. Configure two privileged EXEC passwords with different values and a console line password:
+
+```ios R1
+R1# configure terminal
+R1(config)# enable password Lab-Enable-Weak-1
+R1(config)# enable secret Lab-Enable-Only-2026!
+R1(config)# line console 0
+R1(config-line)# password Console-Lab-1
+R1(config-line)# login
+R1(config-line)# end
+R1# show running-config | include enable
+R1# show running-config | include password
+```
+
+Predict before you test: which of the two values will `enable` accept? Then leave privileged EXEC with `disable`, type `enable`, and try `Lab-Enable-Weak-1` first, then `Lab-Enable-Only-2026!`.
+
+:::expected
+The running configuration shows `enable secret 5 $1$...`, a salted MD5 hash, and `enable password Lab-Enable-Weak-1` in clear text. The console line shows `password Console-Lab-1`. `enable` refuses `Lab-Enable-Weak-1` and accepts `Lab-Enable-Only-2026!`: when both exist, IOS uses the secret and ignores the password. IOS 15.1 on the 2911 stores `secret` as type 5; the type 8 and 9 forms in the lesson need a newer image.
+:::
+
+Now turn on the obfuscation service and read the configuration again. Predict which lines will change and which will not.
+
+```ios R1
+R1# configure terminal
+R1(config)# service password-encryption
+R1(config)# end
+R1# show running-config | include enable
+R1# show running-config | include password
+```
+
+Then turn the service off and look once more:
+
+```ios R1
+R1# configure terminal
+R1(config)# no service password-encryption
+R1(config)# no enable password
+R1(config)# end
+R1# show running-config | include password
+```
+
+:::expected
+With the service on, `enable password 7 ...` and the console's `password 7 ...` appear as hexadecimal strings, while `enable secret 5 $1$...` is unchanged. After `no service password-encryption`, the console password stays in its type 7 form; only new or re-entered passwords would be stored in clear text again. `no enable password` removes the unused, weaker value, so the configuration holds only the secret. Type 7 is reversible, so a configuration file containing it must be protected as if it held the password itself.
+:::
+
+```state
+{"status":"Storage types compared","tone":"ok","focus":["A","R"],"flows":[{"path":["A","R"],"back":true,"label":"enable from the console","tags":{"R":"Secret accepted · password ignored"}}],"chips":[{"node":"A","text":"Console to R1 open"},{"node":"R","text":"enable secret 5 · console password 7"}],"rows":[["enable secret","Type 5 hash · used by enable","ok"],["enable password","Ignored while a secret exists · removed"],["service password-encryption","Type 0 → type 7 · secret unchanged"],["Service turned off","Existing type 7 strings stay","warn"]]}
+```
+
+## Step 7: Extension: Establish and test local management access
 
 The commands below repeat the local SSH setup from chapter 8, with one addition: `security passwords min-length 15` makes IOS reject any new password shorter than 15 characters. Predict what a successful ping, a successful fresh SSH login, and a successful fresh console login each demonstrate before running them.
 
-Keep the console open. Configure length, local secrets, and SSH. Packet Tracer enforces the minimum: a shorter secret is refused with "% Password too short - must be at least 15 characters." Both lab secrets below are longer than 15 characters. Use the basic `secret` form for simulator compatibility; inspect the actual resulting storage type and record if the image provides only a legacy hash.
+Keep the console open. Configure length, local secrets, and SSH. Packet Tracer enforces the minimum: a shorter secret is refused with "% Password too short - must be at least 15 characters." Both lab secrets below are longer than 15 characters. Use the basic `secret` form; as in Step 6, IOS 15.1 stores it as type 5.
 
 ```ios R1
 R1# configure terminal
@@ -174,24 +278,17 @@ ssh -l admin 10.0.0.1
 
 Enter `Lab-Admin-Only-2026!`. Verify the privilege with `show privilege`. Keep this tested SSH session open while you exit and reopen the console Terminal, authenticate as admin, and return to privileged EXEC. Then close the SSH session with `exit`; the console remains your control path.
 
-On the console inspect `show running-config`, without posting the full secrets elsewhere. Interpret this separate paper excerpt:
-
-```output Storage labels, values deliberately omitted
-username olduser password 7 [omitted]  ← reversible credential exposure
-username neweruser secret 9 [omitted]  ← scrypt verifier; still sensitive
-```
-
-The bracketed omissions are not valid configurations to paste. Try Telnet from a PC only as a transport check using `telnet 10.0.0.1`; do not supply a credential if any unexpected Telnet prompt appears. Inspect all VTY ranges if Telnet remains available.
+On the console inspect `show running-config` and find the `username admin privilege 15 secret 5` line. Try Telnet from a PC only as a transport check using `telnet 10.0.0.1`; do not supply a credential if any unexpected Telnet prompt appears. Inspect all VTY ranges if Telnet remains available.
 
 :::expected
-A fresh SSH login succeeds and reports privilege 15. Console reauthentication also works. Telnet is unavailable through the configured VTY transport. The paper type-7 entry is reversible; type 9 is a slow verifier but still warrants backup access control and a strong secret. Your simulator's actual type is recorded rather than assumed.
+A fresh SSH login succeeds and reports privilege 15. Console reauthentication also works. Telnet is unavailable through the configured VTY transport. The admin account is stored as a type 5 hash, like the enable secret.
 :::
 
 ```state
 {"status":"SSH and console verified","tone":"ok","focus":["A","R"],"flows":[{"path":["A","S","R"],"back":true,"label":"ssh -l admin 10.0.0.1","tags":{"R":"SSHv2 · admin · privilege 15"}},{"path":["A","R"],"back":true,"label":"Fresh console login as admin","tags":{"R":"Console login local · admin"}},{"path":["A","S","R"],"label":"telnet 10.0.0.1","stop":"R","stopText":"No Telnet · transport input ssh"}],"chips":[{"node":"A","text":"Console to R1 open"},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok"}],"rows":[["Fresh SSH as admin","Privilege 15","ok"],["Console re-login","admin accepted","ok"],["Telnet","Unavailable · VTY ssh only","ok"],["Timeouts","VTY 5 min · console 10 min"]]}
 ```
 
-## Step 6: Optional — configure remote-login observation
+## Step 8: Extension: Configure remote-login observation
 
 Enable the login block from the console. `login on-failure log` and `login on-success log` write a syslog message for each failed and successful login, and `logging buffered` keeps those messages where `show logging` can display them.
 
@@ -218,7 +315,7 @@ Login monitoring is enabled with the intended values and starts in normal mode. 
 {"status":"Login block on · normal","tone":"ok","focus":["R"],"flows":[{"event":["R"],"wait":1.2,"tags":{"R":"Block 120 s after 3 fails in 60 s"}}],"chips":[{"node":"A","text":"Console to R1 open"},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok"},{"node":"R","text":"Normal mode","tone":"ok","from":0}],"rows":[["Login block","120 s · 3 fails within 60 s"],["show login","Normal mode","ok"],["Quiet-mode exception","None configured"],["Saved first","security-before-test.pkt"]]}
 ```
 
-## Step 7: Optional — observe the bounded login block
+## Step 9: Extension: Observe the bounded login block
 
 From Test-PC, make a small bounded set of new SSH attempts to `admin` using an intentionally wrong lab password. Use at most four failed attempts within the 60-second window and inspect `show login` on the console after each. Stop as soon as Quiet-Mode appears. If the image does not reproduce the documented behavior, stop testing and record its output; use the paper expectation rather than launching a guessing loop.
 
@@ -232,7 +329,7 @@ With no quiet-mode exception, documented IOS restricts new remote Telnet/SSH log
 {"status":"Quiet-Mode · remote blocked","tone":"warn","focus":["T","R"],"flows":[{"path":["T","S","R"],"label":"Bounded SSH attempts · wrong password","stop":"R","stopText":"Wrong password · each login fails"},{"event":["R"],"tags":{"R":"Threshold reached → Quiet-Mode"}},{"path":["A","S","R"],"label":"SSH as admin · correct password","stop":"R","stopText":"Quiet-Mode · new remote login blocked"},{"path":["A","R"],"back":true,"label":"show login on the console","backTags":{"A":"Console still usable"}}],"chips":[{"node":"A","text":"Console to R1 open"},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok"},{"node":"R","text":"Normal mode","tone":"ok","until":1},{"node":"R","text":"Quiet-Mode · no exception","tone":"warn","from":1}],"rows":[["Test-PC failures","Stop once Quiet-Mode appears"],["Admin-PC, right password","New SSH blocked","warn"],["Console","Still usable","ok"],["Effect","Remote block, not per-user lockout"]]}
 ```
 
-## Step 8: Optional — recover and verify separately
+## Step 10: Extension: Recover and verify separately
 
 Allow the remaining block interval shown by `show login` to expire while retaining console access. Then run `show login` again and open a fresh successful Admin-PC SSH session. If an unexpectedly persistent experimental block requires rollback, use the console to remove the experimental policy:
 
@@ -243,7 +340,7 @@ R1(config)# end
 R1# show login
 ```
 
-Reapply the Step 6 `login block-for 120 attempts 3 within 60` command only after normal access is verified. Do not change an otherwise correct password to repair quiet mode.
+Reapply the Step 8 `login block-for 120 attempts 3 within 60` command only after normal access is verified. Do not change an otherwise correct password to repair quiet mode.
 
 :::expected
 Normal mode permits the valid SSH login again. Your notes distinguish waiting for the defined interval from removal of the experimental feature. No wrong credential was promoted to a valid one. Record whether the final configuration retains the login block or you removed it.
@@ -253,7 +350,7 @@ Normal mode permits the valid SSH login again. Your notes distinguish waiting fo
 {"status":"Normal mode · SSH works","tone":"ok","focus":["A","R"],"flows":[{"event":["R"],"wait":1.2,"tags":{"R":"Interval expires · normal mode"}},{"path":["A","S","R"],"back":true,"label":"Fresh SSH as admin","tags":{"R":"Normal mode · valid login accepted"}}],"chips":[{"node":"A","text":"Console to R1 open"},{"node":"R","text":"SSHv2 · VTY ssh only","tone":"ok"},{"node":"R","text":"Normal mode","tone":"ok","from":0},{"node":"R","text":"Quiet-Mode · no exception","tone":"warn","until":0}],"rows":[["show login","Normal mode","ok"],["Fresh Admin-PC SSH","Succeeds","ok"],["Password","Unchanged"],["Rollback","no login block-for · only if stuck","dim"]]}
 ```
 
-## Step 9: Optional — record the final device state
+## Step 11: Extension: Record the final device state
 
 Inspect all VTY ranges, actual secret types, SSH status, and login state. Verify a new admin session, then close unused remote sessions. On R1 and SW1 separately, save from privileged EXEC with `copy running-config startup-config`. Complete each `Destination filename [startup-config]?` prompt with Enter before moving to the next device, then save the project as `security-controls-complete.pkt`.
 
@@ -266,9 +363,10 @@ The configuration matches the intended local lab design and no induced lockout r
 ### Evidence to keep
 
 - Your exposure assessment distinguishes confirmed facts, possible consequences, and unsupported attribution.
+- Your attack table names each attack, the property it harms, its layer and a matching control.
 - Your policy review addresses named access, password selection, recovery, and authentication factors without claiming that one IOS command implements them all.
 - Your program plan connects awareness, practice, and physical control to observable evidence.
-- If you executed the optional extension, retain before/during/after login state, one fresh successful SSH result after recovery, a verified console result, and any unsupported features. Keep credentials out of shared evidence.
+- If you executed the optional extension, retain the storage types you read in Step 6, the before/during/after login state, one fresh successful SSH result after recovery, a verified console result, and any unsupported features. Keep credentials out of shared evidence.
 
 ```state
 {"status":"Final state saved","tone":"ok","focus":["R","S"],"chips":[{"node":"A","text":"Console to R1 open"},{"node":"R","text":"Saved · startup-config","tone":"ok"},{"node":"S","text":"Saved · startup-config","tone":"ok"}],"rows":[["R1 and SW1","copy running-config startup-config","ok"],["Login state","No induced block remains","ok"],["Fresh sessions","SSH and console tested","ok"],["Project","security-controls-complete.pkt"]]}
@@ -280,7 +378,7 @@ The configuration matches the intended local lab design and no induced lockout r
 - Do not infer credential theft or attacker identity from an unexplained login source. Preserve the observation and investigate attribution separately.
 - In the optional lab, an SSH failure before a password prompt requires reachability, SSH status, keys, and VTY transport checks before an authentication diagnosis.
 - A previously open console session does not prove future console authentication. Retest it while another verified access path remains open.
-- If Quiet-Mode does not appear after the bounded attempts, stop the induced attempts and use Step 3's evidence. Do not invent an observed quiet interval.
+- If Quiet-Mode does not appear after the bounded attempts, stop the induced attempts and use Step 4's evidence. Do not invent an observed quiet interval.
 
 ## Challenge
 

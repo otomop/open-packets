@@ -5,7 +5,7 @@ title: Access control lists
 subtitle: Turn an access policy into IPv4 rules, then test the packet path in both directions.
 part: security
 domain: services
-minutes: { lesson: 125, lab: 45 }
+minutes: { lesson: 125, lab: 55 }
 summary: Configure standard and extended IPv4 ACLs, calculate wildcard matches, edit named and numbered lists, choose interface direction, restrict VTY access, and verify the intended policy without mistaking TCP flags or counters for session tracking.
 objectives:
   v1: ["5.6"]

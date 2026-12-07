@@ -2,13 +2,15 @@
 title: Compare three NAT modes and repair their forwarding paths
 environment: mixed
 devices: ["2 × ISR 4331 routers (EDGE, ISP)", "1 × Catalyst 2960 (SW1)", "3 × PC (PC-A, PC-B, PC-C)", "1 × Server-PT (WEB)"]
-minutes: 45
+minutes: 50
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build this in a new Packet Tracer project with unconfigured devices. Both 4331 routers open with the initial configuration dialog: answer no. The 2960 switch does not ask. You will make one LAN reach a server through static NAT, a two-address dynamic pool, interface PAT and pool PAT in turn, and then find a wrong NAT ACL.
+Build this in a new Packet Tracer project with unconfigured devices. Both 4331 routers open with the initial configuration dialog: answer no. The 2960 switch does not ask. You will make one LAN reach a server through static NAT, a two-address dynamic pool, interface PAT and pool PAT in turn, and then find a wrong NAT ACL and swapped interface roles.
 
-The core lab, Steps 1–7, takes about 45 minutes: you see why private sources need translation, configure static NAT and its return route, exhaust a two-address dynamic pool, and recover with interface PAT, then save. The optional extension, Steps 8–12, adds about 40 minutes: pool PAT, a wrong NAT ACL and its repair, entry aging and clearing, and a final saved baseline.
+The core lab, Steps 1–7, takes about 50 minutes: you see why private sources need translation, configure static NAT and its return route, reach the inside host from outside through the static entry, exhaust a two-address dynamic pool, and recover with interface PAT, then save. The optional extension, Steps 8–13, adds about 45 minutes: pool PAT, a wrong NAT ACL and its repair, swapped inside and outside roles, entry aging and clearing, and a final saved configuration.
+
+The inbound tests from WEB in Steps 4 and 7 and the whole of Step 11 were added in December 2026 and have not yet been run in Packet Tracer.
 
 The 4331 routers use the three-part interface names you will meet on IOS XE: GigabitEthernet0/0/0, 0/0/1 and 0/0/2, all administratively down until you enable them. Only the first two are copper ports, and the lab uses those. Packet Tracer accepts every NAT command in this lab. Where it prints something different from a real router, the step says so.
 
@@ -160,6 +162,12 @@ Repeat PC-A's ping and open `http://203.0.113.10` in its browser. Record the fou
 ISP now answers `Routing entry for 198.51.100.16/28`, `Known via "static"`, with `198.51.100.1` as the next hop. PC-A receives replies and loads WEB's page. The browser's row reads like `tcp 198.51.100.17:1025 10.20.30.10:1025 203.0.113.10:80 203.0.113.10:80`, with the columns in the order inside global, inside local, outside local, outside global. Inside local/global are `10.20.30.10` and `198.51.100.17`. Outside local/global are both `203.0.113.10`. PC-B/C do not yet have mappings. A successful HTTP test verifies more than the translation table alone.
 :::
 
+Now test the reason to use static NAT: an outside host starting the conversation. Predict whether WEB can reach PC-A, and which address WEB must use. From WEB's Command Prompt, ping `198.51.100.17`, then run `show ip nat translations` on EDGE.
+
+:::expected
+WEB's ping to `198.51.100.17` succeeds. ISP routes `.17` to EDGE through the /28 route. The packet arrives on EDGE's outside interface, EDGE rewrites the destination from the inside global `198.51.100.17` to the inside local `10.20.30.10`, and PC-A answers. The table gains an `icmp` row with `198.51.100.17` and `10.20.30.10` in the inside columns and `203.0.113.10` in both outside columns: the same four terms as PC-A's own traffic, although WEB sent first. Only the static entry makes this possible; Step 7 repeats the test without it.
+:::
+
 ```state
 {"status":"Return route restored","tone":"ok","focus":["ISP","EDGE"],"flows":[{"event":["ISP"],"wait":1.2,"tags":{"ISP":"Route 198.51.100.16/28 via .1"}},{"path":["A","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-A pings 203.0.113.10","tags":{"EDGE":"src 10.20.30.10 → 198.51.100.17"},"backTags":{"ISP":"dst .17 · /28 via EDGE","EDGE":"dst 198.51.100.17 → 10.20.30.10"}},{"path":["A","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-A opens http://203.0.113.10","backTags":{"WEB":"HTTP page returned"},"with":true,"wait":1.5,"tone":"alt"}],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"static 10.20.30.10 ↔ .17"},{"node":"ISP","text":"198.51.100.16/28 → .1","from":0}],"rows":[["Inside local / global","10.20.30.10 / 198.51.100.17","ok"],["Outside local / global","203.0.113.10 / 203.0.113.10"],["ISP route to .17","/28 via EDGE","ok"],["PC-A ping and HTTP","Succeed","ok"]]}
 ```
@@ -211,7 +219,7 @@ Packet Tracer lists only the flow rows, one for each echo or TCP connection. A r
 
 ## Step 7: Recover capacity with interface overload
 
-Before changing the rule, explain why three clients can now work without adding a third pool address. Identify the global address the interface form selects; it will differ from PUBPOOL.
+Before changing the rule, explain why three clients will work after the change below without a third pool address. Identify the global address the interface form selects; it will differ from PUBPOOL.
 
 Stop the test traffic before clearing and changing modes:
 
@@ -237,11 +245,17 @@ Complete this short packet worksheet independently of the simulator's chosen por
 Outbound inside: `10.20.30.11:51000 → 203.0.113.10:80`. Outbound outside: `198.51.100.1:1025 → 203.0.113.10:80`. Returning outside: `203.0.113.10:80 → 198.51.100.1:1025`. Returning inside: `203.0.113.10:80 → 10.20.30.11:51000`. The next-hop ISP address never replaces WEB's application destination. Use these supplied values only for the worksheet; record your simulator's actual mapping separately.
 :::
 
+Finally, repeat Step 4's inbound test. From WEB's Command Prompt, ping `198.51.100.17` again. Predict the result first: the static entry was removed in Step 5.
+
+:::expected
+The ping fails. EDGE holds no static entry for `.17`, and PAT creates entries only when an inside host sends first, so EDGE has nothing to translate `198.51.100.17` to and the packet never reaches PC-A. This is the contrast the lesson draws: with dynamic NAT or PAT an outside host can only answer; to accept a new inbound connection you need static NAT or static PAT, which the challenge configures.
+:::
+
 ```state
 {"status":"Three clients share .1","tone":"ok","focus":["EDGE"],"flows":[{"path":["A","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-A pings 203.0.113.10","tags":{"EDGE":"10.20.30.10 → 198.51.100.1"}},{"path":["B","SW","EDGE","ISP","WEB"],"back":true,"with":true,"wait":1.5,"tone":"alt","label":"PC-B pings 203.0.113.10","tags":{"EDGE":"10.20.30.11 → 198.51.100.1"}},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"with":true,"wait":1.5,"label":"PC-C pings 203.0.113.10","tags":{"EDGE":"10.20.30.12 → 198.51.100.1"}}],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"list 1 Gi0/0/1 overload"},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["Inside global, all three","198.51.100.1","ok"],["Flow mappings","Separate · ports or ICMP IDs","ok"],["Worksheet mapping","10.20.30.11:51000 ↔ 198.51.100.1:1025"],["Worksheet flow","PC-B TCP to WEB 203.0.113.10:80"]]}
 ```
 
-This completes the core lab: three clients share one address through interface PAT. Save SW1, EDGE and ISP with `copy running-config startup-config` and save the project as `nat-baseline.pkt`. Steps 8–12 are the optional extension; Step 12 returns EDGE to this same interface-overload rule.
+This completes the core lab: three clients share one address through interface PAT. Save SW1, EDGE and ISP with `copy running-config startup-config` and save the project as `nat-baseline.pkt`. Steps 8–13 are the optional extension; Step 13 returns EDGE to this same interface-overload rule.
 
 ## Step 8: Extension: Use overload with the pool
 
@@ -310,7 +324,54 @@ The selector matches `10.20.30.12`; its global address is in PUBPOOL, and the te
 {"status":"Selector repaired","tone":"ok","focus":["EDGE"],"flows":[{"event":["EDGE"],"wait":1.2,"tags":{"EDGE":"ACL 1 back to 10.20.30.0/24"}},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-C pings 203.0.113.10","tags":{"EDGE":"10.20.30.12 → PUBPOOL address"},"backTags":{"ISP":"Pool /28 route → EDGE"}},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-C opens http://203.0.113.10","with":true,"wait":1.5,"tone":"alt","backTags":{"WEB":"HTTP page returned"}}],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"ACL 1 10.20.3.0/24","tone":"bad","until":0},{"node":"EDGE","text":"ACL 1 10.20.30.0/24","tone":"ok","from":0},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["Selector","Matches 10.20.30.12","ok"],["PC-C inside global","In PUBPOOL","ok"],["All three clients","Confirmed","ok"],["NAT rule","Unchanged"]]}
 ```
 
-## Step 11: Extension: Observe aging and deliberate clearing
+## Step 11: Extension: Swap the inside and outside roles
+
+A change window leaves the two interface roles reversed. Predict what `show ip nat translations` shows while PC-A pings WEB, and which line of `show ip nat statistics` names the fault. Stop traffic, clear the table, then swap the roles:
+
+```ios EDGE
+EDGE# clear ip nat translation *
+EDGE# configure terminal
+EDGE(config)# interface gigabitethernet0/0/0
+EDGE(config-if)# no ip nat inside
+EDGE(config-if)# ip nat outside
+EDGE(config-if)# exit
+EDGE(config)# interface gigabitethernet0/0/1
+EDGE(config-if)# no ip nat outside
+EDGE(config-if)# ip nat inside
+EDGE(config-if)# end
+EDGE# show ip nat statistics
+```
+
+From PC-A, ping `203.0.113.10`, then run `show ip nat translations` on EDGE.
+
+:::expected
+The ping fails and the translation table stays empty. PC-A's packets now enter an outside interface and leave an inside one, so the inside-source rule never translates their source. They leave EDGE as `10.20.30.10`, and ISP has no route back to that address. `show ip nat statistics` names the fault directly: `Outside interfaces` lists GigabitEthernet0/0/0 and `Inside interfaces` lists GigabitEthernet0/0/1, the reverse of the design. ACL 1 and PUBPOOL are correct and need no change.
+:::
+
+Repair the roles and retest:
+
+```ios EDGE
+EDGE# configure terminal
+EDGE(config)# interface gigabitethernet0/0/0
+EDGE(config-if)# no ip nat outside
+EDGE(config-if)# ip nat inside
+EDGE(config-if)# exit
+EDGE(config)# interface gigabitethernet0/0/1
+EDGE(config-if)# no ip nat inside
+EDGE(config-if)# ip nat outside
+EDGE(config-if)# end
+EDGE# show ip nat statistics
+```
+
+:::expected
+`Inside interfaces` lists GigabitEthernet0/0/0 and `Outside interfaces` lists GigabitEthernet0/0/1 again. PC-A's next ping succeeds and creates a translation with an inside global address from PUBPOOL.
+:::
+
+```state
+{"status":"Roles swapped, then repaired","tone":"ok","focus":["EDGE"],"flows":[{"event":["EDGE"],"wait":1.2,"tags":{"EDGE":"Gi0/0/0 outside · Gi0/0/1 inside"}},{"path":["A","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-A pings 203.0.113.10","tags":{"EDGE":"Not translated · src 10.20.30.10"},"backStop":"ISP","backStopText":"No route to 10.20.30.10"},{"event":["EDGE"],"wait":1.2,"tags":{"EDGE":"Roles restored"}},{"path":["A","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-A pings 203.0.113.10 again","backTags":{"WEB":"Reply to a PUBPOOL address"}}],"roles":[{"node":"EDGE","peer":"SW","text":"outside","tone":"bad","until":2},{"node":"EDGE","peer":"ISP","text":"inside","tone":"bad","until":2},{"node":"EDGE","peer":"SW","text":"inside","from":2},{"node":"EDGE","peer":"ISP","text":"outside","from":2}],"chips":[{"node":"EDGE","text":"list 1 pool PUBPOOL overload"},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["Swapped roles","No translations · ping fails","bad"],["Evidence","Interface lists in show ip nat statistics"],["ACL and pool","Correct · unchanged"],["After repair","PC-A translated · ping works","ok"]]}
+```
+
+## Step 12: Extension: Observe aging and deliberate clearing
 
 Stop test traffic and record the dynamic table at two different times, about a minute apart. On a real router, `show ip nat translations verbose` adds each entry's remaining lifetime. Packet Tracer rejects the `verbose` keyword, so use the ordinary table and the worksheet below. Simulator timing says nothing about IOS XE defaults. Finally clear the dynamic table in this isolated project:
 
@@ -328,9 +389,9 @@ Idle dynamic entries age out on their own: in Packet Tracer the `icmp` rows disa
 {"status":"Dynamic state cleared","focus":["EDGE"],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"list 1 pool PUBPOOL overload"},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["Idle dynamic entries","Can age out"],["After clear","Dynamic entries gone · config kept"],["Worksheet","45 s left, 20 s later ≈ 25 s"]]}
 ```
 
-## Step 12: Extension: Save a verified interface-overload baseline
+## Step 13: Extension: Save a verified interface-overload baseline
 
-Keep test traffic stopped after Step 11 while replacing the rule. If you restarted it, stop it again and inspect/clear the isolated dynamic state before removing an in-use mapping.
+Keep test traffic stopped after Step 12 while replacing the rule. If you restarted it, stop it again and inspect/clear the isolated dynamic state before removing an in-use mapping.
 
 ```ios EDGE
 EDGE# configure terminal
@@ -341,14 +402,14 @@ EDGE# show ip nat statistics
 EDGE# show running-config | include nat
 ```
 
-Repeat the client HTTP tests. Once all three work, individually save SW1, EDGE and ISP with `copy running-config startup-config` at each privileged EXEC prompt. Complete each offered destination filename prompt with Enter before moving on. Save the project as `nat-baseline.pkt`. Retain the unused pool definition and ISP `/28` route for the independent challenge.
+Repeat the client HTTP tests. Once all three work, individually save SW1, EDGE and ISP with `copy running-config startup-config` at each privileged EXEC prompt. Complete each offered destination filename prompt with Enter before moving on. Save the project as `nat-complete.pkt`. Retain the unused pool definition and ISP `/28` route for the independent challenge.
 
 :::expected
 The active rule uses Gi0/0/1 overload; new client entries use `198.51.100.1`. `show ip nat statistics` names the inside and outside interfaces. Packet Tracer lists no dynamic mapping there for an interface rule, so read the rule from the filtered running configuration: `ip nat inside source list 1 interface GigabitEthernet0/0/1 overload`, with the two interface roles and the unused pool above it. ACL 1 remains correct. Running and saved configurations contain this final mode rather than one of the temporary faults.
 :::
 
 
-To finish, write one line for each mode: the static mapping for PC-A, the two-address pool with the third host failing, interface PAT, and pool PAT. For each, note the inside global address used and whether HTTP worked. Add the wrong-ACL fault and its repair.
+To finish, write one line for each mode: the static mapping for PC-A, the two-address pool with the third host failing, interface PAT, and pool PAT. For each, note the inside global address used and whether HTTP worked. Add the wrong-ACL fault, the swapped roles and their repairs.
 
 ```state
 {"status":"Interface PAT baseline saved","tone":"ok","focus":["EDGE"],"flows":[{"path":["A","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-A HTTP test","tags":{"EDGE":"10.20.30.10 → 198.51.100.1"}},{"path":["B","SW","EDGE","ISP","WEB"],"back":true,"with":true,"tone":"alt","label":"PC-B HTTP test","tags":{"EDGE":"10.20.30.11 → 198.51.100.1"},"wait":1.5},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-C HTTP test","tags":{"EDGE":"10.20.30.12 → 198.51.100.1"},"with":true,"wait":1.5}],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"list 1 Gi0/0/1 overload","tone":"ok"},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["New client entries","198.51.100.1","ok"],["Three clients","HTTP works","ok"],["Kept for challenge","PUBPOOL · ISP /28 route"],["Saved","SW1, EDGE, ISP · nat-baseline.pkt","ok"]]}
@@ -377,5 +438,5 @@ EDGE(config)# end
 EDGE# show ip nat translations
 ```
 
-The table shows the mapping as `tcp 198.51.100.17:80 10.20.30.50:80 --- ---` before any traffic. WEB can request `http://198.51.100.17` when HTTP, routes and interfaces are correct, and a second row then adds WEB's address and source port. Both servers start with the same default page, so the table is your proof of which server answered; to see it in the browser too, first change a line of `index.html` on INSIDE-WEB under Services → HTTP. For a browser source port P, the outside request is TCP 203.0.113.10:P → 198.51.100.17:80; after translation it is 203.0.113.10:P → 10.20.30.50:80. The reply source changes back from 10.20.30.50:80 to 198.51.100.17:80 on its outside leg. Read the actual source port rather than expecting a fixed value. ISP already routes `.17` within `198.51.100.16/28` to EDGE. Client PAT still uses `.1`; the static PAT entry associates `.17:80` with `.50:80`. Other policies and services need separate review. Remove this exact static-PAT command with its `no` form after ending the challenge's traffic if returning to the saved baseline; keep the challenge in a separate project copy if desired.
+The table shows the mapping as `tcp 198.51.100.17:80 10.20.30.50:80 --- ---` before any traffic. WEB can request `http://198.51.100.17` when HTTP, routes and interfaces are correct, and a second row then adds WEB's address and source port. Both servers start with the same default page, so the table is your proof of which server answered; to see it in the browser too, first change a line of `index.html` on INSIDE-WEB under Services → HTTP. For a browser source port P, the outside request is TCP 203.0.113.10:P → 198.51.100.17:80; after translation it is 203.0.113.10:P → 10.20.30.50:80. The reply source changes back from 10.20.30.50:80 to 198.51.100.17:80 on its outside leg. Read the actual source port rather than expecting a fixed value. ISP already routes `.17` within `198.51.100.16/28` to EDGE. Client PAT still uses `.1`; the static PAT entry associates `.17:80` with `.50:80`. The mapping is not a security policy: it delivers TCP port 80 on `.17` to INSIDE-WEB from any outside host. Only an ACL or a firewall decides who may reach it. To return to the saved configuration, stop the challenge traffic and remove the mapping with its `no` form.
 :::

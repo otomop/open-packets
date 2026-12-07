@@ -2,13 +2,15 @@
 title: Synchronize two routers and investigate their management records
 environment: mixed
 devices: ["2 × Cisco 2911 routers (R1 time source, R2 client)", "1 × Catalyst 2960 (SW1)", "1 × Server-PT (LOG1)", "1 × PC-PT (PC1)"]
-minutes: 50
+minutes: 55
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 Use a new Packet Tracer project. R1 acts as the lab's time source, R2 synchronizes to it and sends its log messages to LOG1, and PC1 reads R2's name over SNMP. Each router opens with `Would you like to enter the initial configuration dialog?`; answer `no`. Where Packet Tracer prints something different from IOS, the step says so.
 
-The core lab, Steps 1–9, takes about 50 minutes: NTP in Steps 1–5 (a time source, a client, a wrong server and its repair) and syslog in Steps 6–9 (a collector, two interface events and a threshold worksheet). The optional extension, Steps 10–13, adds about 30 minutes of SNMP: a read-only Get from PC1, a community mismatch, a counter calculation and a final save. NTP configuration is a v1.1 objective; reading syslog and explaining SNMP serve both exam versions. The SNMP commands are given to you and you do not need to memorise them.
+The core lab, Steps 1–9, takes about 55 minutes: NTP in Steps 1–5 (a time source, a client, a wrong server and its repair), syslog in Steps 6–8 (a collector and two interface events) and a paper worksheet in Step 9 on logging thresholds and SNMP operations and versions. The optional extension, Steps 10–14, adds about 45 minutes: a read-only SNMP Get from PC1, a community mismatch, a counter calculation, NTP authentication with a key mismatch, and a final save.
+
+The SNMP questions in Step 9 and the whole of Step 13 were added in December 2026; Step 13 has not yet been run in Packet Tracer. NTP configuration is a v1.1 objective; reading syslog and explaining SNMP serve both exam versions. The SNMP commands are given to you and you do not need to memorise them.
 
 ## Topology
 
@@ -132,9 +134,7 @@ The asterisk and local reference agree on the selected source. The tilde says co
 
 ## Step 4: Observe an incorrect server address
 
-There is no host at `10.60.0.254` in this isolated project. Replace R2's server address and inspect the new association:
-
-First predict whether a plausible clock reading immediately after the change would prove that the new association works. Keep the faulty association in place long enough to record its address and repeated reach observations before proceeding to recovery.
+There is no host at `10.60.0.254` in this isolated project. First predict whether a plausible clock reading immediately after the change would prove that the new association works. Then replace R2's server address and inspect the new association. Keep the faulty association in place long enough to record its address and two or three reach readings before you repair it.
 
 ```ios R2
 R2# configure terminal
@@ -143,6 +143,7 @@ R2(config)# ntp server 10.60.0.254
 R2(config)# end
 R2# show ntp associations
 R2# show ntp status
+R2# show clock detail
 ```
 
 :::expected
@@ -238,7 +239,7 @@ Loopback99 returns to up/up. On IOS the link message is `%LINK-3-UPDOWN` (severi
 {"status":"Loopback99 restored","tone":"ok","focus":["R2","LOG"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"Lo99 admin down","tone":"warn","until":0},{"node":"LOG","text":"SYSLOG On","tone":"ok"}],"flows":[{"event":["R2"],"wait":1.6,"tags":{"R2":"Lo99 no shutdown · up/up"}},{"path":["R2","SW","LOG"],"label":"Syslog record to 10.60.0.50","tags":{"R2":"Logs to buffer and 10.60.0.50","LOG":"New Lo99 record · read its level"}}],"rows":[["Loopback99","up/up","ok"],["New record","Buffer and collector · vs Step 7"],["Severity","Read it · not assumed level 3"],["NTP · collector path","Intact","ok"]]}
 ```
 
-## Step 9: Apply severity thresholds to supplied evidence
+## Step 9: Apply severity thresholds and compare SNMP versions on paper
 
 This worksheet is required. Consider these records and a remote threshold of `logging trap warnings`:
 
@@ -256,10 +257,28 @@ List the records eligible for the remote destination. This is a paper exercise: 
 Levels 2, 3 and 4 pass that threshold; levels 5 and 6 do not. Eligibility is not proof of successful delivery. In an existing SSH session with monitor logging enabled, `terminal monitor` would subscribe that session to eligible live messages; it would not change the collector threshold. `logging synchronous` would affect input presentation, not collection. On real equipment, restore the lab's debugging threshold after any configuration test.
 :::
 
+Now the SNMP half of the worksheet. A monitoring station polls R2, and R2 sends notifications to it. Answer these six questions:
+
+1. The manager reads `sysName.0` from R2. Which operation does it send, to which UDP port, and what comes back?
+2. R2's Loopback99 goes down. R2 is configured with `snmp-server enable traps` and `snmp-server host 10.60.0.60 version 2c LABTRAP`. What does it send, to which port, and what happens if that packet is lost?
+3. Someone captures one SNMPv2c Get on the management LAN. What can they read from it, and what can they now do?
+4. R2 has `snmp-server group NMS-RO v3 auth` and a user with `auth sha` and no `priv` secret. Which security level is this, and is the data encrypted?
+5. Which SNMPv3 security level must you choose if the data itself must be unreadable on the wire, and which group keyword sets it?
+6. A manager configured for authNoPriv tries to use a group created with `priv`. What happens?
+
+:::solution SNMP answers
+1. A Get to UDP 161 on R2; R2 returns a Response to the manager's source port with `sysName.0 = R2`.
+2. A Trap to 10.60.0.60 on UDP 162. A Trap is never acknowledged, so a lost Trap is simply missed. `snmp-server host 10.60.0.60 informs version 2c LABTRAP` would send acknowledged Informs instead, which are resent until a Response arrives.
+3. The community string, in clear text, and every value in the reply. With that community they can send their own Gets, and Sets too if the community is read-write.
+4. authNoPriv. Messages are authenticated with SHA, but the contents are not encrypted.
+5. authPriv, set by the keyword `priv` on the group line, with `auth` and `priv` secrets on the user.
+6. The request is refused: a user must meet the group's security level, and authNoPriv is below authPriv.
+:::
+
 This completes the core. To prove the build, run `show ntp status` and `show logging` on R2: the clock is synchronized at stratum 9 to 10.60.0.1, and the trap logging line names 10.60.0.50 at level debugging. If you stop here, run `copy running-config startup-config` on R1, R2 and SW1 and save the project as `management-services-core.pkt`.
 
 ```state
-{"status":"Threshold worksheet","focus":["R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"LOG","text":"SYSLOG On","tone":"ok"}],"rows":[["Worksheet threshold","logging trap warnings"],["Supplied records","Five · list the eligible ones"],["Lab threshold","logging trap debugging · unchanged"],["Do not generate","Memory failures or login attacks"]]}
+{"status":"Threshold worksheet","focus":["R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"LOG","text":"SYSLOG On","tone":"ok"}],"rows":[["Worksheet threshold","logging trap warnings"],["Supplied records","Five · list the eligible ones"],["Lab threshold","logging trap debugging · unchanged"],["Do not generate","Memory failures or login attacks"],["SNMP worksheet","Get, Trap, v2c community, v3 levels"]]}
 ```
 
 ## Step 10: Extension: Read an SNMP object with limited access
@@ -311,7 +330,7 @@ Known interface speed = 100,000,000 bit/s
 ```
 
 :::expected
-The restored query returns the expected value. Record the agent, manager source, version, object instance and returned value so that the success can be compared with the controlled failure in Step 11.
+The restored query returns `sysName.0` = `R2` again. With one setting changed between Steps 11 and 12, the community is proved to be the cause of the timeout.
 :::
 
 Calculate octet increase, bit increase, elapsed seconds, average bit rate and directional utilization before revealing the worksheet answer. Explain what a restart would do to the calculation.
@@ -324,7 +343,55 @@ The difference is 37,500,000 octets, or 300,000,000 bits over 30 seconds: 10 Mbi
 {"status":"Read restored","tone":"ok","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"Community WRONG-LAB","tone":"bad","until":0},{"node":"PC","text":"MIB Browser · LABREAD","tone":"ok","from":0}],"flows":[{"path":["PC","SW","R2"],"wait":1.6,"back":true,"label":"Same Get · community LABREAD","tags":{"R2":"LABREAD ro"},"backTags":{"PC":"Expected value returned"}}],"rows":[["PC1 read community","LABREAD","ok"],["Same query","Expected value returned","ok"],["Record","Agent, source, version, OID, value"],["Counter worksheet","Assume no reset or wrap"]]}
 ```
 
-## Step 13: Extension: Verify the final state and save
+## Step 13: Extension: Authenticate NTP and find a key mismatch
+
+NTP authentication makes R2 accept time only from a server that holds the same key. Configure the key on both routers, but give R2 a secret that differs by one character, as a typing slip would. Before you start, predict whether R2's ping to R1 and its NTP reach tell you about the mismatch.
+
+```ios R1
+R1# configure terminal
+R1(config)# ntp authentication-key 1 md5 NtpLab27
+R1(config)# end
+```
+
+```ios R2
+R2# configure terminal
+R2(config)# ntp authentication-key 1 md5 NtpLab72
+R2(config)# ntp trusted-key 1
+R2(config)# ntp authenticate
+R2(config)# no ntp server 10.60.0.1
+R2(config)# ntp server 10.60.0.1 key 1
+R2(config)# end
+R2# ping 10.60.0.1
+R2# show ntp associations
+R2# show ntp status
+```
+
+Removing and re-entering the server line restarts the association, so R2 has to select its source again under the new rule. Wait two or three minutes and repeat the two `show ntp` commands.
+
+:::expected
+The ping succeeds, and R1 keeps answering on UDP 123, but R2 cannot reproduce the hash on R1's replies with its own secret, so it discards them. The association to `.1` never gains its `*`, and `show ntp status` stays `Clock is unsynchronized, stratum 16`. Nothing about IP reachability is wrong: the fault is the shared secret.
+:::
+
+Correct R2's secret and check again after a few minutes:
+
+```ios R2
+R2# configure terminal
+R2(config)# ntp authentication-key 1 md5 NtpLab27
+R2(config)# end
+R2# show ntp associations
+R2# show ntp status
+R2# show running-config | include ntp
+```
+
+:::expected
+R2 selects `.1` again (`*`) and reports `Clock is synchronized, stratum 9, reference is 10.60.0.1`. The running configuration lists the key, `ntp authenticate`, `ntp trusted-key 1` and `ntp server 10.60.0.1 key 1`. Each command has a job: the key defines the secret, `ntp trusted-key` says which key R2 accepts, `ntp authenticate` switches checking on, and `key 1` on the server line says which key to use with that server. The key authenticates the time; it does not encrypt it.
+:::
+
+```state
+{"status":"NTP authenticated","tone":"ok","focus":["R2","R1"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"Key mismatch · unsynchronized","tone":"bad","until":1},{"node":"R2","text":"NTP synced · key 1","tone":"ok","from":1}],"flows":[{"path":["R2","SW","R1"],"back":true,"label":"NTP with key 1 · secrets differ","tags":{"R2":"Hash check fails"}},{"event":["R2"],"wait":1.6,"tags":{"R2":"Secret corrected · NtpLab27"}},{"path":["R2","SW","R1"],"back":true,"label":"NTP with key 1 · secrets match","tags":{"R2":"Selects .1 · stratum 9"}}],"rows":[["Ping R2 → R1","Works throughout","ok"],["Mismatched secret","No * · stratum 16","bad"],["Matching secret","Synchronized · stratum 9","ok"],["Authentication","Proves the source · no encryption"]]}
+```
+
+## Step 14: Extension: Verify the final state and save
 
 ```ios R2
 R2# show ntp status
@@ -334,19 +401,17 @@ R2# show snmp
 R2# copy running-config startup-config
 ```
 
-Complete R2's destination-filename prompt with Enter and wait for the copy to finish. On R1 and SW1, individually save with `copy running-config startup-config` at the privileged EXEC prompt, finishing each filename prompt before moving to the next device. Save the project as `management-services-lab.pkt`. If any operation was completed as a worksheet, note that separately in your study notes.
+Complete R2's destination-filename prompt with Enter and wait for the copy to finish. On R1 and SW1, individually save with `copy running-config startup-config` at the privileged EXEC prompt, finishing each filename prompt before moving to the next device. Save the project as `management-services-lab.pkt`.
 
 :::expected
-R2 uses `.1` as its NTP server, Loopback99 is restored, LOG1 is the collector, and PC1 can read `sysName.0` with the read-only community. The wrong NTP address and mismatched manager community are absent from the final procedure. No read-write SNMP community or Telnet service was required.
+R2 uses `.1` as its NTP server with key 1, Loopback99 is restored, LOG1 is the collector, and PC1 can read `sysName.0` with the read-only community. The wrong NTP address and mismatched manager community are absent from the final procedure. No read-write SNMP community or Telnet service was required.
 :::
 
 Your submission should contain:
 
-- **Time:** intended source, selected source, local/remote stratum and reach observations for baseline, wrong address and recovery. Distinguish a plausible clock from verified synchronization.
-- **Events:** one new local record and its collector counterpart, or the explicitly supplied fallback. Identify component, severity, mnemonic, affected interface and clock limits. Attach the threshold worksheet separately.
-- **Management data:** a successful read, the controlled mismatch, and a successful fresh read after repair. Include the separate counter worksheet and its continuity assumptions.
-
-Do not mark an unsupported operation as observed merely because its supplied answer is correct.
+- **Time:** intended source, selected source, local/remote stratum and reach observations for baseline, wrong address, recovery and the key mismatch. Distinguish a plausible clock from verified synchronization.
+- **Events:** one new local record and its collector counterpart. Identify component, severity, mnemonic, affected interface and clock limits. Attach the threshold and SNMP worksheets.
+- **Management data:** a successful read, the controlled mismatch, and a successful fresh read after repair. Include the counter worksheet and its no-reset assumption.
 
 ```state
 {"status":"Final state saved","tone":"ok","focus":["R1","R2","SW"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R1","text":"Saved","tone":"ok"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD","tone":"ok"},{"node":"R2","text":"Saved · startup-config","tone":"ok"},{"node":"SW","text":"Saved","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"MIB Browser · LABREAD"}],"rows":[["R2 NTP server","10.60.0.1","ok"],["Loopback99","Restored · up/up","ok"],["Collector","LOG1 · 10.60.0.50","ok"],["Saved","R1, R2, SW1 · management-services-lab.pkt","ok"]]}

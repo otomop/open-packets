@@ -2,15 +2,15 @@
 title: Build and verify an IPv4 access policy in both directions
 environment: packet-tracer
 devices: ["1 × Cisco 2911 router (R1)", "2 × Catalyst 2960 switches (SW1, SW2)", "2 × PC-PT (PC-A, PC-B)", "2 × Server-PT (WEB, FILES)"]
-minutes: 45
+minutes: 55
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Use a new Packet Tracer file and devices with default configurations. You will establish connectivity before filtering, compare standard and extended lists, insert an exception, restrict management, and diagnose a missing return rule. Work through R1's local CLI tab so a management restriction cannot disconnect your configuration session.
+Use a new Packet Tracer file and devices with default configurations. You will establish connectivity before filtering, compare standard and extended lists, insert an exception, find a list applied in the wrong direction, restrict management, and diagnose a missing return rule. Work through R1's local CLI tab so a management restriction cannot disconnect your configuration session.
 
-The core lab, Steps 1–4, takes about 45 minutes: you build the baseline, apply a numbered standard ACL, replace it with a named extended ACL, insert an exception by sequence number and verify each with `show access-lists` and `show ip interface`. The optional extension, Steps 5–8, adds about 40 minutes: a return-traffic filter and the limit of `established`, an `access-class` on the VTY lines, and a missing-return-rule fault with its repair.
+The core lab, Steps 1–5, takes about 55 minutes: you work out wildcard masks, build the baseline, apply a numbered standard ACL, plan the same policy as a numbered extended list and build it as a named extended ACL, insert an exception by sequence number, and diagnose a list attached in the wrong direction, verifying each with `show access-lists` and `show ip interface`. The optional extension, Steps 6–9, adds about 40 minutes: a return-traffic filter and the limit of `established`, an `access-class` on the VTY lines, and a missing-return-rule fault with its repair.
 
-The output quoted in this lab is what the 2911, the PCs and the servers print in Packet Tracer 9.0.1; other versions may word it differently, and your counters depend on how many tests you run. Packet Tracer accepts sequence numbers in named ACLs, so you can insert and delete numbered entries as shown.
+The output quoted in Steps 1–4 and 6–9 is what the 2911, the PCs and the servers print in Packet Tracer 9.0.1; other versions may word it differently, and your counters depend on how many tests you run. Packet Tracer accepts sequence numbers in named ACLs, so you can insert and delete numbered entries as shown. Step 5 was added in December 2026 and has not yet been run in Packet Tracer. The paper wildcard and numbered-list exercises added to Steps 2 and 3 in December 2026 need no simulator.
 
 ## Topology
 
@@ -51,7 +51,7 @@ R1# show ip interface brief
 R1# show ip route
 ```
 
-From both PCs, ping `10.100.20.20` and `10.100.20.30`. From PC-A only, open Desktop → Web Browser and load `http://10.100.20.20`. Leave PC-B's browser unused until the deliberate fault in Step 7. Wait for links and initial ARP resolution before repeating an initially unsuccessful ping.
+From both PCs, ping `10.100.20.20` and `10.100.20.30`. From PC-A only, open Desktop → Web Browser and load `http://10.100.20.20`. Leave PC-B's browser unused until the deliberate fault in Step 8. Wait for links and initial ARP resolution before repeating an initially unsuccessful ping.
 
 :::expected
 Both routed interfaces are up/up. R1 has connected routes for both /24 LANs; no static route is needed. Both PCs reach both servers. The replies carry `TTL=127`, one less than the server's starting value of 128 because R1 routed them, and the first ping to each server usually prints `Request timed out.` once or twice while ARP resolves. PC-A loads WEB over HTTP: the page is headed `Cisco Packet Tracer` and begins `Welcome to Cisco Packet Tracer.` Correct any baseline failure now. An ACL cannot fix a wrong host gateway or a stopped HTTP service.
@@ -63,7 +63,21 @@ Both routed interfaces are up/up. R1 has connected routes for both /24 LANs; no 
 
 ## Step 2: Permit one source with a standard ACL
 
-Allow only PC-A toward the entire server LAN. Before entering the supplied reference, choose standard or extended matching and predict the results for both PCs reaching both servers. Explain why an inbound source-only deny on G0/0 would affect more destinations. The intended attachment here is outbound on the destination-facing interface.
+Every entry in this lab names its addresses with a wildcard, so start on paper. Write the address and wildcard, or the range, for each:
+
+1. PC-A and PC-B together (`10.100.10.10` and `10.100.10.11`) in one entry.
+2. Client hosts `10.100.10.8` through `10.100.10.23`, in as few entries as possible.
+3. The range matched by `10.100.20.16 0.0.0.15`. Does it include WEB? FILES?
+4. The wildcard for `172.16.48.0/20`, and the last address it matches.
+
+:::solution Check the wildcards
+1. `10.100.10.10 0.0.0.1`. Two addresses starting on an even number form one aligned block of 2.
+2. Two entries: `10.100.10.8 0.0.0.7` (.8–.15) and `10.100.10.16 0.0.0.7` (.16–.23). The range is 16 addresses, but 8 is not a multiple of 16, so no single wildcard covers it exactly.
+3. `10.100.20.16` through `10.100.20.31`. It includes both WEB (.20) and FILES (.30), so it cannot tell them apart.
+4. A /20 mask is `255.255.240.0`, so the wildcard is `0.0.15.255`. The range is `172.16.48.0` through `172.16.63.255`.
+:::
+
+Now allow only PC-A toward the entire server LAN. Before entering the supplied reference, choose standard or extended matching and predict the results for both PCs reaching both servers. Explain why an inbound source-only deny on G0/0 would affect more destinations. The intended attachment here is outbound on the destination-facing interface.
 
 Keep a test record with columns **stage, source, destination/service, predicted first match, observed result, and counter delta**. Record every required permit as well as every required denial. A failed service without packet-path evidence is not automatically an ACL success.
 
@@ -98,6 +112,20 @@ The new requirement allows both clients to use HTTP on WEB, denies their other t
 | PC-A ICMP echo → WEB | Explain which earlier condition fails |
 | PC-B ICMP echo → FILES | Explain why the WEB exception does not apply |
 | WEB TCP source 80 → PC-A destination 51000 | State whether this G0/0 inbound attachment is traversed |
+
+On paper, also write the same three entries as numbered extended ACL 101, with the command that would attach it inbound on G0/0. Then say why the lab builds a named list instead, given that Step 4 inserts an entry between two existing ones.
+
+:::solution Compare the numbered form
+```ios R1 — paper only
+R1(config)# access-list 101 permit tcp 10.100.10.0 0.0.0.255 host 10.100.20.20 eq 80
+R1(config)# access-list 101 deny ip 10.100.10.0 0.0.0.255 host 10.100.20.20
+R1(config)# access-list 101 permit ip any any
+R1(config)# interface gigabitethernet0/0
+R1(config-if)# ip access-group 101 in
+```
+
+The number 101 falls in 100–199, so IOS knows the list is extended. Each global `access-list 101` command appends to the end, so the exception in Step 4 could not be placed above the deny that way. You would have to edit the list in `ip access-list extended 101` mode with a sequence number, and `no access-list 101` would delete the whole list, not one line. A named list with explicit sequence numbers makes the insert obvious.
+:::
 
 Build CLIENTS-IN completely, attach it inbound on the client interface, then remove the old standard attachment. Doing it in that order means there is never a moment with no filter applied. Compare your draft with the reference below.
 
@@ -153,13 +181,58 @@ Ping WEB from each PC. On real IOS, `ip access-list resequence CLIENTS-IN 100 10
 PC-A's echo matches its exception before the deny and succeeds. PC-B's echo still reaches the deny, and its ping prints `Destination host unreachable`. `show access-lists CLIENTS-IN` lists `permit icmp host 10.100.10.10 host 10.100.20.20 echo` second, above the deny. To see the numbers 10, 15, 20 and 30 beside the entries, run `show access-lists` with no name. The HTTP policy is unchanged. An exception below the deny would have no effect.
 :::
 
-This ends the core lab. Run `show ip interface gigabitethernet0/0` once more and confirm the inbound access list is CLIENTS-IN. If you stop here, save with `copy running-config startup-config` and save the project as `acl-core.pkt`.
+Run `show ip interface gigabitethernet0/0` once more and confirm the inbound access list is CLIENTS-IN.
 
 ```state
 {"status":"Exception 15 before deny 20","tone":"ok","focus":["R"],"flows":[{"event":["R"],"wait":1.2,"tags":{"R":"Insert 15 before deny 20"}},{"path":["A","S1","R","S2","W"],"back":true,"label":"PC-A pings WEB","tags":{"R":"Permit 15 · echo from host .10"}},{"path":["B","S1","R"],"label":"PC-B pings WEB","stop":"R","stopText":"Misses 15 · deny 20"}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"}],"chips":[{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["PC-A echo to WEB","Permit 15 · succeeds","ok"],["PC-B echo to WEB","Still deny 20"],["HTTP policy","Unchanged","ok"],["Exception below deny 20","Would have no effect"]]}
 ```
 
-## Step 5: Extension: Filter return traffic and recognize the limit of established
+## Step 5: Find a list applied in the wrong direction
+
+A colleague "tidies up" R1 and reattaches CLIENTS-IN to G0/0 in the other direction. Make the same mistake on purpose:
+
+```ios R1
+R1# configure terminal
+R1(config)# interface gigabitethernet0/0
+R1(config-if)# no ip access-group CLIENTS-IN in
+R1(config-if)# ip access-group CLIENTS-IN out
+R1(config-if)# end
+R1# show access-lists
+```
+
+Write down the CLIENTS-IN counters. Predict before testing: will PC-B's ping to WEB still be denied? Then ping WEB from PC-B, load `http://10.100.20.20` from PC-A, and read the counters and the attachment again:
+
+```ios R1
+R1# show access-lists
+R1# show ip interface gigabitethernet0/0
+```
+
+:::expected
+PC-B's ping to WEB now succeeds, so the policy is no longer enforced. Outbound on G0/0 the list sees only packets leaving toward the clients, such as WEB's replies with source `10.100.20.20`. Their source is not in `10.100.10.0/24`, so they miss entries 10, 15 and 20 and match `permit ip any any`. Only entry 30's counter rises. `show ip interface gigabitethernet0/0` shows CLIENTS-IN as the outgoing access list and the inbound access list as not set. A list whose specific entries never count while traffic flows is the sign of a wrong interface or direction.
+:::
+
+Repair it by putting the list back on the direction in which the client requests arrive, then repeat PC-B's ping to WEB:
+
+```ios R1
+R1# configure terminal
+R1(config)# interface gigabitethernet0/0
+R1(config-if)# no ip access-group CLIENTS-IN out
+R1(config-if)# ip access-group CLIENTS-IN in
+R1(config-if)# end
+R1# show ip interface gigabitethernet0/0
+```
+
+:::expected
+The inbound access list is CLIENTS-IN again and the outgoing list is not set. PC-B's ping to WEB is denied by entry 20 again, and that counter rises.
+:::
+
+This ends the core lab. Save with `copy running-config startup-config` and save the project as `acl-core.pkt` if you stop here.
+
+```state
+{"status":"Wrong direction found and fixed","tone":"ok","focus":["R"],"flows":[{"event":["R"],"wait":1.2,"tags":{"R":"CLIENTS-IN out on G0/0 · fault"}},{"path":["B","S1","R","S2","W"],"back":true,"label":"PC-B pings WEB during the fault","backTags":{"R":"Reply out G0/0 · permit 30"}},{"event":["R"],"wait":1.2,"tags":{"R":"CLIENTS-IN back in on G0/0"}},{"path":["B","S1","R"],"label":"PC-B pings WEB after the fix","stop":"R","stopText":"Deny 20 again"}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"}],"chips":[{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["CLIENTS-IN out on G0/0","Policy not enforced","bad"],["Counters during fault","Only permit 30 rises","warn"],["Fix","ip access-group CLIENTS-IN in","ok"],["PC-B ping WEB","Denied again","ok"]]}
+```
+
+## Step 6: Extension: Filter return traffic and recognize the limit of established
 
 Before applying this limited inbound filter on G0/1, classify three packets on paper: WEB → PC-A TCP SYN-ACK, WEB → PC-A ICMP echo-reply, and WEB → PC-A ICMP echo request. Add a fourth invented TCP ACK that has no prior client session. Predict each first match before testing.
 
@@ -188,7 +261,7 @@ PC-A's HTTP responses and echo replies are permitted. WEB's own echo requests ar
 {"status":"SERVERS-IN in on G0/1","focus":["R"],"flows":[{"event":["R"],"wait":1.2,"tags":{"R":"ip access-group SERVERS-IN in · G0/1"}}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"},{"node":"R","peer":"S2","text":"SERVERS-IN in","tone":"ok","from":0}],"chips":[{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["SERVERS-IN","Inbound on G0/1 · server side"],["Entries","10 TCP established · 20 echo-reply · 30 deny"],["Packets to classify","SYN-ACK, echo-reply, echo, ACK with no session"]]}
 ```
 
-## Step 6: Extension: Restrict incoming SSH management to PC-A
+## Step 7: Extension: Restrict incoming SSH management to PC-A
 
 Create the SSH service first. These credentials are for this isolated exercise. Use the local CLI tab throughout. Packet Tracer needs the `general-keys` keyword in the one-line RSA command; current IOS also accepts `crypto key generate rsa modulus 2048`.
 
@@ -223,7 +296,7 @@ The key command answers `The name for the keys will be: R1.ccna.test` and then l
 {"status":"SSH limited to PC-A","tone":"ok","focus":["R"],"flows":[{"path":["A","S1","R"],"label":"ssh -l labadmin 10.100.10.1","tags":{"R":"Permitted by CLIENTS-IN and VTY-ADMINS"}},{"path":["R","S1","A"],"tone":"reply","label":"SSH session to R1","tags":{"A":"Authenticates to R1"}},{"path":["B","S1","R"],"label":"PC-B ssh 10.100.10.1","stop":"R","stopText":"VTY-ADMINS refuses PC-B"},{"path":["B","S1","R","S2","F"],"back":true,"label":"PC-B pings FILES","tags":{"R":"Transit · CLIENTS-IN final permit"}}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"},{"node":"R","peer":"S2","text":"SERVERS-IN in","tone":"ok"}],"chips":[{"node":"R","text":"SSH · VTY-ADMINS","tone":"ok"},{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["PC-A SSH to 10.100.10.1","Authenticates","ok"],["PC-B SSH","No session · VTY-ADMINS"],["PC-B ping FILES","Still works","ok"],["Every VTY range","Same three line commands"]]}
 ```
 
-## Step 7: Extension: Introduce a missing return rule and observe the failure
+## Step 8: Extension: Introduce a missing return rule and observe the failure
 
 Predict which previously permitted service will fail and which PC-A test should continue working. Then remove only the TCP permit from SERVERS-IN. Use the sequence number of that permit; it is 10 in the explicit configuration above, and `show access-lists` with no name displays it.
 
@@ -238,14 +311,14 @@ R1# show access-lists SERVERS-IN
 Now open PC-B's browser for the first time and request `http://10.100.20.20`. From PC-A, ping WEB. Read both ACLs before making a repair. In Simulation mode, include TCP/HTTP if needed to confirm that a fresh HTTP connection was attempted rather than relying on a cached page.
 
 :::expected
-The HTTP request is allowed into R1 by the client list, but WEB's TCP response reaches the explicit deny in SERVERS-IN. The connection fails: PC-B's browser stays blank for several seconds and then shows `Request Timeout`. The `deny ip any any` count in SERVERS-IN rises by far more than one, because both ends keep retrying before the browser gives up. PC-A's ICMP ping still succeeds because echo-reply remains permitted. A working ping therefore does not prove the web application's return traffic is allowed. Stop and record this fault state before Step 8.
+The HTTP request is allowed into R1 by the client list, but WEB's TCP response reaches the explicit deny in SERVERS-IN. The connection fails: PC-B's browser stays blank for several seconds and then shows `Request Timeout`. The `deny ip any any` count in SERVERS-IN rises by far more than one, because both ends keep retrying before the browser gives up. PC-A's ICMP ping still succeeds because echo-reply remains permitted. A working ping therefore does not prove the web application's return traffic is allowed. Stop and record this fault state before Step 9.
 :::
 
 ```state
 {"status":"HTTP return denied","tone":"bad","focus":["R"],"flows":[{"event":["R"],"wait":1.2},{"path":["B","S1","R","S2","W"],"label":"PC-B requests http://10.100.20.20","tags":{"R":"Allowed in by CLIENTS-IN"}},{"path":["W","S2","R"],"tone":"reply","label":"WEB's TCP response","stop":"R","stopText":"SERVERS-IN deny 30 · TCP reply"},{"path":["A","S1","R","S2","W"],"back":true,"label":"PC-A pings WEB","backTags":{"R":"SERVERS-IN 20 · echo-reply"}}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"},{"node":"R","peer":"S2","text":"SERVERS-IN in","tone":"ok"}],"chips":[{"node":"R","text":"SERVERS-IN · no TCP permit","tone":"bad","from":0},{"node":"R","text":"SSH · VTY-ADMINS","tone":"ok"},{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["PC-B HTTP to WEB","Fails · reply denied","bad"],["PC-A ping WEB","Still succeeds","ok"],["A working ping","Does not prove TCP returns"]]}
 ```
 
-## Step 8: Extension: Restore the rule, retest and save
+## Step 9: Extension: Restore the rule, retest and save
 
 Restore the missing permit with its sequence number so it sits before the deny. Do not append the restored permit below the existing deny.
 

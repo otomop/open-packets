@@ -5,7 +5,7 @@ title: AAA with TACACS+ and RADIUS
 subtitle: Configure management authentication, interpret policy decisions, and retain a tested recovery path.
 part: security
 domain: services
-minutes: { lesson: 95, lab: 45 }
+minutes: { lesson: 95, lab: 55 }
 summary: Compare authentication, authorization, and accounting; configure IOS TACACS+ and RADIUS management clients; and distinguish a rejected login from an unavailable authentication method.
 objectives:
   v1: ["5.8"]

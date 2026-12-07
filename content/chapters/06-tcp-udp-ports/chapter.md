@@ -5,7 +5,7 @@ title: "TCP, UDP & ports"
 subtitle: How transport protocols deliver application data and identify the service at each end.
 part: foundations
 domain: infra
-minutes: { lesson: 85, lab: 50 }
+minutes: { lesson: 85, lab: 60 }
 summary: Compare TCP and UDP, follow connections and DNS exchanges, interpret ports and acknowledgments, and distinguish network reachability from application availability.
 objectives:
   v1: ["1.5"]

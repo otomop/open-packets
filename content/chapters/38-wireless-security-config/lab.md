@@ -2,13 +2,13 @@
 title: Configure and test a WPA2-Personal WLAN
 environment: mixed
 devices: ["1 × WLC-3504 where available", "1 × LAP-PT", "1 × 2960 switch", "1 × 2911 router", "1 × PC-PT", "1 × Laptop-PT with compatible wireless module", "1 × Server-PT"]
-minutes: 50
+minutes: 60
 ---
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 You will build a small controller-based WLAN, secure it with WPA2-Personal in the WLC GUI and prove that a wireless laptop reaches a web server. Then you will break it twice, once with a wrong passphrase and once by removing DHCP, and see that the two faults stop the client at different stages. The switch and router configuration is supplied; the skills to practise are the WLAN GUI fields and reading the client's stage.
 
-The core lab, Steps 1–7, takes about 50 minutes: you build the wired network, set up the controller, create and secure the WPA2-Personal WLAN in the GUI, join the laptop, prove it reaches WEB1 and save the baseline. The optional extension, Steps 8–14, adds about 40 minutes: the wrong-key and missing-DHCP faults with their recoveries, a paper translation to a Catalyst 9800 and a final save.
+The core lab, Steps 1–8, takes about 60 minutes: you build the wired network, set up the controller, create and secure the WPA2-Personal WLAN in the GUI, join the laptop, prove it reaches WEB1 and save the baseline, then compare WEP, WPA, WPA2, WPA3 and OWE and read three controller client records on paper. The optional extension, Steps 9–15, adds about 40 minutes: the wrong-key and missing-DHCP faults with their recoveries, a paper translation to a Catalyst 9800 and a final save.
 
 The lab uses one subnet for management and clients so that the security steps stay easy to see. Chapter 37 separated them with VLANs. Start a new file here and do not reuse that lab's controller interfaces or DHCP pools.
 
@@ -207,17 +207,83 @@ Open `http://10.0.10.20` in LT1's browser. Then find LT1 in the controller's Mon
 LT1 has an address in `10.0.10.21–254/24` with gateway `10.0.10.1`. The gateway and WEB1 reply and the page loads. The SSID in the list proved only that the WLAN is advertised. The new lease proved that security completed and DHCP works. The page proved the data path.
 :::
 
-This ends the core lab. Click Save Configuration on WLC1, run `copy running-config startup-config` on R1 and SW1 (accept the default filename), and save the project as `wlan-security-baseline.pkt`. The extension starts from this file.
+This ends the hands-on part of the core. Click Save Configuration on WLC1, run `copy running-config startup-config` on R1 and SW1 (accept the default filename), and save the project as `wlan-security-baseline.pkt`. The extension starts from this file. Step 8 completes the core on paper.
 
 ```state
 {"status":"LT1 reaches WEB1","tone":"ok","focus":["L"],"flows":[{"event":["L"],"wait":1.2,"tags":{"L":"Connect CCNA-Lab · WPA2/AES"}},{"path":["L","A","S","W","S","R"],"back":true,"label":"DHCP lease for LT1","tags":{"A":"CAPWAP tunnel to WLC1","W":"Primary DHCP server 10.0.10.1","R":"Lease in 10.0.10.21–254"}},{"path":["L","A","S","W","S","V"],"back":true,"label":"Ping and page from WEB1","tags":{"A":"CAPWAP tunnel to WLC1","W":"WLAN 2 → management interface","V":"HTTP On · page loads"}}],"chips":[{"node":"L","text":"Not connected yet","until":0},{"node":"L","text":"CCNA-Lab · WPA2/AES","tone":"ok","from":0}],"rows":[["LT1","10.0.10.21–254/24 · gw 10.0.10.1","ok"],["Gateway and WEB1","Ping replies","ok"],["http://10.0.10.20","Page loads","ok"],["Not proven","Internet, DNS, RF","dim"]]}
 ```
 
-## Step 8: Extension: Save the baseline and introduce a wrong key
+## Step 8: Compare security generations and read client records
+
+This step is on paper. Part A covers the security generations from the lesson, which the lab's WPA2-Personal WLAN cannot show. Part B gives you three controller client records of the kind the extension asks you to look for.
+
+**Part A.** For each case, name the generation or mode that fits, its cipher, how its keys are established and one thing it does or does not protect.
+
+1. A café hotspot with no password. The owner wants each guest's traffic hidden from other guests on the same channel.
+2. A warehouse scanner that supports only TKIP.
+3. A new laptop joining a WPA3-Personal WLAN.
+4. An attacker captured a WPA2-Personal four-way handshake last week and now runs a dictionary against it offline. Would the same attack work against WPA3-Personal?
+5. A site whose policy requires the 192-bit security level for its staff WLAN.
+6. A WPA2/WPA3 transition WLAN. An old phone joins with WPA2. Does the phone get PMF and forward secrecy?
+7. An old printer that supports only WEP.
+
+Then name the 802.1X role of LT1, AP1/WLC1 and a RADIUS server in an Enterprise design, and match each EAP method (LEAP, EAP-FAST, PEAP, EAP-TLS) to the credentials it uses.
+
+**Part B.** A colleague copied these records from an AireOS controller for three laptops on WLAN 2 of this lab's design. For each record, name the last stage the client passed, the stage it is waiting at, and the first thing you would check. Then match each record to the baseline (Step 7), the wrong key (Step 9) or the missing pool (Step 12).
+
+```output AireOS client records on WLAN 2 (abbreviated)
+Client MAC Address           0060.2f11.0a01
+Client State                 Associated
+Wireless LAN ID              2
+Policy Manager State         8021X_REQD
+IP Address                   Unknown
+
+Client MAC Address           0060.2f11.0a02
+Client State                 Associated
+Wireless LAN ID              2
+Policy Manager State         DHCP_REQD
+IP Address                   Unknown
+
+Client MAC Address           0060.2f11.0a03
+Client State                 Associated
+Wireless LAN ID              2
+Policy Manager State         RUN
+IP Address                   10.0.10.23
+```
+
+:::solution Security generations and client records
+**Part A**
+
+| Case | Answer |
+|---|---|
+| 1 | OWE (Enhanced Open). AES-CCMP with a key exchange during association, so each client gets its own keys without a password. It encrypts but does not authenticate the AP. |
+| 2 | WPA with TKIP (RC4 with per-frame keys and the Michael MIC), PSK or 802.1X then the four-way handshake. It is an obsolete stopgap; put the scanner on its own WLAN or replace it. |
+| 3 | WPA3-Personal. SAE, then the four-way handshake; AES-CCMP or AES-GCMP. PMF is required and SAE gives forward secrecy. |
+| 4 | It works against WPA2-Personal, because a PSK handshake can be guessed offline. It fails against WPA3-Personal, because every SAE guess needs a live exchange with the network. |
+| 5 | WPA3-Enterprise in 192-bit mode. 802.1X/EAP with RADIUS, then the four-way handshake; GCMP-256. |
+| 6 | No. The phone negotiated WPA2, so it gets WPA2 protection: PSK and AES-CCMP, PMF only if both sides enable it, and no forward secrecy. |
+| 7 | WEP: RC4 with a static key and a CRC integrity check. It is broken and protects nothing; never select it. Replace the printer or connect it by cable. |
+
+LT1 is the supplicant, AP1 with WLC1 is the authenticator and the RADIUS server is the authentication server. LEAP uses a username and password and is broken. EAP-FAST builds a tunnel from a PAC and needs no certificates. PEAP needs a server certificate only and a password inside the tunnel. EAP-TLS needs certificates on the server and on every client.
+
+**Part B**
+
+- `0060.2f11.0a01` passed association but not security. `8021X_REQD` on a PSK WLAN means the four-way handshake has not finished: check the client's passphrase and the WLAN's AKM setting. This is the wrong key in Step 9.
+- `0060.2f11.0a02` passed security and is waiting for an address. Check the WLAN's interface, its Primary DHCP Server and R1's pool; changing the passphrase fixes nothing. This is the missing pool in Step 12.
+- `0060.2f11.0a03` is admitted and has an address. `RUN` is not the end of the test: ping the gateway and load WEB1's page, as in Step 7. This is the baseline.
+
+`Associated` appears in all three records, so it tells you nothing about security or addressing.
+:::
+
+```state
+{"status":"Security and client states","rows":[["WPA3-Personal","SAE · PMF required · no offline guessing"],["OWE","Encrypts · does not authenticate"],["8021X_REQD","Handshake or 802.1X not finished","bad"],["DHCP_REQD","Security passed · no address","warn"],["RUN","Admitted · still test the path","ok"]]}
+```
+
+## Step 9: Extension: Save the baseline and introduce a wrong key
 
 Open `wlan-security-baseline.pkt` from the core and save a working copy as `wlan-security-fault.pkt`. Disconnect LT1, edit its saved profile or remove and recreate that profile, and reconnect with `StudyLab-2026` (omit the final exclamation mark). Do not change the controller key.
 
-Before you reconnect, predict which stage will fail and whether the SSID will still be listed. Watch the client's message and the controller's client entry, then try the WEB1 page. Do not restore the key yet.
+Before you reconnect, predict which stage will fail and whether the SSID will still be listed. Watch the client's message and the controller's client entry, and compare the entry with the records in Step 8. Then try the WEB1 page. Do not restore the key yet.
 
 :::expected
 The connection fails at the key exchange, because the four-way handshake cannot complete with a wrong passphrase. The SSID is still listed, and LT1 may still display its old IP address; neither shows that the new attempt succeeded. The WEB1 page does not load.
@@ -227,7 +293,7 @@ The connection fails at the key exchange, because the four-way handshake cannot 
 {"status":"Wrong key on LT1","tone":"bad","focus":["L"],"flows":[{"event":["L"],"wait":1.2,"tags":{"L":"Profile key lacks final !"}},{"path":["L","A"],"label":"WEB1 test","stop":"L","stopText":"Wrong key · secure link fails"}],"chips":[{"node":"L","text":"CCNA-Lab · WPA2/AES","tone":"ok","until":0},{"node":"L","text":"Wrong PSK in profile","tone":"bad","from":0},{"node":"W","text":"Controller key unchanged"}],"rows":[["Saved","Baseline and fault .pkt"],["SSID, old IP","Can still show · not proof","dim"],["WEB1 test","Fails","bad"]]}
 ```
 
-## Step 9: Extension: Restore the key and verify recovery
+## Step 10: Extension: Restore the key and verify recovery
 
 Disconnect again, replace the saved key with `StudyLab-2026!` and reconnect. Repeated failures can trigger the client exclusion policy you read in Step 6. If the controller lists LT1 as excluded, wait for the exclusion time to pass or remove LT1 from the excluded list.
 
@@ -241,7 +307,7 @@ LT1 passes the same tests as in Step 7. If it does not, check that the saved pro
 {"status":"Key restored","tone":"ok","focus":["L"],"flows":[{"event":["L"],"wait":1.2,"tags":{"L":"Saved key corrected"}},{"path":["L","A","S","W","S","R"],"back":true,"label":"LT1 pings 10.0.10.1"},{"path":["L","A","S","W","S","V"],"back":true,"label":"Ping and page from WEB1","tags":{"A":"CAPWAP tunnel to WLC1","W":"WLAN 2 → management interface","V":"Page loads"}}],"chips":[{"node":"L","text":"Wrong PSK in profile","tone":"bad","until":0},{"node":"L","text":"CCNA-Lab · WPA2/AES","tone":"ok","from":0}],"rows":[["LT1 profile","Key corrected · CCNA-Lab"],["Current IP","10.0.10.21–254/24","ok"],["Gateway and WEB1","Replies · page loads","ok"],["Exclusion, if shown","Wait or clear this client","dim"]]}
 ```
 
-## Step 10: Extension: Remove the DHCP service after clearing the client's lease
+## Step 11: Extension: Remove the DHCP service after clearing the client's lease
 
 This fault removes the DHCP server, so that a client with the correct key stops at the addressing stage instead. Keep AP1 and WLC1 running. AP1 uses the same DHCP server; its existing lease survives a short outage but not a reboot.
 
@@ -251,7 +317,7 @@ On LT1, release the lease:
 ipconfig /release
 ```
 
-Run `ipconfig` and confirm that LT1 no longer has its `10.0.10.x` address. If your version will not release the lease, skip the live fault and use the supplied observations in Step 11.
+Run `ipconfig` and confirm that LT1 no longer has its `10.0.10.x` address. If your version will not release the lease, skip the live fault and use the supplied observations in Step 12.
 
 Then remove the pool on R1:
 
@@ -270,7 +336,7 @@ R1# show ip dhcp pool
 {"status":"DHCP pool removed","tone":"bad","focus":["L","R"],"flows":[{"event":["L"],"wait":1.2,"tags":{"L":"ipconfig /release"}},{"event":["R"],"tags":{"R":"no ip dhcp pool WLAN-LAB"}}],"chips":[{"node":"L","text":"Current lease","tone":"ok","until":0},{"node":"L","text":"No usable lease","tone":"warn","from":0},{"node":"R","text":"Pool WLAN-LAB","until":1},{"node":"R","text":"No WLAN-LAB pool","tone":"bad","from":1},{"node":"A","text":"Prior lease can remain"}],"rows":[["LT1 release","Confirmed before removal"],["R1","WLAN-LAB pool absent","bad"],["WLAN security","Not changed"],["AP1, WLC1","Powered · connected"]]}
 ```
 
-## Step 11: Extension: Observe a fresh address request
+## Step 12: Extension: Observe a fresh address request
 
 Predict first: can a correct PSK make up for a missing DHCP server? Then request a new lease on LT1:
 
@@ -279,7 +345,7 @@ ipconfig /renew
 ipconfig
 ```
 
-Switching Desktop → IP Configuration to Static and back to DHCP sends the same request. Look at the controller's client entry and at R1's pools before you decide which stage failed.
+Switching Desktop → IP Configuration to Static and back to DHCP sends the same request. Look at the controller's client entry and at R1's pools before you decide which stage failed, and compare the entry with the records in Step 8.
 
 :::expected
 LT1 gets no lease. It shows no address or a `169.254.x.x` link-local address (chapter 30), and WEB1 is unreachable. The wireless connection itself still succeeds, because the key is correct.
@@ -295,7 +361,7 @@ Security succeeded; address allocation did not. Restore the intended pool and re
 {"status":"No DHCP offer","tone":"bad","focus":["L","R"],"flows":[{"path":["L","A","S","W","S","R"],"label":"Fresh DHCP request, repeated","tags":{"A":"CAPWAP tunnel to WLC1","W":"Primary DHCP server 10.0.10.1"},"stop":"R","stopText":"No WLAN-LAB pool · no offer"}],"chips":[{"node":"L","text":"No lease · none or link-local","tone":"bad"},{"node":"R","text":"No WLAN-LAB pool","tone":"bad"}],"rows":[["Security","Can still be complete","ok"],["Fresh DHCP","Repeats · no offer","bad"],["LT1 address","None or link-local","bad"],["Before concluding","Check controller and R1 pool state"]]}
 ```
 
-## Step 12: Extension: Restore DHCP and retest
+## Step 13: Extension: Restore DHCP and retest
 
 If you removed the pool, recreate it. The excluded range from Step 2 remains configured.
 
@@ -318,7 +384,7 @@ LT1 receives a lease again and the page loads. The two faults produced two diffe
 {"status":"DHCP restored","tone":"ok","focus":["R","L"],"flows":[{"event":["R"],"wait":1.2,"tags":{"R":"ip dhcp pool WLAN-LAB again"}},{"path":["L","A","S","W","S","R"],"back":true,"label":"Fresh DHCP lease","tags":{"R":"Lease in 10.0.10.21–254"}},{"path":["L","A","S","W","S","V"],"back":true,"label":"Ping and page from WEB1","tags":{"V":"Page loads"}}],"chips":[{"node":"R","text":"No WLAN-LAB pool","tone":"bad","until":0},{"node":"R","text":"Pool WLAN-LAB","tone":"ok","from":0},{"node":"L","text":"No lease","tone":"bad","until":2},{"node":"L","text":"Fresh lease","tone":"ok","from":2}],"rows":[["R1 pool","WLAN-LAB · exclusions kept","ok"],["LT1","Fresh lease · gw 10.0.10.1","ok"],["Gateway and WEB1","Replies · page loads","ok"],["DNS server","Not advertised","dim"]]}
 ```
 
-## Step 13: Extension: Translate the configuration to a 9800 worksheet
+## Step 14: Extension: Translate the configuration to a 9800 worksheet
 
 This step is on paper, because Packet Tracer's controller is not a 9800. Using the 9800 objects from the lesson, sketch how the same WLAN would be built from this specification before you open the answer:
 
@@ -337,7 +403,7 @@ The pages are Configuration → Tags & Profiles → WLANs, then Policy, then Tag
 {"status":"9800 worksheet","rows":[["WLAN profile","CCNA-USERS · CCNA-Lab · ID 2"],["Policy profile","PP-LAB · VLAN 10 · central"],["Policy tag","PT-LAB: CCNA-USERS → PP-LAB"],["AP","Assigned PT-LAB · paper only","dim"]]}
 ```
 
-## Step 14: Extension: Save and document the recovered lab
+## Step 15: Extension: Save and document the recovered lab
 
 Use Save Configuration on WLC1. Save the IOS devices separately:
 
@@ -376,14 +442,14 @@ Keep the WLAN's security settings, LT1's `ipconfig` output and page result at ba
 
 ## Challenge
 
-Save a separate copy. Add a second WLAN without disturbing `CCNA-Lab` or LT1. Use profile `CCNA-SECOND`, SSID `CCNA-Second`, unused ID `3`, WPA2-Personal with AES and the key `Maple-Lab-2026!`. It uses the same flat network and DHCP server as the first WLAN.
+Save a separate copy. Add a second WLAN without disturbing `CCNA-Lab` or LT1. Use profile `CCNA-SECOND`, SSID `CCNA-Second`, unused ID `3`, WPA2-Personal with AES and the key `Maple-Lab-2026!`. It uses the same flat network and DHCP server as the first WLAN. This WLAN carries voice handsets, so set its QoS profile to Platinum.
 
 Add a second Laptop-PT, LT2, and fit its wireless module as in Step 1. Before you edit anything, list the GUI fields you must set and predict why LT1's saved profile would not join the new WLAN. Create and enable the WLAN, connect LT2 and open WEB1 from both laptops.
 
 Then explain why a second SSID alone does not create an isolated guest network, and sketch the 9800 objects the second WLAN would need.
 
 :::solution
-Use WLANs → Create New with profile `CCNA-SECOND`, SSID `CCNA-Second` and the unused ID. Leave it disabled during edits. General maps to `management` for this flat exercise and uses a compatible radio policy. Security selects WPA2/AES, PSK enabled with ASCII `Maple-Lab-2026!`, 802.1X disabled, legacy WPA/TKIP disabled and no Layer 3 WebAuth. Apply the tab changes, enable, and Save Configuration. Leave the original WLAN and its key alone.
+Use WLANs → Create New with profile `CCNA-SECOND`, SSID `CCNA-Second` and the unused ID. Leave it disabled during edits. General maps to `management` for this flat exercise and uses a compatible radio policy. Security selects WPA2/AES, PSK enabled with ASCII `Maple-Lab-2026!`, 802.1X disabled, legacy WPA/TKIP disabled and no Layer 3 WebAuth. On the QoS tab choose Platinum (voice), the highest of the four profiles (Platinum, Gold, Silver, Bronze), so the controller and AP give its traffic the voice priority; leave WMM at Allowed or Required. Apply the tab changes, enable, and Save Configuration. Leave the original WLAN and its key alone.
 
 On LT2 select `CCNA-Second`, enter the new key and set DHCP. Both laptops should hold different leases in `10.0.10.21–254/24` with gateway `10.0.10.1`, and both should load `http://10.0.10.20`. Retest LT1 after LT2 succeeds. LT1's saved profile names the old SSID and the old key, so it cannot join the new WLAN unchanged.
 

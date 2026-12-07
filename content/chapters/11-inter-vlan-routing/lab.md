@@ -1,14 +1,14 @@
 ---
 title: "Build two inter-VLAN gateway designs"
 environment: packet-tracer
-devices: ["Part A (core): 1 × 2911 router, 1 × 2960 switch, 2 × PC-PT", "Part B (extension only): 1 × 3650 multilayer switch, 1 × 2911 router, 2 × PC-PT", "Optional: 1 additional PC-PT for the challenge, which builds on Part B"]
-minutes: 45
+devices: ["Part A: 1 × 2911 router, 1 × 2960 switch, 2 × PC-PT", "Part B: 1 × 3650 multilayer switch, 2 × PC-PT, plus 1 × 2911 router for the Step 11 extension", "Optional: 1 additional PC-PT for the challenge, which builds on Part B"]
+minutes: 60
 ---
-The core lab, Steps 1–6, takes about 45 minutes: you build router-on-a-stick in Part A, verify routing between two VLANs, introduce one tag-mapping fault, restore it and save. The optional extension, Steps 7–12, adds about 35 minutes: in a separate Packet Tracer file, Part B, you route the same VLANs with SVIs on a multilayer switch, observe one fault, and add a directly connected routed-port test.
+The core lab, Steps 1–8, takes about 60 minutes: you build router-on-a-stick in Part A, verify routing between two VLANs, introduce one tag-mapping fault, restore it and save; then, in a separate Packet Tracer file, Part B, you route the same VLANs with SVIs on a multilayer switch and see what `ip routing` changes. The optional extension, Steps 9–13, adds about 40 minutes: an SVI autostate fault, a directly connected routed-port test, and a return to Part A to give the switch a management address and break a host's default gateway.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Open device CLI tabs for console access. The 2960 does not ask the initial-configuration question; the 2911 does, and so does the 3650 in Part B: answer `no`. Interface names below match the selected Packet Tracer models; inspect yours before cabling. The output quoted in this lab is what the 2911, 2960 and 3650 print in Packet Tracer 9.0.1; other versions may word it differently. A 2960 is used as a Layer 2 switch here; the SVI-routing portion specifically requires a multilayer model.
+Open device CLI tabs for console access. The 2960 does not ask the initial-configuration question; the 2911 does, and so does the 3650 in Part B: answer `no`. Interface names below match the selected Packet Tracer models; inspect yours before cabling. The output quoted in this lab is what the 2911, 2960 and 3650 print in Packet Tracer 9.0.1; other versions may word it differently. A 2960 is used as a Layer 2 switch here; the SVI-routing portion specifically requires a multilayer model. Step 13 was added in December 2026 and has not yet been run in Packet Tracer.
 
 ## Topology
 
@@ -205,14 +205,14 @@ R1# copy running-config startup-config
 Complete the same prompt, then save the Packet Tracer file as `11A-router-stick-complete.pkt`.
 
 :::expected
-Part A is a separate, working file with correct tags and successful tests. This completes the core lab; Steps 7–12 are the optional extension. If you continue, keep Part A closed or set aside while creating Part B; do not connect the two designs or reuse the configured router in the next topology.
+Part A is a separate, working file with correct tags and successful tests. Part A is complete; Part B, Steps 7–8, completes the core lab. Keep Part A closed or set aside while creating Part B; do not connect the two designs or reuse the configured router in the next topology.
 :::
 
 ```state
 {"status":"Part A saved","tone":"ok","focus":["s","r"],"chips":[{"node":"s","text":"startup-config saved","tone":"ok"},{"node":"r","text":"startup-config saved","tone":"ok"}],"rows":[["SW1 · R1","copy running-config startup-config","ok"],["File","11A-router-stick-complete.pkt","ok"],["Part B","A separate file · not connected"]]}
 ```
 
-## Step 7: Extension: Build Part B with SVIs but no forwarding
+## Step 7: Build Part B with SVIs but no forwarding
 
 Create a **new** file containing a 3650 multilayer switch named DSW1, two fresh PCs, and a fresh 2911 router named R2. For now leave R2 uncabled. The 3650 arrives with no power supply, so its CLI only shows "Device must be powered on." On its Physical tab, drag an AC-POWER-SUPPLY module into one of the two empty bays at the right of the rear view. The switch boots in about 20 seconds and asks the initial-configuration question; answer `no`.
 
@@ -275,7 +275,7 @@ With both PC links up and forwarding, the two SVIs are operational: `show ip int
 {"topology":2,"status":"SVIs up · IPv4 routing off","tone":"warn","absent":["r"],"addressed":["a","b","d"],"focus":["d"],"wake":["a","b"],"flows":[{"path":["a","d"],"back":true,"label":"PC-A pings 192.168.10.1","tags":{"d":"Vlan10 SVI replies"}},{"path":["b","d"],"back":true,"with":true,"tone":"alt","label":"PC-B pings 192.168.20.1","tags":{"d":"Vlan20 SVI replies"}},{"path":["a","d","b"],"label":"PC-A pings 192.168.20.12","stop":"d","stopText":"no ip routing · user packets not routed"}],"chips":[{"node":"d","text":"no ip routing","tone":"warn"}],"prompt":{"node":"d","text":"DSW1#"},"rows":[["Gi1/0/1 · Gi1/0/2","Access VLAN 10 · VLAN 20"],["Own SVI pings","Each PC reaches its gateway","ok"],["PC-A ↔ PC-B","Not a routed service yet","warn"],["R2","Uncabled for now","dim"]]}
 ```
 
-## Step 8: Extension: Enable and verify SVI routing
+## Step 8: Enable and verify SVI routing
 
 Enable IPv4 routing, then repeat the own-gateway and cross-VLAN tests from step 3.
 
@@ -290,6 +290,8 @@ DSW1# show ip arp
 
 :::expected
 The two connected subnet routes are present, `C 192.168.10.0/24 is directly connected, Vlan10` and `C 192.168.20.0/24 is directly connected, Vlan20`, each with a local /32 route for the SVI address. PC-A and PC-B communicate in both directions, and `tracert 192.168.20.12` from PC-A lists 192.168.10.1 and then 192.168.20.12. `show ip arp` lists both PCs and the two SVI addresses; the switch's own entries show `-` in the Age column. No router trunk, static route or default route is needed between these directly connected VLANs. Save `11B-svi-working.pkt` as the working checkpoint. The uncabled R2 is not involved.
+
+This completes the core lab. Save DSW1 with `copy running-config startup-config`, pressing Enter at the filename prompt, and save the Packet Tracer file again. Steps 9–13 are the optional extension.
 :::
 
 ```state
@@ -403,6 +405,53 @@ Both designs use the same host subnets and gateway addresses, and both route bet
 {"topology":2,"status":"Part B saved","tone":"ok","focus":["d","r"],"chips":[{"node":"d","text":"startup-config saved","tone":"ok"},{"node":"r","text":"startup-config saved","tone":"ok"}],"rows":[["DSW1 · R2","copy running-config startup-config","ok"],["File","11B-svi-complete.pkt","ok"],["VLAN 10 ↔ VLAN 20","Routed within DSW1"],["Routed port","Separate L3 link · not joining VLANs"]]}
 ```
 
+## Step 13: Extension: Give SW1 a management address and break a host gateway
+
+Close Part B and open `11A-router-stick-complete.pkt`. A Layer 2 switch needs an SVI only for its own management traffic. Give SW1 an address in VLAN 10, with no default gateway yet. Predict which PC can ping it.
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface vlan 10
+SW1(config-if)# ip address 192.168.10.2 255.255.255.0
+SW1(config-if)# no shutdown
+SW1(config-if)# end
+SW1# show ip interface brief
+```
+
+From PC-A, run `ping 192.168.10.2`. From PC-B, run `ping 192.168.10.2`.
+
+:::expected
+Vlan10 is `up` and `up`, because VLAN 10 has active ports. PC-A reaches SW1: it is on PC-A's own subnet. PC-B's ping fails. Its echo request does reach SW1 through R1, but SW1 must send the reply to 192.168.20.12, which is off its subnet, and SW1 has no gateway to send it to. Add one:
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# ip default-gateway 192.168.10.1
+SW1(config)# end
+```
+
+PC-B's ping now succeeds. `ip default-gateway` serves only SW1's own traffic. SW1 still forwards user frames only within each VLAN; R1 does the routing.
+:::
+
+Now break a host instead of a switch. On PC-B, change only the default gateway to `192.168.20.254`, an address no device owns. Predict the result of each test, then run them.
+
+```text PC-B
+ipconfig
+ping 192.168.20.1
+ping 192.168.10.11
+```
+
+```text PC-A
+ping 192.168.20.12
+```
+
+:::expected
+`ipconfig` shows the wrong gateway. PC-B still reaches 192.168.20.1, because its own gateway's address is on its subnet and needs no gateway. Both cross-VLAN pings fail. PC-B's own request never leaves its subnet: its ARP for .254 gets no answer. PC-A's request does reach PC-B through R1, but PC-B sends the reply to .254, so it is lost. R1 and SW1 are correct throughout; only `ipconfig` on PC-B shows the fault. Set PC-B's gateway back to `192.168.20.1`, repeat both cross-VLAN pings, save SW1 with `copy running-config startup-config`, and save the file.
+:::
+
+```state
+{"status":"SW1 managed · PC-B gateway fixed","tone":"ok","focus":["s","b"],"flows":[{"path":["b","s","r"],"back":true,"label":"PC-B pings SW1 192.168.10.2","tags":{"r":"Routed into VLAN 10 · SW1 replies via .10.1"}},{"path":["a","s","r"],"back":true,"label":"PC-A pings PC-B","tags":{"r":"To VLAN 20 · reply via gateway .20.1"}}],"rows":[["SW1 Vlan10","192.168.10.2/24","ok"],["No ip default-gateway","PC-B cannot reach SW1","bad"],["PC-B gateway .254","Own gateway works · cross-VLAN fails","bad"],["Restored","Gateway 192.168.20.1","ok"]]}
+```
+
 ## Evidence to keep
 
 For each design you built, keep the interface and VLAN/tag checks, both own-gateway tests and both inter-VLAN tests. For each fault, record the one change, the affected and unaffected checks, and the same checks after recovery. For the routed link, distinguish a successful neighbor test from evidence of a complete host-to-remote return path. A configuration screenshot alone does not establish forwarding.
@@ -412,7 +461,7 @@ For each design you built, keep the interface and VLAN/tag checks, both own-gate
 - Own gateway fails on router-on-a-stick: check the PC mask/access VLAN, switch trunk, router parent state, subinterface tag and IP address.
 - Subinterface is up/up but the gateway is unreachable: check tag mapping and delivery; up/up alone is insufficient.
 - SVI protocol is down (extension): verify the VLAN exists, the SVI is enabled and an eligible member port is linked and forwarding.
-- Local SVI replies but cross-VLAN traffic fails (extension): verify `ip routing`, both connected routes and both PC gateways.
+- Local SVI replies but cross-VLAN traffic fails: verify `ip routing`, both connected routes and both PC gateways.
 - Routed-port neighbor ping fails (extension): compare masks and addresses, check `no switchport` and administrative state at both ends.
 - Some commands are absent in a simulator: record the exact model and limitation. Use the lesson's documented evidence for interpretation rather than treating a simulated omission as an IOS rule.
 

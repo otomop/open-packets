@@ -2,14 +2,14 @@
 title: Build IPv6 OSPF neighbors and trace a global prefix
 environment: packet-tracer
 devices: ["3 x 2911 routers", "1 x 2960 switch", "2 x PC"]
-minutes: 45
+minutes: 55
 ---
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will build the lesson's IPv6-only network and run single-area OSPFv3 on it. Along the way you set router IDs by hand, enable OSPFv3 interface by interface, read the DR and BDR roles, and match each route's link-local next hop and cost to your own calculation. Then you break and repair one adjacency and one LAN advertisement, the two faults the lesson told you to expect. Write each prediction before you run the command that tests it.
 
-The core lab, Steps 1–4, takes about 45 minutes: you address the routers, enable OSPFv3 with known DR and BDR roles, read the neighbor tables and prove the routes with end-to-end pings, then save the baseline. The optional extension, Steps 5–9, adds about 40 minutes: you break and repair the direct adjacency and the LAN advertisement, then translate the configuration into address-family syntax on paper.
+The core lab, Steps 1–6, takes about 55 minutes: you address the routers, enable OSPFv3 with known DR and BDR roles, read the neighbor tables, prove the routes with end-to-end pings and read a link-local next hop in R2's table, then remove one LAN from OSPFv3, trace the missing prefix, repair it and save the baseline. The DR/BDR election works as in lab 21, which also showed its non-preemptive failover. The optional extension, Steps 7–9, adds about 25 minutes: you break and repair the direct adjacency, then translate the configuration into address-family syntax on paper.
 
 The lab uses the classic `ipv6 router ospf` syntax throughout. Step 9 translates the result into address-family syntax on paper.
 
@@ -41,9 +41,9 @@ The PCs generate their own link-local addresses. No DNS or IPv4 address is neede
 |---|---|---|
 | Shared startup | DR/BDR/DROTHER and eligible priorities | Roles, RIDs, local interfaces |
 | Normal LAN routes | Prefix, next-hop/interface pair and metric in both directions | Both route entries and PC pings |
-| Direct timer fault | Which neighbor disappears and whether clients still work | Both timer pairs and selected route |
 | LAN activation removed | Neighbor state versus route to that LAN | Remote route table and local/remote PC tests |
 | LAN restored | Required activation, passive behavior | Returned /64 and successful endpoint tests |
+| Direct timer fault | Which neighbor disappears and whether clients still work | Both timer pairs and selected route |
 
 Record the router ID, the neighbor's Interface ID and the link-local next hop in separate fields: they are three different things. Packet Tracer accepts every command in this lab as printed. It differs from IOS in one place, the next hop it prints for routes between R1 and R3, and Step 4 tells you what to expect.
 
@@ -262,7 +262,13 @@ On PC-B run:
 ```text
 ping 2001:db8:10::10
 ```
-Then inspect the two routers again.
+Then read R2's routes first. R2 meets R1 and R3 on one link only, the shared segment, so its table is the clearest place to see an OSPFv3 next hop. Predict the next hop and exit interface R2 will list for each LAN.
+
+```ios R2
+R2# show ipv6 route ospf
+```
+
+Then read R1 and R3 for the metric.
 
 ```ios R1
 R1# show ipv6 route ospf
@@ -274,6 +280,8 @@ R3# show ipv6 route ospf
 
 
 :::solution
+R2 learns 2001:DB8:10::/64 through FE80::1 and 2001:DB8:30::/64 through FE80::3, both out GigabitEthernet0/0 at cost 10 + 1 = 11. Each next hop is the neighbor's link-local address on the shared segment, never its global address, and it is only meaningful together with the exit interface. This is the main evidence for the lesson's point, because Packet Tracer prints R2's routes as IOS does.
+
 The shared path costs 10 + 1 = 11 and the direct path costs 25 + 1 = 26, in both directions, so the metric is 11 on both routers. On IOS, R1 learns 2001:DB8:30::/64 [110/11] via FE80::3, GigabitEthernet0/0, and R3 learns 2001:DB8:10::/64 [110/11] via FE80::1, GigabitEthernet0/0.
 
 Packet Tracer gets the metric right and the next hop wrong. Its tables read [110/11] via FE80::13:3, GigabitEthernet0/1 on R1 and [110/11] via FE80::13:1, GigabitEthernet0/1 on R3, and `tracert 2001:db8:30::10` from PC-A lists 2001:DB8:13::3 as the second hop, so the simulator really sends the packet over the direct link. It does this only where two routers are neighbors on two links. R2 meets each neighbor on one link, and `show ipv6 route ospf` on R2 shows the two LANs through FE80::1 and FE80::3 as you would calculate. Mark your prediction against the metric, and keep the IOS next hop as the answer for the exam.
@@ -281,13 +289,68 @@ Packet Tracer gets the metric right and the next hop wrong. Its tables read [110
 Both pings work; the first may lose a packet while Neighbor Discovery resolves the gateways. The packets keep their global destinations while each router forwards to a link-local next hop.
 :::
 
-This completes the core build. Save each router and the switch with `copy running-config startup-config`, and save the Packet Tracer file, so the extension starts from a known baseline.
+Step 4 was revised in December 2026 to read R2's table first. The R2 next hops above match the Packet Tracer note in the solution, but the step has not yet been run in Packet Tracer in this revised form.
 
 ```state
-{"status":"Calculate the totals, then test","focus":["R1","R3"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"rows":[["Link costs","Shared 10 · direct 25 · client LAN 1"],["PC-A","ping 2001:db8:30::10"],["PC-B","ping 2001:db8:10::10"],["Record separately","Global prefix · link-local next hop"]]}
+{"status":"Calculate the totals, then test","focus":["R2","R1","R3"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"chips":[{"node":"R2","text":"LAN 10 via fe80::1 · LAN 30 via fe80::3 · Gi0/0"}],"rows":[["Link costs","Shared 10 · direct 25 · client LAN 1"],["R2 next hops","fe80::1 and fe80::3 on Gi0/0 · cost 11","ok"],["R1 · R3","Check the metric: 11"],["Record separately","Global prefix · link-local next hop"]]}
 ```
 
-## Step 5: Extension: Break only the direct adjacency
+## Step 5: Remove a LAN advertisement while keeping neighbors
+
+This is the lesson's "Full neighbors, missing prefix" case. On R3, take Gi0/2 out of OSPFv3 without shutting it down or changing its address. First predict three results: PC-B's ping to its own gateway, R3's neighbor states, and R1's route to `2001:db8:30::/64`.
+
+Then make the change, inspect R1 and ping PC-B from PC-A. Record what you see before Step 6 repairs it.
+
+```ios R3
+R3# configure terminal
+R3(config)# interface gigabitethernet0/2
+R3(config-if)# no ipv6 ospf 30 area 0
+R3(config-if)# end
+R3# show ipv6 interface brief
+R3# show ipv6 ospf neighbor
+```
+
+```ios R1
+R1# show ipv6 route ospf
+```
+
+
+:::expected
+R3 stays Full with R1 and R2, and PC-B still pings its gateway. R1 loses the OSPF route to 2001:db8:30::/64, so PC-A cannot reach PC-B: its ping returns `Destination host unreachable` from its own gateway, 2001:DB8:10::1. A Full adjacency shows that the databases match. It does not show that every LAN interface is in OSPF.
+:::
+
+```state
+{"status":"LAN 30 not advertised","tone":"bad","focus":["R3","R1"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"flows":[{"event":["R3","R1"],"wait":1.2,"tags":{"R3":"Gi0/2 removed from area 0","R1":"Loses 2001:db8:30::/64"}},{"path":["B","R3"],"back":true,"label":"PC-B pings its local gateway"},{"path":["A","R1"],"label":"PC-A pings 2001:db8:30::10","stop":"R1","stopText":"No route to 2001:db8:30::/64"}],"chips":[{"node":"R3","text":"Gi0/2 in area 0","until":0},{"node":"R3","text":"Gi0/2 not in OSPF","tone":"bad","from":0}],"rows":[["R3 neighbors","Still Full","ok"],["PC-B to local gateway","Replies","ok"],["R1 route to 2001:db8:30::/64","Missing","bad"],["PC-A to PC-B","Fails","bad"]]}
+```
+
+## Step 6: Restore LAN participation
+
+Put Gi0/2 back into area 0. You do not need to change the passive setting: `passive-interface default` still covers Gi0/2, which is what a client LAN should have.
+
+```ios R3
+R3# configure terminal
+R3(config)# interface gigabitethernet0/2
+R3(config-if)# ipv6 ospf 30 area 0
+R3(config-if)# end
+R3# show ipv6 ospf interface gigabitethernet0/2
+```
+
+```ios R1
+R1# show ipv6 route ospf
+```
+
+
+:::expected
+R1 relearns the /64 at cost 11 and the PC-A to PC-B pings recover. Gi0/2 is still passive, and its output shows `No Hellos (Passive interface)` again: R3 advertises the LAN to its neighbors and sends no Hellos toward the PC.
+:::
+
+This completes the core lab. Save each router and the switch with `copy running-config startup-config`, and save the Packet Tracer file, so the extension starts from a known baseline.
+
+```state
+{"status":"LAN 30 advertised again","tone":"ok","focus":["R3","R1"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"flows":[{"event":["R3","R1"],"wait":1.2,"tags":{"R3":"Gi0/2 back in area 0","R1":"2001:db8:30::/64 back · cost 11"}},{"path":["A","R1","SW","R3","B"],"back":true,"label":"PC-A pings PC-B"}],"chips":[{"node":"R3","text":"Gi0/2 not in OSPF","tone":"bad","until":0},{"node":"R3","text":"Gi0/2 area 0 · passive","tone":"ok","from":0}],"rows":[["R1 route to the /64","Cost 11 again","ok"],["PC-A ↔ PC-B","Pings recover","ok"],["R3 Gi0/2","Passive · no PC-facing adjacency"]]}
+```
+
+## Step 7: Extension: Break only the direct adjacency
 
 Hello and dead intervals must match between neighbors. Change them on one end of the direct link and predict two things separately: what happens to the direct neighbor, and whether PC-A can still ping PC-B.
 
@@ -316,7 +379,7 @@ The direct neighbor drops because the timers disagree: R1 reports 5/20 and R3 re
 {"status":"Direct adjacency broken","tone":"bad","focus":["R1","R3"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"flows":[{"event":["R1","R3"],"wait":1.2,"tags":{"R1":"Gi0/1 hello 5 · dead 20","R3":"Gi0/1 hello 10 · dead 40"}},{"path":["A","R1","SW","R3","B"],"back":true,"label":"PC-A pings PC-B","tags":{"R1":"Shared route still cost 11"}}],"chips":[{"node":"R1","text":"3.3.3.3 FULL/ - · Gi0/1","until":0},{"node":"R1","text":"Gi0/1 neighbor not Full","tone":"bad","from":0}],"rows":[["R1 Gi0/1 timers","5/20","bad"],["R3 Gi0/1 timers","10/40"],["Direct neighbor","No longer Full","bad"],["Shared adjacency · cost 11","Healthy · PCs can still work","ok"]]}
 ```
 
-## Step 6: Extension: Restore the direct timers
+## Step 8: Extension: Restore the direct timers
 
 Remove the two overrides from R1. R3 was never changed, so it needs nothing.
 
@@ -337,59 +400,6 @@ R1 reports 10/40 again and the direct neighbor returns to FULL/ -. You did not n
 
 ```state
 {"status":"Direct neighbor FULL/ -","tone":"ok","focus":["R1"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"flows":[{"event":["R1"],"wait":1.2,"tags":{"R1":"Gi0/1 timers back to 10/40"}}],"chips":[{"node":"R1","text":"Gi0/1 neighbor not Full","tone":"bad","until":0},{"node":"R1","text":"3.3.3.3 FULL/ - · Gi0/1","tone":"ok","from":0}],"rows":[["R1 Gi0/1 timers","10/40 again","ok"],["Direct neighbor","FULL/ -","ok"],["Process clear or new RID","Unnecessary"]]}
-```
-
-## Step 7: Extension: Remove a LAN advertisement while keeping neighbors
-
-This is the lesson's "Full neighbors, missing prefix" case. On R3, take Gi0/2 out of OSPFv3 without shutting it down or changing its address. First predict three results: PC-B's ping to its own gateway, R3's neighbor states, and R1's route to `2001:db8:30::/64`.
-
-Then make the change, inspect R1 and ping PC-B from PC-A. Record what you see before Step 8 repairs it.
-
-```ios R3
-R3# configure terminal
-R3(config)# interface gigabitethernet0/2
-R3(config-if)# no ipv6 ospf 30 area 0
-R3(config-if)# end
-R3# show ipv6 interface brief
-R3# show ipv6 ospf neighbor
-```
-
-```ios R1
-R1# show ipv6 route ospf
-```
-
-
-:::expected
-R3 stays Full with R1 and R2, and PC-B still pings its gateway. R1 loses the OSPF route to 2001:db8:30::/64, so PC-A cannot reach PC-B: its ping returns `Destination host unreachable` from its own gateway, 2001:DB8:10::1. A Full adjacency shows that the databases match. It does not show that every LAN interface is in OSPF.
-:::
-
-```state
-{"status":"LAN 30 not advertised","tone":"bad","focus":["R3","R1"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"flows":[{"event":["R3","R1"],"wait":1.2,"tags":{"R3":"Gi0/2 removed from area 0","R1":"Loses 2001:db8:30::/64"}},{"path":["B","R3"],"back":true,"label":"PC-B pings its local gateway"},{"path":["A","R1"],"label":"PC-A pings 2001:db8:30::10","stop":"R1","stopText":"No route to 2001:db8:30::/64"}],"chips":[{"node":"R3","text":"Gi0/2 in area 0","until":0},{"node":"R3","text":"Gi0/2 not in OSPF","tone":"bad","from":0}],"rows":[["R3 neighbors","Still Full","ok"],["PC-B to local gateway","Replies","ok"],["R1 route to 2001:db8:30::/64","Missing","bad"],["PC-A to PC-B","Fails","bad"]]}
-```
-
-## Step 8: Extension: Restore LAN participation
-
-Put Gi0/2 back into area 0. You do not need to change the passive setting: `passive-interface default` still covers Gi0/2, which is what a client LAN should have.
-
-```ios R3
-R3# configure terminal
-R3(config)# interface gigabitethernet0/2
-R3(config-if)# ipv6 ospf 30 area 0
-R3(config-if)# end
-R3# show ipv6 ospf interface gigabitethernet0/2
-```
-
-```ios R1
-R1# show ipv6 route ospf
-```
-
-
-:::expected
-R1 relearns the /64 at cost 11 and the PC-A to PC-B pings recover. Gi0/2 is still passive, and its output shows `No Hellos (Passive interface)` again: R3 advertises the LAN to its neighbors and sends no Hellos toward the PC.
-:::
-
-```state
-{"status":"LAN 30 advertised again","tone":"ok","focus":["R3","R1"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"flows":[{"event":["R3","R1"],"wait":1.2,"tags":{"R3":"Gi0/2 back in area 0","R1":"2001:db8:30::/64 back · cost 11"}},{"path":["A","R1","SW","R3","B"],"back":true,"label":"PC-A pings PC-B"}],"chips":[{"node":"R3","text":"Gi0/2 not in OSPF","tone":"bad","until":0},{"node":"R3","text":"Gi0/2 area 0 · passive","tone":"ok","from":0}],"rows":[["R1 route to the /64","Cost 11 again","ok"],["PC-A ↔ PC-B","Pings recover","ok"],["R3 Gi0/2","Passive · no PC-facing adjacency"]]}
 ```
 
 ## Step 9: Extension: Translate the syntax on paper and save
@@ -477,5 +487,5 @@ ping 2001:db8:220:a3::10
 
 For the directional test, set `ipv6 ospf cost 50` under R1 Gi0/0 and leave all R3 costs unchanged. R1 selects LAN 30 at cost `25 + 1 = 26` through `fe80::13:3`, Gi0/1, instead of shared cost 51. R3's reverse route remains shared cost 11 (Packet Tracer prints it with GigabitEthernet0/1, as in Step 4, so compare metrics there). R1 can now reach the new R2 LAN through R3 at `25 + 10 + 7 = 42`, less than direct shared cost `50 + 7 = 57`; R3 still reaches that LAN at cost 17. Capture the full tables, not only the one requested prefix.
 
-After collecting those results, restore R1 Gi0/0 with `ipv6 ospf cost 10` in interface configuration, return to privileged EXEC and inspect both route tables again. The original client routes return to cost 11 and the new-LAN routes to 17. Verify all three PCs, then save the routers and extended project. If a platform feature is unavailable, retain the calculations as a labelled worksheet rather than claiming a device observation.
+After collecting those results, restore R1 Gi0/0 with `ipv6 ospf cost 10` in interface configuration, return to privileged EXEC and inspect both route tables again. The original client routes return to cost 11 and the new-LAN routes to 17. Verify all three PCs, then save the routers and extended project.
 :::

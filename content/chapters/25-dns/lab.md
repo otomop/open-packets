@@ -6,7 +6,9 @@ minutes: 45
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-You will build a small LAN with a DNS server and a web server, make a router and a PC resolve names through it, and then break resolution in three different ways so that you can tell a timeout, a missing name and a wrong answer apart. The core lab, Steps 1–7, takes about 45 minutes: you build the LAN and the records, configure R1 as a DNS client, compare a static name with a disabled lookup, and tell a timeout from a missing name. The optional extension, Steps 8–10, adds about 35 minutes: a wrong A record and its repair, then the AAAA, MX, NS and PTR cases worked on paper, because Packet Tracer's DNS service has no MX or PTR records and this one-subnet network has no IPv6 hosts or delegated zones to test the other two.
+You will build a small LAN with a DNS server and a web server, make a router and a PC resolve names through it, and then break resolution in three different ways so that you can tell a timeout, a missing name and a wrong answer apart. The core lab, Steps 1–7, takes about 45 minutes: you build the LAN and the records, configure R1 as a DNS client, compare a static name with a disabled lookup, and tell a timeout from a missing name. The optional extension, Steps 8–10, adds about 35 minutes: a wrong A record and its repair, then the AAAA, MX, NS and PTR cases and an empty (NODATA) answer worked on paper, because Packet Tracer's DNS service has no MX or PTR records and this one-subnet network has no IPv6 hosts or delegated zones to test the other two.
+
+The five-check record with `ipconfig /all` in Step 6 was added in December 2026 and has not yet been run in Packet Tracer.
 
 Start with new devices. R1 opens with `Would you like to enter the initial configuration dialog?`; answer `no`. The switch does not ask.
 
@@ -69,7 +71,7 @@ All three addresses reply once the links come up. Everything is on one subnet, s
 
 ## Step 2: Add controlled DNS records and a web service
 
-Before you enable DNS, predict which of these will work from PC-A once HTTP is on: the address `10.1.1.80`, the name `app.lab.example`, or the alias `www.lab.example`.
+Before you enable DNS, predict which of these will work from PC-A once DNS and HTTP are on: the address `10.1.1.80`, the name `app.lab.example`, or the alias `www.lab.example`. This step tests the address; Step 5 tests the name and the alias.
 
 On DNS1, open Services → DNS, turn it On, and add the following records with the Name, Type, and Address/target fields. Click Add after each entry.
 
@@ -161,12 +163,22 @@ R1 now resolves `fresh.lab.example`. PC-A's query goes to 10.1.1.53 and returns 
 
 This step gives PC-A a resolver address where nothing answers. Predict first: will the record on DNS1 change, will the page still load by address, and will a new lookup succeed?
 
-Save the project. Change only PC-A's DNS server to 10.1.1.54. Run `nslookup app.lab.example`, then request `http://10.1.1.80` in the browser. Leave the wrong setting in place until you have noted both results.
+Save the project. Change only PC-A's DNS server to 10.1.1.54. Then work through the lesson's five checks in order and write one line of evidence for each:
+
+1. Prove the path by address: request `http://10.1.1.80` in the browser.
+2. Read the resolver the PC actually uses: run `ipconfig /all` and find the `DNS Servers` line.
+3. Ping that resolver address.
+4. Query it: `nslookup app.lab.example`.
+5. Compare with the design: which address should the `DNS Servers` line show?
+
+Leave the wrong setting in place until you have noted all five results.
 
 No host owns 10.1.1.54, so PC-A's ARP request for it goes unanswered and the DNS query never leaves the PC. The symptom is the same as a DNS server that is down: no reply.
 
 :::expected
 `nslookup` prints `DNS request timed out.` three times, about 45 seconds in all, and then `*** Request to 10.1.1.54 timed-out`; the page still loads by address. The fault is PC-A's choice of resolver. A timeout says nothing about the records: `app.lab.example` is still stored on DNS1.
+
+Your five lines should read: check 1 passes, so the path and WEB1 are fine. Check 2 shows `DNS Servers` 10.1.1.54, not the design's 10.1.1.53. Check 3 fails, because no host owns .54. Check 4 times out. Check 5 names the fault: the resolver address on the PC. The records were never in question, because no server replied.
 :::
 
 ```state
@@ -178,7 +190,7 @@ No host owns 10.1.1.54, so PC-A's ARP request for it goes unanswered and the DNS
 Set PC-A's DNS address back to 10.1.1.53. Query `app.lab.example` to reestablish success, then query absent `nosuch.lab.example`. Keep WEB1's HTTP service unchanged.
 
 :::expected
-`app.lab.example` returns 10.1.1.80. `nosuch.lab.example` returns a not-found result within a second or two, because DNS1 was reached and replied that the name does not exist (NXDOMAIN). Packet Tracer prints `*** UnKnown can't find nosuch.lab.example: Non-existent domain.` Compare that with Step 6, where no reply arrived at all.
+`app.lab.example` returns 10.1.1.80. `nosuch.lab.example` returns a not-found result within a second or two, because DNS1 was reached and replied that the name does not exist (NXDOMAIN). Packet Tracer prints `*** UnKnown can't find nosuch.lab.example: Non-existent domain.` Compare that with Step 6, where no reply arrived at all. `UnKnown` is the server's name, not the answer: nslookup finds a server's name by a reverse (PTR) lookup of its address, and DNS1 holds no PTR record for 10.1.1.53.
 :::
 
 This completes the core. To prove the build end to end, load `http://app.lab.example` from PC-A and run `ping app.lab.example` on R1; both reach 10.1.1.80. If you stop here, run `copy running-config startup-config` on R1 and SW1 and save the project as `25-dns-core.pkt`.
@@ -230,7 +242,7 @@ New answers return .80 and the page loads by name. `nosuch.lab.example` is still
 
 ## Step 10: Extension: Diagnose record types on paper
 
-These four cases cover the record types this lab's small network cannot exercise. For each one, write the exact record to add or change (owner name, type and data), what must stay as it is, and the query you would run to confirm the repair. Then open the answers.
+These five cases cover the record types and the result this lab's small network cannot exercise. For each one, name the result (timeout, NXDOMAIN, NODATA or wrong data), write the exact record to add or change (owner name, type and data) or say that no change is needed, what must stay as it is, and the query you would run to confirm the repair. Then open the answers.
 
 | Case | Complete evidence supplied |
 |---|---|
@@ -238,9 +250,10 @@ These four cases cover the record types this lab's small network cannot exercise
 | Mail | lab.example MX 10 mail.lab.example. The exchanger name returns NXDOMAIN. The intended mail server is 10.1.1.25 and its service works by address in this controlled test. |
 | Delegation | The parent delegates branch.lab.example to oldns.lab.example at 10.2.2.53. That device no longer serves the child zone. The approved new authority is ns2.lab.example at 10.2.2.54 and answers correctly when queried directly. |
 | Reverse name | app.lab.example A 10.1.1.80 works. A query for 80.1.1.10.in-addr.arpa returns no PTR data. The approved reverse name is app.lab.example. |
+| Empty answer | `nslookup -type=MX www.lab.example 10.1.1.53` returns status NOERROR with an empty answer section. Mail for the lab is meant to go to `lab.example`, whose MX record works. |
 
 :::solution Record worksheet answers
-IPv6: change `app.lab.example AAAA` to 2001:db8:25::80, query AAAA again and test the service over IPv6. The A record is correct and stays. Mail: add `mail.lab.example A 10.1.1.25`; the MX record stays. Query the MX, then the exchanger's A record, and allow for the cached NXDOMAIN to expire. Delegation: in the parent zone, change the NS record for `branch.lab.example` to `ns2.lab.example` and make sure that name resolves to 10.2.2.54, with a glue record if needed. Verify through the resolver the clients use. Reverse: add `80.1.1.10.in-addr.arpa PTR app.lab.example` in the reverse zone, then query the address again. The A record stays.
+IPv6: change `app.lab.example AAAA` to 2001:db8:25::80, query AAAA again and test the service over IPv6. The A record is correct and stays. Mail: add `mail.lab.example A 10.1.1.25`; the MX record stays. Query the MX, then the exchanger's A record, and allow for the cached NXDOMAIN to expire. Delegation: in the parent zone, change the NS record for `branch.lab.example` to `ns2.lab.example` and make sure that name resolves to 10.2.2.54, with a glue record if needed. Verify through the resolver the clients use. Reverse: add `80.1.1.10.in-addr.arpa PTR app.lab.example` in the reverse zone, then query the address again. The A record stays. Empty answer: this is NODATA, not NXDOMAIN. The name `www.lab.example` exists (it is a CNAME to `app.lab.example`), but neither it nor its target holds an MX record. Mail is not meant to go to `www`, so nothing needs to change; an empty answer is a fault only when the design says that type should exist at that name.
 :::
 
 

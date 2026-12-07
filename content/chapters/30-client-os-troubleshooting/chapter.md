@@ -5,7 +5,7 @@ title: Client OS troubleshooting
 subtitle: Read the endpoint, test a specific path, and separate symptoms from causes.
 part: services
 domain: infra
-minutes: { lesson: 95, lab: 45 }
+minutes: { lesson: 95, lab: 60 }
 summary: Verify IP configuration on Windows, macOS and Linux, diagnose address, mask, gateway and DNS faults, and check wireless connection and security evidence without overclaiming what a ping or connection icon proves.
 objectives:
   v1: ["1.10"]

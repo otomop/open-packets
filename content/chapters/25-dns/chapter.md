@@ -169,7 +169,7 @@ R1# ping app.lab.example
 
 - `ip domain-lookup` turns the router's DNS client on. It is on by default, so a configuration normally shows only its negative, `no ip domain-lookup`. Newer releases also accept `ip domain lookup`.
 - `ip name-server` names the resolver the router asks. You can list more than one address.
-- `ip domain name` sets the default suffix; older releases and Packet Tracer spell it `ip domain-name`. A name typed with no dot, such as `app`, is looked up as `app.lab.example`.
+- `ip domain name` sets the default suffix; older releases spell it `ip domain-name`, and Packet Tracer accepts both forms. A name typed with no dot, such as `app`, is looked up as `app.lab.example`.
 - `ip host` creates a static name-to-address entry on the router. The router checks its own host table before it sends a query, so `ping localweb` works with no DNS server at all.
 
 When you type a name, IOS works through a fixed order. It looks in its host table first, which holds both the static `ip host` entries and cached answers. On a miss, and only if lookup is on, it adds the default domain to a name that contains no dot, then queries the name servers in the order configured. The second server is asked only if the first does not reply. The router prints what it is doing:

@@ -5,7 +5,7 @@ title: Static routing (IPv6)
 subtitle: Select a remote IPv6 path and scope link-local next hops to the correct interface.
 part: routing
 domain: routing
-minutes: { lesson: 80, lab: 45 }
+minutes: { lesson: 80, lab: 55 }
 summary: Configure network, default, host and floating IPv6 routes. Verify forwarding, neighbor resolution, link-local scope and the return path with a controlled two-link lab.
 objectives:
   v1: ["3.3", "3.3.a", "3.3.b", "3.3.c", "3.3.d"]
@@ -152,7 +152,7 @@ IOS rejects a link-local next hop with no interface. It accepts any interface yo
 
 To find the right pair, run `show ipv6 interface brief` on the peer and read the link-local address of the interface that faces you. `show ipv6 neighbors` on your own router lists the neighbors it has already resolved, each with its interface.
 
-A link-local ping needs the same information. After `ping fe80::2`, IOS asks `Output Interface:`. Enter your own exit interface, such as `gigabitethernet0/0`, not the peer's. Packet Tracer does not always show this prompt, so the lab also tests the global transit addresses.
+A link-local ping needs the same information. After `ping fe80::2`, IOS asks `Output Interface:`. Enter your own exit interface, such as `gigabitethernet0/0`, not the peer's. Packet Tracer 9.0.1 shows this prompt too, and the lab also tests the global transit addresses.
 
 :::trap
 The next hop can be link-local while the packet's destination is a remote global unicast address. The router resolves the local neighbor and forwards the original packet toward it. It does not replace the packet's destination with `fe80::2`.

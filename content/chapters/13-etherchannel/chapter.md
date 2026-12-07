@@ -5,7 +5,7 @@ title: EtherChannel
 subtitle: Build and verify LACP bundles without confusing aggregate capacity with one flow.
 part: switching
 domain: switching
-minutes: { lesson: 80, lab: 40 }
+minutes: { lesson: 80, lab: 55 }
 summary: Explain LACP negotiation, compatible member settings, Layer 2 and Layer 3 port channels, endpoint teaming requirements, and traffic distribution; configure, verify, fault, and restore both bundle types.
 objectives:
   v1: ["2.4"]
@@ -156,7 +156,7 @@ Once the bundle exists, make trunk changes on the port-channel interface; IOS ap
 
 A **Layer 3 EtherChannel** is a routed connection. Its members are routed ports, and the logical port channel holds one IP address for the local end. It does not carry a switchport access VLAN or trunk allowed list. The far end has another usable address in the same transit subnet, just as with an ordinary routed Ethernet link.
 
-On the Catalyst 3560 used for the routed lab, create the routed logical interface and make its members routed before assigning the group. A Layer 2-only 2960 rejects `no switchport`, so this part needs the 3560.
+On the Catalyst 3560, the lab makes the members routed with `no switchport` and then assigns the group, so Po1 is created already routed; on real IOS you can instead create Po1 first and make it routed with `no switchport`. A Layer 2-only 2960 rejects `no switchport`, so this part needs the 3560.
 
 ```ios D1
 D1# configure terminal

@@ -5,7 +5,7 @@ title: IPv4 addressing
 subtitle: Read an address and mask, decide what is local, and verify the configuration.
 part: foundations
 domain: infra
-minutes: { lesson: 110, lab: 40 }
+minutes: { lesson: 110, lab: 60 }
 summary: Build an IPv4 address from binary, calculate subnet boundaries and usable ranges, then configure router and host addresses and diagnose mask and gateway errors.
 objectives:
   v1: ["1.6"]

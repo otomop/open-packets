@@ -2,14 +2,14 @@
 title: Verify primary, backup, host and default IPv4 routes
 environment: packet-tracer
 devices: ["2 × Cisco 2911 routers (R1, R2)", "2 × Catalyst 2960 switches (SW1, SW2)", "2 × PCs (PC-A, PC-B)"]
-minutes: 45
+minutes: 60
 ---
 
-The core lab, Steps 1–8, takes about 45 minutes: you build the network, watch a PC ping fail because the return route is missing and fix it, add a floating backup in each direction, fail the primary link and restore it. The optional extension, Steps 9–12, adds about 35 minutes: a host route and a default route, with longest prefix match choosing between them, then removal of the temporary routes. Lab 17's core already practised a default route, so the extension adds the host-route case.
+The core lab, Steps 1–10, takes about 60 minutes: you build the network, watch a PC ping and an extended ping fail because the return route is missing and fix it, find a mistyped route that is configured but not installed, add a floating backup in each direction, fail the primary link and restore it, then make one host use the backup link with a host route. The optional extension, Steps 11–13, adds about 25 minutes: a default route, with longest prefix match choosing between it and the host route, then removal of the temporary routes. Lab 17's core already practised a default route, so it is the optional part here.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build a new Packet Tracer project. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently.
+Build a new Packet Tracer project. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently. Step 5 was added in December 2026 and has not yet been run in Packet Tracer. The extended pings added to Steps 3 and 4 in December 2026 have not yet been run in Packet Tracer either.
 
 ## Topology
 
@@ -40,7 +40,7 @@ If your router model uses different interface names, write down the substitution
 | PC-A | `192.168.10.11` | `255.255.255.0` | `192.168.10.1` |
 | R2 Gi0/2 | `192.168.20.1` | `255.255.255.0` | — |
 | PC-B | `192.168.20.12` | `255.255.255.0` | `192.168.20.1` |
-| R2 Loopback0, added in Step 10 | `203.0.113.8` | `255.255.255.255` | — |
+| R2 Loopback0, added in Step 11 | `203.0.113.8` | `255.255.255.255` | — |
 
 A loopback is a virtual interface that stays up without a cable. Here it gives R2 an address that no network route covers, so you can test the default route. `203.0.113.8` is a documentation address, not a real Internet host.
 
@@ -107,7 +107,7 @@ Both transit pings succeed, and PC-B can ping `192.168.20.1`. The first ping on 
 
 ## Step 3: Observe the missing return route
 
-Add R1's route to the remote LAN and nothing else. The lab uses the fully specified form, interface plus next hop, so that the primary route is tied to one link; Step 7 depends on that. Before you test, write down the source address of R1's own ping and of PC-A's ping, and the destination R2 must look up to send each reply.
+Add R1's route to the remote LAN and nothing else. The lab uses the fully specified form, interface plus next hop, so that the primary route is tied to one link; Step 8 depends on that. Before you test, write down the source address of R1's own ping and of PC-A's ping, and the destination R2 must look up to send each reply.
 
 ```ios R1
 R1# configure terminal
@@ -127,8 +127,18 @@ ping 192.168.20.12
 R1 lists the /24 static route through `10.0.12.2` at distance 1: `S 192.168.20.0/24 [1/0] via 10.0.12.2`. The filtered command leaves out the interface; the full `show ip route` ends the same line with `, GigabitEthernet0/0`. R1's own ping succeeds because its source is `10.0.12.1`, which R2 reaches through its connected transit route. PC-A's ping still fails, but its message has changed to `Request timed out.`: R1 now forwards the request, and R2 has no route back to `192.168.10.11` for the reply. Confirm that with `show ip route` on R2. In Simulation mode you can watch the request reach PC-B and the reply stop at R2.
 :::
 
+R1 can repeat the user's test itself with an **extended ping** that uses its LAN address as the source. Real IOS accepts the one-line form `ping 192.168.20.12 source 192.168.10.1`. Packet Tracer 9.0.1 rejects the `source` keyword there with `% Invalid input`, so this lab uses the interactive dialog, which the chapter also describes: type `ping` with no address, give target `192.168.20.12`, press Enter to accept each default until `Extended commands [n]:`, answer `y`, give `192.168.10.1` at `Source address or interface:`, and accept the remaining defaults. Predict the result before you press Enter for the last time.
+
+```ios R1
+R1# ping
+```
+
+:::expected
+The extended ping fails: five dots and `Success rate is 0 percent (0/5)`. Its source is `192.168.10.1`, so R2 needs the same missing return route as PC-A's ping. An extended ping lets you test the user's return path from the router, without going to the user's PC.
+:::
+
 ```state
-{"status":"Return route missing","tone":"bad","focus":["R1","R2"],"flows":[{"path":["R1","R2","SW2","B"],"via":[2,null,null],"back":true,"label":"R1 pings 192.168.20.12","tags":{"R1":"Source 10.0.12.1 · out Gi0/0"},"backTags":{"R2":"To 10.0.12.1 · connected route"}},{"path":["A","SW1","R1","R2","SW2","B"],"via":[null,null,2,null,null],"label":"PC-A pings 192.168.20.12","tags":{"R1":"S 192.168.20.0/24 via 10.0.12.2"}},{"path":["B","SW2","R2"],"tone":"reply","label":"PC-B replies to 192.168.10.11","stop":"R2","stopText":"No route back to 192.168.10.11"}],"chips":[{"node":"R1","text":"S 192.168.20.0/24 · AD 1"},{"node":"R2","text":"No route to 192.168.10.0/24","tone":"bad"}],"rows":[["R1 static","192.168.20.0/24 via 10.0.12.2 · AD 1","ok"],["R1 ping, source 10.0.12.1","Succeeds","ok"],["PC-A ping to PC-B","Fails: R2 has no route back","bad"]]}
+{"status":"Return route missing","tone":"bad","focus":["R1","R2"],"flows":[{"path":["R1","R2","SW2","B"],"via":[2,null,null],"back":true,"label":"R1 pings 192.168.20.12","tags":{"R1":"Source 10.0.12.1 · out Gi0/0"},"backTags":{"R2":"To 10.0.12.1 · connected route"}},{"path":["A","SW1","R1","R2","SW2","B"],"via":[null,null,2,null,null],"label":"PC-A pings 192.168.20.12","tags":{"R1":"S 192.168.20.0/24 via 10.0.12.2"}},{"path":["B","SW2","R2"],"tone":"reply","label":"PC-B replies to 192.168.10.11","stop":"R2","stopText":"No route back to 192.168.10.11"}],"chips":[{"node":"R1","text":"S 192.168.20.0/24 · AD 1"},{"node":"R2","text":"No route to 192.168.10.0/24","tone":"bad"}],"rows":[["R1 static","192.168.20.0/24 via 10.0.12.2 · AD 1","ok"],["R1 ping, source 10.0.12.1","Succeeds","ok"],["PC-A ping to PC-B","Fails: R2 has no route back","bad"],["R1 extended ping, source 192.168.10.1","Fails the same way","bad"]]}
 ```
 
 ## Step 4: Restore the return path
@@ -144,11 +154,44 @@ R2# show ip route static
 R2 now has the return /24 at distance 1: `S 192.168.10.0/24 [1/0] via 10.0.12.1`. Repeat PC-A's ping to PC-B, then ping `192.168.10.11` from PC-B. Both succeed; the first ping may lose one reply while ARP resolves. Optionally run `tracert 192.168.20.12` from PC-A: the hops are `192.168.10.1`, then R2's primary address `10.0.12.2`, then PC-B.
 :::
 
+Repeat R1's extended ping to `192.168.20.12` with source `192.168.10.1`. It now succeeds with `!!!!!`, because R2 can route the replies back to R1's LAN.
+
 ```state
 {"status":"Return path restored","tone":"ok","focus":["R2"],"flows":[{"path":["A","SW1","R1","R2","SW2","B"],"via":[null,null,2,null,null],"back":true,"label":"PC-A pings 192.168.20.12","tags":{"R1":"S 192.168.20.0/24 via 10.0.12.2"},"backTags":{"R2":"S 192.168.10.0/24 via 10.0.12.1"}},{"path":["B","SW2","R2","R1","SW1","A"],"via":[null,null,2,null,null],"back":true,"label":"PC-B pings 192.168.10.11","tags":{"R2":"S 192.168.10.0/24 via 10.0.12.1"}}],"chips":[{"node":"R1","text":"S 192.168.20.0/24 · AD 1"},{"node":"R2","text":"S 192.168.10.0/24 · AD 1"}],"rows":[["R2 static","192.168.10.0/24 via 10.0.12.1 · AD 1","ok"],["PC-A to PC-B","Replies","ok"],["PC-B to PC-A","Replies","ok"]]}
 ```
 
-## Step 5: Add R1's floating route
+## Step 5: Find a route that is configured but not installed
+
+A colleague meant to add a second route to R2's LAN through R2's primary address `10.0.12.2`, but swapped two digits. Type the line exactly as they did:
+
+```ios R1
+R1# configure terminal
+R1(config)# ip route 192.168.20.0 255.255.255.0 10.0.21.2
+R1(config)# end
+R1# show running-config | include ip route
+R1# show ip route static
+```
+
+IOS accepted the command without an error. Before you read the output, predict whether the new route is in the routing table. Then compare the two commands and explain the difference. Finally, remove the line by repeating it exactly with `no` in front, and check both views again.
+
+```ios R1
+R1# configure terminal
+R1(config)# no ip route 192.168.20.0 255.255.255.0 10.0.21.2
+R1(config)# end
+R1# show running-config | include ip route
+```
+
+:::expected
+`show running-config | include ip route` lists two routes to `192.168.20.0`: your primary through `10.0.12.2` and the mistyped one through `10.0.21.2`. `show ip route static` still lists only `S 192.168.20.0/24 [1/0] via 10.0.12.2`. The mistyped route names only a next hop, so R1 must find a route that covers `10.0.21.2`. None of R1's connected subnets does, and R1 has no default route, so the recursive lookup fails and the route is not installed. Configured does not mean installed.
+
+After the `no` command only the primary line remains. Typing the exact line you want to remove leaves every other route to the same prefix in place.
+:::
+
+```state
+{"status":"Typo found and removed","tone":"ok","focus":["R1"],"flows":[{"event":["R1"],"wait":1.6,"tone":"warn","tags":{"R1":"via 10.0.21.2 · configured, not installed"}},{"event":["R1"],"tags":{"R1":"Exact line removed"}}],"chips":[{"node":"R1","text":"S 192.168.20.0/24 · AD 1"}],"rows":[["Mistyped next hop","10.0.21.2 · no covering route","bad"],["Running config","Listed the typo","warn"],["Routing table","Primary only","ok"],["After removal","Primary only, both views","ok"]]}
+```
+
+## Step 6: Add R1's floating route
 
 Add a second route to the same /24 through the backup link, with distance 5. Before you look, predict which of the two routes appears in the running configuration and which appears in the routing table.
 
@@ -170,7 +213,7 @@ The running configuration has two routes to `192.168.20.0/24`. To print only tho
 {"status":"R1 floating route added","focus":["R1"],"chips":[{"node":"R1","text":"Primary AD 1 · installed"},{"node":"R1","text":"Backup AD 5 · configured"},{"node":"R2","text":"Primary AD 1 · installed"}],"rows":[["R1 configuration","Two routes to 192.168.20.0/24"],["R1 installed","AD 1 via Gi0/0 · 10.0.12.2","ok"],["R1 floating backup","AD 5 via Gi0/1 · 10.0.13.2"],["Distance 5","A preference, not five hops","dim"]]}
 ```
 
-## Step 6: Add R2's floating return route
+## Step 7: Add R2's floating return route
 
 ```ios R2
 R2# configure terminal
@@ -188,7 +231,7 @@ R2 also keeps the distance-1 primary installed and holds the distance-5 backup i
 {"status":"Both backups configured","tone":"ok","focus":["R2"],"flows":[{"path":["A","SW1","R1","R2","SW2","B"],"via":[null,null,2,null,null],"back":true,"label":"PC-to-PC ping","tags":{"R1":"Primary AD 1 via Gi0/0"},"backTags":{"R2":"Primary AD 1 via Gi0/0"}}],"chips":[{"node":"R1","text":"Backup AD 5 · configured"},{"node":"R2","text":"Backup AD 5 · configured"}],"rows":[["R2 installed","192.168.10.0/24 · AD 1 via Gi0/0","ok"],["R2 floating backup","AD 5 via Gi0/1 · 10.0.13.1"],["PC to PC","Ping over the primary","ok"]]}
 ```
 
-## Step 7: Fail the primary and inspect both tables
+## Step 8: Fail the primary and inspect both tables
 
 Predict the installed prefix, distance and next hop on **both** routers after the failure. Shut only R1 Gi0/0, and keep it shut until you have checked both tables.
 
@@ -217,7 +260,7 @@ PC-to-PC pings work again over the backup, and `tracert 192.168.20.12` from PC-A
 {"status":"Primary shut, backup in use","tone":"warn","focus":["R1","R2"],"cut":[["R1","R2",2]],"roles":[{"node":"R1","peer":"R2","link":2,"text":"shutdown","tone":"bad"}],"flows":[{"event":["R1","R2"],"wait":1.2,"tags":{"R1":"Now S [5/0] via 10.0.13.2","R2":"Now return via 10.0.13.1 · AD 5"}},{"path":["A","SW1","R1","R2","SW2","B"],"via":[null,null,3,null,null],"back":true,"label":"PC-to-PC ping over the backup","tags":{"R1":"AD 5 via 10.0.13.2 · Gi0/1"},"backTags":{"R2":"AD 5 via 10.0.13.1 · Gi0/1"}}],"chips":[{"node":"R1","text":"Backup AD 5 · configured","until":0},{"node":"R1","text":"Backup AD 5 · installed","tone":"warn","from":0},{"node":"R2","text":"Backup AD 5 · configured","until":0},{"node":"R2","text":"Backup AD 5 · installed","tone":"warn","from":0}],"rows":[["R1 selects","192.168.20.0/24 [5/0] via 10.0.13.2","warn"],["R2 selects","192.168.10.0/24 · AD 5 via 10.0.13.1","warn"],["PC pings","Recover over the backup","ok"],["During the transition","Some probes may fail","dim"]]}
 ```
 
-## Step 8: Restore the primary link
+## Step 9: Restore the primary link
 
 ```ios R1
 R1# configure terminal
@@ -231,13 +274,11 @@ R1# show ip route static
 Wait for the link to come up. Both routers install their distance-1 routes through Gi0/0 again, and the backup lines remain in the configuration. Repeat the PC pings; the first one after the restore may lose a reply or two. Save a copy of the project now if you want a checkpoint before the next step.
 :::
 
-This completes the core lab. Each router now holds its primary route and its floating backup, which is the same baseline the extension restores in Step 12 and the Challenge starts from. On each router run `copy running-config startup-config` and press Enter at the filename prompt, then save the project as `18-ipv4-static-baseline.pkt`. Steps 9–12 are optional.
-
 ```state
 {"status":"Primary restored","tone":"ok","focus":["R1","R2"],"roles":[{"node":"R1","peer":"R2","link":2,"text":"no shutdown","until":0},{"node":"R1","peer":"R2","link":2,"text":"up","tone":"ok","from":0}],"flows":[{"event":["R1","R2"],"wait":1.6,"tags":{"R1":"Gi0/0 up · AD 1 route again","R2":"AD 1 via 10.0.12.1 again"}},{"path":["A","SW1","R1","R2","SW2","B"],"via":[null,null,2,null,null],"back":true,"label":"PC-to-PC ping","tags":{"R1":"AD 1 via 10.0.12.2 · Gi0/0"},"backTags":{"R2":"AD 1 via 10.0.12.1 · Gi0/0"}}],"chips":[{"node":"R1","text":"Backup AD 5 · installed","tone":"warn","until":0},{"node":"R1","text":"Backup AD 5 · configured","from":0},{"node":"R2","text":"Backup AD 5 · installed","tone":"warn","until":0},{"node":"R2","text":"Backup AD 5 · configured","from":0}],"rows":[["Both routers","AD 1 routes via Gi0/0 again","ok"],["Backup lines","Still configured"],["Endpoint pings","Rechecked","ok"]]}
 ```
 
-## Step 9: Extension: Make one host use the alternate path
+## Step 10: Make one host use the alternate path
 
 Add a host route for PC-B through the backup link, with distance 200. Before you enter it, predict which entry R1 uses for PC-B (.12) and for R2’s LAN address (.1), and decide whether distance 200 is ever compared with the /24’s distance 1. `show ip route 192.168.20.12` prints the one entry R1 uses for that address.
 
@@ -249,17 +290,19 @@ R1# show ip route
 R1# show ip route 192.168.20.12
 ```
 
-As in Step 5, Packet Tracer does not accept the distance after `gigabitethernet0/1 10.0.13.2`, so the host route names only its next hop; real IOS accepts both forms.
+As in Step 6, Packet Tracer does not accept the distance after `gigabitethernet0/1 10.0.13.2`, so the host route names only its next hop; real IOS accepts both forms.
 
 :::expected
 The /32 at distance 200 is installed beside the distance-1 /24. They are different prefixes, so their distances are never compared. The full table reads `192.168.20.0/24 is variably subnetted, 2 subnets, 2 masks`, then `S 192.168.20.0/24 [1/0] via 10.0.12.2, GigabitEthernet0/0` and `S 192.168.20.12/32 [200/0] via 10.0.13.2`. `show ip route 192.168.20.12` begins `Routing entry for 192.168.20.12/32` and `Known via "static", distance 200, metric 0`. Traffic for PC-B uses the /32 through Gi0/1; traffic for `192.168.20.1` uses the /24 through Gi0/0. Ping both addresses from PC-A. PC-B's replies return over the primary, because R2 has no host route. The path is asymmetric and the ping still works. `tracert 192.168.20.12` cannot show the difference: in Packet Tracer 9.0.1 it still lists `10.0.12.2` as the second hop, because R2 answers the trace from the interface its reply leaves by. To see the two paths, use Simulation mode, or count packets. On R1 run `show interfaces gigabitethernet0/1 | include packets`, ping PC-B once from PC-A, and run it again: `packets output` on Gi0/1 has risen by four. The same check on Gi0/0 shows `packets output` unchanged and `packets input` up by four, the replies.
 :::
 
+This completes the core lab. If you stop here, remove the host route with `no ip route 192.168.20.12 255.255.255.255 10.0.13.2 200`, so that each router holds only its primary route and its floating backup, the baseline the Challenge starts from. On each router run `copy running-config startup-config` and press Enter at the filename prompt, then save the project as `18-ipv4-static-baseline.pkt`. If you continue with Steps 11–13, keep the host route: Step 12 uses it, and Step 13 removes it.
+
 ```state
 {"status":"Host route for PC-B","tone":"warn","focus":["R1"],"flows":[{"path":["A","SW1","R1","R2","SW2","B"],"via":[null,null,3,null,null],"label":"PC-A pings 192.168.20.12","tags":{"R1":"Longest match /32 · via Gi0/1"}},{"path":["B","SW2","R2","R1","SW1","A"],"via":[null,null,2,null,null],"tone":"reply","label":"Reply over the primary","tags":{"R2":"/24 · AD 1 via 10.0.12.1"}},{"path":["A","SW1","R1","R2"],"via":[null,null,2],"back":true,"label":"PC-A pings 192.168.20.1","tags":{"R1":"Only the /24 matches · via Gi0/0"}}],"chips":[{"node":"R1","text":"S 192.168.20.12/32 · AD 200"}],"rows":[["To 192.168.20.12","/32 · AD 200 via Gi0/1"],["To 192.168.20.1","/24 · AD 1 via Gi0/0"],["Replies","Can return over the primary","dim"]]}
 ```
 
-## Step 10: Extension: Create a real destination for the default route
+## Step 11: Extension: Create a real destination for the default route
 
 On R2, add a loopback. It needs no cable.
 
@@ -279,7 +322,7 @@ R2 logs the line protocol on Loopback0 changing state to up, and has a connected
 {"status":"Loopback not reachable","tone":"bad","focus":["R2"],"flows":[{"path":["A","SW1","R1"],"label":"PC-A pings 203.0.113.8","stop":"R1","stopText":"No route or default for 203.0.113.8"}],"chips":[{"node":"R1","text":"S 192.168.20.12/32 · AD 200"},{"node":"R2","text":"Lo0 203.0.113.8/32","tone":"accent"}],"rows":[["R2 Loopback0","203.0.113.8/32 · connected"],["R1","No matching route or default","bad"],["PC-A to 203.0.113.8","Fails","bad"]]}
 ```
 
-## Step 11: Extension: Add the default and verify its limits
+## Step 12: Extension: Add the default and verify its limits
 
 Add a default route on R1. Predict which entry will forward packets for the loopback, and whether the PC-B host route will still be used for PC-B.
 
@@ -298,7 +341,7 @@ R1 lists an `S*` /0 route through R2, `S* 0.0.0.0/0 [1/0] via 10.0.12.2`, and th
 {"status":"Default reaches the loopback","tone":"warn","focus":["R1"],"flows":[{"path":["A","SW1","R1","R2"],"via":[null,null,2],"back":true,"label":"PC-A pings 203.0.113.8","tags":{"R1":"Only /0 matches · via 10.0.12.2"},"backTags":{"R2":"Return /24 via 10.0.12.1"}}],"chips":[{"node":"R1","text":"S* 0.0.0.0/0 via 10.0.12.2"},{"node":"R1","text":"S 192.168.20.12/32 · AD 200"},{"node":"R2","text":"Lo0 203.0.113.8/32","tone":"accent"}],"rows":[["R1 default","S* /0 via 10.0.12.2","ok"],["PC-A to 203.0.113.8","Replies","ok"],["PC-B lookup","/32 still wins over /0"],["Proves","A lab default, not Internet access","dim"]]}
 ```
 
-## Step 12: Extension: Remove temporary routes and save the baseline
+## Step 13: Extension: Remove temporary routes and save the baseline
 
 ```ios R1
 R1# configure terminal
@@ -321,7 +364,7 @@ R2# copy running-config startup-config
 :::expected
 Press Enter at R2's filename prompt as well. Each router now has exactly two static routes, its primary and its floating backup to the other LAN, and every physical interface is up. Confirm the PC-to-PC ping, then save the project as `18-ipv4-static-baseline.pkt`. Saving the project file and saving each router's startup configuration are separate actions; you need both.
 
-To review, list the seven states you created: missing return route, repaired baseline, backup configured, primary failed, primary restored, host route, and default route. For each, write the installed route and its distance, the source and destination you tested, and the result.
+To review, list the eight states you created: missing return route, repaired baseline, route configured but not installed, backup configured, primary failed, primary restored, host route, and default route. For each, write the installed route and its distance, the source and destination you tested, and the result.
 :::
 
 ```state
@@ -335,11 +378,11 @@ To review, list the seven states you created: missing return route, repaired bas
 - **A route is installed but traffic fails:** compare the next hop with the neighbor's real interface address, then check the other router's route back to the source.
 - **Backup does not take over:** check that Gi0/0 really became unusable and Gi0/1 is still up. Compare both backup masks with their primary masks.
 - **Two paths have distance 1:** the backup's distance may be omitted. Read the running configuration, remove the incorrect line, and re-enter it with distance 5.
-- **A route with a distance is rejected:** Packet Tracer does not accept a distance after an exit interface and next hop. Give the next hop alone before the distance, as in Step 5. For any other rejected command, use `?` to see what Packet Tracer accepts, and read the full `show ip route` table instead.
+- **A route with a distance is rejected:** Packet Tracer does not accept a distance after an exit interface and next hop. Give the next hop alone before the distance, as in Step 6. For any other rejected command, use `?` to see what Packet Tracer accepts, and read the full `show ip route` table instead.
 
 ## Challenge
 
-Start from a copy of the saved baseline after Step 12: both transits are up; each router has its primary remote-LAN /24 and distance-5 backup; R1 has no host exception or default, and R2 has no Loopback0.
+Start from a copy of the saved baseline from Step 10 or Step 13: both transits are up; each router has its primary remote-LAN /24 and distance-5 backup; R1 has no host exception or default, and R2 has no Loopback0.
 
 Add a new logical destination on R2: Loopback10 at **198.51.100.65/26**. It needs no cable. Build **network routes for the whole new /26** on R1 using Gi0/0 and 10.0.12.2 as primary, next hop 10.0.13.2 (over Gi0/1) as standby with AD 150. Do not add a default or change either existing LAN’s addressing. R2’s existing primary and backup return routes to PC-A remain applicable.
 

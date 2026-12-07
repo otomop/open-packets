@@ -5,7 +5,7 @@ title: Spanning tree
 subtitle: Build a redundant LAN and predict its root, forwarding paths, and standby ports.
 part: switching
 domain: switching
-minutes: { lesson: 125, lab: 50 }
+minutes: { lesson: 125, lab: 60 }
 summary: Learn how Rapid PVST+ prevents Ethernet loops, compare bridge IDs and path costs, select port roles, and verify a deliberate primary and secondary root design.
 objectives:
   v1: ["2.5", "2.5.a", "2.5.b"]
@@ -188,7 +188,7 @@ The handshake works link by link, one step at a time:
 
 Edge ports are not synchronized, so hosts keep forwarding throughout. The whole sequence takes as long as the BPDUs take to cross the links, well under a second per hop.
 
-**Worked convergence: SW3 loses its root port.** Start from the intended design (Figure 14.1: SW2 root, SW1 blocks Fa0/24). The SW2–SW3 link fails, as in lab Step 6.
+**Worked convergence: SW3 loses its root port.** Start from the intended design (Figure 14.1: SW2 root, SW1 blocks Fa0/24). The SW2–SW3 link fails, as in lab Step 7.
 
 1. SW3 sees Gi0/2 go down. It has no alternate port, so it has no stored path to SW2. It briefly claims to be root itself and sends BPDUs naming `28682` as root out Gi0/1.
 2. SW1 receives that BPDU on Gi0/1, its root port. It is worse than the SW2 information SW1 holds on its alternate Fa0/24, which is still arriving every two seconds. SW1 promotes Fa0/24 to root port at once (cost `19`) and makes Gi0/1 designated.

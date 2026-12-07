@@ -2,14 +2,13 @@
 title: "Build and diagnose a static trunk"
 environment: packet-tracer
 devices: ["2 × Catalyst 2960 switches", "4 × PC-PT", "Optional: 2 additional PC-PT for the challenge"]
-minutes: 45
+minutes: 60
 ---
-Build two working VLANs across one trunk. Then remove one allowed VLAN and introduce a native mismatch, recording each fault before restoring it. The core lab, Steps 1–8, takes about 45 minutes: you build the trunk, prove the baseline, break and repair the allowed list and the native VLAN, and save the working configuration at the end of Step 8. The optional extension, Steps 9–10, adds about 15 minutes: you apply trunk settings to a disconnected AP port and save the final configuration.
+Build two working VLANs across one trunk. Then remove one allowed VLAN and introduce a native mismatch, recording each fault before restoring it. The core lab, Steps 1–10, takes about 60 minutes: you watch DTP negotiate (or fail to), build the static trunk, prove the baseline, break and repair the allowed list twice and the native VLAN once, and save the working configuration at the end of Step 10. The optional extension, Steps 11–12, adds about 15 minutes: you apply trunk settings to a disconnected AP port and save the final configuration.
 
-Use a fresh Packet Tracer file and the devices' CLI tabs, which provide console access independent of the trunk. A 2960 does not ask the initial-configuration question. These instructions use the Packet Tracer 2960 model's `FastEthernet0/1`, `FastEthernet0/2` and `GigabitEthernet0/1` interfaces. Inspect the selected model before wiring. The output quoted in this lab is what the 2960 and the PCs print in Packet Tracer 9.0.1; other versions may word it differently. If your display differs, rely on the stated configuration and connectivity checks.
+Use a fresh Packet Tracer file and the devices' CLI tabs, which provide console access independent of the trunk. A 2960 does not ask the initial-configuration question. These instructions use the Packet Tracer 2960 model's `FastEthernet0/1`, `FastEthernet0/2` and `GigabitEthernet0/1` interfaces. Inspect the selected model before wiring. The output quoted in this lab is what the 2960 and the PCs print in Packet Tracer 9.0.1; other versions may word it differently. If your display differs, rely on the stated configuration and connectivity checks. Step 3 was added in December 2026 and has not yet been run in Packet Tracer. Step 8 was added in December 2026 and has not yet been run in Packet Tracer.
 
-
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 ## Topology
 
@@ -117,7 +116,62 @@ Each switch lists VLAN 10 `USERS10` with Fa0/1 and VLAN 20 `USERS20` with Fa0/2.
 {"status":"Access ports in VLANs","focus":["s1","s2"],"chips":[{"node":"s1","text":"VLANs 10, 20, 99"},{"node":"s2","text":"VLANs 10, 20, 99"}],"rows":[["Fa0/1, both switches","Access VLAN 10"],["Fa0/2, both switches","Access VLAN 20"],["VLAN 99","Active · no PC access port"]]}
 ```
 
-## Step 3: Configure the trunk at both ends
+## Step 3: Watch DTP decide whether the link trunks
+
+Gi0/1 has not been configured on either switch, so both ends are in the 2960 default mode, `dynamic auto`. Predict whether the link is a trunk now, and whether PC-A can ping PC-C. Then check both ends:
+
+```ios SW1
+SW1# show interfaces gigabitethernet0/1 switchport
+SW1# show interfaces trunk
+```
+
+```ios SW2
+SW2# show interfaces gigabitethernet0/1 switchport
+```
+
+From PC-A, run `ping 192.168.10.12`.
+
+:::expected
+Both ends read `Administrative Mode: dynamic auto`, `Operational Mode: static access` and `Negotiation of Trunking: On`. `show interfaces trunk` lists no port. Auto only answers a request, and neither end asks, so the link is an access link in VLAN 1. PC-A's ping times out: its VLAN 10 frames cannot cross a VLAN 1 access link.
+:::
+
+Now make SW1 ask. Predict the mode each end shows once the link trunks.
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface gigabitethernet0/1
+SW1(config-if)# switchport mode dynamic desirable
+SW1(config-if)# end
+SW1# show interfaces trunk
+```
+
+```ios SW2
+SW2# show interfaces trunk
+SW2# show interfaces gigabitethernet0/1 switchport
+```
+
+Repeat PC-A's ping to PC-C after about 30 seconds.
+
+:::expected
+SW1 asks, SW2 answers, and the link trunks. `show interfaces trunk` lists Gi0/1 as `trunking` with native VLAN 1 on both switches; the Mode column reads `desirable` on SW1 and `auto` on SW2, where a static trunk reads `on`. SW2's switchport output reads `Administrative Mode: dynamic auto` with `Operational Mode: trunk`. PC-A now reaches PC-C, because VLAN 10 is carried tagged across the negotiated trunk.
+
+A negotiated trunk depends on the neighbour's DTP messages, and a user port left in a dynamic mode can be asked to trunk by any device. Return SW1 to the default so Step 4 starts from two untouched ports:
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface gigabitethernet0/1
+SW1(config-if)# switchport mode dynamic auto
+SW1(config-if)# end
+```
+
+Before Step 4, predict one more case. You will configure SW1 first as `switchport mode trunk` with `switchport nonegotiate` while SW2 is still `dynamic auto`. SW1 sends no DTP request, so SW2 stays an access port until it gets its own `switchport mode trunk`. Step 4's expected output shows the log messages that mismatch produces.
+:::
+
+```state
+{"status":"DTP negotiation seen","focus":["s1","s2"],"chips":[{"node":"s1","text":"Gi0/1 dynamic auto"},{"node":"s2","text":"Gi0/1 dynamic auto"}],"rows":[["auto + auto","Access link · no trunk","bad"],["desirable + auto","Trunk · Mode desirable / auto","ok"],["SW1 Gi0/1","Back to dynamic auto"]]}
+```
+
+## Step 4: Configure the trunk at both ends
 
 Enter the complete settings on SW1, then SW2. Use the console tabs throughout; transient differences while configuring the two ends will not disconnect your console.
 
@@ -157,7 +211,7 @@ While only SW1 is configured, the two ends disagree, and both consoles say so. `
 {"status":"Static trunk on Gi0/1","focus":["s1","s2"],"chips":[{"node":"s1","text":"Gi0/1 trunk · native 99"},{"node":"s2","text":"Gi0/1 trunk · native 99"}],"rows":[["Mode, both ends","Trunk · nonegotiate"],["Native VLAN","99 at both ends"],["Allowed","10,20,99"],["Forwarding","10,20,99 after convergence"]]}
 ```
 
-## Step 4: Prove a working baseline
+## Step 5: Prove a working baseline
 
 Before the first test, predict both same-VLAN results and PC-A's result to PC-D. For a VLAN 20 frame, identify which two links carry untagged access traffic and which link carries its 802.1Q tag. Then test your predictions.
 
@@ -193,7 +247,7 @@ For the VLAN 20 path, the PC-to-switch access links carry ordinary untagged fram
 {"status":"Both VLANs work","tone":"ok","focus":["s1","s2"],"flows":[{"path":["a","s1","s2","c"],"back":true,"label":"PC-A pings PC-C","tags":{"s1":"Tagged VLAN 10 onto Gi0/1","s2":"Untagged out Fa0/1"}},{"path":["b","s1","s2","d"],"back":true,"with":true,"tone":"alt","label":"PC-B pings PC-D","tags":{"s1":"Tagged VLAN 20 onto Gi0/1","s2":"Untagged out Fa0/2"}},{"path":["a","s1"],"label":"PC-A pings 192.168.20.12","stop":"a","stopText":"Off subnet · no gateway"}],"rows":[["PC-A ↔ PC-C","Replies · VLAN 10","ok"],["PC-B ↔ PC-D","Replies · VLAN 20","ok"],["PC-A to 192.168.20.12","Fails: no gateway","dim"],["Trunk","Native 99, so both VLANs are tagged"]]}
 ```
 
-## Step 5: Remove VLAN 20 and record the fault
+## Step 6: Remove VLAN 20 and record the fault
 
 Save a separate working copy as `10-trunk-experiments.pkt`. Write which client pair should be affected and which should remain usable. On SW1 only, remove VLAN 20 from the trunk. Do not repair it until you have collected evidence.
 
@@ -205,7 +259,7 @@ SW1(config-if)# end
 SW1# show interfaces trunk
 ```
 
-Repeat the two successful pings from step 4 and inspect SW2's trunk list.
+Repeat the two successful pings from step 5 and inspect SW2's trunk list.
 
 ```ios SW2
 SW2# show interfaces trunk
@@ -219,7 +273,7 @@ PC-A to PC-C still works; PC-B to PC-D fails with `Request timed out.` four time
 {"status":"VLAN 20 removed on SW1","tone":"bad","focus":["s1"],"flows":[{"path":["a","s1","s2","c"],"back":true,"label":"PC-A pings PC-C"},{"path":["b","s1","s2","d"],"with":true,"tone":"alt","label":"PC-B pings PC-D","stop":"s1","stopText":"VLAN 20 not allowed on Gi0/1"}],"chips":[{"node":"s1","text":"allowed 10,99","tone":"bad"},{"node":"s2","text":"allowed 10,20,99"}],"rows":[["PC-A ↔ PC-C","Still works","ok"],["PC-B ↔ PC-D","Fails","bad"],["Gi0/1","Up and trunking"]]}
 ```
 
-## Step 6: Restore VLAN 20 without replacing the list
+## Step 7: Restore VLAN 20 without replacing the list
 
 Add VLAN 20 back on SW1. Predict the final list before entering the command.
 
@@ -239,7 +293,41 @@ The list again contains 10,20,99, and the forwarding list shows VLAN 20 at once.
 {"status":"VLAN 20 restored","tone":"ok","focus":["s1"],"flows":[{"event":["s1"],"wait":1.6,"tags":{"s1":"add 20 → allowed 10,20,99"}},{"path":["a","s1","s2","c"],"back":true,"label":"PC-A pings PC-C"},{"path":["b","s1","s2","d"],"back":true,"with":true,"tone":"alt","label":"PC-B pings PC-D","tags":{"s1":"VLAN 20 allowed on Gi0/1"}}],"chips":[{"node":"s1","text":"allowed 10,99","tone":"bad","until":0},{"node":"s1","text":"allowed 10,20,99","tone":"ok","from":0},{"node":"s2","text":"allowed 10,20,99"}],"rows":[["SW1 allowed","10,20,99","ok"],["add 20","Keeps VLANs 10 and 99"],["PC-A ↔ PC-C","Replies","ok"],["PC-B ↔ PC-D","Replies again","ok"]]}
 ```
 
-## Step 7: Introduce a native mismatch and inspect both ends
+## Step 8: Forget the word `add`
+
+A colleague is asked to prepare the trunk for a future VLAN 30 and, on SW1, types the allowed list without `add`. VLAN 30 has not been created yet. Predict SW1's allowed list, its "allowed and active" list, and which ping pairs still work.
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface gigabitethernet0/1
+SW1(config-if)# switchport trunk allowed vlan 30
+SW1(config-if)# end
+SW1# show interfaces trunk
+```
+
+Repeat both same-VLAN pings.
+
+:::expected
+The command replaced the list. Section 2 of `show interfaces trunk` now reads `30`, and section 3, the VLANs allowed and active, reads `none`: VLAN 30 is allowed but does not exist on SW1. Both pairs fail with `Request timed out.`, because VLANs 10 and 20 may no longer cross the link. The link itself is still up and trunking. On a live network this is the slip that drops every VLAN at once, including the one your remote session uses.
+
+Restore the full list in one command, then check all three VLAN sections again:
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface gigabitethernet0/1
+SW1(config-if)# switchport trunk allowed vlan 10,20,99
+SW1(config-if)# end
+SW1# show interfaces trunk
+```
+
+All three lists read 10,20,99 once spanning tree has finished, and both pairs reply. If a VLAN stays out of the forwarding list, compare both ends of the trunk before changing anything. To add a VLAN later, use `switchport trunk allowed vlan add 30` after creating VLAN 30 at both ends.
+:::
+
+```state
+{"status":"List replaced, then restored","tone":"ok","focus":["s1"],"flows":[{"event":["s1"],"wait":1.6,"tags":{"s1":"allowed vlan 30 · replaced the list"}},{"path":["a","s1"],"label":"PC-A pings PC-C","stop":"s1","stopText":"VLAN 10 not allowed"},{"path":["a","s1","s2","c"],"back":true,"label":"After the restore"}],"chips":[{"node":"s1","text":"allowed 30","tone":"bad","until":1},{"node":"s1","text":"allowed 10,20,99","tone":"ok","from":1}],"rows":[["Without add","List becomes 30 · active none","bad"],["Both pairs","Fail until restored","bad"],["Restored","10,20,99","ok"]]}
+```
+
+## Step 9: Introduce a native mismatch and inspect both ends
 
 Change SW2's native VLAN to 999 while leaving SW1 at 99. Create VLAN 999 locally and allow it so its local existence is not an additional fault. Before the commands, predict the VLAN into which SW2 would classify an ordinary untagged frame from SW1. No PC uses the native VLAN, so this step is about reading the mismatch, not about a failed ping.
 
@@ -271,7 +359,7 @@ Spanning tree reacts first. As soon as the native VLAN changes, SW2 logs `%SPANT
 {"status":"Native mismatch 99 / 999","tone":"bad","focus":["s1","s2"],"flows":[{"event":["s2"],"wait":1.6,"tags":{"s2":"Native VLAN 99 → 999"}}],"chips":[{"node":"s1","text":"native 99"},{"node":"s2","text":"native 99","until":0},{"node":"s2","text":"native 999","tone":"bad","from":0}],"rows":[["SW1 native","99"],["SW2 native","999","bad"],["Untagged frame from SW1","Sent as 99, classified 999","bad"],["Pings","No particular failure required","dim"]]}
 ```
 
-## Step 8: Restore the native agreement
+## Step 10: Restore the native agreement
 
 Restore the intended native VLAN and allowed list on SW2. Remove the temporary VLAN only after the port no longer uses it.
 
@@ -301,13 +389,13 @@ SW1 may not recover by itself. In Packet Tracer 9.0.1 its forwarding list still 
 Allow convergence and repeat both successful baseline pings. If either pair still fails, compare both ends and PC settings with the working checkpoint before adding any new configuration.
 :::
 
-This completes the core lab. Once both pairs reply, save each switch with `copy running-config startup-config`, pressing Enter at the `Destination filename [startup-config]?` prompt, and save the Packet Tracer file as `10-trunk-core.pkt`. Steps 9–10 are optional.
+This completes the core lab. Once both pairs reply, save each switch with `copy running-config startup-config`, pressing Enter at the `Destination filename [startup-config]?` prompt, and save the Packet Tracer file as `10-trunk-core.pkt`. Steps 11–12 are optional.
 
 ```state
 {"status":"Native agreement restored","tone":"ok","focus":["s2"],"flows":[{"event":["s2"],"wait":1.6,"tags":{"s2":"Native back to 99 · 999 removed"}},{"path":["a","s1","s2","c"],"back":true,"label":"PC-A pings PC-C"},{"path":["b","s1","s2","d"],"back":true,"with":true,"tone":"alt","label":"PC-B pings PC-D"}],"chips":[{"node":"s1","text":"native 99"},{"node":"s2","text":"native 999","tone":"bad","until":0},{"node":"s2","text":"native 99","tone":"ok","from":0}],"rows":[["Native VLAN","99 at both ends","ok"],["Allowed","10,20,99 at both ends","ok"],["VLAN 999","Removed from SW2"],["Baseline pings","Both pairs reply","ok"]]}
 ```
 
-## Step 9: Extension: Prepare a disconnected AP port
+## Step 11: Extension: Prepare a disconnected AP port
 
 Leave SW1 Gi0/2 uncabled and administratively shut down. Configure only the switch side of an AP design: untagged management VLAN 100 and tagged client VLANs 110 and 120. No AP is attached; you are practising the switch-side template from the lesson. Write the required mode, native VLAN, allowed list and DTP setting before opening the reference. Then apply it to the disconnected port and record what configuration can prove without a working link.
 
@@ -343,7 +431,7 @@ The administrative configuration is trunk, native 100, allowed 100,110,120, with
 {"status":"Gi0/2 prepared for an AP","focus":["s1"],"chips":[{"node":"s1","text":"Gi0/2 shut · uncabled"}],"rows":[["SW1 Gi0/2","Uncabled · shut down"],["Untagged","Management VLAN 100"],["Tagged","Client VLANs 110 and 120"]]}
 ```
 
-## Step 10: Extension: Save the restored configuration
+## Step 12: Extension: Save the restored configuration
 
 Verify the main trunk and both baseline pings once more. Save each switch from privileged EXEC mode, completing the interactive prompt before moving to the next device.
 
@@ -367,6 +455,7 @@ Submit the following evidence before completion:
 
 | Outcome | Evidence |
 |---|---|
+| DTP | `auto` with `auto` stays access; `desirable` with `auto` trunks |
 | VLAN frame path | Access versus trunk tagging for one predicted exchange |
 | Healthy trunk | Allowed, active and forwarding sets at both ends |
 | Selective failure | Failed VLAN 20 test and unaffected VLAN 10 test |
@@ -382,7 +471,7 @@ Submit the following evidence before completion:
 
 - No physical connection: inspect exact ports, cable type, power and administrative shutdown before VLAN settings.
 - One VLAN fails across the trunk: compare its access membership, allowed list, local VLAN existence and forwarding at both switches.
-- Gi0/2 is missing from operational trunks: expected in step 9 because it is shut and uncabled; inspect its administrative configuration.
+- Gi0/2 is missing from operational trunks: expected in step 11 because it is shut and uncabled; inspect its administrative configuration.
 - Pings between different VLANs fail: expected in this lab because no inter-VLAN gateway exists.
 - First ping partly fails: repeat after ARP resolution and spanning-tree startup. Persistent failure needs investigation.
 - No native-mismatch message appears: the settings are still the evidence. Compare the native VLAN in `show interfaces trunk` on both switches.

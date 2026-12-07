@@ -5,7 +5,7 @@ title: NTP, syslog and SNMP
 subtitle: Synchronize clocks, interpret events, and read management data with the right context.
 part: services
 domain: aiops
-minutes: { lesson: 125, lab: 50 }
+minutes: { lesson: 125, lab: 55 }
 summary: Configure NTP client and server roles, interpret syslog content and thresholds, and explain how SNMP polling, notifications and security support network operations.
 objectives:
   v1: ["4.2", "4.4", "4.5"]

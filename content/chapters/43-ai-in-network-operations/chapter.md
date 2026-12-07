@@ -187,7 +187,7 @@ Users can't get to the app. Here's the router config, what's wrong?
 
 Score it against the components. Persona: none, so the answer can target any platform. Instructions: "what's wrong" with no success criterion, so any confident guess satisfies it. Data classification: none, and it leaks secrets unrelated to the problem. Output format: none, so evidence and guesses arrive mixed together. Context: no client, address, time or symptom, and a router configuration is the wrong evidence for a client DNS fault. Given a long configuration, an assistant will find *something* to blame.
 
-Here is the strong prompt for the same ticket, the one this chapter's lab uses:
+Here is the strong prompt for the same ticket. The lab asks you to pick one like it for a name PC-A has not looked up before:
 
 ```text
 Act as a network technician reviewing an isolated CCNA lab.

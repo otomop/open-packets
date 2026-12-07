@@ -5,7 +5,7 @@ title: "802.1Q trunks"
 subtitle: "Carry several VLANs over one link, agree on tagging, and prove which VLANs can cross."
 part: switching
 domain: switching
-minutes: { lesson: 95, lab: 45 }
+minutes: { lesson: 95, lab: 60 }
 summary: "Configure static 802.1Q trunks, interpret native and allowed VLAN settings, and diagnose a VLAN that cannot cross a link. Apply the same tagging rules to access points and virtual hosts."
 objectives:
   v1: ["2.2", "2.2.a", "2.2.b", "2.2.c"]

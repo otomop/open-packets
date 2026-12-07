@@ -4,11 +4,11 @@ environment: packet-tracer
 devices: ["2 × 2911 routers (R1, R2)", "2 × 2960 switches (SW1, SW2)", "1 × PC-PT (PC-A)", "1 × Server-PT (SRV)"]
 minutes: 45
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-You will build a working two-router network, record its baseline, then break it four ways, one at a time: a missing return route, a shut interface, a port in the wrong VLAN and a wrong DNS record. Each fault is the kind the lesson's tools are meant to find. For each one, record the symptom, the output that identifies the cause, the repair, and a retest from PC-A.
+You will build a working two-router network, record its baseline, then break it six ways, one at a time: a missing return route, a shut interface, a port in the wrong VLAN, a wrong DNS record, a duplex mismatch and an err-disabled port. Each fault is the kind the lesson's tools are meant to find. For each one, record the symptom, the output that identifies the cause, the repair, and a retest from PC-A. Also note which of the lesson's methods your first test followed: bottom-up, top-down, divide-and-conquer or follow-the-path.
 
-The core lab, Steps 1–6, takes about 45 minutes: you build and record the baseline, then diagnose and repair the two routing-path faults (the missing return route and the shut interface), ending with a verified, saved network. The optional extension, Steps 7–12, adds about 40 minutes: the wrong access VLAN, the wrong DNS answer, a relayed DHCP transaction and the final save.
+The core lab, Steps 1–6, takes about 45 minutes: you build and record the baseline, then diagnose and repair the two routing-path faults (the missing return route and the shut interface), ending with a verified, saved network. The optional extension, Steps 7–13, adds about 55 minutes: the wrong access VLAN, the wrong DNS answer, a duplex mismatch with interface counters to read, an err-disabled port and the final save.
 
 The configuration blocks are given to you; the work is in the diagnosis. Keep a table with one row per test: source, destination, your prediction, and the result. The expected results were written from the design, not captured from a run, so wording and timing may differ in your Packet Tracer version.
 
@@ -97,10 +97,10 @@ SW2(config-if-range)# no shutdown
 SW2(config-if-range)# end
 ```
 
-On SRV → Services, turn HTTP and DNS On. Add A record `app.lab.example` with address `10.0.20.10`, and a second A record `fresh.lab.example` with the same address. Leave DHCP Off on SRV; R2 will supply an optional DHCP demonstration later. Wait for switch ports to reach forwarding before testing.
+On SRV → Services, turn HTTP and DNS On. Add A record `app.lab.example` with address `10.0.20.10`, and a second A record `fresh.lab.example` with the same address. Leave DHCP Off on SRV. Wait for switch ports to reach forwarding before testing.
 
 :::expected
-The router interfaces become up/up with the table's addresses. SW1 VLAN 10 contains Fa0/1 and Fa0/24; SW2 VLAN 20 contains its two used ports. Both static routes are installed. Server records use the intended address; neither .99 nor a public resolver is involved.
+The router interfaces become up/up with the table's addresses. SW1 VLAN 10 contains Fa0/1 and Fa0/24; SW2 VLAN 20 contains its two used ports. Both static routes are installed. Both DNS records point to 10.0.20.10.
 :::
 
 ```state
@@ -130,6 +130,7 @@ R1# show arp
 R1# show cdp neighbors
 R1# ping
 R1# ping
+R1# traceroute 10.0.20.10
 R1# copy running-config startup-config
 ```
 
@@ -152,7 +153,7 @@ SW2# copy running-config startup-config
 Accept the destination filename prompt with Enter. Save the project as `toolkit-baseline.pkt`, then use Save As `toolkit-work.pkt` before injecting faults. Record PC-A's actual MAC address from its configuration/PC output.
 
 :::expected
-Both source tests and the client tests succeed after any transient startup delays. The name resolves to .20.10 and HTTP works. A conventional PC trace can show R1, R2, and SRV; exact interface addresses and response timing may differ. Do not require an initial ping loss. The next-hop ARP entries and PC MAC appear after relevant traffic; a successful test is stronger evidence than assuming an entry must already exist.
+Both source tests and the client tests succeed after any transient startup delays. The name resolves to .20.10 and HTTP works. A conventional PC trace can show R1, R2, and SRV; exact interface addresses and response timing may differ. R1's own `traceroute` starts one hop later: 10.0.99.2, then 10.0.20.10. IOS sends UDP probes where the PC's `tracert` sends ICMP echoes, but both read the Time Exceeded replies from each router. Do not require an initial ping loss. The next-hop ARP entries and PC MAC appear after relevant traffic; a successful test is stronger evidence than assuming an entry must already exist.
 :::
 
 ```state
@@ -178,7 +179,7 @@ R1# ping
 Use the extended ping from Step 2 to `10.0.20.10`, first with source `10.0.99.1`, then with source `10.0.10.1`. Repeat PC-A's server-address ping and trace. In Simulation mode, clear old events, filter ICMP and ARP, generate one test, and inspect the forward request and return attempt. If the simulator does not expose a particular drop reason, record the available route and PDU evidence instead.
 
 :::expected
-The transit-source ping works because R2 knows 10.0.99.0/30. The LAN-source and PC tests fail because R2 now lacks a route to 10.0.10.0/24 and has no default. A trace may lose later responses even while forward probes progress. The route table establishes the cause here; source-test failure alone would also be compatible with source-based filtering.
+The transit-source ping works because R2 knows 10.0.99.0/30. The LAN-source and PC tests fail because R2 now lacks a route to 10.0.10.0/24 and has no default. A trace may lose later responses even while forward probes progress. PC-A's `tracert` lists 10.0.10.1 as hop 1 and then only timeouts: R2 receives each probe, but its Time Exceeded reply to 10.0.10.50 has no route home. The fault is at or beyond the last router that answered, on the forward or the return path. The route table establishes the cause here; source-test failure alone would also be compatible with source-based filtering.
 :::
 
 ```state
@@ -210,7 +211,7 @@ R2 selects the static return route through 10.0.99.1; the LAN-source ping and cl
 
 ## Step 5: Diagnose a shutdown at the far endpoint
 
-Predict the local administrative state, the far-end link state, and whether PC-A's local gateway should remain reachable. Shut only R2's transit interface, then inspect both ends. Keep the predicted cause separate from the actual displayed evidence.
+Predict the local administrative state, the far-end link state, and whether PC-A's local gateway should remain reachable. Shut only R2's transit interface, then inspect both ends. In both logs, find the messages about Gi0/1, note each one's severity number, and decide which router's log names the cause.
 
 ```ios R2
 R2# configure terminal
@@ -232,6 +233,8 @@ Repeat PC-A's gateway and server pings. Keep current evidence; do not clear logs
 
 :::expected
 R2 reports Gi0/1 administratively down. R1's peer link normally reports down/down, and its static route loses usable next-hop resolution. PC-A can still reach R1's LAN address but not SRV. A cached CDP entry may persist until it ages; its presence does not override current link state. Log messages and timing vary, but R2's administrative state directly identifies the deliberate shutdown.
+
+IOS logs these messages for the change. R2 logs `%LINK-5-CHANGED: Interface GigabitEthernet0/1, changed state to administratively down`, severity 5 (notification), then `%LINEPROTO-5-UPDOWN` for the line protocol going down. R1 logs `%LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down`, severity 3 (error), and its own `%LINEPROTO-5-UPDOWN`. Only R2's message says "administratively down", so R2's log names the cause: someone shut the interface. R1's log shows only that it lost the link.
 :::
 
 ```state
@@ -276,7 +279,7 @@ SW1# show interfaces status
 SW1# show vlan brief
 ```
 
-Keep PC-A's 10.0.10.50/24 settings unchanged. Ping its gateway, then inspect the MAC table. On R1, ping 10.0.10.50 and inspect ARP. Existing cached entries can persist; use the current VLAN configuration and newly generated frames rather than demanding instantaneous table erasure.
+Keep PC-A's 10.0.10.50/24 settings unchanged. Ping its gateway, then inspect the MAC table. On R1, ping 10.0.10.50 and inspect ARP. Old MAC and ARP entries can stay in the tables for a while; judge by the current VLAN configuration and by entries from new frames.
 
 ```ios SW1
 SW1# show mac address-table
@@ -334,49 +337,150 @@ The controlled IP-address service remains reachable. The fresh/direct DNS result
 Restore `app.lab.example` → `10.0.20.10` and delete optional `wrong.lab.example`. Repeat a direct query and browser test. If an application retains stale data, close and reopen it or use a new correctly configured test name, recording the cache limitation instead of changing unrelated routing.
 
 :::expected
-The responsible DNS service returns .20.10 and the client's intended HTTP test works. Verify the returned address as well as the page. All four injected faults have now been restored.
+The responsible DNS service returns .20.10 and the client's intended HTTP test works. Verify the returned address as well as the page. The four faults so far have all been repaired.
 :::
 
 ```state
-{"status":"DNS restored","tone":"ok","focus":["SRV"],"flows":[{"event":["SRV"],"wait":1.6,"tags":{"SRV":"app.lab.example → 10.0.20.10"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"nslookup app.lab.example","backTags":{"SRV":"Answers A 10.0.20.10"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"PC-A browses http://app.lab.example","tags":{"PC":"HTTP to 10.0.20.10"}}],"chips":[{"node":"SRV","text":"app.lab.example → 10.0.20.99","tone":"bad","until":0},{"node":"SRV","text":"app.lab.example → 10.0.20.10","tone":"ok","from":0}],"rows":[["DNS answer","A 10.0.20.10","ok"],["HTTP by name","Works","ok"],["Injected faults","All four restored","ok"]]}
+{"status":"DNS restored","tone":"ok","focus":["SRV"],"flows":[{"event":["SRV"],"wait":1.6,"tags":{"SRV":"app.lab.example → 10.0.20.10"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"nslookup app.lab.example","backTags":{"SRV":"Answers A 10.0.20.10"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"PC-A browses http://app.lab.example","tags":{"PC":"HTTP to 10.0.20.10"}}],"chips":[{"node":"SRV","text":"app.lab.example → 10.0.20.99","tone":"bad","until":0},{"node":"SRV","text":"app.lab.example → 10.0.20.10","tone":"ok","from":0}],"rows":[["DNS answer","A 10.0.20.10","ok"],["HTTP by name","Works","ok"],["Faults so far","All four repaired","ok"]]}
 ```
 
-## Step 11: Extension: Trace a fresh DHCP transaction through the same path
+## Step 11: Extension: Find a duplex mismatch and read interface counters
 
-This optional integration exercise uses R2 as the DHCP server and R1 as relay; it reinforces the transaction evidence already taught in Chapter 24. Keep SRV DHCP Off. Before the client requests a lease, identify the relay address that should select the pool, the permitted address range, and the required reply path. Then use the supplied setup below. If you skip this step, retain PC-A's verified static settings and record that choice in Step 12.
+A duplex mismatch rarely stops a ping, so it is easy to miss. Predict whether PC-A's pings will still work after this change, and which command shows the mismatch. Then hard-code the two ends of the R1–SW1 link differently:
 
-```ios R2
-R2# configure terminal
-R2(config)# service dhcp
-R2(config)# ip dhcp excluded-address 10.0.10.1 10.0.10.99
-R2(config)# ip dhcp pool USERS
-R2(dhcp-config)# network 10.0.10.0 255.255.255.0
-R2(dhcp-config)# default-router 10.0.10.1
-R2(dhcp-config)# dns-server 10.0.20.10
-R2(dhcp-config)# end
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface fastethernet0/24
+SW1(config-if)# speed 100
+SW1(config-if)# duplex half
+SW1(config-if)# end
 ```
 
 ```ios R1
 R1# configure terminal
-R1(config)# service dhcp
 R1(config)# interface gigabitethernet0/0
-R1(config-if)# ip helper-address 10.0.99.2
+R1(config-if)# speed 100
+R1(config-if)# duplex full
 R1(config-if)# end
 ```
 
-In Simulation, filter DHCP and ARP and clear previous events. Change PC-A → Desktop → IP Configuration to DHCP, then use Capture/Forward until allocation completes. Inspect the original request on the LAN, the relayed request toward R2, and delivery back to PC-A. Return to Realtime before subsequent pings. Inspect `show ip dhcp binding` on R2 and actual client settings.
+Wait about a minute, then ping SRV from PC-A and read both ends:
+
+```ios SW1
+SW1# show interfaces status
+SW1# show interfaces fastethernet0/24
+SW1# show logging
+```
+
+```ios R1
+R1# show interfaces gigabitethernet0/0
+R1# show logging
+```
 
 :::expected
-PC-A receives an available .100–.254 address, /24 mask, gateway .10.1, and DNS .20.10; do not assume allocation of the numerically first address. The relay's giaddr identifies 10.0.10.1. Offer/ACK delivery can be broadcast or unicast depending on client state and flags. A simulated event may appear at several devices, so the event count is not a protocol message count. Client HTTP still works with the new source.
+The link stays up/up and light pings usually still work; a mismatch shows itself as errors under load, not as a dead link. `show interfaces status` on SW1 lists Fa0/24 with Duplex `half` and Speed `100`. SW1's `show interfaces` reads `Half-duplex, 100Mb/s`, while R1's reads `Full Duplex, 100Mbps`. CDP compares the two ends and IOS logs a `%CDP-4-DUPLEX_MISMATCH` message on each, naming the local port and the neighbour's duplex. If your version prints no such message, the two duplex lines are the evidence.
+:::
+
+Packet Tracer does not generate traffic errors, so read these supplied counters from the same mismatch on real equipment, taken one minute apart while a file copy was running:
+
+| Counter | First reading | One minute later |
+|---|---:|---:|
+| SW1 Fa0/24 (half duplex): collisions | 1,210 | 1,462 |
+| SW1 Fa0/24: late collision | 30 | 37 |
+| SW1 Fa0/24: CRC | 0 | 0 |
+| R1 Gi0/0 (full duplex): input errors | 120 | 145 |
+| R1 Gi0/0: CRC | 120 | 145 |
+| R1 Gi0/0: runts | 41 | 52 |
+| R1 Gi0/0: collisions | 0 | 0 |
+
+1. Which counters rose on each end during the minute, and by how much?
+2. Why does the half-duplex end count late collisions, and the full-duplex end count CRC errors and runts?
+3. A colleague wants to replace the cable. What does the pattern say instead?
+4. What is the repair?
+
+:::solution
+1. SW1: collisions +252, late collisions +7, CRC unchanged. R1: input errors +25, CRC +25, runts +11. Only the change over a known interval matters; the totals include old history.
+2. R1, at full duplex, sends whenever it has a frame. SW1, at half duplex, treats R1's frame arriving while it is sending as a collision; when that happens after the first 64 bytes it is a late collision. SW1 then stops sending mid-frame, so R1 receives cut-off frames: short ones count as runts, and all of them fail the checksum, which is the CRC count.
+3. Late collisions on one end with CRC errors and runts on the other, on a short link, point to a duplex mismatch. A faulty cable would more typically show CRC errors without collisions, and the duplex lines already show the two ends disagree.
+4. Make both ends match. Setting both to auto-negotiate is the usual fix; hard-coding both to the same speed and duplex also works.
+:::
+
+Repair the mismatch by returning both ends to auto-negotiation:
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface fastethernet0/24
+SW1(config-if)# speed auto
+SW1(config-if)# duplex auto
+SW1(config-if)# end
+SW1# show interfaces status
+```
+
+```ios R1
+R1# configure terminal
+R1(config)# interface gigabitethernet0/0
+R1(config-if)# speed auto
+R1(config-if)# duplex auto
+R1(config-if)# end
+R1# show interfaces gigabitethernet0/0
+```
+
+:::expected
+Both ends negotiate 100 Mb/s full duplex, the fastest mode both support: SW1 lists Fa0/24 as `a-full` and `a-100`, where `a-` means negotiated, and R1 reads `Full Duplex, 100Mbps`. PC-A's ping to SRV works.
 :::
 
 ```state
-{"status":"DHCP through the relay","tone":"ok","addressed":false,"focus":["R1","R2"],"flows":[{"path":["PC","S1","R1","R2"],"back":true,"label":"PC-A's DHCP request, relayed","tags":{"R1":"helper 10.0.99.2 · giaddr .10.1"},"backTags":{"R2":"giaddr selects pool USERS","PC":"Lease .100–.254 · gw .10.1"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"PC-A HTTP from its leased address","tags":{"PC":"New source · leased address"}}],"chips":[{"node":"R1","text":"helper 10.0.99.2"},{"node":"R2","text":"DHCP pool USERS"},{"node":"PC","text":"DHCP lease · .100–.254","tone":"ok","from":1}],"rows":[["PC-A lease","A free .100–.254 · /24","ok"],["Gateway · DNS","10.0.10.1 · 10.0.20.10","ok"],["Relay giaddr","10.0.10.1"],["Offer/ACK delivery","Broadcast or unicast","dim"]]}
+{"status":"Duplex mismatch found and repaired","tone":"ok","focus":["S1","R1"],"flows":[{"event":["S1","R1"],"wait":1.6,"tags":{"S1":"Fa0/24 half · 100","R1":"Gi0/0 full · 100"}},{"event":["S1","R1"],"wait":1.6,"tags":{"S1":"auto · a-full a-100","R1":"auto · Full Duplex 100Mbps"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"PC-A pings 10.0.20.10"}],"roles":[{"node":"S1","peer":"R1","text":"half","tone":"bad","until":1},{"node":"R1","peer":"S1","text":"full","tone":"bad","until":1},{"node":"S1","peer":"R1","text":"a-full","tone":"ok","from":1},{"node":"R1","peer":"S1","text":"full","tone":"ok","from":1}],"rows":[["Half-duplex end","Collisions · late collisions","bad"],["Full-duplex end","CRC errors · runts","bad"],["Repair","Auto on both ends · 100 full","ok"],["PC-A to SRV","Works","ok"]]}
 ```
 
-## Step 12: Extension: Save the verified final state
+## Step 12: Extension: Recover an err-disabled port
 
-Keep the verified DHCP client/relay/server configuration if you completed Step 11; otherwise retain the static baseline addressing. Record PC-A's actual address and every intended difference from the initial baseline. Verify both router interfaces, routes, switch membership, DNS response, and HTTP. Save each Cisco device from privileged EXEC with `copy running-config startup-config`, completing its destination prompt before moving to the next device, then save the project as `toolkit-complete.pkt`. Preserve `toolkit-baseline.pkt` separately.
+Port security can shut a port by itself. Here it is set to allow only a MAC address that PC-A does not have. Predict what happens to Fa0/1 when PC-A next sends a frame, and what `show interfaces status` will say.
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface fastethernet0/1
+SW1(config-if)# switchport port-security
+SW1(config-if)# switchport port-security mac-address 0000.1111.2222
+SW1(config-if)# end
+```
+
+Ping PC-A's gateway from PC-A, then on SW1:
+
+```ios SW1
+SW1# show interfaces status
+SW1# show port-security interface fastethernet0/1
+SW1# show logging
+```
+
+:::expected
+The ping fails. PC-A's frame arrives from a MAC address that is not the one allowed, which is a violation; the default violation mode, shutdown, puts the port into the err-disabled state. `show interfaces status` lists Fa0/1 as `err-disabled`. `show port-security interface` shows `Port Status : Secure-shutdown`, `Violation Mode : Shutdown`, a violation count of 1 and PC-A's MAC as the last source address. The log carries a `%PM-4-ERR_DISABLE` message naming `psecure-violation` and Fa0/1, followed by the link going down. The cable is fine: the switch shut the port.
+:::
+
+Repair the cause first, then reset the port. An err-disabled port stays down until you shut it and enable it again:
+
+```ios SW1
+SW1# configure terminal
+SW1(config)# interface fastethernet0/1
+SW1(config-if)# no switchport port-security mac-address 0000.1111.2222
+SW1(config-if)# no switchport port-security
+SW1(config-if)# shutdown
+SW1(config-if)# no shutdown
+SW1(config-if)# end
+SW1# show interfaces status
+```
+
+:::expected
+Fa0/1 returns to `connected` in VLAN 10, and PC-A's pings to its gateway and to SRV work. If you only enter `shutdown` and `no shutdown` without removing the wrong MAC address, the next frame from PC-A disables the port again.
+:::
+
+```state
+{"status":"Err-disabled port recovered","tone":"ok","focus":["S1"],"flows":[{"path":["PC","S1"],"label":"PC-A pings its gateway","stop":"S1","stopText":"Wrong MAC · port err-disabled"},{"event":["S1"],"wait":1.6,"tags":{"S1":"Port security removed · port restarted"}},{"path":["PC","S1","R1","R2","S2","SRV"],"back":true,"label":"PC-A pings 10.0.20.10"}],"chips":[{"node":"S1","text":"Fa0/1 err-disabled","tone":"bad","until":1},{"node":"S1","text":"Fa0/1 connected · VLAN 10","tone":"ok","from":1}],"rows":[["Cause","Port security · allowed MAC is not PC-A's","bad"],["Status","err-disabled · Secure-shutdown"],["Recovery","Fix the cause, then shutdown and no shutdown","ok"],["PC-A","Gateway and SRV reachable","ok"]]}
+```
+
+## Step 13: Extension: Save the verified final state
+
+PC-A keeps its static baseline address. Check that both duplex settings are back to auto and that port security is off on SW1 Fa0/1. Verify both router interfaces, routes, switch membership, DNS response, and HTTP. Save each Cisco device from privileged EXEC with `copy running-config startup-config`, completing its destination prompt before moving to the next device, then save the project as `toolkit-complete.pkt`. Preserve `toolkit-baseline.pkt` separately.
 
 :::expected
 The final network has no outstanding injected fault. Four device startup configurations and the Packet Tracer project are saved; notes contain the original symptoms and the evidence supporting each repair. No debug or experimental capture is left running.
@@ -384,7 +488,7 @@ The final network has no outstanding injected fault. Four device startup configu
 
 ### Evidence to keep
 
-For each of the four faults, keep the prediction and the observation before the repair, the decisive configuration/state or packet evidence, a plausible explanation the test ruled out, the exact narrow correction, and the repeated client service test. Include source addresses for paired router tests and capture location/filter when using Simulation. Record which counters or logs you could not observe; do not convert that absence into a passed check. Finish with one paragraph explaining why a router ping, a route entry, a DNS answer and an HTTP response each establish different things.
+For each of the six faults, keep: your prediction, what you saw before the repair, the one output that showed the cause, the repair command, and the retest from PC-A. For the sourced pings, write down the source address you used. If a log or counter you expected did not appear, write that down too; a missing message is not a pass. Finish with one paragraph on what each of these proves on its own: a router ping, a route entry, a DNS answer and a web page loading.
 
 ```state
 {"status":"Final state saved","tone":"ok","addressed":false,"focus":["R1","R2","S1","S2"],"chips":[{"node":"R1","text":"startup-config saved","tone":"ok"},{"node":"R2","text":"startup-config saved","tone":"ok"},{"node":"S1","text":"startup-config saved","tone":"ok"},{"node":"S2","text":"startup-config saved","tone":"ok"}],"rows":[["Injected faults","None outstanding","ok"],["Startup configs","All four devices saved","ok"],["Project","toolkit-complete.pkt","ok"],["Baseline copy","toolkit-baseline.pkt kept"]]}
@@ -392,15 +496,16 @@ For each of the four faults, keep the prediction and the observation before the 
 
 ## Troubleshooting
 
-- If the first baseline fails, inspect exact masks, both host gateways, switch membership, and both static routes before injecting any fault.
-- A failed ping with stars or periods does not identify a unique failure; compare source, route lookup, current link state, and capture point.
+- The first baseline fails: check the masks, both host gateways, the switch VLANs and both static routes before you break anything.
+- A ping prints periods: that alone does not say where the fault is. Check the source address, the route lookup on each router and the link state.
 - Packet Tracer does not accept `show running-config interface …`, which real IOS uses to show one interface. Use `show ip interface brief`, or the complete `show running-config`, and locate the intended interface manually.
-- Empty logs can reflect destination configuration, buffer history, or simulator limits. Use current configuration/state and record the missing evidence.
-- A missing DNS event can mean cached resolution, a different test name, an incorrect resolver, or capture filtering; inspect these before blaming the server.
+- `show logging` is empty: check that `logging buffered` is configured. The simulator may also not log every message; then use `show ip interface brief` and the configuration, and note the missing log.
+- No DNS event appears in Simulation mode: the PC may have the answer cached, you may have queried a different name, or the event filter may hide DNS. Check these before blaming the server.
+- A port shows `err-disabled`: find the cause in `show logging` or `show port-security`, fix it, then enter `shutdown` and `no shutdown` on the port.
 
 ## Challenge
 
-Use this fresh, independent incident as a paper diagnosis; it is not an assertion about the state of your saved project. The topology has the same roles as above but these addresses: client LAN `10.31.10.0/24`, R1 `.10.1`, PC-A `.10.50`, PC-B `.10.60`; transit `10.31.99.0/30`, R1 `.99.1`, R2 `.99.2`; server LAN `10.31.20.0/24`, R2 `.20.1`, SRV `.20.10`. Both clients and the server have their correct local gateways. Both client ports are verified in the intended active VLAN. The two routers' links are up, and there is no policy routing or traffic filter in this supplied case.
+This is a paper diagnosis of a separate network. The topology has the same roles as above but these addresses: client LAN `10.31.10.0/24`, R1 `.10.1`, PC-A `.10.50`, PC-B `.10.60`; transit `10.31.99.0/30`, R1 `.99.1`, R2 `.99.2`; server LAN `10.31.20.0/24`, R2 `.20.1`, SRV `.20.10`. Both clients and the server have their correct local gateways. Both client ports are verified in the intended active VLAN. The two routers' links are up, and there is no policy routing or traffic filter in this supplied case.
 
 SRV has HTTP and DNS enabled, with `app.lab.example A 10.31.20.10`. Both clients use DNS `10.31.20.10`. The original complaint is that PC-A cannot open `http://app.lab.example`, while PC-B can load that page. These service settings and the following ICMP checks are supplied evidence for the paper case.
 
@@ -429,5 +534,5 @@ R2(config)# end
 R2# show ip route 10.31.10.50
 ```
 
-After removal, `.50` should select the intended /24. Verify PC-A's numeric ping, fresh name answer and original application; repeat PC-B's working application and R1's sourced check to preserve evidence of unaffected service. Save only after actual tests in a separately built implementation pass. For this paper submission, distinguish the reasoned result from an executed configuration. This variation tests a more-specific exception that a successful router-source check misses.
+After removal, `.50` should select the intended /24. Verify PC-A's numeric ping, fresh name answer and original application; repeat PC-B's working application and R1's sourced check to preserve evidence of unaffected service. The lesson of this case: a test sourced from the router's LAN address checks the /24 route, but cannot see a more specific route that affects one client.
 :::

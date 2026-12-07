@@ -263,7 +263,7 @@ The global form is `spanning-tree loopguard default`, which enables loop guard o
 
 Root guard and loop guard cannot both be active on one port; enabling one replaces the other. Root guard is for ports that should stay designated, and loop guard is for root and alternate ports. In Fig 15.1 they sit on different ports of ACCESS.
 
-The lab creates the missing-BPDU condition with a BPDU filter, on a line of switches with no redundant link, so no loop can form. Packet Tracer may not model loop guard fully, so that step also has a paper version.
+The lab creates the missing-BPDU condition with a BPDU filter, on a line of switches with no redundant link, so no loop can form. Packet Tracer does not accept `spanning-tree guard loop`, so that step needs CML or real switches, and it also has a paper version.
 
 ## BPDU filter: distinguish the two forms
 

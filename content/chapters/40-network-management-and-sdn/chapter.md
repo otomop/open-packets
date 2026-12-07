@@ -5,7 +5,7 @@ title: "Network management and SDN"
 subtitle: "Separate forwarding, control and management, then compare how networks are operated."
 part: automation
 domain: aiops
-minutes: { lesson: 105, lab: 45 }
+minutes: { lesson: 105, lab: 60 }
 summary: "Understand controllers and their APIs, trace traffic through an underlay and overlay, and compare device, cloud, controller, automation and infrastructure-as-code workflows."
 objectives:
   v1: ["6.1", "6.2", "6.3", "6.3.a", "6.3.b"]

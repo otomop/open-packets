@@ -5,7 +5,7 @@ title: "REST APIs and JSON"
 subtitle: "Read requests, responses, credentials and structured network data accurately."
 part: automation
 domain: none
-minutes: { lesson: 105, lab: 45 }
+minutes: { lesson: 105, lab: 60 }
 summary: "Interpret REST-style HTTP exchanges and JSON without confusing encoding, authentication, authorization, transport protection or a completed network change."
 objectives:
   v1: ["6.5", "6.7"]
