@@ -76,7 +76,7 @@ Both pages load and the name returns `192.168.40.20`. HTTP uses TCP destination 
 
 ## Step 3: Inspect one TCP opening
 
-Enter **Simulation** mode. In **Edit Filters**, select ARP, TCP, HTTP and DNS; also select UDP if your release lists it separately. Clear old events with **Reset Simulation**. This clears the event list; ARP and DNS caches on the devices may remain.
+Enter **Simulation** mode. Click **Show All/None** to clear the filters. In **Edit Filters**, select ARP, TCP, HTTP and DNS; also select UDP if your release lists it separately. ARP and DNS are on the IPv4 tab, and the others are on the Misc tab. Clear old events with **Reset Simulation**. This clears the event list; ARP and DNS caches on the devices may remain.
 
 Close and reopen PC-A's browser and request `http://192.168.40.20`. Advance using **Capture/Forward** and inspect the TCP PDUs. Read source/destination IP, source/destination port, flags, and the sequence and acknowledgment numbers in the TCP header.
 
@@ -106,7 +106,7 @@ If you see HTTP data with no SYN before it, the browser reused an existing conne
 
 ## Step 4: Compare a fresh UDP lookup
 
-Add `lookup.lab.test` on SRV1 with the same correct address. Clear the Simulation event list and run `nslookup lookup.lab.test` on PC-A. Advance and inspect the DNS query and reply. You use a new name so that PC-A cannot answer from its DNS cache and has to send a query.
+Add `lookup.lab.test` on SRV1 with the same correct address. Clear the Simulation event list and run `nslookup lookup.lab.test` on PC-A. Advance and inspect the DNS query and reply. You use a new name so that PC-A cannot answer from a DNS cache and has to send a query. This is a habit for real hosts: in this course's Packet Tracer 9.0.1 runs the PC kept no DNS cache and sent a query every time.
 
 Complete two rows: the query's source and destination endpoints, and the reply's. Then count the segments that were exchanged before the query, and compare that with Step 3.
 

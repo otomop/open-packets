@@ -180,7 +180,7 @@ Leave both settings in place while you inspect them. Repeat pings in each direct
 :::expected
 The two configurations and operational displays should show matching speed but opposing duplex settings. A real Ethernet link can remain up in this condition. Under traffic, the half-duplex end may accumulate collisions or late collisions, while the other end may see receive errors.
 
-Packet Tracer does not behave like hardware here. Depending on the version, pings may keep working with unchanged counters, or the link may go down until the two settings agree. Record what you see. On real switches the link stays up, and the evidence that identifies the fault is the half/full disagreement between the two ends.
+Packet Tracer does not behave like hardware here. Depending on the version, pings may keep working with unchanged counters, or the link may go down until the two settings agree. In this course's Packet Tracer 9.0.1 run of the chapter 31 lab, a 2960 port and a router port set this way took the link down at once, so expect a red link here. Record what you see. On real switches the link stays up, and the evidence that identifies the fault is the half/full disagreement between the two ends.
 
 For the counter part of your record, use this supplied example: before a transfer the half-duplex end shows 10 collisions and 0 late collisions; afterward it shows 420 and 180. Increases of 410 and 180 during one transfer are what a duplex mismatch looks like on the half-duplex end.
 :::

@@ -119,13 +119,13 @@ PC-A asks for its gateway, 192.168.10.1. The request goes from 192.168.10.10 to 
 
 ## Step 4: Ping across and watch one packet
 
-Switch to **Simulation** mode. In the event filters, show only **ARP** and **ICMP**. From PC-A's Command Prompt, run:
+Switch to **Simulation** mode. Click **Show All/None** to clear the event filters, then **Edit Filters** and tick **ARP** and **ICMP** on the IPv4 tab. From PC-A's Command Prompt, run:
 
 ```text
 ping 192.168.20.20
 ```
 
-Click **Capture/Forward** (or the step-forward control in your version) to move the packets one step at a time. Click the ICMP envelope when it is on the PC-A to SW1 link, again on the SW1 to R1 link, and again on the R1 to SW2 link. Compare the first two: SW1 should have changed nothing. The **OSI Model** tab shows which layers each device used: PC-A uses all of them, the switches stop at Layer 2, and R1 goes up to Layer 3. The **Outbound PDU Details** tab shows the Ethernet and IP headers.
+Click **Capture/Forward** (or the step-forward control in your version) to move the packets one device at a time. An envelope rests on the device that holds the packet. Click the ICMP envelope when it rests on SW1 and compare its **Inbound PDU Details** and **Outbound PDU Details** tabs, which show the Ethernet and IP headers as the frame arrived and as it leaves: SW1 should have changed nothing. Step on until the envelope rests on R1 and compare the same two tabs. There the inbound side is the frame on LAN-A and the outbound side is the frame on LAN-B. The **OSI Model** tab shows which layers each device used: for a ping, PC-A and R1 work up to Layer 3, and the switches stop at Layer 2.
 
 Record the source MAC, destination MAC, source IP, destination IP and TTL on both sides of R1. If an ARP request appears first, note which IP address it asks for. If a device already has the MAC in its ARP cache, no ARP request appears.
 
@@ -154,7 +154,7 @@ Add a **Server-PT** named Server-B and connect its FastEthernet0 to SW2 Fa0/2 wi
 
 Before you browse, predict for the request from PC-A: the TCP destination port, which device chooses the source port, and which of these R1 will change: MAC addresses, IP addresses, TTL, TCP ports.
 
-In **Simulation** mode, set the event filters to **ARP**, **TCP** and **HTTP**. On PC-A, open **Desktop → Web Browser** and go to `http://192.168.20.30`. Step through the events. Click the first TCP envelope (the SYN) when it is on the PC-A to SW1 link, and again when it is on the R1 to SW2 link. Record on each side the source and destination MAC, IP and TCP port. Open the **OSI Model** tab at PC-A and note the highest layer used now.
+In **Simulation** mode, set the event filters to **ARP**, **TCP** and **HTTP**: in **Edit Filters**, ARP is on the IPv4 tab, and TCP and HTTP are on the Misc tab. On PC-A, open **Desktop → Web Browser** and go to `http://192.168.20.30`. Step through the events. Click the first TCP envelope (the SYN) while it rests on PC-A and open the **OSI Model** tab to note the highest layer used now. Step on until the same envelope rests on R1, then compare **Inbound PDU Details** (LAN-A) with **Outbound PDU Details** (LAN-B). Record on each side the source and destination MAC, IP and TCP port.
 
 | Location of the same TCP segment | Ethernet source → destination | IPv4 source → destination | TCP source → destination port |
 |---|---|---|---|
