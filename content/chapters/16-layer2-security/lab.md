@@ -6,7 +6,9 @@ minutes: 45
 ---
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **Steps 1–5 are the core and take about 45 minutes in Packet Tracer:** port security with a violation and recovery, then DHCP snooping with a fault to repair, on one 2960. **Steps 6–9 are optional extensions.** Steps 6–7 (about 15 minutes) add Dynamic ARP Inspection (DAI) in Packet Tracer and build the file the Challenge uses. Steps 8–9 (about 20 minutes) cover storm control and IPv6 RA guard. Packet Tracer accepts neither the two-threshold storm-control command nor RA guard, and RA guard also needs a packet capture, so both are read-and-answer exercises.
 
-For each control you watch it block something, read the evidence on the switch, and repair the result. Keep everything on an isolated lab network. The DHCP server commands on R1 are supplied and explained briefly; Chapter 24 teaches them in full.
+For each control you watch it block something, read the evidence on the switch, and repair the result. Keep everything on an isolated lab network.
+
+Steps 1–7 and the Challenge were run in Packet Tracer 9.0.1, and the output quoted for them is what its 2960, 2911 and PCs print. One difference matters: Packet Tracer accepts the DAI commands in Steps 6–7 and shows their state, but it does not enforce them, so the printer's ARP is never dropped there. Those steps describe what a real switch does and tell you what to check in Packet Tracer instead. The Simulation-mode trace suggested in Step 5 is the one part that was not run. The DHCP server commands on R1 are supplied and explained briefly; Chapter 24 teaches them in full.
 
 ## Topology
 
@@ -63,7 +65,7 @@ SW1# show vlan brief
 On each PC select Desktop → IP Configuration → DHCP. Run `ipconfig /all` and record the PC's address and MAC, then ping `10.1.10.1` and `10.1.10.20`. Repeat a first ping that times out while ARP resolves. Record the printer's MAC from its Config tab; you need it in Step 7.
 
 :::expected
-The four switch ports are in VLAN 10. Each PC has its own address from `10.1.10.50` upward and gateway `10.1.10.1`, and both reach the gateway and the printer. Get this baseline working before you continue.
+The four switch ports are in VLAN 10: `show vlan brief` lists `10 USERS active` with Fa0/1, Fa0/2, Fa0/3 and Gig0/1. Each PC has its own address from `10.1.10.50` upward and gateway `10.1.10.1`; the first two leases are `.50` and `.51`. Both reach the gateway, which replies with `TTL=255`, and the printer, which replies with `TTL=128`. Get this baseline working before you continue.
 :::
 
 ```state
@@ -87,7 +89,9 @@ SW1# show running-config
 Find the Fa0/1 block in the running configuration and compare its sticky address with PC-A's MAC.
 
 :::expected
-Fa0/1 is `Secure-up` with maximum 1 and violation mode shutdown, the defaults. PC-A's MAC appears as a `switchport port-security mac-address sticky` line in the running configuration. It is not in startup-config until you save.
+Fa0/1 is `Secure-up` with maximum 1 and violation mode shutdown, the defaults. Once PC-A has sent a frame, `Total MAC Addresses` and `Sticky MAC Addresses` both read 1 and `Last Source Address:Vlan` shows PC-A's MAC followed by `:10`. If they read 0 and the last source is `0000.0000.0000:0`, PC-A has not sent anything since you enabled the feature: ping the gateway and run the command again.
+
+PC-A's MAC appears as a third line under FastEthernet0/1 in the running configuration, `switchport port-security mac-address sticky` followed by the address. `show running-config | begin 0/1` jumps straight to that block. The address is not in startup-config until you save; on a switch that has never been saved, `show startup-config` answers `startup-config is not present`.
 :::
 
 ```state
@@ -117,7 +121,9 @@ SW1# show port-security interface fastethernet0/1
 Ping the gateway from PC-A.
 
 :::expected
-PC-B's first frame on Fa0/1 err-disables the port: status `Secure-shutdown`, violation count 1, and `err-disabled` in `show interfaces status`. After the reset with PC-A back in place, Fa0/1 returns to `Secure-up` and PC-A reaches the gateway. The violation count can still show the earlier incident. Resetting the port with PC-B still attached would shut it down again at PC-B's next frame.
+PC-B's first frame on Fa0/1 err-disables the port: status `Secure-shutdown`, violation count 1, and `err-disabled` in `show interfaces status`. In Packet Tracer this happens as soon as the link comes up, before you ping, because the PC sends a frame of its own. SW1's console prints `%PM-4-ERR_DISABLE: psecure-violation error detected on Fa0/1, putting Fa0/1 in err-disable state.` and `%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address` followed by PC-B's MAC and `on port FastEthernet0/1.` Both ends of the cable turn red, PC-B's ping prints `Request timed out.` four times, and `Last Source Address:Vlan` names PC-B's MAC.
+
+After the reset with PC-A back in place, Fa0/1 returns to `Secure-up` and PC-A reaches the gateway. Give the port about 30 seconds first: it is an ordinary access port, so it listens and learns before it forwards, and a ping sent straight away loses its first replies. In Packet Tracer the reset also returns the violation count to 0, so read the count and the console message before you clear the port. The last source address keeps PC-B's MAC until PC-A sends a frame. Resetting the port with PC-B still attached would shut it down again at PC-B's next frame.
 :::
 
 ```state
@@ -145,7 +151,9 @@ SW1# show ip dhcp snooping
 The PCs leased their addresses before snooping was on, so SW1 has no bindings yet. On each PC switch IP Configuration to Static and back to DHCP. Then compare `show ip dhcp snooping binding` on SW1 with `show ip dhcp binding` on R1.
 
 :::expected
-VLAN 10 is listed as snooped and Gi0/1 as trusted. Each PC has a binding with its own IP, MAC, VLAN 10 and access port. The static printer has none. R1's table lists every lease it handed out; SW1's lists only the exchanges it watched.
+VLAN 10 is listed as snooped and Gi0/1 as trusted. `show ip dhcp snooping` reads `Switch DHCP snooping is enabled`, `DHCP snooping is configured on following VLANs:` with `10` under it, and `Insertion of option 82 is disabled`. Its interface table lists FastEthernet0/1 and FastEthernet0/2 as `no` with rate `15`, and GigabitEthernet0/1 as `yes` and `unlimited`.
+
+Before the PCs renew, the binding table is empty and ends `Total number of bindings: 0`. After the renewal each PC has a binding with its own IP, MAC, VLAN 10 and access port, a lease of 86400 seconds and type `dhcp-snooping`. The table writes the MAC in pairs, such as `00:00:0C:51:7A:DE`, where `ipconfig /all` groups the same address in fours. The static printer has none. R1's table lists every lease it handed out; SW1's lists only the exchanges it watched.
 :::
 
 ```state
@@ -175,7 +183,9 @@ SW1(config-if)# end
 Renew PC-B's lease again and ping the gateway. This is the end of the core: run `show ip dhcp snooping binding` once more and save SW1 with `copy running-config startup-config`.
 
 :::expected
-Without trust, PC-B gets no lease and falls back to a `169.254.x.x` address. R1 still answers: its Offer reaches SW1 and is dropped at untrusted Gi0/1, and `show ip dhcp snooping` no longer lists Gi0/1 as trusted. With trust restored, PC-B gets a lease and a new binding on Fa0/2, and the binding table again holds one row for each PC. Trusting every port would also bring the lease back, but it would let any port act as a DHCP server.
+Without trust, PC-B gets no lease. In Packet Tracer 9.0.1 the IP Configuration window reads `Requesting IP Address...` and then `DHCP request failed.`, the address field stays empty, and `ipconfig` shows `0.0.0.0`. A real Windows PC gives itself a `169.254.x.x` address instead; either one means no lease. R1 still answers: its Offer reaches SW1 and is dropped at untrusted Gi0/1. `show ip dhcp snooping` still lists GigabitEthernet0/1, but with `no` in the Trusted column.
+
+With trust restored, the window reads `DHCP request successful.`, PC-B gets a lease and a new binding on Fa0/2, and the binding table again holds one row for each PC. The save answers `Building configuration...` and `[OK]`. Trusting every port would also bring the lease back, but it would let any port act as a DHCP server.
 :::
 
 ```state
@@ -200,16 +210,20 @@ SW1# show ip arp inspection statistics vlan 10
 Ping the gateway from both PCs. On PC-B run `arp -d` to clear its ARP cache, so the next test uses a fresh ARP exchange, then ping the printer and read the statistics again.
 
 :::expected
-Both PCs reach the gateway: their ARP matches their bindings, and R1's ARP enters on trusted Gi0/1. The ping to the printer fails and the dropped count rises, because the printer's ARP reply enters untrusted Fa0/3 and matches no binding. Nothing is attacking the network; a static host needs an explicit permit.
+On a real switch, both PCs reach the gateway: their ARP matches their bindings, and R1's ARP enters on trusted Gi0/1. The ping to the printer fails and the dropped count rises, because the printer's ARP reply enters untrusted Fa0/3 and matches no binding. Nothing is attacking the network; a static host needs an explicit permit.
+
+Packet Tracer 9.0.1 accepts every command in this step and reports the state, but it does not enforce the inspection, so do not treat what follows as your mistake. `show ip arp inspection interfaces` lists each port with a trust state, rate `15` and burst interval `1`: Gig0/1 reads `Trusted` and every other port `Untrusted`. It pauses at `--More--`; press the space bar. `show ip arp inspection vlan 10` reads `Enabled` under Configuration and `Active` under Operation.
+
+The traffic tells a different story. After `arp -d`, PC-B's ping to the printer still gets four replies, `arp -a` on PC-B lists the printer's MAC again, and every counter in `show ip arp inspection statistics vlan 10` stays at 0, Forwarded included. A PC given a static address, which has no binding either, gets through the same way. In Packet Tracer, check this step by the two `show` commands above and learn the drop from the first paragraph: on real equipment the printer stays unreachable until Step 7.
 :::
 
 ```state
-{"status":"Printer ARP rejected","tone":"bad","focus":["SW1","P"],"flows":[{"path":["A","SW1","R1"],"back":true,"label":"PC-A pings the gateway","tags":{"SW1":"PC-A's ARP matches its binding"}},{"path":["B","SW1","P"],"label":"PC-B's fresh ARP for 10.1.10.20"},{"path":["P","SW1"],"tone":"reply","label":"Printer's ARP reply","stop":"SW1","stopText":"No binding · ARP dropped"}],"roles":[{"node":"SW1","peer":"R1","text":"DHCP · DAI trusted","tone":"ok"},{"node":"SW1","peer":"P","text":"DAI untrusted"}],"rows":[["DHCP clients","Valid ARP passes","ok"],["Printer 10.1.10.20","No binding · ARP dropped","bad"],["Cause","Static host · not an attack","dim"]]}
+{"status":"Printer ARP rejected","tone":"bad","focus":["SW1","P"],"flows":[{"path":["A","SW1","R1"],"back":true,"label":"PC-A pings the gateway","tags":{"SW1":"PC-A's ARP matches its binding"}},{"path":["B","SW1","P"],"label":"PC-B's fresh ARP for 10.1.10.20"},{"path":["P","SW1"],"tone":"reply","label":"Printer's ARP reply","stop":"SW1","stopText":"No binding · ARP dropped"}],"roles":[{"node":"SW1","peer":"R1","text":"DHCP · DAI trusted","tone":"ok"},{"node":"SW1","peer":"P","text":"DAI untrusted"}],"rows":[["DHCP clients","Valid ARP passes","ok"],["Printer 10.1.10.20","No binding · ARP dropped","bad"],["Packet Tracer","Accepts the commands · drops nothing","dim"],["Cause","Static host · not an attack","dim"]]}
 ```
 
 ## Step 7: Extension: Permit the printer, verify and save
 
-Packet Tracer does not accept `arp access-list` or `ip arp inspection filter`, so in this lab you permit the printer by trusting ARP on its port:
+Packet Tracer does not accept `arp access-list` or `ip arp inspection filter`; it refuses both with `% Invalid input detected at '^' marker.` So in this lab you permit the printer by trusting ARP on its port:
 
 ```ios SW1
 SW1# configure terminal
@@ -226,7 +240,7 @@ On real IOS you would keep Fa0/3 untrusted and permit one exact IP-and-MAC pair 
 Clear PC-B's ARP cache, ping the printer and repeat both gateway pings. Save R1 too, and save the project as `16-l2-security.pkt`.
 
 :::expected
-The printer answers and both PCs still reach the gateway. Fa0/3 is listed as trusted, while the PCs' ARP on untrusted Fa0/1 and Fa0/2 is still checked against their bindings. With the real-IOS ARP ACL and no `static` keyword on the filter, ARP that the ACL does not match likewise falls through to the bindings. The save keeps PC-A's sticky entry but not the snooping bindings, which SW1 relearns as clients renew.
+The printer answers and both PCs still reach the gateway. Fa0/3 is listed as trusted, while the PCs' ARP on untrusted Fa0/1 and Fa0/2 is still checked against their bindings. In Packet Tracer the printer answered before this step as well, so the ping proves nothing there. Your evidence is `show ip arp inspection interfaces`, which now lists Fa0/3 and Gig0/1 as `Trusted`, and the `ip arp inspection trust` line under FastEthernet0/3 in the running configuration. Both saves answer `[OK]`. With the real-IOS ARP ACL and no `static` keyword on the filter, ARP that the ACL does not match likewise falls through to the bindings. The save keeps PC-A's sticky entry but not the snooping bindings, which SW1 relearns as clients renew.
 :::
 
 ```state
@@ -315,6 +329,8 @@ After capture 2, `ipconfig` on the PC still shows an address in `2001:db8:16:99:
 | Fa0/1 violates again as soon as it is reset | PC-A must be the device on Fa0/1 and the sticky entry must be its MAC; resetting the port cannot fix a mismatch |
 | No fresh lease | VLAN 10 in the snooping VLAN list, trust on Gi0/1, `no ip dhcp snooping information option`, then R1's interface and pool |
 | DAI blocks a DHCP client | The client's binding: IP, MAC, VLAN and port must all match; renew a lease that predates snooping |
+| The printer answers although DAI is on and Fa0/3 is untrusted | Expected in Packet Tracer 9.0.1, which does not enforce DAI: every counter in `show ip arp inspection statistics vlan 10` stays at 0. On a real switch, look for an ARP ACL or a trust line you did not intend |
+| PC shows `DHCP request failed.` or `0.0.0.0` | The same checks as the row above for no fresh lease; Packet Tracer shows `0.0.0.0` where a real PC shows `169.254.x.x` |
 | Printer still blocked | `ip arp inspection trust` on Fa0/3 (on real IOS: the MAC in the ARP ACL and the VLAN on the `filter` command), and whether the test used a fresh ARP exchange |
 | PCs lose ARP after an ARP ACL is applied (real IOS) | A `static` keyword on the `filter` command, which stops the fallback to bindings |
 | All traffic on a port stops while DAI is on | `show interfaces status`: an ARP rate-limit shutdown err-disables the port, unlike a single dropped ARP message |
@@ -342,7 +358,7 @@ SW1(config-if)# end
 SW1# show ip arp inspection interfaces
 ```
 
-The PCs' ports stay untrusted, so their ARP is still checked against the DHCP bindings. On real IOS you would leave Fa0/4 untrusted and add one exact pair to the existing ACL: under `arp access-list STATIC-HOSTS`, enter `permit ip host 10.1.10.30 mac host` followed by PRINTER-2's MAC; the filter already applies to VLAN 10, and without `static` the PCs' ARP still falls through to the bindings. The DHCP exclusion only stops R1 leasing `.30`; it does not authorize the printer's ARP.
+The PCs' ports stay untrusted, so their ARP is still checked against the DHCP bindings. As Step 6 showed, Packet Tracer does not drop ARP, so successful pings do not prove your answer there. Check it against `show ip arp inspection interfaces`, which must list Fa0/3, Fa0/4 and Gig0/1 as `Trusted` and Fa0/1 and Fa0/2 as `Untrusted`, and against `show vlan brief`, which must list Fa0/4 in VLAN 10. On real IOS you would leave Fa0/4 untrusted and add one exact pair to the existing ACL: under `arp access-list STATIC-HOSTS`, enter `permit ip host 10.1.10.30 mac host` followed by PRINTER-2's MAC; the filter already applies to VLAN 10, and without `static` the PCs' ARP still falls through to the bindings. The DHCP exclusion only stops R1 leasing `.30`; it does not authorize the printer's ARP.
 
 For SW2: trust SW1 Gi0/1, where R1's replies enter SW1, and SW2 Gi0/1, where they enter SW2. SW1 Fa0/5 receives only client messages from SW2, so it stays untrusted even though it connects to a switch.
 :::
