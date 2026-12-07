@@ -10,7 +10,7 @@ Use a new Packet Tracer file and devices with default configurations. You will e
 
 The core lab, Steps 1–4, takes about 45 minutes: you build the baseline, apply a numbered standard ACL, replace it with a named extended ACL, insert an exception by sequence number and verify each with `show access-lists` and `show ip interface`. The optional extension, Steps 5–8, adds about 40 minutes: a return-traffic filter and the limit of `established`, an `access-class` on the VTY lines, and a missing-return-rule fault with its repair.
 
-The expected results were written from the design, not captured from a run, so counters and failure messages may differ in your version. Packet Tracer accepts sequence numbers in named ACLs, so you can insert and delete numbered entries as shown.
+The output quoted in this lab is what the 2911, the PCs and the servers print in Packet Tracer 9.0.1; other versions may word it differently, and your counters depend on how many tests you run. Packet Tracer accepts sequence numbers in named ACLs, so you can insert and delete numbered entries as shown.
 
 ## Topology
 
@@ -33,7 +33,7 @@ Use copper straight-through for all six links. The switches' default VLAN 1 acce
 
 Before configuring, sketch an HTTP request from PC-A to WEB and its reply as they cross R1: for each, note the interface it enters, the interface it leaves, the source and destination addresses, and which end uses port 80. You will refer to this sketch in every later step.
 
-Set every PC/server address under Desktop → IP Configuration → Static. On WEB, choose Services → HTTP and explicitly turn HTTP On. FILES is an addressable test host; no file-transfer or SSH server is required.
+Set every PC/server address under Desktop → IP Configuration → Static. On WEB, choose Services → HTTP and confirm that HTTP is On; a new Server-PT starts with it On. FILES is an addressable test host; no file-transfer or SSH server is required.
 
 ```ios R1
 Router> enable
@@ -54,7 +54,7 @@ R1# show ip route
 From both PCs, ping `10.100.20.20` and `10.100.20.30`. From PC-A only, open Desktop → Web Browser and load `http://10.100.20.20`. Leave PC-B's browser unused until the deliberate fault in Step 7. Wait for links and initial ARP resolution before repeating an initially unsuccessful ping.
 
 :::expected
-Both routed interfaces are up/up. R1 has connected routes for both /24 LANs; no static route is needed. Both PCs reach both servers, and PC-A loads WEB over HTTP. Correct any baseline failure now. An ACL cannot fix a wrong host gateway or a stopped HTTP service.
+Both routed interfaces are up/up. R1 has connected routes for both /24 LANs; no static route is needed. Both PCs reach both servers. The replies carry `TTL=127`, one less than the server's starting value of 128 because R1 routed them, and the first ping to each server usually prints `Request timed out.` once or twice while ARP resolves. PC-A loads WEB over HTTP: the page is headed `Cisco Packet Tracer` and begins `Welcome to Cisco Packet Tracer.` Correct any baseline failure now. An ACL cannot fix a wrong host gateway or a stopped HTTP service.
 :::
 
 ```state
@@ -81,7 +81,7 @@ R1# show ip interface gigabitethernet0/1
 Record the displayed permit and deny counters. Repeat pings to both servers from both PCs, then read the counters again.
 
 :::expected
-PC-A still reaches both servers. PC-B reaches neither. The explicit deny gives a visible entry for rejected requests on images that report counters. A timeout or unreachable response is possible; neither exact wording nor exactly four matches is required. The outgoing list on G0/1 is 10. This placement restricts the whole server LAN, not an individual server.
+PC-A still reaches both servers. PC-B reaches neither: each of its pings prints `Reply from 10.100.10.1: Destination host unreachable.` four times, which is R1 reporting that it dropped the packet. Before the tests, `show access-lists 10` lists `permit host 10.100.10.10` and `deny any`. After them each line ends with a count such as `(8 match(es))`: eight echo requests from PC-A on the permit, and eight from PC-B on the explicit deny, which was written out so that rejected packets have a line to be counted on. `show ip interface gigabitethernet0/1` reads `Outgoing access list is 10` and reports the inbound access list as `not set`; the output pauses at `--More--`, so press the space bar for the rest. This placement restricts the whole server LAN, not an individual server.
 :::
 
 ```state
@@ -128,7 +128,7 @@ From PC-A, reload HTTP on WEB, ping WEB, and ping FILES. From PC-B, ping FILES. 
 :::solution Check the packet worksheet after attempting it
 TCP/80 to WEB matches permit 10; ICMP echo to WEB misses the TCP entry and matches deny 20; the packet to FILES reaches permit 30. The reply enters G0/1 and leaves G0/0, so it does not traverse CLIENTS-IN inbound.
 
-HTTP to WEB and pings to FILES succeed. Ping to WEB fails because it matches deny 20. R1 shows CLIENTS-IN inbound on G0/0 and no outbound ACL on G0/1. No server reply crosses CLIENTS-IN in its applied direction.
+HTTP to WEB and pings to FILES succeed. Ping to WEB fails because it matches deny 20, and the PC prints `Reply from 10.100.10.1: Destination host unreachable.`. R1 shows CLIENTS-IN inbound on G0/0 and no outbound ACL on G0/1: `show ip interface gigabitethernet0/0` names CLIENTS-IN as the inbound access list, and the same command for G0/1 reports the outgoing access list as `not set`. Packet Tracer displays well-known ports by name, so entry 10 ends `eq www`. `show access-lists CLIENTS-IN` prints the entries in order without their sequence numbers; `show access-lists` with no name prints every list with its numbers. No server reply crosses CLIENTS-IN in its applied direction.
 :::
 
 ```state
@@ -147,10 +147,10 @@ R1(config-ext-nacl)# end
 R1# show access-lists CLIENTS-IN
 ```
 
-Ping WEB from each PC. On real IOS, `ip access-list resequence CLIENTS-IN 100 10` in global configuration renumbers the entries from 100 in steps of 10; it changes numbering, not the policy. Packet Tracer does not have the command, so keep the existing numbers; later steps do not depend on them.
+Ping WEB from each PC. On real IOS, `ip access-list resequence CLIENTS-IN 100 10` in global configuration renumbers the entries from 100 in steps of 10; it changes numbering, not the policy. Packet Tracer does not have the command: it answers `% Invalid input detected at '^' marker.` with the caret under `resequence`. Keep the existing numbers; later steps do not depend on renumbering.
 
 :::expected
-PC-A's echo matches its exception before the deny and succeeds. PC-B's echo still reaches the deny. The HTTP policy is unchanged. An exception below the deny would have no effect.
+PC-A's echo matches its exception before the deny and succeeds. PC-B's echo still reaches the deny, and its ping prints `Destination host unreachable`. `show access-lists CLIENTS-IN` lists `permit icmp host 10.100.10.10 host 10.100.20.20 echo` second, above the deny. To see the numbers 10, 15, 20 and 30 beside the entries, run `show access-lists` with no name. The HTTP policy is unchanged. An exception below the deny would have no effect.
 :::
 
 This ends the core lab. Run `show ip interface gigabitethernet0/0` once more and confirm the inbound access list is CLIENTS-IN. If you stop here, save with `copy running-config startup-config` and save the project as `acl-core.pkt`.
@@ -181,7 +181,7 @@ R1# show access-lists SERVERS-IN
 From PC-A, test HTTP and ping to WEB again. From WEB's Desktop → Command Prompt, ping `10.100.10.10`. Then explain the result for an invented TCP packet from WEB to PC-A with ACK set, even though no matching client connection exists.
 
 :::solution Compare the return-packet predictions
-PC-A's HTTP responses and echo replies are permitted. WEB's own echo requests are denied. The invented ACK packet would match the TCP permit: that is the important limitation. The observed application behavior is consistent with normal replies, but the ACL has no connection table.
+PC-A's HTTP responses and echo replies are permitted. WEB's own echo requests are denied: its ping prints `Reply from 10.100.20.1: Destination host unreachable.` four times, and the `deny ip any any` line in `show access-lists SERVERS-IN` gains four matches. The invented ACK packet would match the TCP permit: that is the important limitation. The observed application behavior is consistent with normal replies, but the ACL has no connection table.
 :::
 
 ```state
@@ -211,12 +211,12 @@ R1# show running-config
 R1# show ip ssh
 ```
 
-The 0–4 range is the baseline used here, and it is every VTY line a 2911 has in Packet Tracer: `show line` lists five. If the running configuration also has `line vty 5 15`, enter that range and apply the same three line commands; every available VTY must have the restriction.
+The 0–4 range is the baseline used here, and it is every VTY line a 2911 has in Packet Tracer: `show line` lists five, which it numbers 388 to 392, and the running configuration has no other `line vty` block. If the running configuration also has `line vty 5 15`, enter that range and apply the same three line commands; every available VTY must have the restriction.
 
 From PC-A, run `ssh -l labadmin 10.100.10.1`, enter `LabAdmin34!`, then `exit`. Repeat from PC-B. Also repeat PC-B's ping to FILES to distinguish management control from transit filtering.
 
 :::expected
-PC-A can authenticate to R1. PC-B cannot open an allowed SSH management session, but its ping to FILES still works. The client interface ACL permits traffic addressed to R1 through its final permit; the VTY access class supplies the source restriction. Exact refusal wording and VTY ACL counter totals are not required evidence.
+The key command answers `The name for the keys will be: R1.ccna.test` and then logs `%SSH-5-ENABLED: SSH 1.99 has been enabled`. After `ip ssh version 2`, `show ip ssh` reads `SSH Enabled - version 2.0`. PC-A can authenticate to R1: it is asked for `Password:` and lands at the `R1>` prompt, and `exit` prints `[Connection to 10.100.10.1 closed by foreign host]`. PC-B cannot open an SSH management session: its attempt prints `% Connection refused by remote host` at once. Its ping to FILES still works. The client interface ACL permits traffic addressed to R1 through its final permit; the VTY access class supplies the source restriction. The `permit` line in `show access-lists VTY-ADMINS` counts PC-A's sessions. PC-B's refusals fall to the implicit deny, which has no line and so no counter.
 :::
 
 ```state
@@ -225,7 +225,7 @@ PC-A can authenticate to R1. PC-B cannot open an allowed SSH management session,
 
 ## Step 7: Extension: Introduce a missing return rule and observe the failure
 
-Predict which previously permitted service will fail and which PC-A test should continue working. Then remove only the TCP permit from SERVERS-IN. Use the sequence displayed for that permit; it is 10 in the explicit configuration above.
+Predict which previously permitted service will fail and which PC-A test should continue working. Then remove only the TCP permit from SERVERS-IN. Use the sequence number of that permit; it is 10 in the explicit configuration above, and `show access-lists` with no name displays it.
 
 ```ios R1
 R1# configure terminal
@@ -238,7 +238,7 @@ R1# show access-lists SERVERS-IN
 Now open PC-B's browser for the first time and request `http://10.100.20.20`. From PC-A, ping WEB. Read both ACLs before making a repair. In Simulation mode, include TCP/HTTP if needed to confirm that a fresh HTTP connection was attempted rather than relying on a cached page.
 
 :::expected
-The HTTP request is allowed into R1 by the client list, but WEB's TCP response reaches the explicit deny in SERVERS-IN. The connection fails. PC-A's ICMP ping still succeeds because echo-reply remains permitted. A working ping therefore does not prove the web application's return traffic is allowed. Stop and record this fault state before Step 8.
+The HTTP request is allowed into R1 by the client list, but WEB's TCP response reaches the explicit deny in SERVERS-IN. The connection fails: PC-B's browser stays blank for several seconds and then shows `Request Timeout`. The `deny ip any any` count in SERVERS-IN rises by far more than one, because both ends keep retrying before the browser gives up. PC-A's ICMP ping still succeeds because echo-reply remains permitted. A working ping therefore does not prove the web application's return traffic is allowed. Stop and record this fault state before Step 8.
 :::
 
 ```state
@@ -266,7 +266,7 @@ R1# copy running-config startup-config
 ```
 
 :::expected
-HTTP works again. Both clients reach FILES. PC-A can ping WEB; PC-B cannot. The SSH restriction remains in place. Press Enter to accept the startup-config filename, then save the Packet Tracer file as `acl-baseline.pkt`. Unattached demonstration ACLs do not filter traffic; document which names are active rather than assuming all displayed lists are applied.
+HTTP works again. Both clients reach FILES. PC-A can ping WEB; PC-B cannot. The SSH restriction remains in place. `show access-lists` lists entry 10 back at the top of SERVERS-IN, above 20 and 30. `show ip interface` names CLIENTS-IN as the inbound access list on G0/0 and SERVERS-IN on G0/1, each with the outgoing access list `not set`; to print only those two lines, add `| include access list` to the command. Press Enter to accept the startup-config filename, then save the Packet Tracer file as `acl-baseline.pkt`. Unattached demonstration ACLs do not filter traffic; document which names are active rather than assuming all displayed lists are applied.
 :::
 
 ### Evidence to keep
@@ -361,7 +361,7 @@ R1# show ip interface gigabitethernet0/0
 R1# show ip interface gigabitethernet0/1
 ```
 
-Both clients can resolve and open `http://web.challenge.test`. Only PC-A can open `http://files.challenge.test`; PC-B may resolve that name successfully while its HTTP connection is denied. Client ICMP to a server reaches the client-side deny. A server-originated ping or initial TCP SYN to a client reaches the server-side deny. A TCP ACK with the allowed source port can still pass without a remembered session; a UDP packet from DNS source port 53 can pass without a remembered query.
+Packet Tracer numbers the entries for you, 10 to 60 in the client list and 10 to 50 in the server list, and displays the ports by name: `eq www` and `eq domain`. Both clients can resolve and open `http://web.challenge.test`. The first named request can take ten seconds or more while ARP and DNS complete, so wait, or load it again. Only PC-A can open `http://files.challenge.test`. On PC-B that page ends in `Request Timeout`, while `nslookup files.challenge.test` in its Command Prompt still answers `10.34.20.30`: the name resolves and the HTTP connection is denied. Both servers show the same default page, so the address bar is your only evidence of which one answered. Client ICMP to a server reaches the client-side deny and prints `Reply from 10.34.16.1: Destination host unreachable.`. A server-originated ping or initial TCP SYN to a client reaches the server-side deny; WEB's ping prints the same message from 10.34.20.1. The two TCP port 53 entries gain no matches, because the PCs send their DNS queries over UDP; evaluate those two tuples on paper and label the row unexecuted. A TCP ACK with the allowed source port can still pass without a remembered session; a UDP packet from DNS source port 53 can pass without a remembered query.
 
 A router permit or one counter increment is not an application result. Retain the named-page observations and denied-flow evidence together with both attachments. Save R1 with `copy running-config startup-config`, accept its destination filename, and save the new project as `acl-independent.pkt`. Keep the original guided baseline separately.
 :::
