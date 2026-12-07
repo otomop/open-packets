@@ -1123,5 +1123,41 @@
       "2": "The OSPF metric is a cost, not a hop count of 1.",
       "3": "Only paths with equal metrics are installed together, and 3 and 10 differ."
     }
+  },
+  {
+    "id": "routing-table-q40",
+    "type": "match",
+    "objectives": [
+      "v1:3.1",
+      "v1:3.2",
+      "v2:3.1",
+      "v1:3.1.e"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Match each route source to its default administrative distance.",
+    "items": [
+      "Connected",
+      "Static",
+      "Internal EIGRP",
+      "OSPF",
+      "RIP"
+    ],
+    "options": [
+      "0",
+      "1",
+      "90",
+      "110",
+      "120",
+      "170"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "explanation": "The defaults to know are connected `0`, static `1`, internal EIGRP `90`, OSPF `110` and RIP `120`. A lower distance is more trusted, and it is compared only between different sources of the same prefix. `170` is external EIGRP."
   }
 ]

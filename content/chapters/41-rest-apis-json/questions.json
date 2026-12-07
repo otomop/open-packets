@@ -831,5 +831,37 @@
       "2": "Basic credentials are for the authentication endpoint only. Later requests present the token.",
       "3": "A certificate problem stops the exchange before any status code. A `401` means TLS and HTTP both worked."
     }
+  },
+  {
+    "id": "rest-apis-json-q32",
+    "type": "match",
+    "objectives": [
+      "v1:6.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Match each API task to the HTTP method that conventionally does it.",
+    "items": [
+      "Retrieve the list of devices",
+      "Add a new device",
+      "Replace a device's whole record",
+      "Change only a device's description",
+      "Remove a device"
+    ],
+    "options": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "explanation": "The CRUD operations map onto the methods: `GET` reads, `POST` creates, `PUT` replaces the whole resource, `PATCH` changes only the fields that are sent, and `DELETE` removes. `PUT` and `PATCH` are both updates, and the difference is how much of the resource the request body replaces."
   }
 ]

@@ -1035,5 +1035,37 @@
       "2": "802.1X uses RADIUS, because EAP rides inside RADIUS packets. TACACS+ is for device administration.",
       "3": "Access-Challenge travels the other way, from the server to the switch."
     }
+  },
+  {
+    "id": "aaa-tacacs-radius-q37",
+    "type": "match",
+    "objectives": [
+      "v1:5.8",
+      "v2:4.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Does each statement describe TACACS+ or RADIUS?",
+    "items": [
+      "Uses TCP port 49",
+      "Uses UDP ports 1812 and 1813",
+      "Encrypts the whole packet body",
+      "Encrypts only the password",
+      "Can authorize each command an administrator types",
+      "Carries EAP for 802.1X network access"
+    ],
+    "options": [
+      "TACACS+",
+      "RADIUS"
+    ],
+    "answer": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "explanation": "TACACS+ runs over TCP `49`, encrypts the whole packet body and keeps authorization as its own exchange, which is what allows per-command authorization for device administration. RADIUS runs over UDP `1812` and `1813`, encrypts only the password, combines authentication with authorization, and carries EAP, which makes it the protocol of network access."
   }
 ]

@@ -5,6 +5,7 @@ import { chapterHref, href, useRoute } from "@/lib/router";
 import { logActivity, recordPracticeAttempt, recordQuestionResult, updateChapter, useProgress } from "@/lib/store";
 import { mistakeIds } from "@/lib/mastery";
 import { pickExamMix } from "@/lib/exam-mix";
+import { hasAnswer, isComplete, isCorrect, matchChoice, withMatchChoice } from "@/lib/question";
 import { inlineHtml } from "@/lib/markdown";
 import { ExhibitView, LETTERS, Reveal, fmtDate, shuffle } from "@/components/ui";
 import { JumpGrid, TabLayout, jumpToId } from "@/components/ChapterLayout";
@@ -18,20 +19,17 @@ export function newQState(q: Question): QState {
   return { order: shuffle(q.options.map((_, i) => i)), picked: [], revealed: false };
 }
 
-export function isCorrect(q: Question, picked: number[]): boolean {
-  return picked.length === q.answer.length && q.answer.every((a) => picked.includes(a));
-}
-
 export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, total, anchorId }: { q: Question; state: QState; onPick: (picked: number[]) => void; onCheck?: () => void; anchorId?: string; chapterLink?: { id: string; title: string }; index?: number; total?: number }) {
   const multi = q.type === "multi";
+  const match = q.type === "match";
   const checked = useRef(state.revealed);
   useEffect(() => { checked.current = state.revealed; }, [q.id, state.revealed]);
   const pick = (i: number) => {
-    if (state.revealed) return;
+    if (state.revealed || match) return;
     onPick(multi ? (state.picked.includes(i) ? state.picked.filter((x) => x !== i) : [...state.picked, i]) : [i]);
   };
   const check = () => {
-    if (!onCheck || checked.current || !state.picked.length || (multi && state.picked.length !== q.answer.length)) return;
+    if (!onCheck || checked.current || !isComplete(q, state.picked)) return;
     checked.current = true;
     onCheck();
   };
@@ -47,12 +45,30 @@ export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, to
   return (
     <div className="q-card" id={anchorId} tabIndex={0} onKeyDown={onKey}>
       <div className="q-bar">
-        <span className="eyebrow">{index !== undefined && total ? `Question ${index + 1} of ${total} · ` : ""}{multi ? `choose ${q.answer.length}` : "choose one"}{q.objectives[0] ? ` · ${q.objectives[0].replace(":", " ")}` : ""}</span>
+        <span className="eyebrow">{index !== undefined && total ? `Question ${index + 1} of ${total} · ` : ""}{match ? "match each item" : multi ? `choose ${q.answer.length}` : "choose one"}{q.objectives[0] ? ` · ${q.objectives[0].replace(":", " ")}` : ""}</span>
         <span className="eyebrow">{"◆".repeat(q.difficulty || 1)}<span className="dim">{"◆".repeat(3 - (q.difficulty || 1))}</span></span>
       </div>
       <ExhibitView exhibit={q.exhibit} />
       <p className="q-prompt" dangerouslySetInnerHTML={{ __html: inlineHtml(q.prompt) }} />
-      <div className="q-options">
+      {match && (
+        <div className="q-match">
+          {(q.items ?? []).map((item, i) => {
+            const choice = matchChoice(state.picked, i);
+            const ok = choice === q.answer[i];
+            return (
+              <label key={i} className={`match-row ${state.revealed ? (ok ? "right" : "wrong") : choice >= 0 ? "sel" : ""}`}>
+                <span className="match-item">{state.revealed && <b aria-hidden="true">{ok ? "✓" : "✗"}</b>}<span dangerouslySetInnerHTML={{ __html: inlineHtml(item) }} />{state.revealed && <span className="sr-only" style={{ position: "absolute", left: -9999 }}>{ok ? " (correct)" : " (incorrect)"}</span>}</span>
+                <select value={choice} disabled={state.revealed} onChange={(e) => onPick(withMatchChoice(state.picked, i, Number(e.target.value)))}>
+                  <option value={-1}>Choose…</option>
+                  {state.order.map((oi) => <option key={oi} value={oi}>{q.options[oi]}</option>)}
+                </select>
+                {state.revealed && !ok && <span className="match-fix">Answer: {q.options[q.answer[i]]}</span>}
+              </label>
+            );
+          })}
+        </div>
+      )}
+      {!match && <div className="q-options">
         {state.order.map((oi, pos) => {
           const sel = state.picked.includes(oi);
           const isAns = q.answer.includes(oi);
@@ -64,13 +80,13 @@ export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, to
             </button>
           );
         })}
-      </div>
-      {!state.revealed && onCheck && <div><button type="button" className="btn" disabled={!state.picked.length || (multi && state.picked.length !== q.answer.length)} onClick={check}>Check answer</button></div>}
+      </div>}
+      {!state.revealed && onCheck && <div><button type="button" className="btn" disabled={!isComplete(q, state.picked)} onClick={check}>Check answer</button></div>}
       {state.revealed && (
         <div className="explain">
-          <b style={{ color: correct ? "var(--ok)" : "var(--bad)" }}>{correct ? "Correct." : state.picked.length ? "Not quite." : "Not answered."} <span className="dim" style={{ fontWeight: 400 }}>Answer: {q.answer.map((a) => LETTERS[state.order.indexOf(a)]).sort().join(", ")}</span></b>
+          <b style={{ color: correct ? "var(--ok)" : "var(--bad)" }}>{correct ? "Correct." : state.picked.length ? "Not quite." : "Not answered."}{!match && <> <span className="dim" style={{ fontWeight: 400 }}>Answer: {q.answer.map((a) => LETTERS[state.order.indexOf(a)]).sort().join(", ")}</span></>}</b>
           <div className="md" dangerouslySetInnerHTML={{ __html: inlineHtml(q.explanation) }} />
-          {q.whyWrong && (
+          {q.whyWrong && !match && (
             <div className="why">
               {Object.entries(q.whyWrong).filter(([k]) => !q.answer.includes(Number(k))).map(([k, v]) => <span key={k}><b>{LETTERS[state.order.indexOf(Number(k))]}</b><span dangerouslySetInnerHTML={{ __html: inlineHtml(v) }} /></span>)}
             </div>
@@ -103,7 +119,7 @@ function CheckpointContent({ chapter }: { chapter: ChapterSummary }) {
   return (
     <TabLayout
       nav={<JumpGrid label="Questions" count={questions.length} current={-1}
-        stateOf={(i) => (states[i]?.revealed ? (isCorrect(questions[i], states[i].picked) ? "ok" : "bad") : states[i]?.picked.length ? "done" : undefined)}
+        stateOf={(i) => (states[i]?.revealed ? (isCorrect(questions[i], states[i].picked) ? "ok" : "bad") : states[i] && hasAnswer(questions[i], states[i].picked) ? "done" : undefined)}
         ariaLabel={(i) => `Question ${i + 1}`}
         onPick={(i) => jumpToId("q-" + questions[i].id)} />}
     >
@@ -280,7 +296,7 @@ export default function Practice() {
   const q = session[cur];
   const st = states[cur];
   const score = session.filter((x, i) => states[i].revealed && isCorrect(x, states[i].picked)).length;
-  const answered = states.filter((s) => s.picked.length).length;
+  const answered = states.filter((s, i) => hasAnswer(session[i], s.picked)).length;
   const byDomain = finished ? domains.map((d) => { const idx = session.map((x, i) => [x, i] as const).filter(([x]) => (track === "v1" ? x.domainV1 : x.domainV2) === d.id); return { d, total: idx.length, ok: idx.filter(([x, i]) => isCorrect(x, states[i].picked)).length }; }).filter((r) => r.total) : [];
   const byChapter = finished ? [...session.reduce((m, x, i) => { const r = m.get(x.chapterId) ?? { id: x.chapterId, title: x.chapterTitle, total: 0, ok: 0 }; r.total++; if (isCorrect(x, states[i].picked)) r.ok++; return m.set(x.chapterId, r); }, new Map<string, { id: string; title: string; total: number; ok: number }>()).values()] : [];
   const revisit = byChapter.filter((r) => r.ok < r.total).sort((a, b) => (b.total - b.ok) - (a.total - a.ok));
@@ -290,7 +306,7 @@ export default function Practice() {
     <div className="page">
       <div className="q-bar toolbar">
         <button type="button" className="link" onClick={() => { if (finished || confirm("End this session? Unanswered questions count as wrong.")) { if (!finished) finish(); else setSession(null); } }}>{finished ? "← Practice" : "End session"}</button>
-        <div className="dots">{session.map((x, i) => <button key={x.id} type="button" className={i === cur ? "cur" : finished ? (isCorrect(x, states[i].picked) ? "ok" : "bad") : states[i].picked.length ? "ans" : ""} aria-label={`Question ${i + 1}`} onClick={() => setCur(i)} />)}</div>
+        <div className="dots">{session.map((x, i) => <button key={x.id} type="button" className={i === cur ? "cur" : finished ? (isCorrect(x, states[i].picked) ? "ok" : "bad") : hasAnswer(x, states[i].picked) ? "ans" : ""} aria-label={`Question ${i + 1}`} onClick={() => setCur(i)} />)}</div>
         {deadline > 0 && !finished && <span className={`timer${left < 600 ? " low" : ""}`}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>}
       </div>
       {finished && cur === 0 && (

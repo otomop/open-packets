@@ -1116,5 +1116,39 @@
       "2": "A lifetime of zero applies to the router as a gateway. The prefix in the same RA is still used.",
       "3": "A link can carry more than one prefix, and a host forms an address in each prefix that allows SLAAC."
     }
+  },
+  {
+    "id": "ipv6-addressing-q45",
+    "type": "match",
+    "objectives": [
+      "v1:1.9.a",
+      "v2:1.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Match each IPv6 address to its type.",
+    "items": [
+      "`2001:db8:acad:1::10`",
+      "`fd12:3456:789a:1::1`",
+      "`fe80::1`",
+      "`ff02::2`",
+      "`::1`"
+    ],
+    "options": [
+      "Global unicast",
+      "Unique local",
+      "Link-local",
+      "Multicast",
+      "Loopback",
+      "Unspecified"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "explanation": "Read the first digits. An address that starts with `2` or `3` is in `2000::/3`, global unicast. `fd` is unique local (`fc00::/7`), `fe80` is link-local (`fe80::/10`) and `ff` is multicast (`ff00::/8`); `ff02::2` is the all-routers group. `::1` is the loopback address. The unspecified address is `::`, all zeros."
   }
 ]

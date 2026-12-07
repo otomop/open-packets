@@ -1082,5 +1082,35 @@
       "2": "The VNI names the virtual segment, which has not changed, and VXLAN only carries the frames.",
       "3": "The group tag says which group the user belongs to, so that policy follows the user and not the location."
     }
+  },
+  {
+    "id": "network-management-and-sdn-q47",
+    "type": "match",
+    "objectives": [
+      "v1:6.3.a"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Match each activity to the plane it belongs to.",
+    "items": [
+      "A router looks up a destination and sends the packet out of an interface",
+      "OSPF exchanges LSAs and computes routes",
+      "An engineer opens an SSH session to change the configuration",
+      "A switch adds an 802.1Q tag and forwards a frame on a trunk",
+      "An SNMP manager reads interface counters"
+    ],
+    "options": [
+      "Data plane",
+      "Control plane",
+      "Management plane"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      0,
+      2
+    ],
+    "explanation": "The data plane forwards traffic: the route lookup and the tagged frame on the trunk. The control plane establishes the forwarding information, which is what OSPF does when it exchanges LSAs and computes routes. The management plane configures and monitors the device, by SSH, SNMP or a controller."
   }
 ]

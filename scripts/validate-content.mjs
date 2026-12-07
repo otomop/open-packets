@@ -199,16 +199,28 @@ for (const c of course.chapters) {
     const w = `${where} ${q.id}`;
     if (!q.id || questionIds.has(q.id)) err(`${w}: missing or duplicate question id`);
     questionIds.add(q.id);
-    if (!["single", "multi"].includes(q.type)) err(`${w}: type must be single|multi`);
+    if (!["single", "multi", "match"].includes(q.type)) err(`${w}: type must be single|multi|match`);
+    const match = q.type === "match";
     if (![1, 2, 3].includes(q.difficulty)) err(`${w}: difficulty must be 1, 2 or 3`);
-    if (!Array.isArray(q.options) || q.options.length < 3 || q.options.length > 6) err(`${w}: needs 3–6 options`);
+    if (!match && (!Array.isArray(q.options) || q.options.length < 3 || q.options.length > 6)) err(`${w}: needs 3–6 options`);
+    if (match) {
+      // A pick is stored as item * 8 + option (src/lib/question.ts), which caps both lists.
+      if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 8) err(`${w}: a matching question needs 2–8 options`);
+      if (!Array.isArray(q.items) || q.items.length < 3 || q.items.length > 6 || q.items.some((x) => typeof x !== "string" || !x.trim())) err(`${w}: a matching question needs 3–6 items`);
+      if (Array.isArray(q.items) && new Set(q.items).size !== q.items.length) err(`${w}: matching items must be distinct`);
+      if (Array.isArray(q.items) && q.answer?.length !== q.items.length) err(`${w}: a matching question needs one answer per item`);
+      if ((q.options ?? []).some((o) => typeof o !== "string" || !o.trim())) err(`${w}: matching options must be non-empty text`);
+      if (q.whyWrong !== undefined) err(`${w}: a matching question has no whyWrong; put the reasoning in the explanation`);
+      if ((q.options ?? []).some((o) => /[`*_]/.test(o))) err(`${w}: matching options are shown in a menu and must be plain text`);
+      if (Array.isArray(q.options) && new Set(q.options).size !== q.options.length) err(`${w}: matching options must be distinct`);
+    } else if (q.items !== undefined) err(`${w}: only a matching question has items`);
     if (!Array.isArray(q.answer) || !q.answer.length || q.answer.some((a) => !Number.isInteger(a) || a < 0 || a >= (q.options?.length ?? 0))) err(`${w}: answer must be an array of valid option indices`);
     if (q.type === "single" && q.answer?.length !== 1) err(`${w}: single-answer question must have exactly one answer`);
     if (q.type === "multi" && (q.answer?.length ?? 0) < 2) err(`${w}: multi-answer question needs 2+ answers`);
-    if (Array.isArray(q.answer) && new Set(q.answer).size !== q.answer.length) err(`${w}: answer indices must be distinct`);
+    if (!match && Array.isArray(q.answer) && new Set(q.answer).size !== q.answer.length) err(`${w}: answer indices must be distinct`);
     if (!q.prompt) err(`${w}: missing prompt`);
     if (!q.explanation) err(`${w}: missing explanation`);
-    if (Array.isArray(q.options) && Array.isArray(q.answer)) {
+    if (!match && Array.isArray(q.options) && Array.isArray(q.answer)) {
       q.options.forEach((_, i) => {
         if (!q.answer.includes(i) && (typeof q.whyWrong?.[i] !== "string" || !q.whyWrong[i].trim())) err(`${w}: missing explanation for distractor ${i}`);
       });

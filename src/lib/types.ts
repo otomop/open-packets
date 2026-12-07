@@ -58,7 +58,9 @@ export type Exhibit = CliExhibit | DiagramExhibit;
 
 export interface Question {
   id: string;
-  type: "single" | "multi";
+  type: "single" | "multi" | "match";
+  /** match only: the list to be matched. `answer[i]` is the option that belongs to `items[i]`. */
+  items?: string[];
   objectives: string[];
   difficulty: number;
   exhibit: Exhibit | null;

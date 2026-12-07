@@ -827,5 +827,69 @@
       "2": "A checksum does not encrypt anything.",
       "3": "TCP always uses its checksum. It still protects against corruption only, not against reading."
     }
+  },
+  {
+    "id": "tcp-udp-ports-q35",
+    "type": "match",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Match each service to its well-known server port.",
+    "items": [
+      "SSH",
+      "DNS",
+      "HTTPS",
+      "SNMP agent",
+      "Syslog over UDP"
+    ],
+    "options": [
+      "22",
+      "23",
+      "53",
+      "161",
+      "443",
+      "514"
+    ],
+    "answer": [
+      0,
+      2,
+      4,
+      3,
+      5
+    ],
+    "explanation": "SSH listens on TCP `22`, DNS on `53` (UDP and TCP), HTTPS on TCP `443`, an SNMP agent on UDP `161` and a syslog server on UDP `514`. Port `23` is Telnet, the unencrypted remote CLI that SSH replaces."
+  },
+  {
+    "id": "tcp-udp-ports-q36",
+    "type": "match",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "Which transport does each service use by convention?",
+    "items": [
+      "TFTP",
+      "SSH",
+      "SNMP",
+      "SMTP",
+      "NTP",
+      "FTP control connection"
+    ],
+    "options": [
+      "TCP",
+      "UDP"
+    ],
+    "answer": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "explanation": "TFTP (`69`), SNMP (`161`, `162`) and NTP (`123`) use UDP: each exchange is short, and the application handles any retry itself. SSH (`22`), SMTP (`25`) and the FTP control connection (`21`) use TCP, because a login session, a mail transfer and a file-transfer dialogue all need ordered, reliable delivery."
   }
 ]

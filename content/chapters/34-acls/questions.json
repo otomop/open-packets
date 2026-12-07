@@ -978,5 +978,35 @@
       "2": "An inbound ACL does not check packets R1 sends; the problem is the hellos R1 receives.",
       "3": "OSPF runs directly over IP as protocol 89; it does not use TCP or ports."
     }
+  },
+  {
+    "id": "acls-q37",
+    "type": "match",
+    "objectives": [
+      "v1:5.6",
+      "v2:4.6"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "IOS reads the type of a numbered IPv4 ACL from its number. Sort each number.",
+    "items": [
+      "10",
+      "150",
+      "1350",
+      "2100",
+      "199"
+    ],
+    "options": [
+      "Standard",
+      "Extended"
+    ],
+    "answer": [
+      0,
+      1,
+      0,
+      1,
+      1
+    ],
+    "explanation": "Standard ACLs use `1–99` and `1300–1999`. Extended ACLs use `100–199` and `2000–2699`. So `10` and `1350` are standard, and `150`, `199` and `2100` are extended. A named ACL carries no such hint, which is why it needs the `standard` or `extended` keyword."
   }
 ]

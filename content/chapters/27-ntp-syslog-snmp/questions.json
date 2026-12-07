@@ -918,5 +918,40 @@
       "2": "That is the noauth keyword.",
       "3": "v3 uses users and groups, not communities."
     }
+  },
+  {
+    "id": "ntp-syslog-snmp-q37",
+    "type": "match",
+    "objectives": [
+      "v1:4.5",
+      "v2:5.6"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Match each syslog severity keyword to its level number.",
+    "items": [
+      "emergencies",
+      "errors",
+      "warnings",
+      "informational",
+      "debugging"
+    ],
+    "options": [
+      "0",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "answer": [
+      0,
+      2,
+      3,
+      5,
+      6
+    ],
+    "explanation": "The eight levels run from the most severe to the least: `0` emergencies, `1` alerts, `2` critical, `3` errors, `4` warnings, `5` notifications, `6` informational, `7` debugging. A lower number is more severe, and setting a logging level includes that level and every lower number."
   }
 ]

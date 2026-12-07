@@ -700,5 +700,34 @@
       "2": "Spraying exists to stay under a per-account threshold: one attempt on each account.",
       "3": "Neither attack fails five times on any single account."
     }
+  },
+  {
+    "id": "security-concepts-q30",
+    "type": "match",
+    "objectives": [
+      "v1:5.1"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A contractor's VPN account stays active after the contract ends. Match each statement to the term it illustrates.",
+    "items": [
+      "The account is still active, with its old permissions",
+      "Someone could use the account to reach internal systems",
+      "An outsider logs in with the contractor's old password",
+      "The account is disabled and the offboarding checklist is corrected"
+    ],
+    "options": [
+      "Vulnerability",
+      "Threat",
+      "Exploit",
+      "Mitigation"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "explanation": "A vulnerability is a weakness that exists now, whether or not anyone uses it: here, the forgotten account. A threat is the harm that could happen, unauthorized access. An exploit is the act of using the weakness, the login itself. A mitigation reduces the risk, here by removing the account and fixing the process that left it behind."
   }
 ]

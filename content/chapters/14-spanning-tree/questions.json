@@ -1007,5 +1007,36 @@
       "1": "SW3 `Gi0/2` is designated on its link, because SW3 is closer to the root than SW4.",
       "3": "SW2 `Gi0/2` is designated on its link: SW2 advertises cost 4, and SW4 would advertise 8."
     }
+  },
+  {
+    "id": "spanning-tree-q36",
+    "type": "match",
+    "objectives": [
+      "v1:2.5.b",
+      "v2:2.5.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Match each description to the RSTP port role.",
+    "items": [
+      "The best path toward the root on a non-root switch",
+      "The port that advertises the best path to the root on its segment",
+      "Another path toward the root, through another switch",
+      "A second attachment to a segment where this switch is already designated"
+    ],
+    "options": [
+      "Root",
+      "Designated",
+      "Alternate",
+      "Backup",
+      "Disabled"
+    ],
+    "answer": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "explanation": "A non-root switch has exactly one root port, its best path to the root. Each segment has one designated port, the one that advertises the best path to the root there. An alternate port is a second way to the root through a different switch, and a backup port is a second connection to a segment where the same switch already holds the designated port. Alternate and backup ports discard. A disabled port is shut down and takes no part in spanning tree."
   }
 ]
