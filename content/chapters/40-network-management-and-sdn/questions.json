@@ -973,5 +973,114 @@
       "2": "SD-WAN Manager is the management component of Catalyst SD-WAN.",
       "3": "A WLC manages access points."
     }
+  },
+  {
+    "id": "network-management-and-sdn-q43",
+    "type": "single",
+    "objectives": [
+      "v1:6.3"
+    ],
+    "difficulty": 3,
+    "exhibit": null,
+    "prompt": "An underlay path has an IP MTU of 1560 bytes. The fabric carries VXLAN over an IPv6 underlay, and the inner frames have an 802.1Q tag. What is the largest inner IP packet that crosses without fragmentation?",
+    "options": [
+      "1486 bytes",
+      "1490 bytes",
+      "1506 bytes",
+      "1510 bytes"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Add what the underlay carries on top of the inner packet: inner Ethernet header 14, 802.1Q tag 4, VXLAN 8, UDP 8 and outer IPv6 header 40, which is 74 bytes. 1560 − 74 = 1486, so a full-size 1500-byte packet from a host does not fit.",
+    "whyWrong": {
+      "1": "That subtracts 70 bytes and leaves out the 4-byte tag on the inner frame.",
+      "2": "That counts a 20-byte IPv4 outer header. This underlay is IPv6, whose header is 40 bytes.",
+      "3": "The 50-byte rule is for untagged inner frames over an IPv4 underlay."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q44",
+    "type": "single",
+    "objectives": [
+      "v1:6.2",
+      "v2:5.3"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Timeline for SW7",
+      "text": "14:00  Change on SW7:\n         line vty 0 15\n          access-class MGMT in\n         MGMT permits 10.200.5.0 0.0.0.255 only\n14:02  Controller (10.200.9.20) marks SW7 unreachable\n14:10  Engineer laptop (10.200.5.44) opens SSH to SW7\n14:10  Users on SW7 report no problems"
+    },
+    "prompt": "Which conclusion fits all of the evidence?",
+    "options": [
+      "An uplink of SW7 is failing, and its users will be affected next",
+      "The VTY ACL does not permit the controller's address; the laptop tested from a permitted subnet",
+      "The controller is down, so no switch at any site can be provisioned",
+      "SSH is disabled on SW7, so the controller cannot log in"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The list on the VTY lines permits `10.200.5.0/24` only, and the controller connects from `10.200.9.20`, so its SSH sessions are refused from 14:00. The laptop sits in the permitted subnet, so its test proves nothing about the controller's path. User traffic passes through the switch and is not affected by a VTY ACL.",
+    "whyWrong": {
+      "0": "The users work and the laptop reaches SW7, so the data path is healthy.",
+      "2": "Only SW7 is marked unreachable, and that began two minutes after a change on SW7.",
+      "3": "The laptop opened an SSH session at 14:10, so SSH is running."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q45",
+    "type": "single",
+    "objectives": [
+      "v1:6.3.b"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Three flows in one network",
+      "text": "Flow A: inventory script → controller      HTTPS, JSON\nFlow B: controller → R5                    RESTCONF (HTTPS, JSON)\nFlow C: controller → SW1                   NETCONF (SSH, XML)"
+    },
+    "prompt": "An engineer labels flow B northbound \"because it is HTTPS carrying JSON, like a REST API\". Is that right?",
+    "options": [
+      "Yes; any exchange that uses HTTPS and JSON is northbound",
+      "No; flow B is southbound, because the participants decide the direction, not the protocol",
+      "No; flow B is northbound and flow A is southbound, because the script sits below the controller",
+      "Yes; only NETCONF and OpenFlow can be southbound protocols"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The APIs are named from the controller's point of view. Down toward a network device is southbound, whatever carries it, and RESTCONF is one of the southbound protocols. Flow A, from an application to the controller, is the northbound one.",
+    "whyWrong": {
+      "0": "The same kind of protocol can appear in either role. The direction comes from who is talking to the controller.",
+      "2": "Applications sit above the controller, so flow A is northbound, and devices sit below it.",
+      "3": "RESTCONF, SNMP, SSH and OpFlex are southbound protocols too."
+    }
+  },
+  {
+    "id": "network-management-and-sdn-q46",
+    "type": "single",
+    "objectives": [
+      "v1:6.3"
+    ],
+    "difficulty": 3,
+    "exhibit": null,
+    "prompt": "In an SD-Access fabric, a laptop moves from a port on Edge 1 to a port on Edge 2 and keeps its IP address. What changes, and where is the change recorded?",
+    "options": [
+      "Its routing locator; the fabric's control-plane node updates its LISP record",
+      "Its endpoint identifier; Catalyst Center assigns a new one in the Provision workflow",
+      "Its VNI; VXLAN floods the new location to every edge node",
+      "Its scalable group tag; TrustSec issues a new tag for the new edge"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "LISP keeps two facts apart. The endpoint identifier says who the endpoint is, and the routing locator says which fabric edge it sits behind. When the laptop moves, only the locator changes, and the control-plane node holds that record.",
+    "whyWrong": {
+      "1": "The endpoint identifier is the address the laptop keeps. Catalyst Center manages the fabric and does not answer location lookups.",
+      "2": "The VNI names the virtual segment, which has not changed, and VXLAN only carries the frames.",
+      "3": "The group tag says which group the user belongs to, so that policy follows the user and not the location."
+    }
   }
 ]

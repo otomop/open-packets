@@ -982,5 +982,123 @@
       "1": "That makes the router ignore its saved configuration. The image stays the same.",
       "3": "An image is a binary file, not a list of commands, so it cannot be merged."
     }
+  },
+  {
+    "id": "file-management-q42",
+    "type": "single",
+    "objectives": [
+      "v2:4.2"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "R1 after the reload",
+      "text": "R1# show startup-config | include boot\nboot system flash:c2900-universalk9-mz.SPA.151-4.M4.bin\nboot system flash:c2900-universalk9-mz.SPA.155-3.M4a.bin\n\nBoth files are listed by dir flash:\nConfiguration register is 0x2102"
+    },
+    "prompt": "An engineer staged the 15.5(3)M4a image, entered its `boot system` line without clearing the existing one, saved and reloaded. Which release is R1 running now, and why?",
+    "options": [
+      "15.5(3)M4a, because the line entered last is tried first",
+      "15.1(4)M4, because the lines are tried in order and the new line was added below the old one",
+      "15.5(3)M4a, because IOS loads the newest release it finds in flash",
+      "15.1(4)M4, because register `0x2102` makes the router ignore `boot system` lines"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "IOS tries the `boot system` lines in the order they appear in the configuration, and a new line is added below the existing ones. The old image is still in flash and loads first. Clear the list with `no boot system`, then enter the lines in the order you want.",
+    "whyWrong": {
+      "0": "A new line goes below the existing lines, and the list is read from the top.",
+      "2": "IOS does not compare release numbers. It follows the `boot system` lines in order.",
+      "3": "`0x2102` is the normal value. It is `0x2142` that changes startup, and it makes the router ignore startup-config."
+    }
+  },
+  {
+    "id": "file-management-q43",
+    "type": "single",
+    "objectives": [
+      "v2:4.2"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "R1 before the next upgrade",
+      "text": "R1# dir flash:\n    1  -rw-    75993844  c2900-universalk9-mz.SPA.151-4.M4.bin\n    2  -rw-   103917116  c2900-universalk9-mz.SPA.155-3.M4a.bin\n    3  -rw-        1030  R1-before.cfg\n256000000 bytes total (76000000 bytes free)\n\nR1# show version | include image\nSystem image file is \"flash0:c2900-universalk9-mz.SPA.155-3.M4a.bin\""
+    },
+    "prompt": "A newer approved image of 110,000,000 bytes must be staged on R1. Which plan makes room and keeps a way back if the copy fails?",
+    "options": [
+      "Copy the image now; flash has room for it",
+      "Delete the 15.1(4)M4 file, then copy the new image",
+      "Delete the 15.5(3)M4a file, then copy the new image",
+      "Delete `R1-before.cfg`, then copy the new image"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Only 76,000,000 bytes are free, so something must go. R1 is running the 15.5(3)M4a file, so that image is the way back. Deleting the older file frees about 76,000,000 bytes more, which is room for the new image beside the running one.",
+    "whyWrong": {
+      "0": "The new image needs 110,000,000 bytes and only 76,000,000 are free.",
+      "2": "That is the running image. If the copy fails after it is deleted, flash holds no image that is known to work on this router today.",
+      "3": "The backup is 1,030 bytes, so removing it frees almost nothing."
+    }
+  },
+  {
+    "id": "file-management-q44",
+    "type": "single",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "R1 and the file to merge",
+      "text": "Running on R1:\n ntp server 10.29.0.5\n interface GigabitEthernet0/1\n  ip address 10.29.1.1 255.255.255.0\n ip route 0.0.0.0 0.0.0.0 10.29.0.254\n\nflash:change.cfg contains only:\n ntp server 10.29.0.6\n interface GigabitEthernet0/1\n  ip address 10.29.2.1 255.255.255.0\n no ip route 0.0.0.0 0.0.0.0 10.29.0.254\n ip route 0.0.0.0 0.0.0.0 10.29.0.1"
+    },
+    "prompt": "The engineer enters `copy flash:change.cfg running-config` and every line is accepted. What is configured afterwards?",
+    "options": [
+      "NTP servers .5 and .6; Gi0/1 is 10.29.2.1; one default route, through 10.29.0.1",
+      "NTP server .6 only; Gi0/1 is 10.29.2.1; one default route, through 10.29.0.1",
+      "NTP servers .5 and .6; Gi0/1 is 10.29.2.1; default routes through both next hops",
+      "NTP servers .5 and .6; Gi0/1 keeps 10.29.1.1; one default route, through 10.29.0.1"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A copy into running-config is a merge. `ntp server` lines are a list, so the file adds a server and the old one stays. An interface holds one IP address, so the file's value replaces it. The old default route goes because the file contains a `no` line for it.",
+    "whyWrong": {
+      "1": "Nothing in the file removes `ntp server 10.29.0.5`, and a merge leaves alone what the file does not mention.",
+      "2": "The file has a `no ip route` line for the old next hop, so that route is removed.",
+      "3": "An interface IP address is a single value, and the line in the file overwrites it."
+    }
+  },
+  {
+    "id": "file-management-q45",
+    "type": "single",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Filter between R1 and the TFTP server",
+      "text": "Stateless filter between R1 and the server:\n permit udp any host 10.29.0.100 eq 69\n permit udp host 10.29.0.100 eq 69 any\n deny everything else\n\nR1# copy running-config tftp:\n.....\n%Error opening tftp://10.29.0.100/R1-before.cfg (Timed out)\n\nServer log: write request for R1-before.cfg received from R1"
+    },
+    "prompt": "The TFTP service is running and received the request. Why does the copy still time out?",
+    "options": [
+      "TFTP also needs TCP port 69 for its data",
+      "The server replies from a new port, which the filter drops",
+      "TFTP sends its data on UDP port 20",
+      "The server is waiting for a username and password from R1"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Only the first request goes to UDP port 69. The server answers from a new port that it chooses for that transfer, and the rest of the exchange uses that port. This filter passes the request and would pass a reply sent from port 69, but the reply comes from the new port and is dropped.",
+    "whyWrong": {
+      "0": "TFTP runs over UDP only.",
+      "2": "Port 20 belongs to FTP in active mode, and FTP uses TCP.",
+      "3": "TFTP has no login."
+    }
   }
 ]

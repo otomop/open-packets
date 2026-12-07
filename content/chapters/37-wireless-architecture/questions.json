@@ -997,5 +997,96 @@
       "1": "A sniffer captures 802.11 frames for an analyzer.",
       "3": "A monitor-mode AP is a dedicated sensor and carries no traffic."
     }
+  },
+  {
+    "id": "wireless-architecture-q44",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "A branch AP that never joins",
+      "text": "Branch DHCP pool for 192.168.50.0/24:\n default-router 192.168.50.1\n option 43 hex f104.c0a8.0a50\nController management address: 192.168.10.5\nAP: lease 192.168.50.21; missing from show ap summary\nThe branch has a route to 192.168.10.0/24, and UDP 5246\nand 5247 are permitted on the path."
+    },
+    "prompt": "The AP is new and has no stored controller address. What stops it joining?",
+    "options": [
+      "The length byte should be `08` because the controller is in another subnet",
+      "The value decodes to `192.168.10.80`, which is not the controller",
+      "The first byte should be `f2` when the value names a controller",
+      "Option 43 works only when the AP and the controller share a subnet"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Read the value two digits at a time: `c0` is 192, `a8` is 168, `0a` is 10 and `50` is 80. The AP sends its discovery to `192.168.10.80`, where no controller answers. The value for `192.168.10.5` is `f104.c0a8.0a05`.",
+    "whyWrong": {
+      "0": "The length is 4 bytes for each controller address. One address is `04` wherever the controller is.",
+      "2": "`f1` is the type for the list of controller addresses that Cisco APs read.",
+      "3": "Option 43 exists for the opposite case: an AP whose broadcast cannot reach a controller in another subnet."
+    }
+  },
+  {
+    "id": "wireless-architecture-q45",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "AP1 discovery",
+      "text": "Configured on AP1: primary WLC-A, secondary WLC-B\nDiscovery responses received:\n WLC-B   40 of 50 APs joined\n WLC-C   master controller; 10 of 100 APs joined\n WLC-D   5 of 100 APs joined\nWLC-A did not answer."
+    },
+    "prompt": "Which controller does AP1 join?",
+    "options": [
+      "WLC-B, because a configured controller that answered comes first",
+      "WLC-C, because a master controller outranks a secondary controller",
+      "WLC-D, because it has the most spare AP capacity",
+      "None; AP1 keeps retrying its primary controller, WLC-A"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "An AP chooses in a fixed order: the primary, secondary or tertiary controller configured on it, if one answered; otherwise a master controller; otherwise the controller with the most spare capacity. The secondary answered, so the later rules are never reached.",
+    "whyWrong": {
+      "1": "The master controller is the second rule, used only when no configured controller answers.",
+      "2": "Spare capacity is the last rule in the order.",
+      "3": "The secondary exists for this case: the primary did not answer and the secondary did."
+    }
+  },
+  {
+    "id": "wireless-architecture-q46",
+    "type": "single",
+    "objectives": [
+      "v1:2.6",
+      "v1:2.7",
+      "v2:2.2.b"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Branch design under review",
+      "text": "AP2 (FlexConnect) switch port: trunk, native VLAN 10,\n allowed VLANs 10,30\nWLAN GUEST: local switching into VLAN 30\nWLAN STAFF: central switching; the controller maps\n STAFF to VLAN 20\nController switch port: trunk, native VLAN 10,\n allowed VLANs 10,20\nVLAN 20 does not exist on the branch switch."
+    },
+    "prompt": "A reviewer says that STAFF clients at the branch cannot work until VLAN 20 is added to AP2's trunk. Is the reviewer right?",
+    "options": [
+      "Yes; create VLAN 20 at the branch and allow it on AP2's trunk",
+      "No; STAFF frames cross AP2's port inside CAPWAP in VLAN 10 and enter VLAN 20 at the controller",
+      "No; a FlexConnect AP switches every WLAN locally, so STAFF clients use VLAN 30",
+      "Yes; an AP trunk must allow the VLAN of every WLAN the AP serves"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Switching is chosen for each WLAN. STAFF is centrally switched, so AP2 wraps each client frame in CAPWAP addressed to the controller, and that packet leaves untagged in VLAN 10. VLAN 20 has to exist only where the controller unwraps the frame: on its trunk and at the VLAN 20 gateway.",
+    "whyWrong": {
+      "0": "No STAFF frame is ever tagged with VLAN 20 at the branch, so the VLAN is not needed there.",
+      "2": "FlexConnect lets you choose central or local switching for each WLAN. Only GUEST is locally switched here.",
+      "3": "The trunk needs only the VLANs whose frames appear on that cable: management and the locally switched WLANs."
+    }
   }
 ]

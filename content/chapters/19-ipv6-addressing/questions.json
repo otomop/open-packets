@@ -1002,5 +1002,119 @@
       "2": "Global unicast addresses are routed inside a network as well as on the Internet.",
       "3": "The link-local address cannot be reached from another link."
     }
+  },
+  {
+    "id": "ipv6-addressing-q41",
+    "type": "single",
+    "objectives": [
+      "v1:1.9.c",
+      "v1:1.9.d",
+      "v2:1.4"
+    ],
+    "difficulty": 3,
+    "exhibit": null,
+    "prompt": "R1 Gi0/1 has the MAC address `0e3a.71c4.09d2`, the command `ipv6 address 2001:db8:acad:7::/64 eui-64` and no manually configured link-local address. Which solicited-node group or groups does the interface join?",
+    "options": [
+      "`ff02::1:ffc4:9d2` only",
+      "`ff02::1:ffc4:9d2` and `ff02::1:ff00:1`",
+      "`ff02::1:ff3a:71c4` only",
+      "`ff02::1:fec4:9d2` only"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The automatic link-local address and the `eui-64` global address use the same interface ID, `c3a:71ff:fec4:9d2`. A solicited-node group is `ff02::1:ff` followed by the last 24 bits of the address, here `c4:09d2`, so both addresses share one group. The flipped bit is in the first byte and does not reach those 24 bits.",
+    "whyWrong": {
+      "1": "No address on the interface ends in `::1`; an `eui-64` interface does not own `::1`.",
+      "2": "The group takes the last 24 bits of the address, not the middle of the MAC address.",
+      "3": "The fixed part of the group is `ff02::1:ff`; the `fe` belongs to the interface ID and is not among the last 24 bits."
+    }
+  },
+  {
+    "id": "ipv6-addressing-q42",
+    "type": "single",
+    "objectives": [
+      "v1:1.8",
+      "v1:1.9.c",
+      "v2:1.4"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Configuration and observations",
+      "text": "PC-D address (SLAAC): 2001:db8:acad:9:250:56ff:feab:4f07\nPC-D default gateway: fe80::1\nR1 Gi0/0: FE80::1 and 2001:DB8:ACAD:9::1\nPC-D neighbor table: empty"
+    },
+    "prompt": "PC-D is about to send its first packet to a server on another network. Which Neighbor Discovery message does it send first?",
+    "options": [
+      "A Neighbor Solicitation to `ff02::1:ff00:1` with the target `fe80::1`",
+      "A Neighbor Solicitation to `ff02::1:ff00:1` with the target `2001:db8:acad:9::1`",
+      "A Neighbor Solicitation from `::` to `ff02::1:ffab:4f07`",
+      "A Router Solicitation to `ff02::2`"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The packet must go to the default gateway, and the gateway learned from an RA is the router's link-local address. PC-D needs the MAC address behind `fe80::1`, so it sends an NS for that target to its solicited-node group, `ff02::1:ff00:1`.",
+    "whyWrong": {
+      "1": "The group is the same, but the host resolves its gateway, which is `fe80::1`, not the router's global address.",
+      "2": "That is Duplicate Address Detection, which finished before PC-D began using its address.",
+      "3": "PC-D already has a prefix and a gateway, so it has no need to ask for routers."
+    }
+  },
+  {
+    "id": "ipv6-addressing-q43",
+    "type": "single",
+    "objectives": [
+      "v1:1.8",
+      "v2:1.4"
+    ],
+    "difficulty": 3,
+    "exhibit": null,
+    "prompt": "A building is allocated `2001:db8:77:a0::/59`. How many /64 LANs does the block hold, and which is the last one?",
+    "options": [
+      "32; the last is `2001:db8:77:bf::/64`",
+      "16; the last is `2001:db8:77:af::/64`",
+      "32; the last is `2001:db8:77:a01f::/64`",
+      "64; the last is `2001:db8:77:df::/64`"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The block holds 2^(64 − 59) = 32 /64s. Written in full, the fourth group is `00a0`. A /59 keeps 14 digits and 3 bits of the next digit, `a` (`1010`), so that digit can be `a` or `b` and the last digit can be anything: the group runs from `00a0` to `00bf`.",
+    "whyWrong": {
+      "1": "That is the /60, which keeps the whole digit `a` and holds 16 /64s.",
+      "2": "The group `a0` is `00a0` with its leading zeros dropped, not `a000`.",
+      "3": "A /59 leaves 5 subnet bits, which is 32 values and not 64."
+    }
+  },
+  {
+    "id": "ipv6-addressing-q44",
+    "type": "single",
+    "objectives": [
+      "v1:1.8",
+      "v2:1.4"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Configuration and observations",
+      "text": "RA 1: source fe80::1; router lifetime 1800 seconds\n      prefix 2001:db8:acad:1::/64, A=1, L=1\nRA 2: source fe80::2; router lifetime 0 seconds\n      prefix 2001:db8:beef:1::/64, A=1, L=1\nBoth RAs: M=0, O=0"
+    },
+    "prompt": "A SLAAC host on this LAN receives both Router Advertisements. What does it configure?",
+    "options": [
+      "An address in each prefix, and `fe80::1` as its only default router",
+      "An address in each prefix, and both routers as default routers",
+      "An address in `2001:db8:acad:1::/64` only, because a lifetime of 0 makes the host ignore RA 2",
+      "No global address, because the two routers advertise different prefixes"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Each prefix has the A flag set, so the host builds an address in both. A router lifetime of zero means \"use my prefix, but not me as a default router\", so only the sender of RA 1 becomes a default router.",
+    "whyWrong": {
+      "1": "The router that sent RA 2 advertises a lifetime of zero, so the host does not use it as a default router.",
+      "2": "A lifetime of zero applies to the router as a gateway. The prefix in the same RA is still used.",
+      "3": "A link can carry more than one prefix, and a host forms an address in each prefix that allows SLAAC."
+    }
   }
 ]
