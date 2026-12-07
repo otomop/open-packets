@@ -174,5 +174,29 @@
     "tags": [
       "number"
     ]
+  },
+  {
+    "id": "file-management-c32",
+    "front": "Which lines of `show version` matter before an upgrade?",
+    "back": "The running release, the system image file, the model with its RAM (add the two memory figures), the size of flash, and the configuration register on the last line.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "file-management-c33",
+    "front": "What do the parts of `c2900-universalk9-mz.SPA.151-4.M4.bin` mean?",
+    "back": "Platform 2900; universal feature set with cryptography; runs from RAM, stored compressed; digitally signed production image; release 15.1(4)M4.",
+    "tags": [
+      "concept"
+    ]
+  },
+  {
+    "id": "file-management-c34",
+    "front": "What are the steps of password recovery on a classic router?",
+    "back": "Break into ROMMON, `confreg 0x2142`, `reset`. Then `copy startup-config running-config`, set a new secret, `no shutdown` the interfaces, `config-register 0x2102`, and save.",
+    "tags": [
+      "troubleshoot"
+    ]
   }
 ]

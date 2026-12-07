@@ -5,7 +5,7 @@ title: Configuration and software files
 subtitle: Back up safely, choose the correct transfer protocol, and distinguish a staged file from an active configuration.
 part: services
 domain: services
-minutes: { lesson: 65, lab: 50 }
+minutes: { lesson: 70, lab: 50 }
 summary: Read IOS storage and copy destinations, explain TFTP and FTP, perform isolated SCP/SFTP backups and staging, and verify files without blindly replacing configuration or activating software.
 objectives:
   v1: ["4.9"]
@@ -50,6 +50,18 @@ You have been saving configurations with `copy running-config startup-config` si
 ## Why file management matters
 
 Two habits make recovery possible. First, before any change, note what the device is: its name, model, software release and the image it booted, all from `show version`. Second, keep a copy of its configuration somewhere other than the device. If running-config and startup-config differ, keep both: the running copy holds changes nobody has saved yet, and the startup copy is the last state someone chose to keep.
+
+`show version` prints a screen or two of text, and only a few of its lines answer the questions this chapter asks. On a 2911 router they read like this:
+
+| Line in `show version` | What it tells you |
+|---|---|
+| `Cisco IOS Software, C2900 Software (C2900-UNIVERSALK9-M), Version 15.1(4)M4` | The platform family, feature set and release running now |
+| `R1 uptime is 2 hours, 14 minutes` | The time since the last start |
+| `System returned to ROM by reload` | Why it last restarted: `reload` is a command someone entered, `power-on` is a loss of power |
+| `System image file is "flash0:c2900-universalk9-mz.SPA.151-4.M4.bin"` | The file it booted, which is not always the newest file in flash |
+| `Cisco CISCO2911/K9 (revision 1.0) with 491520K/32768K bytes of memory` | The model and the RAM: add the two figures, here about 512 MB |
+| `249856K bytes of ATA System CompactFlash 0 (Read/Write)` | The size of flash |
+| `Configuration register is 0x2102` | How the next start behaves; this is the last line |
 
 A **hash** is a fixed-length value calculated from a file's bytes, such as an MD5 or SHA-512 value. Change one byte and the hash changes, so you will use hashes in this chapter to check that a file arrived intact. A hash is a fingerprint, not encryption: it cannot be turned back into the file. Chapter 8 used the same idea to store a password as a hash instead of readable text.
 
@@ -187,7 +199,15 @@ An upgrade is three separate steps: choose the right image, copy it to the devic
 
 Before you copy an image, identify the exact model, the current release and the boot mode, then read Cisco's release notes for the memory the new release needs and the upgrade paths it supports. Download images only from Cisco. Keep the working image on the device until the new one has booted successfully. If flash cannot hold both, decide what to remove before you start: deleting the running image leaves no way back if the copy fails.
 
-Copy the image to flash, then check it. Compare its size with the download page and compute its hash on the device: `verify /sha512 flash:approved-image.bin` prints a SHA-512 value to compare with the one Cisco publishes for that file. Older images offer only `verify /md5`. An MD5 match shows the file was not damaged in transfer, but MD5 is too weak to show that nobody tampered with it. Take the expected hash from Cisco's download page, not from the server the file came from.
+The name of a classic IOS image says what the file is, so you can check it against the device before you copy anything. Take `c2900-universalk9-mz.SPA.151-4.M4.bin`:
+
+- `c2900` is the platform, the 2900 series routers. An image for another platform does not boot.
+- `universalk9` is the feature set: one universal image with cryptography (`k9`), in which licences switch features on.
+- `mz` means the image runs from RAM (`m`) and is stored compressed (`z`).
+- `SPA` marks a digitally signed (`S`) production (`P`) image. The last letter is the version of the signing key.
+- `151-4.M4` is the release, 15.1(4)M4.
+
+Copy the image to flash, then check it. Compare its size with the download page and compute its hash on the device: `verify /sha512 flash:approved-image.bin` prints a SHA-512 value to compare with the one Cisco publishes for that file. Older images offer only `verify /md5`. An MD5 match shows the file was not damaged in transfer, but MD5 is too weak to show that nobody tampered with it. Take the expected hash from Cisco's download page, not from the server the file came from. You can also let IOS do the comparison: add the expected value to the end of the command, as in `verify /md5 flash:approved-image.bin` followed by the hash. IOS answers `Verified` when the values match and `%Error verifying` with both values when they differ.
 
 If the values differ, stop. Check that you compared the right file with the right hash, then copy the file again. The device keeps running its current software in the meantime. Platforms that support digitally signed Cisco software also check the image's signature when it loads.
 
@@ -221,6 +241,7 @@ After every copy, check the destination: the right filename, a plausible size, r
 - SCP and SFTP run over SSH on TCP 22 and encrypt both the login and the data.
 - An IOS SCP server needs SSH, `ip scp server enable` and a privilege-15 user. A modern OpenSSH client needs `scp -O`.
 - Check a transferred image with `verify /sha512` or `verify /md5` against the hash Cisco publishes before it is used.
-- `show file systems` and `dir` show where files are. `show version` shows the running image and the configuration register.
+- `show file systems` and `dir` show where files are. `show version` shows the running image, the RAM and the configuration register.
+- Configuration register `0x2102` is normal; `0x2142` ignores startup-config and is the basis of password recovery.
 
 For v1.1, describe what TFTP and FTP do and how they differ. For v2.0, carry out a secure backup and a secure file transfer with SCP or SFTP. Packet Tracer does not run either, so the lab's last step gives you real SCP and SFTP output to interpret.

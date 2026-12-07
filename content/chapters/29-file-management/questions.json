@@ -624,5 +624,158 @@
       "2": "TCP 21 is the FTP control port.",
       "3": "TCP 23 is Telnet."
     }
+  },
+  {
+    "id": "file-management-q28",
+    "type": "single",
+    "objectives": [
+      "v2:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "`show version` on a 2911 includes the line `Cisco CISCO2911/K9 (revision 1.0) with 491520K/32768K bytes of memory`. The release notes for a new image ask for 512 MB of RAM. What does the line tell you?",
+    "options": [
+      "The router has about 492 MB of RAM, so it falls short",
+      "The router has about 512 MB of RAM: the two figures are added together",
+      "The router has about 32 MB of RAM free",
+      "The line describes flash, so it says nothing about RAM"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The two figures are the two parts of the RAM, and their sum is the total: 491,520K + 32,768K = 524,288K, which is 512 MB.",
+    "whyWrong": {
+      "0": "The first figure alone is not the total. Add the second.",
+      "2": "The second figure is a part of the RAM, not the free amount.",
+      "3": "Flash appears on a later line, as bytes of CompactFlash."
+    }
+  },
+  {
+    "id": "file-management-q29",
+    "type": "single",
+    "objectives": [
+      "v2:4.2"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "In the image name `c2900-universalk9-mz.SPA.151-4.M4.bin`, what does `c2900` tell you?",
+    "options": [
+      "The release number of the software",
+      "The amount of flash the image needs",
+      "The platform the image was built for",
+      "That the image is digitally signed"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The first part of a classic IOS image name is the platform, here the 2900 series routers. An image built for another platform does not boot.",
+    "whyWrong": {
+      "0": "The release is `151-4.M4`, which is 15.1(4)M4.",
+      "1": "The name does not state a size. Compare the file size with the free space in flash.",
+      "3": "The `S` in `SPA` marks a digitally signed image."
+    }
+  },
+  {
+    "id": "file-management-q30",
+    "type": "single",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A router restarts and comes up with an empty configuration, although `show startup-config` still shows the full saved configuration. `show version` ends with `Configuration register is 0x2142`. What explains this?",
+    "options": [
+      "The register value tells the router to ignore startup-config when it starts",
+      "Startup-config is damaged and failed its checksum",
+      "The router booted a different IOS image from flash",
+      "Flash is full, so the configuration could not be loaded"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "`0x2142` makes the router skip startup-config at boot. The file is intact; set the register back with `config-register 0x2102` and save.",
+    "whyWrong": {
+      "1": "The saved file displays normally, so it is not damaged.",
+      "2": "The image does not decide whether startup-config is read. The register does.",
+      "3": "Startup-config is read from NVRAM, and free space in flash plays no part."
+    }
+  },
+  {
+    "id": "file-management-q31",
+    "type": "single",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "During password recovery, the router has booted with register `0x2142` and you are in privileged mode. Which command loads the saved settings without locking you out again?",
+    "options": [
+      "`reload`",
+      "`copy running-config startup-config`",
+      "`erase startup-config`",
+      "`copy startup-config running-config`"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Copying startup-config into running-config merges the saved settings into the session you already hold in privileged mode. You can then set a new enable secret and save.",
+    "whyWrong": {
+      "0": "A reload starts the router again and gives up the privileged session.",
+      "1": "This overwrites the saved configuration with the nearly empty running one.",
+      "2": "This deletes the configuration you are trying to keep."
+    }
+  },
+  {
+    "id": "file-management-q32",
+    "type": "single",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "After password recovery you merge startup-config into running-config. The interfaces show `administratively down`, although the saved configuration has no `shutdown` lines. Why?",
+    "options": [
+      "The configuration register disables the interfaces",
+      "A merge only adds commands, and the unconfigured interfaces were already shut down",
+      "The new enable secret blocks the interfaces until the next reload",
+      "The saved configuration was damaged during recovery"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A router that starts without a configuration leaves its interfaces shut down. The saved file contains no `no shutdown` lines, so the merge does not bring them up; enter `no shutdown` on each.",
+    "whyWrong": {
+      "0": "The register controls how the router starts, not interface state.",
+      "2": "The enable secret controls access to privileged mode only.",
+      "3": "The file was merged as written. It simply does not mention the interface state."
+    }
+  },
+  {
+    "id": "file-management-q33",
+    "type": "single",
+    "objectives": [
+      "v2:4.2"
+    ],
+    "difficulty": 1,
+    "exhibit": null,
+    "prompt": "You enter `verify /md5 flash:approved-image.bin` followed by the hash from the download page, and IOS answers `%Error verifying`. What does that mean?",
+    "options": [
+      "The image is signed with an old key",
+      "The command is not supported on this platform",
+      "The file in flash does not match the expected value",
+      "The file is not in flash"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "With the expected value on the command line, IOS compares it with the hash it computes. `%Error verifying` reports a mismatch and prints both values; check you used the right hash, then copy the file again.",
+    "whyWrong": {
+      "0": "An MD5 comparison says nothing about the signing key.",
+      "1": "An unsupported command would be rejected as invalid input.",
+      "3": "A missing file gives a file-not-found error before any hash is computed."
+    }
   }
 ]
