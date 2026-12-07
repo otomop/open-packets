@@ -151,7 +151,7 @@ R1# ping 10.10.20.53
 ```
 
 :::expected
-A /24 has 254 host addresses. The exclusions remove 49 and 202 of them, which leaves three: .50, .51 and .52. R2 must reach `10.10.10.1`, R1's client-facing address, because that is where it sends its replies; the static route provides this and the ping to `10.10.10.1` succeeds. `show ip dhcp binding` is empty, and `show ip dhcp pool` shows pool USERS with no leased addresses.
+A /24 has 254 host addresses. The exclusions remove 49 and 202 of them, which leaves three: .50, .51 and .52. R2 must reach `10.10.10.1`, R1's client-facing address, because that is where it sends its replies; the static route provides this and the ping to `10.10.10.1` succeeds. The first ping from each router may print `.!!!!` while ARP resolves. `show ip dhcp binding` is empty, and `show ip dhcp pool` shows pool USERS with no leased addresses. Packet Tracer prints `Total addresses : 254` and `Excluded addresses : 2` there: it counts the `excluded-address` lines on the router, not the 251 addresses they cover.
 :::
 
 ```state
@@ -175,11 +175,11 @@ R2# show ip dhcp pool
 ```
 
 :::expected
-PC-A gets no lease. Its Discover is a broadcast, and R1 does not forward broadcasts, so the message never leaves the client subnet. R1's `show ip interface gigabitethernet0/0` reports `Helper address is not set`, and R2 still has no bindings. After a short wait PC-A reports that DHCP failed and shows a `169.254.x.x` address.
+PC-A gets no lease. Its Discover is a broadcast, and R1 does not forward broadcasts, so the message never leaves the client subnet. R1's `show ip interface gigabitethernet0/0` reports `Helper address is not set`, and R2 still has no bindings. After about half a minute PC-A's IP Configuration window shows `DHCP request failed.` with no address. A minute or so later PC-A gives itself a `169.254.x.x` address with mask 255.255.0.0, which `ipconfig` lists as `Autoconfiguration IPv4 Address`.
 :::
 
 ```state
-{"status":"Discover stops at R1","tone":"bad","focus":["PC","R1"],"absent":["PCB","PCC"],"flows":[{"path":["PC","SW1","R1"],"label":"PC-A's DHCPDISCOVER","tags":{"PC":"0.0.0.0 → 255.255.255.255"},"stop":"R1","stopText":"No helper on Gi0/0 · stays local"}],"chips":[{"node":"PC","text":"No valid lease","tone":"bad"},{"node":"R2","text":"USERS · 0 of 3 bound"}],"rows":[["PC-A","No valid pool lease","bad"],["R1 Gi0/0","No helper-address"],["R2","Receives no relayed attempt"],["Fallback","Failure or link-local · record it","dim"]]}
+{"status":"Discover stops at R1","tone":"bad","focus":["PC","R1"],"absent":["PCB","PCC"],"flows":[{"path":["PC","SW1","R1"],"label":"PC-A's DHCPDISCOVER","tags":{"PC":"0.0.0.0 → 255.255.255.255"},"stop":"R1","stopText":"No helper on Gi0/0 · stays local"}],"chips":[{"node":"PC","text":"No valid lease","tone":"bad"},{"node":"R2","text":"USERS · 0 of 3 bound"}],"rows":[["PC-A","No valid pool lease","bad"],["R1 Gi0/0","No helper-address"],["R2","Receives no relayed attempt"],["Fallback","169.254.x.x after a minute or two","dim"]]}
 ```
 
 ## Step 4: Enable the client-facing helper and obtain the first lease
@@ -200,7 +200,7 @@ R2# show ip dhcp pool
 ```
 
 :::expected
-R1 now reports `Helper address is 10.10.20.2`. PC-A receives an address from .50 to .52 with mask 255.255.255.0, gateway 10.10.10.1 and DNS server 10.10.20.53. Both pings succeed and both pages load. R2 has one binding, and its client ID ends in PC-A's MAC address. If you step through the exchange in Simulation mode, the Discover that R1 sends to R2 is a unicast with giaddr 10.10.10.1.
+R1 now reports `Helper address is 10.10.20.2`. PC-A's window shows `DHCP request successful.` and an address from .50 to .52 with mask 255.255.255.0, gateway 10.10.10.1 and DNS server 10.10.20.53. Both pings succeed and both pages load. R2 has one binding. Packet Tracer prints PC-A's MAC address in the Client-ID column, `--` under Lease expiration and `Automatic` as the type; real IOS usually puts `01` in front of the MAC address and prints an expiry time. If you step through the exchange in Simulation mode, the Discover that R1 sends to R2 is a unicast with giaddr 10.10.10.1.
 :::
 
 ```state
@@ -231,17 +231,17 @@ R2# show ip dhcp pool
 ```
 
 :::expected
-R3 Gi0/0 receives a second address from the range, shown with `DHCP` in the Method column, and the ping to R1 succeeds. `show ip route` lists a default route through 10.10.10.1 with distance 254, written `[254/0]`. Some Packet Tracer versions leave this route out or print it differently; in that case record what you see and rely on the leased address and the ping. `show dhcp lease` lists the lease R3 holds. R2 now has two bindings. Save the project.
+R3 Gi0/0 receives a second address from the range, shown with `DHCP` in the Method column, and the ping to R1 succeeds. Allow about 30 seconds: SW1's port has to finish spanning tree first, and the address reads `unassigned` until R3 logs `%DHCP-6-ADDRESS_ASSIGN`. `show ip route` lists a default route through 10.10.10.1 with distance 254: `S* 0.0.0.0/0 [254/0] via 10.10.10.1`. `show dhcp lease` lists the lease R3 holds, with state `Bound` and lease server 10.10.20.2. Packet Tracer's default lease is one day, printed as `Lease: 86400 secs, Renewal: 43200 secs, Rebind: 75600 secs`. R2 now has two bindings. Save the project.
 :::
 
 :::solution Timer check
-Eight hours × 0.5 puts T1 at four hours, and eight hours × 0.875 puts T2 at seven hours. At T1 the client renews by unicast to its own server. At T2 it rebinds by broadcast to any server. At eight hours the lease expires.
+Eight hours × 0.5 puts T1 at four hours, and eight hours × 0.875 puts T2 at seven hours. At T1 the client renews by unicast to its own server. At T2 it rebinds by broadcast to any server. At eight hours the lease expires. Packet Tracer's one-day default follows the same rule: `Renewal: 43200 secs` is half of 86,400, and `Rebind: 75600 secs` is 87.5% of it.
 :::
 
 This completes the core lab. Save each device with `copy running-config startup-config` as well as the project file, so the extension starts from this working baseline.
 
 ```state
-{"status":"R3 leases a second address","tone":"ok","focus":["R3"],"absent":["PCB","PCC"],"wake":["R3"],"flows":[{"path":["R3","SW1","R1","SW2","R2"],"back":true,"label":"R3's DHCPDISCOVER, then OFFER","tags":{"R1":"Relayed · giaddr 10.10.10.1"},"backTags":{"R2":"Offers a second .50–.52 address"}},{"path":["R3","SW1","R1","SW2","R2"],"back":true,"label":"R3's DHCPREQUEST, then ACK"},{"path":["R3","SW1","R1"],"back":true,"label":"R3 pings 10.10.10.1"}],"chips":[{"node":"R3","text":"Gi0/0 · ip address dhcp","until":2},{"node":"R3","text":"Leased from .50–.52","tone":"ok","from":2},{"node":"PC","text":"Leased"},{"node":"R1","text":"Gi0/0 helper 10.10.20.2","tone":"ok"},{"node":"R2","text":"USERS · 1 of 3 bound","until":2},{"node":"R2","text":"USERS · 2 of 3 bound","tone":"ok","from":2}],"rows":[["R3 Gi0/0","Second distinct address in .50–.52","ok"],["R3 ping 10.10.10.1","Reaches R1's gateway","ok"],["Lease","Default · 8 hours on real IOS"],["R2 bindings","PC-A and R3"]]}
+{"status":"R3 leases a second address","tone":"ok","focus":["R3"],"absent":["PCB","PCC"],"wake":["R3"],"flows":[{"path":["R3","SW1","R1","SW2","R2"],"back":true,"label":"R3's DHCPDISCOVER, then OFFER","tags":{"R1":"Relayed · giaddr 10.10.10.1"},"backTags":{"R2":"Offers a second .50–.52 address"}},{"path":["R3","SW1","R1","SW2","R2"],"back":true,"label":"R3's DHCPREQUEST, then ACK"},{"path":["R3","SW1","R1"],"back":true,"label":"R3 pings 10.10.10.1"}],"chips":[{"node":"R3","text":"Gi0/0 · ip address dhcp","until":2},{"node":"R3","text":"Leased from .50–.52","tone":"ok","from":2},{"node":"PC","text":"Leased"},{"node":"R1","text":"Gi0/0 helper 10.10.20.2","tone":"ok"},{"node":"R2","text":"USERS · 1 of 3 bound","until":2},{"node":"R2","text":"USERS · 2 of 3 bound","tone":"ok","from":2}],"rows":[["R3 Gi0/0","Second distinct address in .50–.52","ok"],["R3 ping 10.10.10.1","Reaches R1's gateway","ok"],["Lease","1 day default · renew 12 h · rebind 21 h"],["R2 bindings","PC-A and R3"]]}
 ```
 
 ## Step 6: Extension: Move the helper to the wrong interface and observe a fresh client
@@ -263,7 +263,7 @@ R1# show ip interface gigabitethernet0/1
 Connect PC-B to SW1 Fa0/3 with a straight-through cable and select DHCP. On PC-A, repeat the gateway ping and load `http://10.10.20.53`. Leave the fault in place until you have recorded both PCs' results, which interface holds the helper, and how many bindings R2 has.
 
 :::expected
-PC-B gets no lease, although R2 still has one free address. Its broadcasts arrive on Gi0/0, which no longer has a helper address. PC-A and R3 keep working on the leases they already hold. That is why a working old client tells you nothing about the relay: only a new client has to broadcast.
+PC-B gets no lease, although R2 still has one free address: its window shows `DHCP request failed.`, and after a minute or two a `169.254.x.x` address. Its broadcasts arrive on Gi0/0, which no longer has a helper address. PC-A and R3 keep working on the leases they already hold. That is why a working old client tells you nothing about the relay: only a new client has to broadcast.
 :::
 
 ```state
@@ -323,15 +323,19 @@ The fix is more addresses, not a cleared binding table. Decide which of the two 
 ```ios R2
 R2# configure terminal
 R2(config)# no ip dhcp excluded-address 10.10.10.53 10.10.10.254
-R2(config)# end
+R2(config)# ip dhcp pool USERS
+R2(dhcp-config)# network 10.10.10.0 255.255.255.0
+R2(dhcp-config)# end
 R2# show ip dhcp pool
 R2# show running-config
 ```
 
+On real IOS the `no` command is enough. Packet Tracer 9.0.1 does not return the addresses to the pool until `network` is entered again: without those two lines, PC-C's requests keep failing. Repeating the same `network` line keeps the existing bindings.
+
 Retry DHCP on PC-C, check its settings, and ping 10.10.10.1 and 10.10.20.53. Then look at R2's bindings again.
 
 :::expected
-The pool now covers .50–.254, which is 205 addresses. PC-C receives one that no other client holds, and R2 lists four bindings. The first three clients keep their addresses.
+The pool now covers .50–.254, which is 205 addresses. Packet Tracer's `show ip dhcp pool` does not print that range; its `Excluded addresses` line drops from 2 to 1, and `show running-config` lists only the .1–.49 exclusion. PC-C receives an address that no other client holds, and R2 lists four bindings. The first three clients keep their addresses.
 :::
 
 ```state
@@ -357,6 +361,7 @@ The helper address is on R1 Gi0/0 only, the pool covers .50–.254, four clients
 - **A port or interface is down:** check the cable, the port and `no shutdown` before any DHCP setting.
 - **A client gets no lease:** check its access VLAN, then the helper address on R1 Gi0/0, then that neither router has `no service dhcp`.
 - **The request reaches R2 but no offer comes back:** check that the pool's `network` matches the client subnet, then the exclusions, the bindings and `show ip dhcp conflict`.
+- **PC-C still gets no lease after the exclusion is removed (Packet Tracer):** enter `network 10.10.10.0 255.255.255.0` again in pool USERS, as Step 9 shows, then retry DHCP on the PC.
 - **R2 offers but the client never completes:** check R2's route to `10.10.10.0/24`. R2 replies to giaddr, `10.10.10.1`.
 - **The address is right but the gateway or DNS server is wrong:** correct `default-router` or `dns-server` in the pool, then renew the client.
 
