@@ -13,7 +13,7 @@ The core lab, Steps 1–8, takes about 45 minutes: you enable IPv6 routing, add 
 
 Start a new Packet Tracer project. The layout is the one from the IPv4 static-routing chapter, but all the IPv6 configuration is given here. Before each step, predict which route the router will use, then compare your prediction with the output.
 
-The outputs shown are what IOS prints. Packet Tracer differs in small ways, such as leaving out the `Output Interface:` prompt or some neighbor states. Where that matters, the step says what to check instead.
+All fourteen steps and the Challenge's router and PC tests were run in Packet Tracer 9.0.1, and the output quoted is what its 2911 routers and PCs print. Real IOS differs in small ways, such as one neighbor state in Step 9. Where that matters, the step says so.
 
 ## Topology
 
@@ -86,7 +86,7 @@ R1# show ipv6 interface brief
 ```
 
 :::expected
-The three global addresses and `FE80::1` appear. Gi0/2 becomes up/up once its switch port is ready, which takes about 30 seconds. Gi0/0 and Gi0/1 stay down until R2 is configured. R1 can use `fe80::1` on all three interfaces because each is a different link.
+The three global addresses and `FE80::1` appear. Gi0/2 becomes up/up once its switch port is ready, which takes about 30 seconds. Gi0/0 and Gi0/1 read `[up/down]` until R2 is configured. R1 can use `fe80::1` on all three interfaces because each is a different link.
 :::
 
 ```state
@@ -121,7 +121,7 @@ R2# ping 2001:db8:13::1
 ```
 
 :::expected
-Both transit links are up/up and both pings succeed. The first ping may lose a packet while Neighbor Discovery resolves R1's MAC address. If a ping fails, fix the addresses or cabling on that link before you add any routes.
+All three interfaces read `[up/up]` and both pings succeed, each with `!!!!!` and `Success rate is 100 percent (5/5)`. On real routers the first ping may lose a packet while Neighbor Discovery resolves R1's MAC address. If a ping fails, fix the addresses or cabling on that link before you add any routes.
 :::
 
 ```state
@@ -151,9 +151,9 @@ R1# ping fe80::2
 ```
 
 :::expected
-Both PC pings succeed. For the link-local ping, IOS asks `Output Interface:`. Type `gigabitethernet0/0` in full and the ping reaches R2's primary interface. Then run `ping fe80::3` and answer `gigabitethernet0/1` to reach R2's backup interface.
+Both PC pings succeed, with replies marked `TTL=255`. For the link-local ping, IOS asks `Output Interface:`. Type `gigabitethernet0/0` in full and the ping reaches R2's primary interface. Then run `ping fe80::3` and answer `gigabitethernet0/1` to reach R2's backup interface.
 
-If Packet Tracer does not show the prompt, rely on the Step 2 pings and on `show ipv6 interface brief` on R2, which lists the link-local address of each interface.
+Packet Tracer 9.0.1 shows the prompt, and both pings return `!!!!!`. If your version does not show it, rely on the Step 2 pings and on `show ipv6 interface brief` on R2, which lists the link-local address of each interface.
 :::
 
 ```state
@@ -172,12 +172,14 @@ R1# show ipv6 route
 R1# ping 2001:db8:20::12
 ```
 
-On real IOS, `show ipv6 route static` lists only the static routes; Packet Tracer does not have it. This lab uses `show ipv6 route` and reads the lines marked `S`.
+On real IOS, `show ipv6 route static` lists only the static routes; Packet Tracer does not have it, and answers `Translating "static"...domain server (255.255.255.255)` followed by `% Invalid input detected`. This lab uses `show ipv6 route` and reads the lines marked `S`.
 
 Then ping `2001:db8:20::12` from PC-A. Run `show ipv6 route` on R2 before fixing anything.
 
 :::expected
-R1 installs the /64 through `fe80::2` on Gi0/0. R1's own ping succeeds, because R2 is connected to the transit prefix the ping came from. PC-A's ping fails: the request reaches PC-B, but R2 has no route covering `2001:db8:10::11` and drops the reply. R2's table shows only its connected and local routes.
+R1 installs the /64 through `fe80::2` on Gi0/0. The entry takes two lines: `S 2001:DB8:20::/64 [1/0]`, and under it `via FE80::2, GigabitEthernet0/0`. R1's table is now longer than one screen and stops at `--More--`. Press the space bar before you type the next command, or the prompt swallows its first letter.
+
+R1's own ping succeeds, because R2 is connected to the transit prefix the ping came from. PC-A's ping fails with `Request timed out.` four times: the request reaches PC-B, but R2 has no route covering `2001:db8:10::11` and drops the reply. R2's table shows only its connected and local routes, plus `L FF00::/8`, the multicast range that every IPv6 router lists.
 :::
 
 ```state
@@ -194,7 +196,7 @@ R2# show ipv6 route
 ```
 
 :::expected
-R2 now has `2001:DB8:10::/64 [1/0]` through `FE80::1` on Gi0/0. Ping from PC-A to PC-B and from PC-B to PC-A; both succeed. Record both installed routes before you add the backups.
+R2 now has `2001:DB8:10::/64 [1/0]` through `FE80::1` on Gi0/0. Ping from PC-A to PC-B and from PC-B to PC-A; both succeed, with replies marked `TTL=126`. Record both installed routes before you add the backups.
 :::
 
 ```state
@@ -225,7 +227,7 @@ R2# show ipv6 route
 ```
 
 :::expected
-The running configuration on each router holds two routes to the remote /64. `show ipv6 route` shows only one `S` line for the remote /64: the distance-1 route through Gi0/0. The distance-5 route is not installed, so it is not listed.
+The running configuration on each router holds two routes to the remote /64. To see only those lines, run `show running-config | include ipv6 route`: R1 prints `ipv6 route 2001:DB8:20::/64 GigabitEthernet0/0 FE80::2` and `ipv6 route 2001:DB8:20::/64 GigabitEthernet0/1 FE80::3 5`. `show ipv6 route` shows only one `S` line for the remote /64: the distance-1 route through Gi0/0. The distance-5 route is not installed, so it is not listed.
 :::
 
 ```state
@@ -248,14 +250,14 @@ R1# show ipv6 route
 Run the same two show commands on R2, then repeat the PC pings.
 
 :::expected
-The routers are cabled directly, so R2's Gi0/0 goes down too. Each router removes its distance-1 route and installs the distance-5 route through Gi0/1. R1 uses `fe80::3`; R2 uses `fe80::1`.
+The routers are cabled directly, so R2's Gi0/0 goes down too. R1 lists its end as `[administratively down/down]`. R2 lists its end as `[up/down]` and prints `%LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/0, changed state to down`. Each router removes its distance-1 route and installs the distance-5 route through Gi0/1. R1 uses `fe80::3`; R2 uses `fe80::1`.
 
 ```output R1# show ipv6 route
 S   2001:DB8:20::/64 [5/0]
      via FE80::3, GigabitEthernet0/1
 ```
 
-The PC pings work again over the backup link. If they fail, check the backup next hop on R1 and the backup return route on R2 before you bring the primary back.
+The PC pings work again over the backup link. To see the path, run `tracert 2001:db8:20::12` on PC-A: the second hop is now `2001:DB8:13::2`, R2's address on the backup link. If they fail, check the backup next hop on R1 and the backup return route on R2 before you bring the primary back.
 :::
 
 ```state
@@ -273,7 +275,7 @@ R1# show ipv6 route
 ```
 
 :::expected
-Once Gi0/0 is up on both routers, each reinstalls its distance-1 route. The backups stay in the running configuration. Confirm both PC pings before the next step.
+Once Gi0/0 is up on both routers, each reinstalls its distance-1 route within a few seconds, and a trace from PC-A shows `2001:DB8:12::2` as the second hop again. The backups stay in the running configuration. Confirm both PC pings before the next step.
 :::
 
 ```state
@@ -298,7 +300,9 @@ From PC-A, ping `2001:db8:20::12`, then separately ping `2001:db8:20::1`. On R1 
 :::expected
 The /128 is installed because Gi0/1 is up, and it wins for PC-B's address despite distance 200, because it is the longest match. No device on that link owns `fe80::2`, so R1 cannot resolve the next hop and the ping to PC-B fails. `2001:db8:20::1` is outside the /128 and still works through the /64.
 
-In `show ipv6 neighbors`, `FE80::2` on Gi0/1 shows as `INCMP` or is missing. `FE80::2` on Gi0/0 is a different neighbor. If Packet Tracer delivers the ping anyway, the mismatch is still visible in the configuration: R2's Gi0/1 is `fe80::3`.
+In Packet Tracer 9.0.1 the table lists `S 2001:DB8:20::12/128 [200/0]` with `via FE80::2, GigabitEthernet0/1` under it. PC-A's ping to PC-B prints `Request timed out.` four times, and the ping to `2001:db8:20::1` gets four replies.
+
+`show ipv6 neighbors` lists `FE80::2` on `Gig0/0` and `FE80::3` on `Gig0/1`, both in state `REACH`. There is no `FE80::2` line for `Gig0/1` at all; a real router may show that entry as `INCMP` instead. `FE80::2` on Gi0/0 is a different neighbor. The mismatch is also visible in the configuration: R2's Gi0/1 is `fe80::3`.
 :::
 
 ```state
@@ -316,7 +320,9 @@ R1# show ipv6 route 2001:db8:20::12
 ```
 
 :::expected
-`show ipv6 route` followed by an address shows the one route R1 uses for that destination: here the /128 through `FE80::3` on Gi0/1. PC-A reaches PC-B over the backup link, and the reply returns over the primary because R2 still uses its distance-1 route. Different paths in each direction are fine. The /64 still serves the rest of LAN B.
+`show ipv6 route` followed by an address shows the one route R1 uses for that destination: here the /128 through `FE80::3` on Gi0/1. Packet Tracer answers `Routing entry for 2001:DB8:20::12/128`, then `Known via "static", distance 200, metric 0` and `Last update FE80::3 on GigabitEthernet0/1`. PC-A reaches PC-B over the backup link, and the reply returns over the primary because R2 still uses its distance-1 route. Different paths in each direction are fine. The /64 still serves the rest of LAN B.
+
+If you trace the path, read the result with care. Each hop shows the address of the interface that router uses to send its answer back to you. From PC-A, `tracert 2001:db8:20::12` shows `2001:DB8:12::2` as the second hop, because R2 answers PC-A over the primary link. From PC-B, `tracert 2001:db8:10::11` shows `2001:DB8:13::1`, because R1 answers PC-B through the /128 over the backup link. The two traces together show the two directions using different links.
 :::
 
 ```state
@@ -338,7 +344,7 @@ R2# show ipv6 route
 From PC-A, ping `2001:db8:99::8` before adding a default to R1.
 
 :::expected
-R2 lists the loopback address as a /128. The PC ping fails: R1 has no route that covers `2001:db8:99::8` and no default, so it drops the packet. Confirm that in R1's table.
+R2 lists the loopback address as a /128: `C 2001:DB8:99::8/128 [0/0]`, with `via Loopback0, directly connected` under it. The PC ping fails: R1 has no route that covers `2001:db8:99::8` and no default, so it drops the packet. The PC prints `Reply from 2001:DB8:10::1: Destination host unreachable.`, which is R1 reporting that it has no route. Confirm that in R1's table.
 :::
 
 ```state
@@ -355,7 +361,7 @@ R1# show ipv6 route
 ```
 
 :::expected
-R1 lists `::/0 [1/0]` through `FE80::2` on Gi0/0. PC-A's ping to `2001:db8:99::8` now succeeds, because R2 already has a return route to LAN A. Traffic to PC-B still uses the /128: a default route never overrides a more specific one.
+R1 lists `S ::/0 [1/0]` through `FE80::2` on Gi0/0, as the first route in the table. PC-A's ping to `2001:db8:99::8` now succeeds, with replies marked `TTL=254`, because R2 already has a return route to LAN A. Traffic to PC-B still uses the /128: a default route never overrides a more specific one.
 :::
 
 ```state
@@ -385,7 +391,7 @@ R2# show ipv6 route
 ```
 
 :::expected
-R1 keeps its primary and floating routes to LAN B, and R2 keeps its primary and floating routes to LAN A. The host route, the default route and the loopback are gone. Confirm the PC-to-PC ping once more.
+R1 keeps its primary and floating routes to LAN B, and R2 keeps its primary and floating routes to LAN A. The host route, the default route and the loopback are gone: `show running-config | include ipv6 route` prints exactly two lines on each router, and `no interface loopback0` answers `%LINK-5-CHANGED: Interface Loopback0, changed state to administratively down`. Confirm the PC-to-PC ping once more.
 :::
 
 ```state
@@ -464,6 +470,8 @@ ping 2001:db8:77::7
 ```
 
 The healthy /128 uses distance 1 and Gi0/0. Shut only R1 Gi0/0 using the Step 7 interface procedure. Before recovery, the installed /128 should use distance 25 through Gi0/1 `fe80::3`; R2's return to LAN A should use distance 5 through Gi0/1 `fe80::1`. The PC test should recover after route/neighbor updates. Capture these results while the primary remains down.
+
+In Packet Tracer, `show ipv6 route 2001:db8:77::7` reads `distance 1` and `Last update FE80::2 on GigabitEthernet0/0` while the primary is up, and `distance 25` and `Last update FE80::3 on GigabitEthernet0/1` with Gi0/0 shut. PC-A's ping gets four replies in both states.
 
 Restore R1 Gi0/0 using Step 8 and verify distance 1 returns. Only after the recovery test, clean up:
 
