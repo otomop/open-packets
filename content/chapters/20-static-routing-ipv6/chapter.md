@@ -5,7 +5,7 @@ title: Static routing (IPv6)
 subtitle: Select a remote IPv6 path and scope link-local next hops to the correct interface.
 part: routing
 domain: routing
-minutes: { lesson: 80, lab: 55 }
+minutes: { lesson: 90, lab: 55 }
 summary: Configure network, default, host and floating IPv6 routes. Verify forwarding, neighbor resolution, link-local scope and the return path with a controlled two-link lab.
 objectives:
   v1: ["3.3", "3.3.a", "3.3.b", "3.3.c", "3.3.d"]
@@ -61,6 +61,22 @@ Work a second example with three nested routes: `2001:db8::/32`, `2001:db8:20::/
 - `2001:db8:20:4a::5`: the fourth hextet is `004a`, which starts `004`. All three routes match; the /60 is longest and wins.
 - `2001:db8:20:50::5`: the fourth hextet is `0050`, which starts `005`, so the /60 does not match. The /48 does, and wins over the /32.
 - `2001:db8:21::1`: the third hextet is `0021`, not `0020`, so neither the /48 nor the /60 matches. Only the /32 does.
+
+**Try it.** A router holds `::/0`, `2001:db8:a::/48`, `2001:db8:a:100::/56` and `2001:db8:a:1c0::/60`. Which route carries each packet? (a) To `2001:db8:a:1c7::9`. (b) To `2001:db8:a:1d0::1`. (c) To `2001:db8:a:200::1`. (d) To `2001:db8:b::1`. (e) A /128 with distance 200 and a /64 with distance 1 both contain a destination. Which is used? (f) An IPv4 ping through the router succeeds. What does that tell you about IPv6?
+
+:::solution
+(a) The /60. The fourth hextet is `01c7`, which starts `01c`, so all four routes match and the longest wins.
+
+(b) The /56. `01d0` starts `01d`, so the /60 does not match. The /56 fixes only `01`.
+
+(c) The /48. `0200` does not start `01`, so neither the /56 nor the /60 matches.
+
+(d) The default. The third hextet is `000b`, not `000a`, so nothing more specific matches.
+
+(e) The /128. Distance only chooses between sources for the same prefix. It never lets a shorter prefix beat a longer one.
+
+(f) That the cable and the interfaces work. IPv6 has its own addresses, routes and gateways, so read that family's table.
+:::
 
 ## Enable addressing and forwarding
 
@@ -158,6 +174,22 @@ A link-local ping needs the same information. After `ping fe80::2`, IOS asks `Ou
 The next hop can be link-local while the packet's destination is a remote global unicast address. The router resolves the local neighbor and forwards the original packet toward it. It does not replace the packet's destination with `fe80::2`.
 :::
 
+**Try it.** (a) A router has IPv6 addresses on its interfaces and no `ipv6 unicast-routing`. What still works, and what does not? (b) Write R2's route to `2001:db8:10::/64` through R1's link-local address `fe80::1` on Gi0/0. (c) You enter `ipv6 route 2001:db8:20::/64 fe80::2`. What does IOS do, and why? (d) The table shows `via 2001:DB8:12::2` with no interface. Which form was configured, and what must R1 hold for the route to work? (e) Why does the exit-interface-only form cause trouble on an Ethernet link? (f) After `ping fe80::2`, IOS asks `Output Interface:`. Which interface do you enter?
+
+:::solution
+(a) The router answers pings to its own addresses, as a host would. It forwards nothing between interfaces and sends no Router Advertisements, so SLAAC hosts have no default gateway.
+
+(b) `ipv6 route 2001:db8:10::/64 gigabitethernet0/0 fe80::1`.
+
+(c) It rejects the command. The same link-local address can exist on several links, so IOS needs the exit interface to know which link is meant.
+
+(d) The recursive form, next hop only. R1 needs a route that covers `2001:db8:12::2`, here the connected `2001:db8:12::/64` on Gi0/0, to find the exit interface.
+
+(e) With no next hop, the router treats every address in the remote prefix as directly attached. It sends a Neighbor Discovery request for the remote host itself onto the transit link.
+
+(f) Your own exit interface, such as `gigabitethernet0/0`. Not the peer's.
+:::
+
 ## Network, default, host and floating routes
 
 The four route types the exam names are the same command with a different prefix length or distance.
@@ -247,6 +279,22 @@ The reply is a separate routing problem. PC-B sends it to its own gateway, and R
 
 :::trap A router's own ping can mislead you
 When R1 pings PC-B, it sources the packet from its exit interface, `2001:db8:12::1`. R2 is connected to that prefix, so the reply returns even when R2 has no route to PC-A's LAN. Test from the PCs, and note the source address of every ping you rely on.
+:::
+
+**Try it.** Follow PC-B's echo reply back to PC-A. PC-B starts the Hop Limit at 64. (a) What is the Hop Limit on each of the three links? (b) On the middle link, which source and destination MAC addresses and which IPv6 addresses does the frame carry? (c) Does a link-local address appear anywhere inside the packet? (d) R1's own ping to PC-B succeeds, and PC-A's fails. What is the likely cause, and why did R1's ping work? (e) Which protocol finds the next hop's MAC address? (f) Must the reply use the same link as the request?
+
+:::solution
+(a) 64 from PC-B to R2, 63 from R2 to R1, and 62 from R1 to PC-A.
+
+(b) MAC: R2 Gi0/0 to R1 Gi0/0. IPv6: `2001:db8:20::12` to `2001:db8:10::11`, the same on every link.
+
+(c) No. A router uses the link-local next hop only to find which MAC address to put in the frame.
+
+(d) R2 has no route back to `2001:db8:10::/64`. R1 sourced its own ping from `2001:db8:12::1`, a prefix R2 is connected to, so that reply came back.
+
+(e) Neighbor Discovery. IPv6 does not use ARP.
+
+(f) No. The forward and return paths are separate routing decisions and may use different links, as long as both work.
 :::
 
 ## Verify and troubleshoot

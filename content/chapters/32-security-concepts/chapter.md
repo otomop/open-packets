@@ -5,7 +5,7 @@ title: Security concepts
 subtitle: Connect threats and weaknesses to practical controls, policy, and authentication choices.
 part: security
 domain: none
-minutes: { lesson: 90, lab: 45 }
+minutes: { lesson: 100, lab: 45 }
 summary: Distinguish security risks and attack mechanisms, explain security-program and password-policy elements, and evaluate local management controls without mistaking a lab feature for a complete security policy.
 objectives:
   v1: ["5.1", "5.2", "5.4"]
@@ -107,6 +107,22 @@ Two further techniques make a flood bigger. In a **reflection** attack the attac
 
 In the example the amplification factor is 800/80 = **10**: every byte the attacker sends costs the victim ten. The defences sit at three places. Networks that filter packets with forged source addresses at their edge stop spoofing at its origin. Operators of DNS and NTP servers stop answering queries from the whole Internet. And a victim whose access link is already full must get its provider to filter upstream, because filtering on its own router happens after the link is saturated.
 
+**Try it.** (a) A scanner pings every address in a /24 and then probes TCP ports on the hosts that answer. Which stage of an attack is this, and has it done damage? (b) A server receives thousands of SYNs and no handshake is ever completed. What fills up on the server, and why can the attacker forge the source addresses freely? (c) An attacker sends 60-byte queries to open DNS servers with the victim's address as the source, and each reply is 3,000 bytes. Name the two techniques and work out the amplification factor. (d) That traffic fills the victim's access link. Why does an ACL on the victim's own router not restore service? (e) What separates a DDoS from a DoS? (f) Why is a source IP address poor proof of who sent a packet?
+
+:::solution
+(a) Reconnaissance. It does no damage by itself. It tells the attacker which hosts and services to go after.
+
+(b) The table of half-open connections. When it is full, the server cannot accept real clients. The attacker does not need the replies, so a forged source costs nothing.
+
+(c) Reflection, because the servers reply to the forged source, and amplification, because each reply is larger than its request. The factor is `3000 ÷ 60 = 50`.
+
+(d) The ACL acts after the packets have crossed the link, so the link stays full. The provider has to filter upstream.
+
+(e) A DDoS comes from many sources at once, typically a botnet, which makes it hard to filter.
+
+(f) The address only says where replies should go, and a sender can write any value there. Use an authenticated protocol to know who is talking.
+:::
+
 ## Interception, malware, and social engineering
 
 In an **on-path attack**, also called man-in-the-middle, the attacker gets into the path between two parties and can read or alter what passes. On a LAN the usual method is ARP poisoning (ARP spoofing): the attacker sends ARP replies claiming that the gateway's IP address belongs to the attacker's MAC address, so hosts send their off-subnet traffic to the attacker, who forwards it on so nobody notices. A rogue DHCP server that hands out the attacker's address as the default gateway, or a fake wireless access point, achieves the same thing.
@@ -143,6 +159,22 @@ The table gathers every attack type in this chapter with the layer or target it 
 | Watering hole | A trusted website infects its visitors | Endpoint, through the web | Browser and endpoint patching, web filtering |
 | Tailgating | Following someone through a controlled door | Physical | Physical access control, escort and visitor procedures |
 
+**Try it.** Name the attack in each scenario and one control that answers it. (a) Hosts on a LAN receive ARP replies saying that the gateway's IP address is at a PC's MAC address. (b) A user types the bank's correct address and lands on a copy of the site, with a certificate warning. (c) The finance director receives an email written for her alone, naming a real supplier and a current project. (d) A caller who says he is from the help desk asks a user to read out an authentication code. (e) Malware moves from PC to PC overnight, and nobody opened a file. (f) A visitor without a badge walks in behind an employee who holds the door.
+
+:::solution
+(a) An on-path attack by ARP poisoning. DAI with DHCP snooping stops it on the LAN, and SSH, TLS or IPsec protect the session.
+
+(b) Pharming. Secured DNS servers and endpoint protection, and a user who heeds the certificate warning.
+
+(c) Whaling, which is spear phishing aimed at senior personnel. Awareness and training, email filtering and MFA.
+
+(d) Vishing. Verify through an independently known help-desk contact, and never give a caller the code.
+
+(e) A worm. Patching closes the flaw it uses, and segmentation keeps it from every subnet.
+
+(f) Tailgating. Physical access control with escort and visitor procedures.
+:::
+
 ## Password attacks and Layer 2 attacks
 
 Password guessing can be online, through a login service, or offline against stolen verifier data. **Brute force** tries candidate combinations; a **dictionary attack** uses likely words or patterns. **Password spraying** tries a small set of candidates across many accounts. **Credential stuffing** tries username and password pairs stolen from another service, and works wherever a user reused the same password.
@@ -160,6 +192,22 @@ The Layer 2 attacks from chapter 16 fit the same vocabulary. Each abuses somethi
 | Unexpected BPDUs/root claims | BPDU guard or root guard in their intended roles | These do not inspect arbitrary user traffic |
 
 The “excess source MAC” row is the **MAC flooding** attack. The attacker sends frames from thousands of invented source addresses until the switch's MAC address table is full. The switch can no longer learn real addresses, so it floods frames for them out of every port in the VLAN, where the attacker can capture them. Port security stops it by limiting how many addresses one port may present.
+
+**Try it.** (a) An attacker tries one common password once against each of 4,000 accounts. Which attack is it, and why does a lockout after five failures on an account not stop it? (b) Usernames and passwords stolen from a shopping site are tried against the company VPN. Which attack is it, and which habit does it depend on? (c) An attacker copies a router's configuration and guesses at its hashes at home. Does a lockout help? What does? (d) A switch starts flooding unicast frames for known hosts, and its MAC address table is full of addresses learned on one port. Which attack is it, and which control answers it? (e) Port security allows one MAC address on a port. Does that prove who the user is? (f) Name the control for each: a rogue DHCP server, forged ARP replies, a PC that negotiates a trunk.
+
+:::solution
+(a) Password spraying. One attempt on each account stays under the per-account threshold.
+
+(b) Credential stuffing. It works wherever a user reused the same password on another service.
+
+(c) No. Offline guessing never touches the login prompt, so no lockout or rate limit applies. A slow, salted hash and a long password are the defences.
+
+(d) MAC flooding. Port security, which limits how many addresses one port may present.
+
+(e) No. The permitted address can be spoofed. Port security is not user authentication.
+
+(f) DHCP snooping with the trust placed deliberately. DAI. An explicit access mode with negotiation turned off.
+:::
 
 ## Password policy and its alternatives
 
@@ -268,6 +316,22 @@ No Quiet-Mode access list has been configured.  ← no configured source excepti
 ```
 
 This is IOS's defence against online password guessing. `login block-for 120 attempts 3 within 60` means: if three logins fail within 60 seconds, refuse all new Telnet and SSH logins for 120 seconds. That refusal period is **quiet mode**, and it applies to everyone, including an administrator with the right password. The console is not affected, so keep a console session available when you test it. An ACL named with `login quiet-mode access-class` lets chosen source addresses keep logging in during quiet mode; they still need valid credentials.
+
+**Try it.** (a) What do the storage types 0, 7, 5, 8 and 9 mean, and which of them give the password away to anyone who reads the configuration? (b) A router has both `enable password` and `enable secret`. Which one does IOS use? (c) What does `service password-encryption` convert, and what does it leave alone? Does `no service password-encryption` turn type 7 strings back into cleartext? (d) With `login block-for 120 attempts 3 within 60`, three logins fail in 30 seconds. What happens, for how long, and to whom? (e) How can an administrator still get in during quiet mode? (f) A configuration with type 7 passwords was pasted into a public forum. What do you do?
+
+:::solution
+(a) 0 is cleartext, 7 is reversible obfuscation, 5 is a salted MD5-based hash, 8 is PBKDF2 with SHA-256 and 9 is scrypt. Types 0 and 7 give the password away. Types 5, 8 and 9 are hashes that can only be guessed against, and type 5 quickly.
+
+(b) The secret. The password is ignored, so configure only the secret.
+
+(c) It converts every type 0 `password` to type 7 and leaves `secret` hashes alone. No. Existing type 7 strings stay as they are.
+
+(d) The router enters quiet mode and refuses all new Telnet and SSH logins for 120 seconds. That applies to everyone, including an administrator with the right password.
+
+(e) Through the console, which is not affected. Or from a source address permitted by the ACL named with `login quiet-mode access-class`, still with valid credentials.
+
+(f) Treat every one of those passwords as exposed and replace them. Type 7 is decoded in a second.
+:::
 
 ## Exam focus
 

@@ -5,7 +5,7 @@ title: Ethernet switching
 subtitle: How source addresses build the MAC table and destination addresses determine forwarding.
 part: foundations
 domain: switching
-minutes: { lesson: 95, lab: 45 }
+minutes: { lesson: 105, lab: 45 }
 summary: Follow frames through a switched LAN, distinguish learning from forwarding, read the MAC address table, and investigate flooding, aging, and an incorrect static entry.
 objectives:
   v1: ["1.13", "1.13.a", "1.13.b", "1.13.c", "1.13.d"]
@@ -85,6 +85,22 @@ The **frame check sequence**, or FCS, contains a cyclic redundancy check calcula
 An 802.1Q VLAN tag adds four bytes, so a tagged frame with a 1500-byte payload is 1522 bytes and is valid. Some interfaces are also configured for larger "jumbo" frames. A frame shorter than 64 bytes is a **runt**, and a frame longer than the interface allows is a **giant**; `show interfaces` counts both as errors.
 :::
 
+**Try it.** (a) Give the size in bytes of the destination MAC, the source MAC, the EtherType and the FCS. (b) A 28-byte ARP message is sent in an untagged frame. How much padding is added, and how long is the frame? (c) How long is an untagged frame that carries a 1,500-byte packet? And with an 802.1Q tag? (d) The Type/Length field holds `0x0800` in one frame and 1,200 in another. What does each value mean? (e) A frame of 60 bytes arrives. What is it called? (f) A receiver's FCS check fails. Does Ethernet repair the frame?
+
+:::solution
+(a) 6, 6, 2 and 4 bytes.
+
+(b) 18 bytes of padding, to reach the 46-byte minimum. The frame is `14 + 46 + 4 = 64` bytes.
+
+(c) `14 + 1500 + 4 = 1518` bytes. The tag adds four, giving 1522, which is still valid.
+
+(d) `0x0800` is 1536 or higher, so it is an EtherType, here IPv4. 1,200 is 1500 or lower, so it is a length, which marks an IEEE 802.3 frame.
+
+(e) A runt, because it is shorter than 64 bytes.
+
+(f) No. The FCS only detects corruption. The frame is discarded, and any recovery comes from a higher layer such as TCP.
+:::
+
 ## MAC addresses: OUI, unicast, multicast, broadcast
 
 A MAC address such as `0050.56be.1a2b` can also be written as `00:50:56:be:1a:2b` or `00-50-56-BE-1A-2B`. The punctuation and capitalization change the presentation, not the value. IOS uses the dotted form, Windows the hyphenated form. Match all twelve digits when you look for a host in a table.
@@ -103,6 +119,22 @@ Each hexadecimal digit represents four bits, so the first octet `01` is `0000000
 | Link-local bridge group | `0180.c200.0000` | Reserved control traffic has special bridge handling |
 
 For ordinary user multicast with snooping and multicast restrictions disabled, the switch floods to the other eligible forwarding ports in the VLAN, excluding ingress. **IGMP**, the Internet Group Management Protocol, communicates IPv4 multicast group membership. **IGMP snooping** lets a switch observe that membership information and use it to restrict delivery. Reserved control addresses such as the spanning-tree group are processed by the switch itself and are not flooded like user traffic.
+
+**Try it.** (a) Windows shows `00-50-56-BE-1A-2B`. Write the address as IOS prints it. (b) Which part of that address is the OUI, and who assigned it? (c) Is `0100.5e01.0203` an individual or a group address? How do you tell from the first octet? (d) What does a switch do with a frame for `ffff.ffff.ffff`? (e) Which address in a frame does a switch use to learn, and which to forward? (f) An OUI lookup names a vendor. Is that proof of what the device is?
+
+:::solution
+(a) `0050.56be.1a2b`. Only the punctuation and the capitals change.
+
+(b) The first 24 bits, `00:50:56`. The IEEE assigned them to the manufacturer, and the manufacturer assigned the last 24 bits.
+
+(c) A group address, here IPv4 multicast. The first octet is `01`, binary `00000001`, and its rightmost bit is set.
+
+(d) It floods the frame to every eligible forwarding port in the VLAN except the one it arrived on.
+
+(e) The source MAC to learn, and the destination MAC to forward.
+
+(f) No. It is a clue. Virtual machines and phones that randomize their address use locally administered addresses.
+:::
 
 ## Learn, forward, filter, flood
 
@@ -194,6 +226,20 @@ SW1# show mac address-table
 
 The snippet demonstrates syntax, not a complete VLAN 10 topology. In the lab you will use the actual host MAC and the existing VLAN 1 ports, then remove the change. `clear mac address-table dynamic` removes learned entries; it does not remove a configured static entry. Use the matching `no mac address-table static ...` command for that configuration and verify the result before saving.
 
+**Try it.** The aging time is the default. (a) PC-C sends one frame at 10:00:00 and then only receives. When does its entry leave the table, and what happens to frames for C after that? (b) Suppose C sends another frame at 10:03:00. When does the entry expire now? (c) A PC is moved from Fa0/3 to Fa0/9 and sends a frame. What happens to its entry? (d) A static entry points at the wrong port. Does `clear mac address-table dynamic` correct it? (e) Why is a syslog server more likely to age out than a user's PC?
+
+:::solution
+(a) At 10:05:00, after 300 seconds without a frame from C. Frames for C are then flooded as unknown unicast until C sends again.
+
+(b) At 10:08:00. Each frame from the source restarts the timer.
+
+(c) It moves to Fa0/9 at once. A frame from the same source on another port replaces the entry without waiting for the timer.
+
+(d) No. That command removes learned entries only. Remove the static entry with the matching `no mac address-table static` command.
+
+(e) It only receives. Frames sent to a host do not refresh its entry, and a PC keeps sending something, such as acknowledgments and ARP replies.
+:::
+
 ## Switching methods and domains
 
 A switch can start sending a frame at two different moments. **Store-and-forward** switching receives the complete frame, checks the FCS, and only then forwards it, so a corrupted frame goes no further. **Cut-through** switching starts forwarding as soon as it has read the destination address, which is faster but passes on a damaged frame because the FCS has not arrived yet. An older compromise, **fragment-free**, waits for the first 64 bytes so that collision fragments are not forwarded. The Catalyst access switches in this course use store-and-forward.
@@ -265,6 +311,22 @@ A **speed** mismatch behaves differently. If both ends are hard-coded to differe
 | Late collisions on one end, CRC errors and runts on the other | `show interfaces` on both ends | Duplex mismatch | Same as above |
 | CRC errors on one end only, both ends full duplex | `show interfaces`, inspect the cable | Damaged cable, bad connector or interference | Replace the cable or move the port |
 | Port `notconnect`, cable known good | `show running-config interface` on both ends | Both ends hard-coded to different speeds | Match the speeds or return both to auto |
+
+**Try it.** SW2 Fa0/24 is hard-coded to `speed 100` and `duplex full`, and SW1 Fa0/24 is left on auto. (a) Which speed and duplex does SW1 show in `show interfaces status`? (b) Which counters rise on SW1, and which on SW2? (c) Does the link go down, and do pings fail? (d) Give two ways to correct it. (e) On another link, both ends are full duplex and one end counts CRC errors with no collisions. What do you suspect? (f) Two ends are hard-coded to 100 Mb/s and 10 Mb/s. What do the ports show?
+
+:::solution
+(a) `a-100` and `a-half`. SW1 detects the speed from the signal and cannot learn the duplex, so it falls back to half.
+
+(b) On SW1, the half-duplex end: collisions and late collisions. On SW2, the full-duplex end: runts and CRC errors.
+
+(c) No to both. The link stays up and pings succeed, which is why the fault hides. Large transfers are slow.
+
+(d) Return SW2 to auto so both ends negotiate, or hard-code SW1 to the same speed and duplex.
+
+(e) The cable, a connector or interference. A mismatch would show collisions at the other end.
+
+(f) `notconnect`, with the interface down/down. The two ends cannot read each other's signal.
+:::
 
 ## Why VLANs and spanning tree exist
 

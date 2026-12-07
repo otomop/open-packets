@@ -5,7 +5,7 @@ title: OSPFv3
 subtitle: Configure IPv6 routing with link-local neighbors, explicit router IDs, and verifiable paths.
 part: routing
 domain: routing
-minutes: { lesson: 100, lab: 55 }
+minutes: { lesson: 110, lab: 55 }
 summary: Apply single-area OSPF to IPv6. Separate router IDs from IPv6 next hops, configure both supported IOS syntax families, interpret broadcast and point-to-point neighbors, and prove remote prefixes work.
 objectives:
   v1: []
@@ -88,6 +88,22 @@ What the next hop looks like depends on how the neighbor got its link-local addr
 
 **Authentication moved out of OSPF.** OSPFv3 has no authentication fields in its header. It relies on IPsec, or on an authentication trailer added later. The exam's adjacency objective excludes authentication.
 
+**Try it.** (a) To which address are OSPFv3 Hellos sent, and which routers listen on `ff02::6`? (b) Two routers on one link have `2001:db8:1::1/64` and `2001:db8:2::2/64`. Do they reach Full in OSPFv3? Would the same mismatch be accepted in OSPFv2? (c) What does the next hop of an OSPFv3 route look like, and why does it include an interface? (d) Can a router-to-router link run OSPFv3 with no global addresses on it? (e) How is an interface put into OSPFv3? Is there a `network` statement? (f) Which transport carries OSPFv3?
+
+:::solution
+(a) Hellos go to `ff02::5`, AllSPFRouters, where every OSPFv3 router listens. Only the DR and BDR listen on `ff02::6`.
+
+(b) Yes. The OSPFv3 Hello carries no mask or prefix, and the routers talk from their link-local addresses. OSPFv2 would refuse, because its Hello includes the subnet mask.
+
+(c) A link-local address with an interface, such as `via FE80::13:3, GigabitEthernet0/1`. The same link-local address can exist on several links, so the interface says which link.
+
+(d) Yes. Link-local addresses are enough for the adjacency. Only the client LANs need global prefixes.
+
+(e) With `ipv6 ospf PROCESS area AREA` on the interface itself. OSPFv3 has no `network` statement.
+
+(f) None. OSPFv3 rides directly in IPv6 as Next Header 89, without TCP or UDP.
+:::
+
 ## Router ID and neighbour requirements
 
 The router ID is the one place IPv4 notation survives. OSPFv3 still names each router with a 32-bit number in dotted decimal, such as `1.1.1.1`. It is a name, not an address: nothing is sent to it and no interface has to hold it.
@@ -142,6 +158,22 @@ The election rules are the same too:
 Work through the lab's shared segment. R1 has priority 100, R2 has 50 and R3 has 0, each set with `ipv6 ospf priority`. In a fresh election R1 becomes DR and R2 becomes BDR. R3 is a DROTHER whatever its RID. If R1 fails, R2 is promoted to DR and the segment has no BDR, because R3 is not eligible. When R1 returns it becomes BDR, not DR: R2 keeps the role it holds. Had all three kept priority 1, the RIDs would decide, making 3.3.3.3 the DR and 2.2.2.2 the BDR.
 
 A link with exactly two routers has no use for a DR. Configure `ipv6 ospf network point-to-point` on both ends of the direct R1–R3 link. The routers skip the election, and the neighbor shows as `FULL/ -`, where the dash means that no DR or BDR role applies. Keep broadcast on the shared segment with three routers.
+
+**Try it.** On the shared segment R1 has priority 100, R2 has 50 and R3 has 0. (a) Who is DR and who is BDR after a fresh election? (b) R1 fails. Which roles exist now? (c) R1 comes back, still at priority 100. Does it become DR again? (d) Suppose instead that all three had priority 1, with RIDs `1.1.1.1`, `2.2.2.2` and `3.3.3.3`. Who would be DR and BDR, and do the IPv6 addresses matter? (e) On a segment with four routers, two DROTHERs stay at `2WAY` with each other. Is that a fault? (f) What does `FULL/ -` tell you about a link?
+
+:::solution
+(a) R1 is DR and R2 is BDR. R3, at priority 0, can be neither.
+
+(b) R2 is promoted to DR. There is no BDR, because R3 is the only other router and it is not eligible.
+
+(c) No. There is no preemption, so R2 stays DR. The BDR role is free, and R1 takes that.
+
+(d) `3.3.3.3` would be DR and `2.2.2.2` BDR. A priority tie goes to the highest router ID. IPv6 addresses play no part.
+
+(e) No. A DROTHER becomes Full only with the DR and the BDR. A stable 2-Way between two DROTHERs is normal.
+
+(f) The neighbor is Full on a point-to-point link, where no DR or BDR is elected.
+:::
 
 ## Cost and advertised prefixes
 
@@ -275,6 +307,22 @@ R1(config-if)# end
 
 Here the interface command is `ospfv3 10 ipv6 area 0`, and you verify with `show ospfv3 neighbor` and `show ospfv3 interface`. The lab uses classic syntax and ends with a paper translation into this form.
 
+**Try it.** (a) A new IPv6-only router, R4, joins the shared segment on Gi0/0 with process 40 and RID `4.4.4.4`. Write the classic commands it needs. (b) R1's LAN interface Gi0/2 is in area 0 and passive. Is its prefix advertised? Are Hellos sent on it? (c) A router has `passive-interface default` and no `no passive-interface` line. What do you see in its neighbor table? (d) R1 uses process 10 and R2 uses process 20. Does that stop the adjacency? (e) An interface has an IPv6 address and no `ipv6 ospf` command. Is its prefix in OSPF? (f) Translate `ipv6 ospf 10 area 0` and `show ipv6 ospf neighbor` into the address-family syntax.
+
+:::solution
+(a) `ipv6 unicast-routing`, then `ipv6 router ospf 40` with `router-id 4.4.4.4`, then `ipv6 ospf 40 area 0` under `interface gigabitethernet0/0`. The router ID has to be typed, because the router has no IPv4 address to take it from.
+
+(b) The prefix is advertised. No Hellos are sent, so no neighbor can form on the LAN.
+
+(c) Nothing. Every interface is silent, so no adjacency forms anywhere.
+
+(d) No. The process ID is local to each router.
+
+(e) No. With no `network` statement, an interface without its own OSPFv3 command is outside OSPF.
+
+(f) `ospfv3 10 ipv6 area 0` on the interface, and `show ospfv3 neighbor`.
+:::
+
 ## Verify and troubleshoot
 
 Verify in the order OSPF builds things:
@@ -340,6 +388,22 @@ Each fault leaves its mark in one of these outputs. Use the check column to find
 A router ID changed on a running process takes effect after `clear ipv6 ospf 10 process`. The command drops that router's adjacencies. It does not win back the DR role, because the routers that stayed up keep their roles.
 
 With the build verified and the faults mapped to their checks, you have every skill the exam asks of OSPFv3. The list below is the version to rehearse.
+
+**Try it.** (a) The log shows `%OSPFv3-4-NORTRID` and the router has no neighbors. What is missing? (b) Two neighbors stay in ExStart. What do you compare? (c) A neighbor is Full on the direct link, and the routes across that link are missing. What do you check? (d) All neighbors are Full, and R3's LAN prefix is absent from R1's table. Where do you look? (e) In the row `3.3.3.3  0  FULL/DROTHER  ...  GigabitEthernet0/0`, what are `3.3.3.3` and `0`? (f) In `O 2001:DB8:30::/64 [110/11]`, what are 110 and 11?
+
+:::solution
+(a) A router ID. An IPv6-only router has no IPv4 address to derive one from. Enter `router-id` under the process.
+
+(b) The IPv6 MTU on both ends, with `show ipv6 interface`. Correct the MTU.
+
+(c) The `Network Type` on both ends in `show ipv6 ospf interface`. One end is broadcast and the other point-to-point.
+
+(d) On R3. Its LAN interface is down or has no `ipv6 ospf` command. `show ipv6 ospf interface brief` on R3 shows which interfaces are in OSPF.
+
+(e) `3.3.3.3` is the neighbor's router ID, not an address. `0` is its priority on that link, which keeps it from being DR or BDR.
+
+(f) 110 is the administrative distance of OSPF. 11 is the total cost of the path.
+:::
 
 ## Exam focus
 

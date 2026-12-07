@@ -5,7 +5,7 @@ title: Inter-VLAN routing
 subtitle: "Build gateways with router subinterfaces and SVIs, then follow a packet between them."
 part: switching
 domain: switching
-minutes: { lesson: 90, lab: 60 }
+minutes: { lesson: 100, lab: 60 }
 summary: "Route between VLANs using a router trunk or a multilayer switch. Distinguish management addressing from packet forwarding, verify gateway prerequisites, and interpret SVI and subinterface failures."
 objectives:
   v1: ["2.1.c"]
@@ -100,6 +100,22 @@ The suffix `.20` is a locally chosen subinterface number. It does not select VLA
 The parent interface has no IP address, but every subinterface depends on it: `shutdown` on Gi0/0 takes all three down, while `shutdown` on Gi0/0.20 affects only VLAN 20. A subinterface's state follows the parent, not the switch's trunk, so Gi0/0.20 shows up/up even if SW1 does not allow VLAN 20 or the subinterface has the wrong VLAN number.
 
 The native subinterface tells R1 that untagged frames belong to VLAN 99, matching SW1's native VLAN. It has no IP address because no hosts use VLAN 99. If the native VLAN needed a gateway, you would give this subinterface an address like the others.
+
+**Try it.** (a) Write the three lines that add a gateway for VLAN 30, `192.168.30.1/24`, on R1. (b) `Gi0/0.200` holds `encapsulation dot1Q 20`. Which VLAN does it serve? (c) What stops when `shutdown` is entered on Gi0/0? And on Gi0/0.20? (d) SW1 Gi0/1 is left in dynamic auto toward R1. What happens to the design? (e) SW1's trunk does not allow VLAN 20. What does `show ip interface brief` on R1 show for Gi0/0.20? (f) Why has Gi0/0.99 no IP address?
+
+:::solution
+(a) `interface gigabitethernet0/0.30`, then `encapsulation dot1Q 30`, then `ip address 192.168.30.1 255.255.255.0`. The encapsulation comes before the address.
+
+(b) VLAN 20. The number after the dot is only a label.
+
+(c) On Gi0/0, every subinterface goes down, so all inter-VLAN routing stops. On Gi0/0.20, only VLAN 20 loses its gateway.
+
+(d) It fails. A router does not speak DTP, so the port stays an access port and carries one VLAN untagged.
+
+(e) Still up/up. A subinterface follows its parent interface, not the switch's trunk, so this output cannot show the fault. `show interfaces trunk` on SW1 does.
+
+(f) No hosts use VLAN 99. The subinterface only tells R1 which VLAN untagged frames belong to.
+:::
 
 ### Walk the packet through router-on-a-stick
 
@@ -250,6 +266,22 @@ The list shows access ports only. Trunk ports and routed ports never appear in t
 A host can ping its own SVI gateway address while the switch is not forwarding between VLANs. Check `ip routing` and the routing table. Once routing is enabled, the switch uses destination-matching routes instead of `ip default-gateway`. A default route is one possible route for otherwise unmatched destinations, not a requirement for communication between directly connected VLANs.
 :::
 
+**Try it.** (a) Which three things must be true for an SVI to be up/up? (b) `interface vlan 30` has an address and `no shutdown`, and `show vlan brief` lists no VLAN 30. What state is the SVI in, and what corrects it? (c) PC-B, the only device in VLAN 20, is unplugged. What happens to Vlan20 and to the route for `192.168.20.0/24`? (d) Vlan1 reads `administratively down`. What corrects that? (e) Each PC pings its own SVI address, and neither reaches the other VLAN. What is the likely gap on DSW1? (f) A Layer 2 access switch has `ip default-gateway 192.168.99.1`. Does it route between its VLANs?
+
+:::solution
+(a) The VLAN exists and is active, the SVI is not shut down, and at least one port in that VLAN is up and forwarding.
+
+(b) Up in Status and down in Protocol. Create the VLAN with `vlan 30` and put a port in it. Another `no shutdown` changes nothing.
+
+(c) Autostate takes Vlan20 to up/down, and its connected and local routes leave the table. Traffic from PC-A for that subnet is dropped at DSW1.
+
+(d) `no shutdown` on the SVI. That wording means `shutdown` is configured.
+
+(e) `ip routing` is missing. Check it and the routing table.
+
+(f) No. That command serves the switch's own traffic, such as replies to an SSH session from another subnet.
+:::
+
 ## Routed ports and gateway designs
 
 A **routed port** puts an IP address directly on a physical switch interface. On a multilayer switch, `no switchport` turns a Layer 2 port into a routed port, which behaves like a router interface. It belongs to no VLAN, and its state depends only on its own link, not on other ports as an SVI's does.
@@ -299,6 +331,20 @@ The three methods side by side:
 | Up/up depends on | The parent physical interface | VLAN exists, SVI not shut, one VLAN port forwarding | Its own link |
 | Needs `ip routing` | No; routers route by default | Yes, to route between SVIs | Yes, to route through it |
 | Typical use | Small site, router with few ports | Campus distribution, many VLANs | Switch-to-router or switch-to-switch Layer 3 link |
+
+**Try it.** (a) Which command turns a switch port into a routed port, and how does the `switchport` display confirm it? (b) Which VLAN does a routed port belong to? (c) DSW1 pings R2's `10.0.12.1`, and PC-A cannot. Both links are up. Why? (d) Choose a design for each: a branch with one spare router port, a Layer 2 switch and three VLANs; a campus distribution switch with forty VLANs; the link from that switch to a router. (e) On which links are frames tagged in router-on-a-stick? And when both hosts sit on access ports of a routing switch?
+
+:::solution
+(a) `no switchport`. `show interfaces gigabitethernet1/0/24 switchport` then reads `Switchport: Disabled`.
+
+(b) None. It carries untagged frames and has its own IP address, as a router interface does.
+
+(c) R2 has no route back to `192.168.10.0/24`. DSW1's own ping comes from `10.0.12.2`, which R2 is connected to; PC-A's comes from a subnet R2 does not know.
+
+(d) Router-on-a-stick for the branch. SVIs for the distribution switch. A routed port for the link to the router.
+
+(e) In router-on-a-stick, on the trunk between the switch and the router. With both hosts on access ports of the routing switch, nowhere: the routing happens inside the switch.
+:::
 
 ## Verify and troubleshoot
 

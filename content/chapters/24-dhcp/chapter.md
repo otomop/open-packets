@@ -5,7 +5,7 @@ title: DHCP
 subtitle: Obtain, renew, and troubleshoot IPv4 leases across local and routed networks.
 part: services
 domain: infra
-minutes: { lesson: 100, lab: 45 }
+minutes: { lesson: 110, lab: 45 }
 summary: Explain DHCPv4 messages and lease state, configure IOS clients and a server, relay requests to a remote subnet, and isolate failures using client, relay, and server evidence.
 objectives:
   v1: ["4.3", "4.6"]
@@ -92,6 +92,22 @@ Whether the Offer and ACK are broadcast or unicast depends on the client. A clie
 
 :::trap Identify which DHCPREQUEST you are reading
 The Request in the initial exchange is a broadcast from `0.0.0.0`, sent before the client uses the offered address. A renewal Request is a unicast from the address the client already holds. The message name alone does not tell you its source, destination or purpose.
+:::
+
+**Try it.** A new PC joins a LAN that has two DHCP servers. (a) Name the four messages of the exchange in order, and say who sends each. (b) Give the Discover's source IP, destination IP, destination MAC and UDP ports. (c) Both servers send an Offer. How does each server learn which one the client chose? (d) Which option carries the chosen server, and which the address the client asks for? (e) In which field of the Offer is the proposed address? (f) Before it uses the address, the client sends an ARP request for it and a device answers. What does the client do?
+
+:::solution
+(a) Discover from the client, Offer from a server, Request from the client, Acknowledge from the server.
+
+(b) Source `0.0.0.0`, destination `255.255.255.255`, destination MAC `ffff.ffff.ffff`, UDP source port 68 and destination port 67.
+
+(c) The Request is a broadcast, so both servers hear it. The server that was not chosen returns its offered address to its pool.
+
+(d) Option 54, the server identifier, carries the chosen server. Option 50 carries the requested address.
+
+(e) In yiaddr, "your IP address". The mask, gateway, DNS server and lease time travel as options.
+
+(f) It sends a DHCPDECLINE to the server and starts again with a Discover.
 :::
 
 ## Follow renewal and lease expiry
@@ -272,6 +288,22 @@ On a Layer 3 switch the client-facing interface is the SVI of the client VLAN, s
 
 Chapter 16's DHCP snooping can add **option 82**, relay-agent information that identifies where a request entered the network. It is separate from giaddr. An IOS server rejects a request that carries option 82 while giaddr is still zero unless it is configured to trust it. This chapter's lab uses no snooping, so option 82 does not appear.
 
+**Try it.** Clients in `10.10.10.0/24` sit behind R1 Gi0/0, `10.10.10.1`. The server is R2 at `10.10.20.2`. (a) Write the relay command and say which interface takes it. (b) What does R1 write into giaddr, and what does R2 use it for? (c) Which UDP ports does the relayed Discover use between R1 and R2? (d) R2 can ping `10.10.20.1` and has no route to `10.10.10.0/24`. What do the clients see? (e) The clients move to VLAN 10 on a Layer 3 switch. Where does the helper address go? (f) Does `ip helper-address` forward DHCP only?
+
+:::solution
+(a) `ip helper-address 10.10.20.2` on R1 Gi0/0, the interface that receives the clients' broadcasts. On the server-facing interface it would do nothing.
+
+(b) `10.10.10.1`, the address of the interface where the broadcast arrived. R2 uses it to pick the pool for `10.10.10.0/24` and as the destination of its reply.
+
+(c) 67 to 67. Only the client's own messages come from port 68.
+
+(d) No lease. R2 receives the Discovers and sends Offers to `10.10.10.1`, and they cannot be delivered. A new Windows client ends on a `169.254.x.x` address.
+
+(e) On `interface vlan 10`, the SVI of the client VLAN.
+
+(f) No. By default it forwards broadcasts to eight UDP ports, among them TFTP (69) and DNS (53).
+:::
+
 ## Verify and troubleshoot
 
 Work from the client toward the server, one stage at a time.
@@ -307,6 +339,22 @@ Read each column. `IP address` is the leased address. The client ID `0100.1122.3
 After you correct a pool option, existing clients keep the old value until they renew. Renew the client, then test again.
 
 A working lease gives the host a DNS server to ask. Whether that server returns the right answer is the next chapter's subject.
+
+**Try it.** Give the likely cause of each. (a) PCs that were on since the morning work, and every PC started after lunch has a `169.254.x.x` address. (b) A PC has a lease, pings hosts in its own subnet and reaches nothing beyond it. (c) A PC in VLAN 10 receives an address from VLAN 20's subnet. (d) A binding shows client ID `0100.5056.be1a.2b`. Which MAC address is the host's? (e) R3 Gi0/0 uses `ip address dhcp`. What does `show ip interface brief` show in the Method column, and what is the distance of the default route it learns? (f) You correct the `dns-server` line in the pool, and a client still has the old value. Why?
+
+:::solution
+(a) The helper address was removed or sits on the wrong interface. Existing clients renew by routed unicast, so they keep working. A new client has to broadcast, and nothing relays it.
+
+(b) A wrong `default-router` in the pool. Compare the client's gateway with the pool.
+
+(c) The switch port is in the wrong access VLAN. Check `show vlan brief` on the access switch.
+
+(d) `0050.56be.1a2b`. Drop the leading `01`, which is the hardware type for Ethernet, and regroup the rest into fours.
+
+(e) `DHCP`. The default route has administrative distance 254, so any default route you configure yourself is preferred.
+
+(f) A client keeps the old options until it renews. Renew the client, then test again.
+:::
 
 ## Exam focus
 
