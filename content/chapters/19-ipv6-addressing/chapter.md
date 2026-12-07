@@ -398,6 +398,26 @@ Three faults account for most problems at this level:
 
 Test with numeric addresses first so that DNS cannot hide an addressing problem. With these checks you can explain every address an IPv6 interface shows and where it came from, which is what the exam focus below asks of you.
 
+**Try it.** Use R1's outputs above. (a) In `show ipv6 interface gigabitethernet0/0`, which joined group and which two `ND router advertisements` lines show that R1 is acting as an IPv6 router? (b) The last line reads `Hosts use stateless autoconfig for addresses.` What does that say about the M flag, and how do hosts get their addresses? (c) R1 has two addresses on Gi0/0 but only one solicited-node group, `FF02::1:FF00:1`. Why? (d) Which two routes does the address `2001:db8:acad:1::1/64` put in the routing table? (e) A PC set to automatic addressing shows only an `fe80` address. Name three things to check on the router. (f) `show ipv6 neighbors` shows a target as `INCMP`, and pings to it fail. What does that mean? Is `STALE` a fault? (g) An address is tagged `[DUP]`. What happened, and does IOS use the address? (h) You type `ping fe80::2` on R1. What does IOS ask for, and why?
+
+:::solution
+(a) `FF02::2`, the all-routers group, and the lines `ND router advertisements are sent every 200 seconds` and `ND router advertisements live for 1800 seconds`. They appear only when `ipv6 unicast-routing` is configured.
+
+(b) The M flag is clear, so hosts build their own addresses with SLAAC.
+
+(c) Both addresses end in `::1`, so they share one solicited-node group.
+
+(d) The connected route `C 2001:DB8:ACAD:1::/64` and the local route `L 2001:DB8:ACAD:1::1/128`.
+
+(e) `ipv6 unicast-routing`, the state of the interface, and its global /64 address.
+
+(f) A Neighbor Solicitation has gone unanswered. If the state persists, no device on that link owns the address. `STALE` is not a fault: it is normal for an idle neighbor.
+
+(g) Duplicate address detection found another device using the address. IOS will not use it.
+
+(h) The output interface, because the same `fe80::` address can exist on every link.
+:::
+
 ## Exam focus
 
 Practice these without a calculator:

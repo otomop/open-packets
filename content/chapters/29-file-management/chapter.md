@@ -114,7 +114,27 @@ Directory of flash0:/  ← the real file system behind the flash: alias
 
 Each line reads left to right: an index number, the permissions (`-rw-` is a readable, writable file; a `d` in front marks a directory), the size in bytes, the date and time the file was last written, and the name. The date is only as good as the router's clock when the file was written, which is one reason Chapter 27 sets NTP. Total minus free is a little more than the two files add up to, because the file system allocates space in whole blocks. Before copying in a new image, compare its size with the free figure on the last line.
 
-Not everything is in startup-config. A switch keeps its VLANs in the file `vlan.dat` in flash, and SSH keys and certificates are stored separately, so a full backup of a device includes those as well. Older Catalyst switches hold the startup configuration itself as the file `config.text` in flash.
+Not everything is in startup-config. A switch keeps its VLANs in the file `vlan.dat` in flash, and the RSA key pair that SSH uses is stored outside the configuration file, so a full backup of a device includes those as well. Older Catalyst switches hold the startup configuration itself as the file `config.text` in flash.
+
+**Try it.** Use the two outputs above. (a) Which command lists the file systems of a device, and what does the asterisk mark? (b) In this output, are `flash:` and `flash0:` two separate stores? (c) A new image is 120,000,000 bytes. Does it fit in flash? Is free space the only thing to check? (d) `tftp:` is listed in `show file systems`. Is it local storage? (e) In the first line of `dir flash:`, what are `-rw-` and `75993844`? (f) The image file is in flash. Does that prove R1 is running it, and which command tells you? (g) You back up a switch's startup-config. Name two things that the backup does not contain. (h) Why type the prefix even when the default file system is the one you want?
+
+:::solution
+(a) `show file systems`. The asterisk marks the default file system, the one a command uses when you leave the prefix out.
+
+(b) No. `flash:` is an alias of `flash0:`, so both names reach the same storage.
+
+(c) Yes: 120,000,000 bytes is less than the 180,000,000 free. No: the release notes also state how much RAM the software needs and which models it supports.
+
+(d) No. It is remote transfer access, not a local disk.
+
+(e) `-rw-` is the permissions, a readable and writable file. `75993844` is the size in bytes.
+
+(f) No. `show version` names the running image.
+
+(g) The VLANs, which are in `vlan.dat` in flash, and the RSA key pair that SSH uses, which is stored outside the configuration file.
+
+(h) So that you always know where a file went. Prefixes also differ between models.
+:::
 
 ## Read a copy operation from left to right
 

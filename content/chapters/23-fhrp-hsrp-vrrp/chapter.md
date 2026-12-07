@@ -83,6 +83,26 @@ An FHRP protects only the host's first hop. It does not copy routes between rout
 
 CCNA v1.1 asks you to describe the purpose, functions and concepts of FHRPs. CCNA v2.0 asks you to interpret the operational status of HSRP and VRRP. The configuration is here because building a group is the quickest way to understand its output; you do not need to memorize every optional command.
 
+**Try it.** Use Fig 23.1. (a) Which address is PC-A's default gateway, and which router owns it? (b) PC-A sends an ARP request for `192.168.10.1`. Which routers receive it, which one replies, and with which MAC address? (c) PC-A pings `203.0.113.10`. What are the destination IP address and the destination MAC address of the frame that PC-A sends? (d) R1 fails and R2 takes over. What has to change on PC-A? (e) How does SW1 know which port leads to the virtual MAC address? (f) R2 takes over, but R2 has no route to `203.0.113.0/24`. Does the FHRP repair that? (g) Why is the problem not solved on the hosts? (h) Give HSRP's defaults for priority, Hello time, hold time and preemption. How does VRRP's preemption default differ?
+
+:::solution
+(a) `192.168.10.1`, the virtual IP. No single router owns it. R1 and R2 share it, and one of them at a time answers for it.
+
+(b) Both routers receive it. Only the forwarding router, R1, replies, and it gives the virtual MAC `0000.0c07.ac01`, not its own.
+
+(c) The destination IP address is `203.0.113.10`. The destination MAC address is the virtual MAC, `0000.0c07.ac01`. The virtual IP is only a next hop and is not in the packet.
+
+(d) Nothing. R2 starts using the same virtual IP and virtual MAC, and PC-A loses a few packets.
+
+(e) SW1 learned the virtual MAC on R1's port from the Hellos that R1 sends.
+
+(f) No. An FHRP protects only the host's first hop and does not copy routes. Each router needs its own route to the destination, and the far end needs a route back.
+
+(g) A host stores one default gateway and runs no routing protocol to learn another. Changing hundreds of hosts after every router failure is not practical.
+
+(h) Priority 100, Hello 3 seconds, hold 10 seconds, preemption disabled. In VRRP, preemption is enabled by default.
+:::
+
 ## HSRP groups and role selection
 
 **Hot Standby Router Protocol (HSRP)** is Cisco's own FHRP. Routers that share a virtual gateway are configured with the same **group** number on their LAN interfaces. In each group one router is **Active**: it answers ARP for the virtual IP and forwards the hosts' traffic. One router is **Standby**: it listens for the Active router's Hello messages and takes over if they stop. Any further routers in the group wait and listen. The Standby is still a working router; it just does not answer for the virtual address.

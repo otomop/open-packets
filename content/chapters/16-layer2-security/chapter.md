@@ -64,6 +64,24 @@ Take MAC flooding as an example of the first row. [Ethernet switching](#/chapter
 
 A rogue DHCP server or rogue RA attacks the hosts instead of the switch: a client that accepts the rogue's Offer sends its traffic to whatever default gateway the rogue supplied.
 
+**Try it.** (a) An attacker fills the MAC address table with invented source addresses. What does the switch then do with a frame for a host it has not learned, and which control stops the attack? (b) A laptop on an access port starts to answer DHCP requests. Which control blocks its replies, and which ports do you trust? (c) A host sends forged ARP replies that claim the gateway's address. Which control inspects them? Does port security help? (d) Storm control is dropping broadcasts on a port. Is the underlying problem solved? (e) A rogue IPv6 router sends RAs. Which control stops them, and does DHCP snooping help? (f) On an untrusted port, how many ARP packets per second does DAI allow by default? (g) Which three controls does CCNA v1.1 list directly, and which two are explicit v2.0 topics?
+
+:::solution
+(a) It floods the frame to every port in the VLAN, including the attacker's. Port security stops the attack, with a limit of one or two source addresses on the access port.
+
+(b) DHCP snooping. Every port is untrusted by default. Trust only the ports where the real server's replies enter, on every switch along the reply path.
+
+(c) Dynamic ARP Inspection. Port security does not help: it counts source MAC addresses and never looks inside an ARP message.
+
+(d) No. Storm control drops the excess, but the loop or faulty device is still there.
+
+(e) RA guard. DHCP snooping does nothing for IPv6.
+
+(f) 15, measured over a 1-second burst interval. A trusted port has no limit.
+
+(g) v1.1 lists port security, DHCP snooping and DAI. Storm thresholds and RA guard are explicit v2.0 topics.
+:::
+
 ## Limit source MAC addresses with port security
 
 **Port security** answers one question: which source MAC addresses may send frames into this port, and how many? The switch keeps the permitted addresses as **secure MAC addresses**. A **violation** occurs when the port already holds its maximum and a frame arrives from a new source, or when an address secured on one port appears on another secure port in the same VLAN.

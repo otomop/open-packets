@@ -161,6 +161,26 @@ One variation appears in the lab: an interface with a /32 mask, such as a loopba
 
 Recognize `D`, `R` and `B` when they appear in exhibits. The configuration work in this course is static routing and single-area OSPF only.
 
+**Try it.** (a) Name the source behind each code: `C`, `L`, `S`, `O`, `O IA`, `D`, `R`, `B`. (b) What does the `*` in `S*` mean? (c) R1's GigabitEthernet0/3 is configured with `172.16.9.1 255.255.255.0` and is up/up. Write the two routes that IOS installs. (d) One packet arrives for `172.16.9.1` and another for `172.16.9.77`. Which line does each match, and what does R1 do with each? (e) The cable on GigabitEthernet0/3 is unplugged. What happens to the two routes? Is the address still in the running configuration? (f) An interface has an address but is administratively down. Does the table hold a `C` route for it? (g) A loopback is configured with `10.255.0.1 255.255.255.255`. How many lines does it normally show, and why? (h) An exhibit shows a route with the code `O E2`. What kind of route is it?
+
+:::solution
+(a) Connected, local, static, OSPF intra-area, OSPF inter-area, EIGRP, RIP and BGP.
+
+(b) The route is a candidate default.
+
+(c) `C 172.16.9.0/24 is directly connected, GigabitEthernet0/3` and `L 172.16.9.1/32 is directly connected, GigabitEthernet0/3`.
+
+(d) `172.16.9.1` matches the `L` line, the longest prefix, and is handed to the router itself. `172.16.9.77` matches only the `C` line and is sent out GigabitEthernet0/3.
+
+(e) Both routes disappear. The address stays in the running configuration.
+
+(f) No. The route needs an address and an up/up interface.
+
+(g) One `C` line, because its subnet and its address are the same /32.
+
+(h) An OSPF external route, brought into OSPF from another source.
+:::
+
 ## Compare sources with administrative distance
 
 Suppose OSPF and RIP both offer a route to `10.50.0.0/16`. Their metrics cannot settle the choice, because OSPF counts cost and RIP counts hops. So IOS ranks the sources themselves. **Administrative distance**, or **AD**, is a number from 0 to 255 that says how much a router trusts a route source, and the lowest number wins. AD is local to the router: it is never advertised to neighbors, and an administrator can change it. In an exhibit, believe the number in the brackets over the default you memorized.

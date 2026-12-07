@@ -306,6 +306,26 @@ PC-A's address now appears in VLAN 10 beside R1's. Ping the gateway from PC-A, t
 
 The exam tests these tools one at a time rather than as a full diagnosis: reading ping and traceroute symbols, interface states and counters, and syslog severities. The list below collects what you must know exactly.
 
+**Try it.** (a) In the first diagnosis, R1's ping from `10.0.99.1` succeeds and its ping from `10.0.10.1` fails. Both take the same forward path. What does the difference tell you? (b) The trace from PC-A shows no answer after hop 1. Does it show whether the probes or their replies are being lost? (c) R2 answers a ping from `10.0.99.1` but cannot reply to `10.0.10.50`. Why? (d) After the route is added on R2, which tests do you run, and in which order? (e) In the second diagnosis, which hypothesis is tested first, and what does it predict in `show mac address-table`? (f) Why ping from PC-A before you read the MAC address table? (g) R1's `show arp` still lists `10.0.10.50` with PC-A's MAC address. Does that prove that the two can talk now? (h) Which four steps did both diagnoses share?
+
+:::solution
+(a) The fault is on the return path. R2 can reach the transit subnet but not `10.0.10.0/24`.
+
+(b) No. It shows only that R1 is the last router that answered, so the fault is at R1 or beyond it. The two sourced pings separate the forward path from the return path.
+
+(c) `10.0.99.0/30` is connected to R2. R2 has no route to `10.0.10.0/24` and no default route, so it has nowhere to send the reply.
+
+(d) Repeat the sourced ping on R1. Then test from PC-A by address, by name and with the application itself.
+
+(e) That PC-A and R1 are not in the same VLAN. It predicts that SW1 learns their two MAC addresses in different VLANs.
+
+(f) So that the switch has a fresh frame from PC-A to learn from.
+
+(g) No. IOS keeps an ARP entry for four hours by default, and this one was learned before the port was moved. It shows that the two devices once talked.
+
+(h) Narrow the symptom to one segment, state a hypothesis that predicts a table entry, make one change, and test from the client.
+:::
+
 ## Exam focus
 
 - IOS ping symbols: `!` reply, `.` timeout, `U` destination unreachable. Defaults: five 100-byte packets, two-second timeout.
