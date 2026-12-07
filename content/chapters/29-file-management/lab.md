@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["1 × ISR 2911 (R1)", "1 × Catalyst 2960 (SW1)", "1 × Server-PT (SRV1)"]
 minutes: 45
 ---
-Practice revised November 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **The core lab, Steps 1–7, takes about 45 minutes in Packet Tracer:** inspect file systems, back up and restore a configuration with TFTP and FTP, and stage a new image in flash without activating it. **The optional extension, Steps 8–10, adds about 30 minutes:** boot the staged image with `boot system`, use the configuration register to recover a password, and read an SCP and an SFTP transfer. Packet Tracer does not run SCP or SFTP, so Step 10 gives you real output to interpret.
+Practice revised November 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks. **The core lab, Steps 1–7, takes about 45 minutes in Packet Tracer:** inspect file systems, back up and restore a configuration with TFTP and FTP, and stage a new image in flash without activating it. **The optional extension, Steps 8–10, adds about 30 minutes:** boot the staged image with `boot system`, use the configuration register to recover a password, and read an SCP and an SFTP transfer. Packet Tracer does not run SCP or SFTP, so Step 10 gives you real output to interpret. Steps 1–9 and Challenge tasks 1 and 2 were run in Packet Tracer 9.0.1, and the output quoted in them is what its 2911 router and server print.
 
 Before each copy, write its source, destination, client, server and expected effect on running-config and startup-config. After it, verify the destination rather than trusting the success message.
 
@@ -36,7 +36,7 @@ R1# copy running-config startup-config
 Accept the destination filename with Enter. Save the project as `files-baseline.pkt` and continue in `files-working.pkt`.
 
 :::expected
-Gi0/0 is up/up and the ping succeeds after the first reply is lost to ARP. The saved startup-config now contains the hostname, the interface address and an enable secret hash. The optional Step 9 uses that secret.
+Gi0/0 is up/up and the ping succeeds after the first reply is lost to ARP: it prints `.!!!!` and `Success rate is 80 percent (4/5)`. A new switch port needs about 30 seconds before it forwards, so if every echo fails, wait for the link lights to turn green and ping again. The save prints `Building configuration...` and `[OK]`. The saved startup-config now contains the hostname, the interface address and an enable secret hash. The optional Step 9 uses that secret.
 :::
 
 ```state
@@ -54,7 +54,11 @@ R1# show version
 Record three things: the prefix marked `*` as the default file system, the free bytes in `flash:`, and the image filename and configuration register that `show version` reports.
 
 :::expected
-Packet Tracer lists `flash0:`, `flash:` and `nvram:`: `flash:` is a disk with read-write flags and `nvram:` holds startup-config. Real IOS also lists network prefixes such as `tftp:` and `ftp:` with no size. `dir flash:` lists one `c2900-universalk9…bin` image. `show version` names the same file under "System image file is" and ends with `Configuration register is 0x2102`.
+Packet Tracer prints two rows. The first, marked `*`, is a `disk` with `rw` flags and the prefixes `flash0: flash:#`. The second is `nvram:`, which holds startup-config. Real IOS also lists network prefixes such as `tftp:` and `ftp:` with no size.
+
+`dir flash:` is headed `Directory of flash0:/`. It lists one image, `c2900-universalk9-mz.SPA.151-4.M4.bin`, of 33591768 bytes, and two small `sigdef` XML files. Its last line reads `255744000 bytes total (221896413 bytes free)`.
+
+`show version` names the running image under "System image file is" and ends with `Configuration register is 0x2102`; press the space bar at each `--More--`. Packet Tracer 9.0.1 prints that name as `flash0:c2900-universalk9-mz.SPA.151-1.M4.bin`, with `151-1` where flash has `151-4`. That is a slip in the simulator's text. The router is running the one image in flash, and the first line of `show version` says `Version 15.1(4)M4`. On a real router the two names match exactly.
 :::
 
 ```state
@@ -72,7 +76,7 @@ R1# copy running-config tftp:
 At the prompts, enter host `10.29.0.100` and destination `R1-before.cfg`. Answer each prompt on its own; do not paste the answers as commands.
 
 :::expected
-R1 prints `!!` and a byte count, and SRV1's TFTP file list now includes `R1-before.cfg`. R1 was the client sending the file; SRV1 was the server. Startup-config did not change. TFTP has no login and no encryption, so use it only on a trusted management network.
+The prompts are `Address or name of remote host []?` and `Destination filename [R1-confg]?`. R1 prints `Writing running-config...!!` and a byte count, `[OK - 749 bytes]` in the test run. SRV1's TFTP file list now includes `R1-before.cfg`, at the top, above the image files. R1 was the client sending the file; SRV1 was the server. Startup-config did not change. TFTP has no login and no encryption, so use it only on a trusted management network.
 :::
 
 ```state
@@ -107,7 +111,7 @@ R1# show ip interface brief
 ```
 
 :::expected
-The prompt changes back to `R1#`, and Loopback29 is still listed until you remove it by hand. A successful transfer and a restored hostname do not prove the device now matches the backup exactly.
+The copy asks for the host, then `Source filename []?` and `Destination filename [running-config]?`, and ends with `[OK - 749 bytes]`. The prompt changes back to `R1#` at once. `show ip interface brief` still lists `Loopback29`, with Status `up` and Protocol `up`, until you remove it by hand. A successful transfer and a restored hostname do not prove the device now matches the backup exactly.
 :::
 
 ```state
@@ -116,7 +120,7 @@ The prompt changes back to `R1#`, and Loopback29 is still listed until you remov
 
 ## Step 5: Back up with FTP and meet an authentication fault
 
-In SRV1 → Services → FTP, confirm FTP is on and add user `filelab`, password `FileLab2026!`, with Write, Read and List permissions. Click Add. Then configure R1's FTP client with a wrong password:
+In SRV1 → Services → FTP, confirm FTP is on and add user `filelab`, password `FileLab2026!`, with Write, Read and List permissions. Click Add. The new row shows `RWL` under Permission. The server already has an account named `cisco`; leave it alone. Then configure R1's FTP client with a wrong password:
 
 ```ios R1
 R1# configure terminal
@@ -129,7 +133,7 @@ R1# copy running-config ftp:
 Enter host `10.29.0.100` and destination `R1-ftp.cfg`.
 
 :::expected
-The copy fails with a login error, and `R1-ftp.cfg` does not appear on SRV1. Ping still works, so the fault is in authentication, not in IP connectivity. The `ip ftp` commands set the credentials R1 uses as an FTP client; they do not make R1 an FTP server.
+The copy fails with a login error, and `R1-ftp.cfg` does not appear on SRV1. In Packet Tracer, R1 prints `Writing running-config...` and then an `%Error` line that ends `(No such Account)`. The simulator uses that wording for a wrong password as well as for an unknown user. Ping still works, so the fault is in authentication, not in IP connectivity. The `ip ftp` commands set the credentials R1 uses as an FTP client; they do not make R1 an FTP server.
 :::
 
 ```state
@@ -148,7 +152,9 @@ R1# copy running-config ftp:
 Use the same host and filename. Check SRV1's FTP file list, then run `show running-config | include ftp`.
 
 :::expected
-The copy succeeds and `R1-ftp.cfg` appears on SRV1. The running configuration shows the FTP password, so it is also inside the backup you just sent. FTP sends that password and the file in clear text over TCP 21 and a separate data connection.
+The copy succeeds and `R1-ftp.cfg` appears on SRV1, at the top of the FTP file list. R1 prints `[OK - 802 bytes]` in the test run: the file is larger than the TFTP backup because it now holds the two `ip ftp` lines. The FTP and TFTP pages keep separate lists, so `R1-before.cfg` is not shown on the FTP page.
+
+The filter prints `ip ftp username filelab` and the `ip ftp password` line with the password readable. The running configuration shows the FTP password, so it is also inside the backup you just sent. FTP sends that password and the file in clear text over TCP 21 and a separate data connection.
 :::
 
 ```state
@@ -171,7 +177,7 @@ R1# show version
 ```
 
 :::expected
-`dir flash:` lists both images, and free space has dropped by the size of the new one. `show version` still reports the original image: copying a file to flash does not activate it. On real equipment you would also run `verify /sha512 flash:FILENAME` and compare the result with the hash Cisco publishes for that download.
+In Packet Tracer 9.0.1 the copy prints two rows of `!` and `[OK - 33591768 bytes]` within a few seconds. `dir flash:` lists both images, `c2900-universalk9-mz.SPA.151-4.M4.bin` and `c2900-universalk9-mz.SPA.155-3.M4a.bin`, and free space has dropped by the size of the new one, from 221896413 to 188304645 bytes. `show version` still reports the original image: copying a file to flash does not activate it. On real equipment you would also run `verify /sha512 flash:FILENAME` and compare the result with the hash Cisco publishes for that download.
 :::
 
 This completes the core. If you stop here, run `copy running-config startup-config` on R1 and save the project as `files-core.pkt`.
@@ -196,7 +202,9 @@ R1# reload
 Use the exact filename you copied in Step 7. Confirm the reload. After R1 starts, log in with the enable secret and run `show version`.
 
 :::expected
-`show running-config` shows the `boot system` line, and after the reload `show version` reports the new image file and its release. The configuration survived because you saved it before reloading. If `boot system` names a file that is not in flash, the router tries the next boot source, which is why you check `dir flash:` first.
+`show running-config` shows the `boot system` line. Packet Tracer stores it as `boot system flash c2900-universalk9-mz.SPA.155-3.M4a.bin`, with a space where you typed the colon. `reload` asks `Proceed with reload? [confirm]`; press Enter. After the reload `show version` reports the new image file and its release: `System image file is "flash0:c2900-universalk9-mz.SPA.155-3.M4a.bin"` and `Version 15.5(3)M4a`.
+
+Wait for `Press RETURN to get started!` and for the interface messages to stop before you type `enable`. If the router misses the command and takes your next word as a hostname, it prints `Translating` and waits. Press Ctrl+Shift+6 to stop the lookup, then type `enable` again. The configuration survived because you saved it before reloading. If `boot system` names a file that is not in flash, the router tries the next boot source, which is why you check `dir flash:` first.
 :::
 
 ```state
@@ -236,7 +244,9 @@ R1# ping 10.29.0.100
 Accept `running-config` as the destination of the first copy.
 
 :::expected
-Before the reload, `show version` ends with `0x2102 (will be 0x2142 at next reload)`. With 0x2142 the router ignores startup-config, so it boots as `Router` and `enable` asks for no password, yet `show startup-config` still holds the full saved configuration. Copying it into running-config restores the hostname and old secret, but Gi0/0 stays administratively down until you enter `no shutdown`, because the saved file has no `no shutdown` line to merge. After the new secret is saved, `show version` ends with `0x2142 (will be 0x2102 at next reload)`, so the next restart loads startup-config normally. Save `files-complete.pkt`.
+Before the reload, `show version` ends with `0x2102 (will be 0x2142 at next reload)`. `reload` asks `System configuration has been modified. Save? [yes/no]:`. Answer `no`, then press Enter at `[confirm]`. With 0x2142 the router ignores startup-config, so it offers the setup dialog, boots as `Router` and `enable` asks for no password, yet `show startup-config` still holds the full saved configuration. Copying it into running-config restores the hostname and old secret, but Gi0/0 stays administratively down until you enter `no shutdown`, because the saved file has no `no shutdown` line to merge: `show ip interface brief` lists Gi0/0 with its address and `administratively down`. After the new secret is saved, `show version` ends with `0x2142 (will be 0x2102 at next reload)`, so the next restart loads startup-config normally.
+
+If the last ping prints `.....`, SW1's port is still starting up after `no shutdown`. Wait about 30 seconds, until the link light is green, and ping again. In the test run a further `reload` came up as `R1>`, accepted the new secret and reported `Configuration register is 0x2102`. Save `files-complete.pkt`.
 :::
 
 ```state
@@ -304,8 +314,8 @@ Start from `files-complete.pkt`, or from `files-core.pkt` if you stopped after t
 4. Which `show` command proves which image R1 is running, and why is `dir flash:` not enough?
 
 :::solution
-1. `copy running-config ftp:`, host `10.29.0.100`, destination `R1-after.cfg`. The existing `ip ftp` credentials are used. A new name keeps the earlier backup.
-2. `copy tftp: startup-config`, host `10.29.0.100`, source `R1-before.cfg`. It replaces the saved file only; running-config is unchanged until the next reload, when R1 loads it. Saving running-config before then would overwrite it again.
+1. `copy running-config ftp:`, host `10.29.0.100`, destination `R1-after.cfg`. The existing `ip ftp` credentials are used. A new name keeps the earlier backup. In Packet Tracer, `R1-after.cfg` then sits above `R1-ftp.cfg` in SRV1's FTP file list.
+2. `copy tftp: startup-config`, host `10.29.0.100`, source `R1-before.cfg`. It replaces the saved file only; running-config is unchanged until the next reload, when R1 loads it. Saving running-config before then would overwrite it again. In Packet Tracer the copy ends with `[OK - 749 bytes]`. `show startup-config` then begins `Using 749 bytes` and has no `boot system` line, while `show running-config | include boot` still shows it. When you have checked this, run `copy running-config startup-config` so that the saved file matches the router again.
 3. 0x2142 tells the router to ignore startup-config at boot; someone left it set after a password recovery. Enter `config-register 0x2102`, then `copy startup-config running-config` if you need the saved configuration now, and confirm `show version` shows 0x2102 for the next reload.
 4. `show version`, which names the system image file loaded at boot. `dir flash:` lists every stored image, including ones that are staged but not running.
 :::
