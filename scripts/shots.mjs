@@ -16,6 +16,9 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const base = (process.argv[2] ?? "http://127.0.0.1:5173").replace(/\/+$/, "") + "/";
 const WIDTH = 1440;
 const HEIGHT = 900;
+const CARD_WIDTH = 1200;
+const CARD_HEIGHT = 630;
+const CARD_ROUTE = process.argv[3] ?? "#/chapters";
 
 /** A first-run-complete learner, so the welcome dialog is not in the picture. */
 const progress = {
@@ -109,6 +112,16 @@ async function main() {
       await writeFile(path.join(out, file), Buffer.from(data, "base64"));
       console.log("wrote docs/" + file);
     }
+
+    // The link-preview image (og:image in index.html): 1200 × 630, served from public/.
+    await page("Emulation.setDeviceMetricsOverride", { width: CARD_WIDTH, height: CARD_HEIGHT, deviceScaleFactor: 1, mobile: false });
+    await run(`location.hash = ${JSON.stringify(CARD_ROUTE)}`);
+    await sleep(2500);
+    await run(`document.fonts.ready.then(() => window.scrollTo(0, 0))`);
+    await sleep(700);
+    const card = await page("Page.captureScreenshot", { format: "jpeg", quality: 88 });
+    await writeFile(path.join(root, "public", "social-card.jpg"), Buffer.from(card.data, "base64"));
+    console.log("wrote public/social-card.jpg");
     socket.close();
   } finally {
     browser.kill();
