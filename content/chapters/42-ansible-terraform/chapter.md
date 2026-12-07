@@ -5,7 +5,7 @@ title: "Ansible & Terraform"
 subtitle: "Build an inventory, run verified commands, and understand what a plan and its results mean."
 part: automation
 domain: aiops
-minutes: { lesson: 105, lab: 50 }
+minutes: { lesson: 115, lab: 50 }
 summary: "Recognize configuration management capabilities, use Ansible to collect IOS command output, and follow a local Terraform plan/apply cycle. Learn the setup, authentication, state, and verification checks that make the results useful."
 objectives:
   v1: ["6.6"]
@@ -111,6 +111,22 @@ Terraform is **declarative**: the files describe the objects that should exist, 
 
 Puppet and Chef are older configuration management tools. Unlike Ansible, each installs an agent on the managed device, and the agent pulls its configuration from a server. The current blueprints name only Ansible and Terraform.
 
+**Try it.** (a) Which tool fits each job: adding one NTP line to ten routers that already exist, and creating three virtual routers with their network in a cloud platform? (b) Ansible is agentless. What does that mean on an IOS router, and which port does the control node connect to? (c) Nobody runs the playbook for a month. Does a router check its own baseline in that time? (d) Which module is safe to repeat because it sends a line only when it is missing: `ios_config` or `ios_command`? (e) To change a server, a team builds a new one from the updated definition and removes the old one. What is that model called? (f) Which file syntax does each tool use?
+
+:::solution
+(a) Ansible for the NTP line: it configures devices that exist. Terraform for the virtual routers: it provisions objects from a declared end state.
+
+(b) Nothing is installed on the router. The control node logs in over SSH, TCP 22, as an administrator would.
+
+(c) No. Ansible is push based. The control node starts every run, by hand or from a scheduler, and nothing is enforced between runs.
+
+(d) `ios_config`. `ios_command` runs its commands every time.
+
+(e) Immutable infrastructure. Editing a running system in place is the mutable model.
+
+(f) Ansible playbooks are YAML. Terraform configuration is HCL.
+:::
+
 ## The control node and inventory
 
 The **control node** holds Ansible, its Python runtime, the necessary collections, and the files you execute. Use Linux, macOS, or a supported Linux distribution under **Windows Subsystem for Linux (WSL)** on Windows. Native Windows PowerShell is not an Ansible control node. A **collection** packages modules and plugins; `cisco.ios` supplies IOS modules and `ansible.netcommon` supplies shared networking support.
@@ -144,6 +160,22 @@ all:
 Authentication and privilege are separate. The account can log in successfully and still lack authorization for a particular command. For tasks that legitimately need privileged EXEC, IOS supports `ansible_become: true` with `ansible_become_method: enable` and the appropriate enable credential. Our collection task does not need configuration access, so it leaves escalation off. An account created with `privilege 15` starts in privileged EXEC and needs no enable step.
 
 Group variables apply to members of a group; host variables can provide individual addresses or exceptions. Keep the first exercise small enough that you can explain every inherited setting. A wrong group membership can target an unintended router even when the playbook itself is correct.
+
+**Try it.** Use the inventory above. (a) What is `r1`, and what is `10.42.0.2`? (b) Which group is `r1` in, and where do its connection settings come from? (c) A colleague wants to run Ansible from native Windows PowerShell. Will that work as a control node? (d) Which software does the lab install on R1? (e) Can a Packet Tracer router be a target? (f) The account logs in, and one `show` command is refused. Which two things does that separate?
+
+:::solution
+(a) `r1` is the inventory alias, the name Ansible uses for the host. `10.42.0.2`, in `ansible_host`, is the address it connects to.
+
+(b) `branch_routers`. The settings under that group's `vars` apply to every member, so `r1` inherits the connection type, the platform, the user and the rest.
+
+(c) No. Use Linux, macOS, or a Linux distribution under WSL.
+
+(d) None. The modules run on the control node and reach R1 over its ordinary SSH service.
+
+(e) No. Its simulated SSH cannot be reached from a control node outside Packet Tracer.
+
+(f) Authentication and privilege. The login succeeded; the account is not authorized for that command.
+:::
 
 ## Reading and running a playbook
 
@@ -302,6 +334,22 @@ For a setting inside an interface section, `parents` identifies the section, whi
 `ios_command` always reports `ok`, never `changed`, whatever commands you give it. An EXEC command such as `clear counters` or `reload` alters the device without entering configuration mode, and the recap still says `changed=0`. Approve the command list itself.
 :::
 
+**Try it.** (a) A play selects `branch_routers`, which holds `r1` and `r2`. Which hosts run with `--limit r1`? With `--limit r3`, where `r3` is only in `core_routers`? (b) `--syntax-check` passes. Does that show the interface named in a task exists on the router? (c) The NTP task reports `changed` on Monday, `ok` on Tuesday and `changed` again on Friday. What happened between Tuesday and Friday? (d) A playbook that uses only `ios_command` sends `clear counters`, and the recap reads `changed=0`. Was the router altered? (e) What do `--check` and `--diff` add to a review? (f) A device password is stored in a file encrypted with Ansible Vault. Is the Vault password the same secret?
+
+:::solution
+(a) `r1` only. With `--limit r3`, no host at all: the limit narrows the play's own selection and never adds a host to it.
+
+(b) No. It checks the YAML and the playbook's structure. It knows nothing about the router.
+
+(c) Someone removed the line from the router, or it was lost. Friday's run found it missing, put it back and reported the drift as `changed`.
+
+(d) Yes. `ios_command` always reports `ok`, whatever it sends. Read the command list, not the recap.
+
+(e) `--check` is a dry run: supporting modules report what they would change. `--diff` shows the lines they would add or remove. Both are previews.
+
+(f) No. The Vault password unlocks the file. The device password is a value inside it.
+:::
+
 ## Terraform configuration, providers, and state
 
 Terraform's core workflow is three commands: `terraform init` prepares the directory and downloads providers, `terraform plan` shows what would change, and `terraform apply` makes the change. The files are written in **HCL**, HashiCorp Configuration Language, in which blocks name objects and arguments assign values. A **provider** is the plugin that lets Terraform manage one platform through its API. A **resource address**, such as `terraform_data.lab_intent`, combines the resource type and the local name used in your configuration. A **backend** determines where state is stored; a local exercise uses `terraform.tfstate` in its working directory.
@@ -381,6 +429,24 @@ A plan marks creation with `+`, an in-place update with `~` and destruction with
 
 `terraform apply` without a saved plan normally asks for confirmation after showing its plan. Applying a saved plan file does not ask again; reviewing and choosing that file is the approval step. Generate a new plan after changing the intended configuration rather than assuming an older saved plan includes your edit.
 
+**Try it.** (a) Name Terraform's three core commands in order, with one phrase for each. (b) What do `+`, `~`, `-` and `-/+` mean in a plan? (c) You change `site` from `BR-01` to `BR-02` and run `terraform plan`. Which symbol do you expect, and what does the summary line say? (d) Right after a successful apply you run `terraform plan` again with no edits. What does it report? (e) Why must access to the state file be restricted? (f) A colleague wants to undo the last change with `terraform destroy`. What would it do? (g) `terraform validate` succeeds. Will the live platform accept the configuration?
+
+:::solution
+(a) `terraform init` prepares the directory and downloads providers. `terraform plan` shows what would change. `terraform apply` makes the change.
+
+(b) Create, update in place, destroy, and destroy then create a replacement.
+
+(c) `~`, an in-place update. `Plan: 0 to add, 1 to change, 0 to destroy.`
+
+(d) No changes. The managed object already matches the configuration, which is Terraform's form of idempotence.
+
+(e) State can contain sensitive values, and so can saved plan files.
+
+(f) It would plan and apply the removal of every resource Terraform manages there. It is not an undo of one change.
+
+(g) Not necessarily. `validate` checks that the configuration is consistent. It does not contact the platform.
+:::
+
 ## Interpreting results and finding failures
 
 The two-task collection play ends like this:
@@ -402,6 +468,20 @@ Read the error message before you diagnose. `UNREACHABLE` means Ansible could no
 Work up the layers: inventory host, address and route, SSH service, host key, credentials, privilege, platform setting, then command syntax. If manual SSH from the same control node works but Ansible fails, compare the account, address, `known_hosts` entry and inventory variables. `-vvv` shows more detail and can also show sensitive data, so review it before sharing. Never fix a host-key mismatch by turning host-key checking off; find out why the key changed.
 
 For Terraform, a successful apply means the provider completed its operations; test the service separately. A later `terraform plan` detects drift in the objects Terraform manages, and "No changes" means only that those objects match the configuration.
+
+**Try it.** (a) A recap reads `r1 : ok=3 changed=1 unreachable=0 failed=0`. How many tasks succeeded, and how many changed something? (b) What does `unreachable=1` tell you that `failed=1` does not? (c) SSH typed by hand from the control node works, and Ansible fails. What do you compare? (d) A play has five tasks and two hosts. Task 2 fails on `r1` only. What happens next on each host? (e) `terraform apply` finishes without error. Is the service it built working?
+
+:::solution
+(a) Three succeeded, and one of the three changed something. `changed` is counted inside `ok`.
+
+(b) That Ansible could not connect at all. `failed` covers many causes, and with `network_cli` it can include a wrong password, so read the error message.
+
+(c) The account, the address, the `known_hosts` entry and the inventory variables. `-vvv` shows what Ansible actually used.
+
+(d) Ansible stops running tasks on `r1` and carries on with tasks 3 to 5 on `r2`.
+
+(e) Not proven. The provider completed its operations. Test the service separately.
+:::
 
 ## Exam focus
 

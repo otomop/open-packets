@@ -5,7 +5,7 @@ title: "CDP & LLDP"
 subtitle: "Identify adjacent devices, verify both ends of a link, and correct network documentation."
 part: switching
 domain: switching
-minutes: { lesson: 70, lab: 50 }
+minutes: { lesson: 80, lab: 50 }
 summary: "Configure CDP and LLDP, interpret local and remote neighbor fields, assess cached evidence and management reachability, and build an accurate link inventory."
 objectives:
   v1: ["2.3"]
@@ -98,6 +98,22 @@ Here is what each looks like on SW1's console. In the first, someone set `switch
 
 Read each message as local port and its value first, then the neighbor, its port and its value in the same order. The first says SW1 Gi0/1 uses native VLAN 1 and SW2 Gi0/2 uses 99. The message repeats every time an advertisement arrives until the two ends agree, so a console that keeps printing it is a link that is still wrong. Both faults let the link come up and pass some traffic: untagged frames land in different VLANs at each end, or the half-duplex side sees late collisions and errors under load. Without CDP you would find them only from the symptoms.
 
+**Try it.** (a) On a new Cisco switch, is CDP on? How often does it send, and which holdtime does it advertise? (b) With default timers, R1's row shows `Holdtme` 155. How long ago did R1's last advertisement arrive? (c) R1 is unplugged. For how long, at most, does SW1 keep listing it? (d) A switch has `no cdp run`, and Gi0/1 has `cdp enable`. Does CDP run on Gi0/1? (e) SW1's console prints `Native VLAN mismatch discovered on GigabitEthernet0/1 (10), with SW2 GigabitEthernet0/2 (1)`. Which port uses which native VLAN, and does CDP correct it? (f) Someone sets `cdp timer 90` and `cdp holdtime 60`. What do the neighbors see?
+
+:::solution
+(a) Yes, globally and on every interface. It sends every 60 seconds and advertises a holdtime of 180 seconds.
+
+(b) 25 seconds ago: `180 − 155`.
+
+(c) Up to 180 seconds after its last advertisement. The entry counts down to zero and is then removed.
+
+(d) No. Both levels must permit it, and the interface command cannot override the global one.
+
+(e) SW1 Gi0/1 uses native VLAN 10 and SW2 Gi0/2 uses VLAN 1. The local port and its value come first. CDP only reports the mismatch; you correct whichever end differs from the design.
+
+(f) The entry expires after 60 seconds and comes back when the next advertisement arrives 30 seconds later, over and over. Keep the holdtime at about three times the timer.
+:::
+
 ## Configure and verify LLDP
 
 LLDP is the protocol to use when the network mixes vendors, or includes phones, APs and servers that speak it. A device appears only if it runs LLDP; a PC with no LLDP agent never appears, however well it answers ping.
@@ -152,6 +168,22 @@ Set side by side, the two protocols differ in a handful of facts the exam asks a
 | Interface commands | `cdp enable` | `lldp transmit`, `lldp receive` |
 | Switch capability code | `S` | `B` |
 | Phone extension | Built in | LLDP-MED |
+
+**Try it.** (a) Is LLDP running on a new Catalyst switch? Which command changes that? (b) SW1 lists SW2 in `show lldp neighbors`, and SW2 does not list SW1. Give two single settings, one on each switch, that would explain it. (c) A network has switches from two vendors. Which protocol shows them all? (d) Which letter marks a switch in the CDP table, and which in the LLDP table? What does `S` mean in LLDP? (e) An LLDP neighbor stops sending. How long does its entry last, and how many advertisements is that? (f) A phone learns its voice VLAN through LLDP-MED. Where was that VLAN configured?
+
+:::solution
+(a) No. LLDP is off by default, and `lldp run` in global configuration turns it on.
+
+(b) `no lldp transmit` on SW1's port, or `no lldp receive` on SW2's port. SW2 can learn SW1 only if SW1 transmits and SW2 receives.
+
+(c) LLDP, the IEEE standard. CDP is Cisco's own protocol.
+
+(d) `S` in CDP and `B`, for bridge, in LLDP. In LLDP `S` means station, an end host.
+
+(e) 120 seconds after the last advertisement, which is four intervals of 30 seconds. The entry survives three missed advertisements.
+
+(f) On the switch port, with `switchport voice vlan`. Discovery only carries the value to the phone.
+:::
 
 ## Read local and remote fields correctly
 
@@ -286,6 +318,20 @@ SW1(config-if)# no lldp receive
 
 Leave discovery on toward IP phones. A Cisco phone learns its voice VLAN from CDP, and other phones from LLDP-MED; with discovery off on its port, the phone ends up in the wrong VLAN.
 
+**Try it.** (a) Name three things a stranger's laptop learns from one CDP advertisement, and what each is useful for. (b) SW1 Gi0/3 faces a provider's device. Which three interface commands stop discovery on that port? (c) Why is `no cdp run` the wrong way to protect one external port? (d) A port has `no lldp transmit` and nothing else. What still happens on it? (e) Why should discovery stay on toward IP phones?
+
+:::solution
+(a) The IOS release, which points to published vulnerabilities. The management address, which is where to aim SSH or SNMP attempts. The native VLAN, which is where untagged frames land. The hostname and model come with them.
+
+(b) `no cdp enable`, `no lldp transmit` and `no lldp receive`.
+
+(c) It turns CDP off on every port, so the internal neighbor tables you use for documentation disappear as well.
+
+(d) The port stops advertising, but it still accepts the neighbor's LLDP advertisements and lists that neighbor.
+
+(e) A phone learns its voice VLAN from CDP or LLDP-MED. Without discovery it ends up in the wrong VLAN.
+:::
+
 ## Verify state, lifetime, and reachability separately
 
 The brief tables identify neighbors; the `detail` forms add everything else each advertisement carried, one block per neighbor. This is SW1's CDP entry for SW2, shortened:
@@ -347,6 +393,20 @@ When a table does not match what you expect, work from the symptom to a single c
 | Console repeats `%CDP-4-NATIVE_VLAN_MISMATCH` | `show interfaces trunk` on both ends | Different `switchport trunk native vlan` values on the two ends of a trunk |
 
 Each row narrows a missing or wrong entry to discovery settings, link state or a real configuration mismatch. The exam's questions on this objective are built from exactly these cases, so the list below is what to have fixed in memory.
+
+**Try it.** Name the likely cause and the check. (a) The link is up. SW2 lists SW1 in `show cdp neighbors`, and SW1 does not list SW2. (b) A server appears in `show lldp neighbors` and never in the CDP table. (c) The entry for SW2 shows the management address `192.168.12.12`, and a ping to that address fails. Is discovery at fault? (d) A switch was removed a minute ago and is still listed. (e) Two unrelated ports both list the Device ID `Switch`.
+
+:::solution
+(a) SW2 is not sending CDP on that port: `no cdp enable` on the port, or `no cdp run` on SW2. Compare `show cdp` and `show cdp interface` on both switches.
+
+(b) Nothing is wrong. The server runs LLDP only. `show lldp neighbors detail` shows its chassis ID and system name.
+
+(c) No. Discovery works at Layer 2 and needs no IP. Check SW2's SVI address, mask and VLAN, and the route to it.
+
+(d) The entry is a stale cache entry. Watch `Holdtme` count down to the end, or remove it now with `clear cdp table`.
+
+(e) Two devices have the same hostname, here the default one. Compare the platform, the management address and the chassis ID, then give each device its own name.
+:::
 
 ## Exam focus
 

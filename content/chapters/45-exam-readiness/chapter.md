@@ -5,7 +5,7 @@ title: Exam readiness
 subtitle: Check your skills against the right blueprint, rehearse unfamiliar tasks, and prepare for the appointment.
 part: capstone
 domain: none
-minutes: { lesson: 85, lab: 150 }
+minutes: { lesson: 95, lab: 150 }
 summary: Build an evidence-based revision plan, practise timed configuration and interpretation, and check the official exam and delivery requirements.
 objectives:
   v1: []
@@ -75,6 +75,20 @@ The site's track selection and Blueprint map show the lessons and practice for e
 {"type":"sequence","title":"Fig 45.1 — From objective to evidence","actors":["Blueprint","Practice","Review"],"steps":[{"from":0,"to":1,"label":"Choose the verb and topic","note":"For example: configure an IPv4 ACL"},{"from":1,"to":2,"label":"Record a new attempt","note":"Configuration plus allowed and denied traffic tests","accent":true},{"from":2,"to":1,"label":"Change the scenario and repeat","note":"Different subnet, direction or service"}],"caption":"A repeatable result on a changed scenario is stronger evidence than recognizing an answer you have memorized."}
 ```
 
+**Try it.** (a) Which v1.1 domain carries the most weight? Which two v2.0 domains do? (b) An objective begins "Configure and verify". Is rereading the lesson enough evidence for it? (c) Until which date is v1.1 the published track, and when does v2.0 begin? (d) Does Cisco publish a passing score or a fixed number of items? (e) You answered one tagged question on an objective and got it right. Is the objective covered?
+
+:::solution
+(a) In v1.1, IP Connectivity at 25%. In v2.0, Network Infrastructure and Connectivity, and Switching and Network Access, at 25% each.
+
+(b) No. "Configure and verify" calls for a built configuration with its state inspected. Rereading suits a "describe" objective at most.
+
+(c) v1.1 through 2 February 2027. v2.0 from 3 February 2027.
+
+(d) Neither. Plan with the 120 minutes and the blueprint, and take no percentage as a promise.
+
+(e) Not yet. One question tests one aspect. Answer several, and do the lab, before you rate yourself.
+:::
+
 ## Work through items deliberately
 
 Cisco publishes only a few facts about how the exam behaves, and you should plan with those alone. The appointment is 120 minutes. Cisco's exam tutorial shows the item formats: multiple choice with one answer or several, drag-and-drop, fill-in-the-blank, testlets (several questions about one scenario), simlets (questions you answer by running `show` commands on a simulated network) and simulations (configuration tasks). Cisco's introduction to performance-based items states that you cannot go back to an item once you move on. Cisco does not publish the number of items, the order of labs, the passing score or how partial credit works. Rules change, so read the current [exam page](https://www.cisco.com/site/us/en/learn/training-certifications/exams/ccna.html) and the exam tutorial in the week before your appointment.
@@ -131,6 +145,20 @@ Use a stall rule: when a question has had about 2 minutes and you are not conver
 
 On the real exam Cisco does not publish the item count, so pace with **remaining time divided by remaining items** whenever the screen shows both. For example, 60 minutes for 40 items averages 90 seconds each. That is a check, not a per-item budget: a one-fact question takes seconds and a lab several minutes.
 
+**Try it.** (a) In an Exam simulation you finish question 20 at minute 48. Are you ahead or behind, and by how much? (b) On the real exam the screen shows 50 minutes and 30 items left. What is the average per item? (c) A question has had 2 minutes, and you are still torn between two options. What does the stall rule tell you to do? (d) May you leave an item blank and come back to it? (e) Use the routing table in the previous section. Which entry forwards a packet to `10.1.3.130`? To `10.1.200.1`? To `8.8.8.8`?
+
+:::solution
+(a) Behind by 8 minutes. At 2 minutes a question, question 20 is due at minute 40. That is more than the five-minute margin, so shorten your stalls.
+
+(b) 100 seconds: `50 × 60 ÷ 30`.
+
+(c) Eliminate what you can, choose the better-supported option and move on.
+
+(d) No. You cannot go back, and an unanswered item cannot score. Answer every item before you advance.
+
+(e) `10.1.3.130` uses the static `/24` through `10.9.9.2`: the `/26` covers only `.64` to `.127`. `10.1.200.1` uses the OSPF `/16` through `10.9.9.1`. `8.8.8.8` matches only the default route, through `203.0.113.1`.
+:::
+
 ## Measure readiness with evidence
 
 Cisco does not publish its passing score, so no percentage can promise a pass. The 85% bar below is this course's own standard, not a Cisco figure. You are ready to book or keep the appointment when all three of these hold:
@@ -159,6 +187,20 @@ Match the evidence to the verb: a "describe" objective needs an explanation, a "
 A weighted summary, `sum(domain weight × level / 3)`, gives one planning number: v2.0 levels `2, 2, 3, 2, 1` give `(25×2 + 25×2 + 20×3 + 20×2 + 10×1)/3 = 70%`. It is **not a probability of passing**, and a good average can hide one skill you have never practised. To decide what to study first, rank by `domain weight × (3 − level)`: a 25% domain at level 1 scores 50, a 10% domain at level 2 scores 10, so the first deserves about five times the attention.
 
 Keep first attempts separate from repeats. A high score straight after reading the explanation measures short-term memory; wait a day or more, then try a changed example.
+
+**Try it.** (a) Four simulations in a row score 88%, 72%, 86% and 90%. After which one is the first condition met? (b) A v1.1 candidate rates the six domains, in the order of the blueprint table, at levels 3, 2, 2, 1, 2 and 1. Work out the weighted summary. (c) Is that number the chance of passing? (d) Which level is each: "built OSPF with the lab open beside me" and "solved a changed scenario, verified it and explained why the other answers were wrong"? (e) You score 95% on a set straight after reading its explanations. What has that measured?
+
+:::solution
+(a) After the fourth. 86% and 90% are the first two consecutive results of 85% or better. The 88% was followed by 72%, so it does not count.
+
+(b) `(20×3 + 20×2 + 25×2 + 10×1 + 15×2 + 10×1) ÷ 3 = 200 ÷ 3`, about 67%.
+
+(c) No. It is a planning number, and it can hide a skill you have never practised. The two level-1 domains are where to work.
+
+(d) Level 1, because the notes were open. Level 3.
+
+(e) Short-term memory. Wait a day or more and try a changed example.
+:::
 
 ## Review rules with their conditions
 
@@ -225,6 +267,20 @@ The second table lists what the lab devices refused. A refusal in Packet Tracer 
 | Reading a configuration | `show running-config interface`, filters such as `\| include` on `show startup-config`, and `terminal length 0` | [08](#/chapter/ios-essentials) |
 
 For each row of the first table, say the real-IOS result aloud without looking. For each row of the second, write the real command from memory, then check it against the lesson. These lists come from the labs that were run for this course on Packet Tracer 9.0.1; another version or device model may accept more or less, and the `?` key always shows what your own device offers.
+
+**Try it.** Give the real-IOS answer, the one the exam expects. (a) One end of a link is hard-set to full duplex and the other to half. What state is the link in, and which errors appear at each end? (b) A port on auto faces a port hard-set to 100 Mb/s full duplex. Which duplex does the auto port use? (c) The far end of a direct router-to-router Ethernet link is shut down. What does the near end show? (d) The TACACS+ key on a router is wrong, and the method list ends in `local`. Can a local account log in? (e) Packet Tracer refused `spanning-tree guard loop` in your lab. Is the command wrong?
+
+:::solution
+(a) Up/up and slow. Late collisions on the half-duplex end, CRC errors and runts on the full-duplex end.
+
+(b) Half duplex. It senses the speed, receives no duplex information and falls back to half, which creates the mismatch in (a).
+
+(c) `down` / `down`. It loses the signal.
+
+(d) Yes. A key mismatch returns ERROR, not FAIL, so IOS moves on to `local`.
+
+(e) No. A refusal in Packet Tracer says only that the simulator lacks the command. The exam can still show it or ask about it.
+:::
 
 ## Plan the final revision period
 

@@ -5,7 +5,7 @@ title: Network models
 subtitle: Use layers and addresses to follow one packet across a network.
 part: foundations
 domain: infra
-minutes: { lesson: 65, lab: 45 }
+minutes: { lesson: 75, lab: 45 }
 summary: Name the OSI and TCP/IP layers and the data unit at each, explain encapsulation, and say what a MAC address, an IP address and a port each identify. Follow one ping from a PC through a switch and a router to another LAN, and say which addresses change at each hop.
 sectionIds:
   "Where the layers live": where-the-layers-live-devices-and-commands
@@ -99,6 +99,22 @@ A **bit** is a 0 or 1; a **byte**, also called an **octet**, is eight bits. An I
 
 **ICMP** carries IP control and test messages. Ping sends an ICMP Echo Request and gets back an Echo Reply. ICMP rides directly inside IP, with no TCP or UDP header, so ping uses no port numbers.
 
+**Try it.** (a) Name the PDU at Layer 4 when TCP is used, at Layer 3 and at Layer 2. (b) Which OSI layers does the TCP/IP Application layer cover? Which does the Link layer cover? (c) Which address does a switch read to forward, and which does a router read? What does a hub read? (d) A frame arrives with EtherType `0x0806`. What is inside it? A packet arrives with protocol number 17. What is inside that? (e) How many bits long are a MAC address, an IPv4 address, an IPv6 address and a port number? (f) Why does an ARP message never cross a router?
+
+:::solution
+(a) Segment, packet and frame.
+
+(b) Application covers OSI Layers 5 to 7. Link covers Layers 1 and 2.
+
+(c) A switch reads the destination MAC address, and a router reads the destination IP address. A hub reads nothing and repeats the bits out of every port.
+
+(d) An ARP message. A UDP datagram.
+
+(e) 48, 32, 128 and 16 bits.
+
+(f) It travels directly inside an Ethernet frame and has no IP header. A router forwards IP packets, so there is nothing in it to route.
+:::
+
 ## Encapsulation and de-encapsulation
 
 **Encapsulation** means each layer wraps the data from the layer above with its own header as the data moves down toward the cable. For a web request using TCP over IPv4 over Ethernet, the host puts the request in a TCP segment, puts the segment in an IPv4 packet, and puts the packet in an Ethernet frame. The frame goes onto the wire as bits. **De-encapsulation** is the reverse at the receiver: each layer reads and removes its own header and passes the rest up, until the application gets the data.
@@ -136,6 +152,20 @@ Here is encapsulation with real values. PC-A (192.168.10.10) asks the web server
 ```
 
 At Server-B, de-encapsulation runs upward and every step is a check. The network card recalculates the FCS and drops the frame if it does not match. The destination MAC is its own, and EtherType `0x0800` says the content is IPv4. The destination IP is its own, and protocol 6 says the content is TCP. Destination port 80 belongs to the web server, which receives `GET / HTTP/1.1`. The reply reverses every pair: source port 80, destination port 49200, source IP 192.168.20.20, destination IP 192.168.10.10.
+
+**Try it.** (a) The HTTP request is 300 bytes of data. With the header sizes above and no options, how large is the segment, the packet and the frame? (b) Which field tells Server-B that the frame holds IPv4? That the packet holds TCP? That the data is for the web server? (c) Why does PC-A choose a source port such as 49200? (d) In PC-A's frame the destination MAC address is R1's and the destination IP address is Server-B's. Why are they different devices? (e) The network card's FCS calculation does not match the trailer. What happens to the frame?
+
+:::solution
+(a) Segment `300 + 20 = 320` bytes. Packet `320 + 20 = 340` bytes. Frame `340 + 14 + 4 = 358` bytes, counting the header and the FCS.
+
+(b) EtherType `0x0800`. Protocol number 6. Destination port 80.
+
+(c) So that the reply comes back to this browser and not to another program on PC-A. The server answers to that port.
+
+(d) The MAC address names the next device on this link, and Server-B is on another LAN, so the next device is the router. The IP address names the final host and stays the same for the whole journey.
+
+(e) The card drops it. The frame was damaged on the way, and nothing above Ethernet sees it.
+:::
 
 ## Local or remote: the host's first decision
 
@@ -232,6 +262,20 @@ The web request from the encapsulation section takes exactly this path. The only
 
 The exception you will meet later is NAT, which lets a router also rewrite IP addresses and ports (Chapter 26). Nothing on this path does that.
 
+**Try it.** Follow Server-B's Echo Reply back to PC-A, using the address table above. (a) On LAN-B, which source and destination MAC addresses and IP addresses does the frame carry? (b) On LAN-A, which does it carry? (c) Server-B starts the TTL at 128. Which TTL does PC-A see? (d) What does SW2 change in the frame? (e) On another path, two routers sit between a PC and a server. How many different frames carry one packet, and which TTL arrives if it started at 128?
+
+:::solution
+(a) MAC `00d0.ba2c.5e01` → `0001.9641.7a02`, from Server-B to its gateway, R1 Gi0/1. IP `192.168.20.20` → `192.168.10.10`.
+
+(b) MAC `0001.9641.7a01` → `0060.2f3e.1b22`, from R1 Gi0/0 to PC-A. The IP addresses are unchanged.
+
+(c) 127. R1 subtracted one.
+
+(d) Nothing. A switch forwards by the destination MAC address and leaves the frame as it is.
+
+(e) Three frames, one for each link. The TTL arrives as 126, because each router subtracts one.
+:::
+
 ## Where the layers live
 
 The walk shows where each layer does its work.
@@ -258,6 +302,20 @@ The layers give you an order of tests. Working bottom-up means proving the link 
 | PC-A pings 192.168.20.20 but the web page does not load | 4 to 7 | Is the web service running on Server-B, and listening on port 80 | Stopped application or a filter on TCP 80 |
 
 The last row is the important one: a successful ping proves Layers 1 to 3 in both directions and says nothing about the application, because ICMP uses no port.
+
+**Try it.** For each report on this chapter's topology, name the layer to suspect and the first check. (a) The port PC-A is plugged into has no link light. (b) PC-A pings `192.168.10.1` but not `192.168.20.20`. (c) PC-A pings `192.168.20.20`, and the web page still does not load. (d) PC-A pings another PC on its own LAN, but not `192.168.10.1`. Is PC-A's cable the problem? (e) Why test from the bottom layer upward?
+
+:::solution
+(a) Layer 1. Check that the cable is seated and of the right type, and that the switch port is enabled.
+
+(b) Layer 3. Check the default gateway on PC-A and on Server-B. If either is missing, one direction fails.
+
+(c) Layers 4 to 7. The ping proved Layers 1 to 3 both ways. Check that the web service is running on Server-B and listening on port 80.
+
+(d) No. The local ping already proved PC-A's cable and port. Check whether R1 Gi0/0 is up and has the address `192.168.10.1`.
+
+(e) Each layer relies on the one below it. Proving the link first, then the router, then the application means the first test that fails marks the fault.
+:::
 
 ## Exam focus
 

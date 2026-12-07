@@ -5,7 +5,7 @@ title: "TCP, UDP & ports"
 subtitle: How transport protocols deliver application data and identify the service at each end.
 part: foundations
 domain: infra
-minutes: { lesson: 85, lab: 60 }
+minutes: { lesson: 95, lab: 60 }
 summary: Compare TCP and UDP, follow connections and DNS exchanges, interpret ports and acknowledgments, and distinguish network reachability from application availability.
 objectives:
   v1: ["1.5"]
@@ -87,6 +87,22 @@ Read the columns from the device's own point of view: `Local Address` is this ho
 
 Operating systems pick ephemeral ports from the high numbers, though not always from exactly the dynamic range. When you read a capture, the high port marks the client that started the exchange and the low, well-known port names the service it asked for.
 
+**Try it.** (a) A segment has source port 443 and destination port 51000. Which end sent it, and which service is it likely to be? (b) Which IANA range holds port 22, port 8080 and port 60000? (c) PC-A opens three browser tabs to the same server on port 80. What tells the three connections apart? (d) In `netstat -an` on SRV1, a row reads local `192.168.40.20:80`, foreign `192.168.40.10:51514`. How does the same connection read on PC-A? (e) Are TCP 53 and UDP 53 the same endpoint? (f) List the five values of the five-tuple.
+
+:::solution
+(a) The server sent it, as a reply. The low port names the service, here HTTPS by convention, and the high port is the client's.
+
+(b) 22 is a system (well-known) port. 8080 is a user (registered) port. 60000 is in the dynamic range.
+
+(c) The client port. Each tab gets its own ephemeral port, so each connection has a different client socket.
+
+(d) Local `192.168.40.10:51514`, foreign `192.168.40.20:80`. Each host lists its own socket as local.
+
+(e) No. TCP and UDP have separate port spaces.
+
+(f) The transport protocol, the source IP address, the source port, the destination IP address and the destination port.
+:::
+
 :::trap A port assignment is not an application test
 Traffic to TCP `443` is consistent with HTTPS, but another program can use that port. **TLS (Transport Layer Security)** establishes a protected exchange above the transport; HTTPS is HTTP carried over such protection. A successful TCP connection does not prove that TLS negotiation, authentication, or the requested page works. Read ports together with the protocol exchange and the application's result.
 :::
@@ -118,6 +134,22 @@ UDP 192.168.40.20:53 -> 192.168.40.10:53211   DNS answer 192.168.40.20  ← answ
 ```
 
 Compare that with TCP, where three segments pass before the first byte of the request. If the query is lost, nothing in UDP notices: the DNS client waits, times out and sends the query again. The recovery is real, but it belongs to the application.
+
+**Try it.** (a) How large is the smallest TCP header, and how large is the UDP header? (b) An application writes 200 bytes and then 300 bytes to a TCP connection. Does the receiver get two messages? (c) A UDP datagram is lost on the way. Who notices? (d) TFTP runs over UDP and still delivers whole files. How? (e) Does TCP encrypt the data it carries? (f) How many segments cross the network before the first byte of a request over TCP? How many datagrams before a DNS query over UDP?
+
+:::solution
+(a) 20 bytes and 8 bytes.
+
+(b) Not necessarily. TCP delivers a stream of 500 bytes and may carry them in one segment or several. The application's own format says where a message ends.
+
+(c) Nothing in UDP. The application waits, times out and sends again, if it was written to do so.
+
+(d) TFTP numbers its blocks, acknowledges each one and retransmits. The reliability is in the application, not in UDP.
+
+(e) No. Neither transport encrypts. SSH and TLS add encryption above TCP.
+
+(f) Three, the handshake. None: the query is the first datagram.
+:::
 
 ## Opening and closing a connection
 
@@ -201,6 +233,20 @@ Consider data bytes `1001–1100`, `1101–1200`, and `1201–1300`. If the midd
 
 This recovery has a cost: later bytes can wait behind missing earlier bytes. In a voice call a late audio sample is useless, so the application would rather skip it than hold up the samples behind it. That is why voice and live video usually run over UDP, and why file transfer, web pages and remote login, where every byte matters, run over TCP.
 
+**Try it.** (a) A receiver sends ack 5001 with a window of 3,000. What is the highest byte the sender may have in flight? (b) The next ACK is 7001, window 3,000. How far may the sender go now, and how many new bytes is that? (c) Then comes ack 10001 with a window of 0. What does the sender do? (d) Bytes 1001–1100 arrive, 1101–1200 are lost, and 1201–1300 arrive. Which acknowledgment number does the receiver send? Which does it send once the missing bytes arrive? (e) The receiver advertises 8,000 bytes, and the sender's congestion limit is 3,000. How much may be in flight?
+
+:::solution
+(a) Byte 8000: `5001 + 3000 − 1`.
+
+(b) Byte 10000. The window slid forward by 2,000, so 2,000 new bytes may go out.
+
+(c) It stops sending and probes the window from time to time. The connection stays open until the receiver advertises space again.
+
+(d) 1101, and it keeps sending 1101 while the gap remains, because acknowledgments are cumulative. After the retransmission it sends 1301.
+
+(e) 3,000 bytes. The sender obeys whichever limit is smaller.
+:::
+
 ## Which application uses which transport, and why
 
 Memorize this table. The exam asks for these ports directly, and you will need them to write access lists and to troubleshoot services in later chapters.
@@ -231,6 +277,20 @@ FTP uses two connections. The control connection carries commands on TCP `21`; t
 TFTP starts with a read or write request addressed to UDP `69`. The server replies from a port it chooses, called the **transfer identifier**, and the rest of the exchange uses that port instead of `69`. TFTP numbers its blocks and acknowledges each one. That reliability lives in TFTP, not in UDP.
 
 DHCP has to use UDP. A client with no address sends from `0.0.0.0:68` to the broadcast address `255.255.255.255:67`, and TCP cannot open a connection to a broadcast address. Chapter 24 covers the full exchange; here, learn the server port 67 and the client port 68.
+
+**Try it.** (a) Give the transport and port of SSH, Telnet, HTTPS, NTP, syslog, TFTP, TACACS+ and the SNMP agent. (b) A filter permits UDP 53 and blocks TCP 53. Which lookups fail? (c) An FTP login works, and the directory listing hangs. What is the likely reason? (d) Why can DHCP not run over TCP? (e) A TFTP request goes to UDP 69. Which port carries the rest of the transfer?
+
+:::solution
+(a) SSH TCP 22, Telnet TCP 23, HTTPS TCP 443, NTP UDP 123, syslog UDP 514, TFTP UDP 69, TACACS+ TCP 49, SNMP agent UDP 161.
+
+(b) The ones whose answers are too large for a UDP reply. The server marks the reply as truncated, and the resolver's retry over TCP is blocked. Small lookups keep working.
+
+(c) The login uses the control connection on TCP 21. The listing needs a separate data connection, and that one is blocked.
+
+(d) A client with no address sends to the broadcast address, and TCP cannot open a connection to a broadcast address.
+
+(e) A port the server chooses, its transfer identifier. Only the first request uses 69.
+:::
 
 ## Reading the output
 
@@ -267,6 +327,20 @@ Return to the failed intranet site from the start of the chapter. Three tests se
 | Transfer stalls with the connection still ESTABLISHED | Advertised window in a capture | Receiver advertising a zero window |
 
 Every port and transport in that table returns in later chapters: Chapter 34's access lists match these exact port numbers, and the network services chapters run the protocols behind them.
+
+**Try it.** Say what each observation tells you. (a) A client's SYN is answered at once by RST. (b) A client's SYN is retransmitted several times with no answer. (c) A transfer stalls while `netstat` still shows the connection as `ESTABLISHED`. (d) A user's web session passes through R1, and `show tcp brief` on R1 does not list it. (e) A ping to the server succeeds, and the site still does not load by address.
+
+:::solution
+(a) The host was reached, and nothing is listening on that port, or a device rejected the attempt. Check the service with `netstat -an` on the server.
+
+(b) Nothing came back: the host is down, or a filter drops the port silently. Ping the server, then look at filters on the path.
+
+(c) The connection is open and no data moves. Look at the advertised window in a capture; a zero window means the receiver is not reading.
+
+(d) Nothing is wrong. `show tcp brief` lists only connections in which the router itself is an endpoint, such as an SSH session to it.
+
+(e) The ping proved that ICMP echo makes the round trip, and no more. Test the TCP port next, for example with `Test-NetConnection` and `-Port 80`.
+:::
 
 ## Exam focus
 
