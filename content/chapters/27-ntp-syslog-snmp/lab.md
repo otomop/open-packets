@@ -6,7 +6,7 @@ minutes: 50
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Use a new Packet Tracer project. R1 acts as the lab's time source, R2 synchronizes to it and sends its log messages to LOG1, and PC1 reads R2's name over SNMP. The expected results were written from IOS behaviour and have not been run end to end in Packet Tracer for this revision. Where your version lacks a command, use the worksheet evidence supplied in that step.
+Use a new Packet Tracer project. R1 acts as the lab's time source, R2 synchronizes to it and sends its log messages to LOG1, and PC1 reads R2's name over SNMP. Each router opens with `Would you like to enter the initial configuration dialog?`; answer `no`. Where Packet Tracer prints something different from IOS, the step says so.
 
 The core lab, Steps 1–9, takes about 50 minutes: NTP in Steps 1–5 (a time source, a client, a wrong server and its repair) and syslog in Steps 6–9 (a collector, two interface events and a threshold worksheet). The optional extension, Steps 10–13, adds about 30 minutes of SNMP: a read-only Get from PC1, a community mismatch, a counter calculation and a final save. NTP configuration is a v1.1 objective; reading syslog and explaining SNMP serve both exam versions. The SNMP commands are given to you and you do not need to memorise them.
 
@@ -73,7 +73,7 @@ R2# ping 10.60.0.50
 ```
 
 :::expected
-After the links settle, R2 reaches R1 and LOG1. PC1 can ping `10.60.0.2` and `.50`. Gi0/0 and Loopback99 on R2 are up/up. Fix any ping failure before going on. Run `show clock detail` and `show ntp status` on both routers and note the starting state: neither router is synchronized yet.
+After the links settle, R2 reaches R1 and LOG1. A ping sent in the first 30 seconds after `no shutdown` fails, because the switch port is still moving through spanning tree; wait and repeat it. PC1 can ping `10.60.0.2` and `.50`. Gi0/0 and Loopback99 on R2 are up/up. Fix any ping failure before going on. Run `show clock detail` and `show ntp status` on both routers and note the starting state: neither router is synchronized yet. In Packet Tracer the clock starts in March 1993 with `Time source is hardware calendar`, and `show ntp status` prints `%NTP is not enabled.`
 :::
 
 ```state
@@ -94,7 +94,7 @@ R1# show clock detail
 ```
 
 :::expected
-R1 reports stratum 8 with a local reference such as `127.127.1.1`, the name IOS gives its own clock. The time is only as accurate as what you typed, which is fine for an isolated lab.
+R1 reports `Clock is synchronized, stratum 8, reference is 127.127.1.1`; that address is the name IOS gives its own clock. `show clock detail` now ends with `Time source is NTP`. The time is only as accurate as what you typed, which is fine for an isolated lab.
 :::
 
 ```state
@@ -114,16 +114,16 @@ R2# show ntp status
 R2# show clock detail
 ```
 
-Repeat `show ntp associations` every minute or so and watch `reach` grow. Synchronization takes several exchanges, so wait before deciding that anything is wrong.
+Repeat `show ntp associations` every minute or so and watch `reach` grow. Synchronization takes several exchanges, so wait before deciding that anything is wrong. In Packet Tracer R2 polls every 16 seconds and needs two to three minutes to select R1. Until then `show ntp status` reads `Clock is unsynchronized, stratum 16, no reference clock`, the association line has no `*`, and R2's clock still shows 1993.
 
 :::expected
-Once R2 selects R1, `show ntp status` reports synchronized at stratum 9, and the association for `.1` shows `st 8` with a `*`. Reach climbs through 1, 3, 7, 17 and onward to 377 as polls succeed, so a value below 377 early on is normal.
+Once R2 selects R1, `show ntp status` reports synchronized at stratum 9, and the association for `.1` shows `st 8` with a `*`. Reach climbs through 1, 3, 7, 17 and onward to 377 as polls succeed, so a value below 377 early on is normal. Packet Tracer starts the count again when R2 selects the source. `show clock detail` on R2 now shows R1's date and `Time source is NTP`.
 :::
 
-If the NTP operation is unavailable, interpret this supplied alternative: the association to `.1` has `st 8`, `reach 377` and `*~`, with the legend `* selected synchronization source; ~ configured`; local status says `synchronized, stratum 9, reference 10.60.0.1`. Identify which fields prove selection, recent exchanges and the local hierarchy position before opening the answer.
+Now read this sample the same way: the association to `.1` has `st 8`, `reach 377` and `*~`, with the legend `* sys.peer, # selected, + candidate, - outlyer, x falseticker, ~ configured`; local status says `synchronized, stratum 9, reference is 10.60.0.1`. Identify which fields prove selection, recent exchanges and the local hierarchy position before opening the answer.
 
 :::solution
-The asterisk and local reference agree on the selected source. The tilde says configured. The association's 8 describes the remote source, while local status reports R2 at 9. Octal 377 records eight recent successful poll results; it is not a lifetime counter or independent proof of time accuracy. Label this worksheet as supplied evidence.
+The asterisk and local reference agree on the selected source. The tilde says configured. The association's 8 describes the remote source, while local status reports R2 at 9. Octal 377 records eight recent successful poll results; it is not a lifetime counter or independent proof of time accuracy.
 :::
 
 ```state
@@ -146,7 +146,7 @@ R2# show ntp status
 ```
 
 :::expected
-The new association gets no reply from the nonexistent host, so its reach stays at 0. R2's clock still shows a plausible time, and its status may stay synchronized for a while, because a clock keeps running after its source is lost. A correct-looking clock is therefore no evidence that the configured server works.
+The new association gets no reply from the nonexistent host: its reference clock reads `.INIT.`, its stratum 16, and its reach stays at 0. In Packet Tracer `show ntp status` changes at once to `Clock is unsynchronized, stratum 16, no reference clock`; real IOS can go on reporting synchronized for a while. Either way `show clock detail` still shows a plausible time, because a clock keeps running after its source is lost. A correct-looking clock is therefore no evidence that the configured server works.
 :::
 
 ```state
@@ -165,7 +165,7 @@ R2# show ntp status
 ```
 
 :::expected
-R2 resumes successful exchanges with `.1` and, after source selection, reports synchronized stratum 9. Record actual recovery time and reach progression. If it does not recover, check R1's source state and the actual NTP exchanges rather than assuming that successful ICMP proves the NTP service.
+R2 resumes successful exchanges with `.1` and, after source selection, reports synchronized stratum 9. Record actual recovery time and reach progression. In Packet Tracer the recovery can take well under a minute, much less than the first synchronization. If it does not recover, check R1's source state and the actual NTP exchanges rather than assuming that successful ICMP proves the NTP service.
 :::
 
 ```state
@@ -174,7 +174,7 @@ R2 resumes successful exchanges with `.1` and, after source selection, reports s
 
 ## Step 6: Prepare local and remote logging
 
-On LOG1, open Services → SYSLOG and turn the service On. Configure R2's timestamp format, buffer and collector:
+On LOG1, open Services → SYSLOG and check that the service is On; Packet Tracer starts it that way. Configure R2's timestamp format, buffer and collector:
 
 ```ios R2
 R2# configure terminal
@@ -186,14 +186,14 @@ R2(config)# end
 R2# show logging
 ```
 
-On current IOS and IOS XE you can add a level after the size, such as `logging buffered 16384 debugging`. Packet Tracer accepts only the size, and `logging trap` accepts only `debugging`.
+On current IOS and IOS XE you can add a level after the size, such as `logging buffered 16384 debugging`. Packet Tracer accepts only the size, and `logging trap` accepts only `debugging`. Its running configuration stores the collector as `logging 10.60.0.50`. `show logging` is several screens long: press Space at `--More--`.
 
 :::expected
-`show logging` lists `10.60.0.50` as a logging host with trap level debugging, and shows the buffer's size. The timestamp command changes only how the time is printed. Nothing has been delivered to LOG1 yet.
+`show logging` lists `Logging to 10.60.0.50  (udp port 514` under `Trap logging: level debugging`, and ends with `Log Buffer (16384 bytes):`. The timestamp command changes only how the time is printed: new records start like `*Sep 20, 12:07:52.077:`. Packet Tracer always prints the leading asterisk, and lists each record twice in the buffer; on real IOS the asterisk means the clock was not synchronized when the record was written. LOG1 already holds the first two records, `%SYS-5-CONFIG_I` and `%SYS-6-LOGGINGHOST_STARTSTOP: Logging to host 10.60.0.50 port 514 started - CLI initiated`.
 :::
 
 ```state
-{"status":"Logging configured","focus":["R2","LOG"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"LOG","text":"SYSLOG On","tone":"ok"}],"rows":[["Remote destination","10.60.0.50 · debugging"],["Local buffer","16384 · record its state"],["Timestamps","datetime msec · format only"],["Delivery to LOG1","Not yet proven","dim"]]}
+{"status":"Logging configured","focus":["R2","LOG"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"LOG","text":"SYSLOG On","tone":"ok"}],"rows":[["Remote destination","10.60.0.50 · debugging"],["Local buffer","16384 · record its state"],["Timestamps","datetime msec · format only"],["Delivery to LOG1","First records arrive","ok"]]}
 ```
 
 ## Step 7: Record an administrative interface event
@@ -209,10 +209,10 @@ R2# show ip interface brief
 R2# show logging
 ```
 
-Open LOG1's SYSLOG view and compare newly received records with R2's local output. Identify the interface, description, severity and timestamp from what was actually produced.
+Open LOG1's SYSLOG view and compare newly received records with R2's local output. The view has three columns: Time, HostName (R2 appears as `10.60.0.2`) and Message. Packet Tracer shows the interface records as `...` in the Message column; double-click the cell to read the text. Identify the interface, description, severity and timestamp from what was actually produced.
 
 :::expected
-Loopback99 becomes administratively down. Gi0/0 stays up, so the path to LOG1 is unaffected. Expect `%LINK-5-CHANGED: Interface Loopback99, changed state to administratively down`: facility LINK, severity 5, mnemonic CHANGED. A `%LINEPROTO-5-UPDOWN` message usually accompanies it. If your version logs nothing, read the record above as the worksheet.
+Loopback99 becomes administratively down. Gi0/0 stays up, so the path to LOG1 is unaffected. Expect `%LINK-5-CHANGED: Interface Loopback99, changed state to administratively down`: facility LINK, severity 5, mnemonic CHANGED. A `%LINEPROTO-5-UPDOWN` record, `Line protocol on Interface Loopback99, changed state to down`, accompanies it.
 :::
 
 ```state
@@ -231,7 +231,7 @@ R2# show logging
 ```
 
 :::expected
-Loopback99 returns to up/up. On IOS the link message is `%LINK-3-UPDOWN` (severity 3) and the line-protocol message is `%LINEPROTO-5-UPDOWN` (severity 5): one event reported at two severities. Read the level from each record in the buffer and on LOG1, and confirm that Gi0/0 and the NTP association are unaffected.
+Loopback99 returns to up/up. On IOS the link message is `%LINK-3-UPDOWN` (severity 3) and the line-protocol message is `%LINEPROTO-5-UPDOWN` (severity 5): one event reported at two severities. Packet Tracer words this loopback's `%LINK-3-UPDOWN` record as `changed state to down` even though the interface is coming up; the `%LINEPROTO-5-UPDOWN` record says `changed state to up`, and `show ip interface brief` confirms it. Read the level from each record in the buffer and on LOG1, and confirm that Gi0/0 and the NTP association are unaffected.
 :::
 
 ```state
@@ -271,14 +271,17 @@ R2# configure terminal
 R2(config)# snmp-server community LABREAD ro
 R2(config)# end
 R2# show snmp
+R2# show running-config | include snmp
 ```
+
+Creating the community logs `%SNMP-5-WARMSTART: SNMP agent on host R2 is undergoing a warm start`. In Packet Tracer `show snmp` prints `%SNMP agent not enabled` before this step and nothing after it, because the simulator keeps no SNMP counters. The running configuration is your evidence there: `snmp-server community LABREAD RO`.
 
 On real IOS you would also limit the community to PC1 with an ACL (`access-list 10 permit host 10.60.0.60`, then `snmp-server community LABREAD ro 10`) and set `snmp-server location Training rack`. Packet Tracer accepts neither the ACL number after `ro` nor `snmp-server location`, so any manager that knows `LABREAD` can read R2 here.
 
-On PC1, open Desktop → MIB Browser. Set the agent address to `10.60.0.2`, destination port `161`, read community `LABREAD`, and version v2c (some interfaces label this version 2). Leave write credentials unused. Use Get for scalar instance `1.3.6.1.2.1.1.5.0` (`sysName.0`). If the tree interface supplies the instance automatically, select the corresponding system object. If only v1 Get is exposed, that read can demonstrate basic request/response; record the selected version and do not claim it demonstrates GetBulk or v3.
+On PC1, open Desktop → MIB Browser and click Advanced. Set Address to `10.60.0.2`, leave Port at `161`, set Read Community to `LABREAD` and SNMP Version to `v2`, which is Packet Tracer's label for v2c, then click OK. Leave Write Community empty. In the OID field type the scalar instance with a leading dot, `.1.3.6.1.2.1.1.5.0` (`sysName.0`), leave Operations on Get and click GO. Without the leading dot the browser answers `Cannot perform SNMP query for invalid OID.`
 
 :::expected
-The name query identifies R2. Compare `show snmp` before and after to see relevant request/response counter changes. Exact counters vary. On real IOS with the location set, a Get for `1.3.6.1.2.1.1.6.0` (`sysLocation.0`) would return `Training rack`. If the MIB Browser or agent operation is unsupported, the worksheet response `sysName.0 = R2` demonstrates the object/instance relationship; mark this as interpretation practice. Read-only access does not authorize Set and the lab performs no write request.
+The result table shows `.1.3.6.1.2.1.1.5.0 (.iso.org.dod.internet.mgmt.mib-2.system.sysName.0)` with the value `R2` and the type OctetString. On real IOS, `show snmp` before and after the query would show the request and response counters rise, and with the location set a Get for `1.3.6.1.2.1.1.6.0` (`sysLocation.0`) would return `Training rack`. Read-only access does not authorize Set and the lab performs no write request.
 :::
 
 ```state
@@ -287,19 +290,19 @@ The name query identifies R2. Compare `show snmp` before and after to see releva
 
 ## Step 11: Extension: Observe a community mismatch
 
-Change only PC1's read community to `WRONG-LAB` and repeat the same Get. Keep the target, object, port and version unchanged. Inspect R2's counters again where supported.
+Click Advanced again, change only the Read Community to `WRONG-LAB`, click OK and repeat the same Get. Keep the target, object, port and version unchanged.
 
 :::expected
-With the wrong community the agent does not answer, and the browser usually shows a timeout. R2's unknown-community counter in `show snmp` may rise. You changed one thing, so the cause is known here. On a real network the same timeout could also come from the wrong version, the attached ACL, the path or a disabled agent.
+With the wrong community the agent does not answer, and after a few seconds the browser reports `SNMP request timed out`. On real IOS the unknown-community counter in `show snmp` would rise. You changed one thing, so the cause is known here. On a real network the same timeout could also come from the wrong version, the attached ACL, the path or a disabled agent.
 :::
 
 ```state
-{"status":"Community mismatch","tone":"bad","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"Community WRONG-LAB","tone":"bad"}],"flows":[{"path":["PC","SW","R2"],"label":"Same Get · community WRONG-LAB","stop":"R2","stopText":"No value under WRONG-LAB"}],"rows":[["PC1 read community","WRONG-LAB","bad"],["Result","No value · may time out","bad"],["Bad-community counter","May rise"],["Changed","Community only"]]}
+{"status":"Community mismatch","tone":"bad","focus":["PC","R2"],"chips":[{"node":"R1","text":"NTP master · stratum 8","tone":"accent"},{"node":"R2","text":"NTP synced · stratum 9","tone":"ok"},{"node":"R2","text":"Syslog → .50 · debugging"},{"node":"R2","text":"SNMP ro LABREAD","tone":"ok"},{"node":"LOG","text":"SYSLOG On","tone":"ok"},{"node":"PC","text":"Community WRONG-LAB","tone":"bad"}],"flows":[{"path":["PC","SW","R2"],"label":"Same Get · community WRONG-LAB","stop":"R2","stopText":"No value under WRONG-LAB"}],"rows":[["PC1 read community","WRONG-LAB","bad"],["Result","SNMP request timed out","bad"],["Bad-community counter","Rises on real IOS"],["Changed","Community only"]]}
 ```
 
 ## Step 12: Extension: Restore the read query and interpret a rate
 
-Set PC1's read community back to `LABREAD` and repeat the same object query. Then calculate the average rate from these supplied values for the same interface counter, assuming no reset or wrap:
+In Advanced, set PC1's Read Community back to `LABREAD` and repeat the same object query. Then calculate the average rate from these supplied values for the same interface counter, assuming no reset or wrap:
 
 ```output Counter worksheet
 At 12:00:00: ifInOctets for interface index 4 = 1,000,000,000
