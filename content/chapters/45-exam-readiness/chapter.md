@@ -17,6 +17,7 @@ sectionIds:
   Work through items deliberately: pacing-and-question-attack
   Measure readiness with evidence: rate-yourself-by-domain
   Review rules with their conditions: the-numbers-to-memorise
+  Where Packet Tracer and real IOS disagree: packet-tracer-versus-real-ios
   Plan the final revision period: the-final-two-weeks
   Exam day and next steps: exam-day-and-after
   Numbers to know: numbers-to-know
@@ -179,6 +180,41 @@ The mixed checkpoint draws on the whole course, including skills the IPv4 capsto
 | Automation | Interpret structured data, target a command safely and evaluate generated advice | [REST/JSON](#/chapter/rest-apis-json), [Ansible](#/chapter/ansible-terraform), [AI](#/chapter/ai-in-network-operations) |
 
 For each missed rule, create one changed example. After misreading an ACL wildcard, calculate a different block and test its first and last matching addresses. After confusing a NAT selector with a filter, trace a packet that does not match the selector. Spend the final review on the values and mechanisms the published objectives use, not on obscure defaults, and read output whose spacing, counters and interface names differ from the examples you studied.
+
+## Where Packet Tracer and real IOS disagree
+
+The exam is written for real Cisco IOS, and you practised in a simulator. Packet Tracer copies most of IOS faithfully, but the lab runs behind this course met a small number of places where it gives a different result, and a longer list of features it leaves out. Review both lists before the exam, because in these places your hands have practised something the exam does not expect.
+
+The first table matters most. In each row, the left-hand result is what the lab devices did in Packet Tracer 9.0.1, and the right-hand result is what the lesson teaches for real equipment and what an exam answer should say.
+
+| Situation | What Packet Tracer did | Real IOS, and the answer to give | Ch. |
+|---|---|---|---|
+| One end of a link is hard-set to full duplex and the other to half | Took the link down | The link stays up/up and performs badly: late collisions on the half-duplex end, CRC errors and runts on the full-duplex end | [31](#/chapter/troubleshooting-toolkit) |
+| A port on auto faces a port hard-set to 100 Mb/s full duplex | Showed full duplex on the auto port | The auto port senses the speed, receives no duplex information and falls back to half duplex, which creates the mismatch above | [31](#/chapter/troubleshooting-toolkit) |
+| The far end of a router-to-router Ethernet link is shut down | The near end showed `up` / `down` | The near end loses the signal and shows `down` / `down` | [31](#/chapter/troubleshooting-toolkit) |
+| The TACACS+ key on the router differs from the server's | Refused every login, local accounts included | The method returns ERROR, so a list that ends in `local` still accepts local accounts | [33](#/chapter/aaa-tacacs-radius) |
+| Dynamic ARP inspection is enabled on a VLAN | Accepted the commands, dropped nothing, and left every counter at 0 | ARP arriving on an untrusted port is dropped unless it matches a DHCP snooping binding or an ARP ACL | [16](#/chapter/layer2-security) |
+| A router looks up a name with no dot, such as `ping app`, with `ip domain name` set | Sent the name as typed, and the lookup failed | IOS adds the default domain first and looks up `app.lab.example` | [25](#/chapter/dns) |
+| A DNS record is changed and a PC asks for the name again | Returned the new address at once; the PC keeps no cache | A real host answers from its resolver cache until the entry expires or you run `ipconfig /flushdns` | [25](#/chapter/dns), [30](#/chapter/client-os-troubleshooting) |
+
+The second table lists what the lab devices refused. A refusal in Packet Tracer does not mean a command is wrong on real IOS, and the exam can still show or ask about every item here. Each lab tells you what to type in its place; learn the real form from the lesson.
+
+| Area | Not available on the Packet Tracer lab devices | Ch. |
+|---|---|---|
+| Spanning tree protection | `spanning-tree guard loop`, `errdisable recovery cause` and `show errdisable recovery` | [15](#/chapter/stp-protection) |
+| Layer 2 security | `arp access-list`, IPv6 RA guard policies, and storm control for anything except broadcast or with a falling threshold | [16](#/chapter/layer2-security) |
+| Static routing | An administrative distance after an exit interface and next hop together; `ping` with `source` on one line (the extended `ping` dialog works) | [18](#/chapter/static-routing-ipv4) |
+| First-hop redundancy | `track` objects, and a decrement value on `standby track` (it is always 10) | [23](#/chapter/fhrp-hsrp-vrrp) |
+| DHCP | `lease` in a pool, and `show ip dhcp server statistics` | [24](#/chapter/dhcp) |
+| Syslog and SNMP | Any `logging trap` level except `debugging`, a level on `logging buffered`, and every `snmp-server` command except `community` | [27](#/chapter/ntp-syslog-snmp) |
+| QoS | `police`, policies nested inside policies, and the short forms `match dscp` and `set dscp` (type `match ip dscp` and `set ip dscp`) | [28](#/chapter/qos) |
+| File management | SCP and SFTP, `verify /md5`, `configure replace`, and a one-line copy to a named file in flash | [29](#/chapter/file-management) |
+| AAA | `tacacs server` and `aaa group server`, command authorization and command accounting, `show aaa servers` and `show tacacs` | [33](#/chapter/aaa-tacacs-radius) |
+| ACLs | `ip access-list resequence` | [34](#/chapter/acls) |
+| VPNs | The IKEv2 commands, and `clear crypto sa` | [35](#/chapter/vpns-ipsec) |
+| Reading a configuration | `show running-config interface`, filters such as `\| include` on `show startup-config`, and `terminal length 0` | [08](#/chapter/ios-essentials) |
+
+For each row of the first table, say the real-IOS result aloud without looking. For each row of the second, write the real command from memory, then check it against the lesson. These lists come from the labs that were run for this course on Packet Tracer 9.0.1; another version or device model may accept more or less, and the `?` key always shows what your own device offers.
 
 ## Plan the final revision period
 
