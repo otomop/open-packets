@@ -91,7 +91,13 @@ Two worked cases show the test in use. First, PC-A in the chapter's topology pin
 **Try it.** Name the plane for each activity on SW1: (a) SW1 adds a VLAN 20 tag to a frame leaving a trunk; (b) SW1 sends BPDUs out of its ports; (c) a controller reads SW1's interface counters with SNMP; (d) SW1's SVI uses ARP to learn its gateway's MAC address.
 
 :::solution
-(a) Data plane: tagging is part of forwarding a user's frame. (b) Control plane: BPDUs build the spanning-tree topology. (c) Management plane: SNMP is monitoring. (d) Control plane: ARP builds the table the data plane later uses to rewrite frames.
+(a) Data plane: tagging is part of forwarding a user's frame.
+
+(b) Control plane: BPDUs build the spanning-tree topology.
+
+(c) Management plane: SNMP is monitoring.
+
+(d) Control plane: ARP builds the table the data plane later uses to rewrite frames.
 :::
 
 ## Traditional versus controller-based networking

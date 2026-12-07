@@ -261,7 +261,11 @@ tcp 198.51.100.1:51001      10.20.30.12:51001       203.0.113.20:80       203.0.
 **Try it.** Using the table above, where does EDGE deliver (a) a packet from `203.0.113.10:443` to `198.51.100.1:1024`, (b) a packet from `203.0.113.20:80` to `198.51.100.1:51001`, and (c) a packet from `203.0.113.99:50500` to `198.51.100.1:3389`?
 
 :::solution
-(a) Row 2: destination rewritten to `10.20.30.11:51000`, so PC-B receives it. The address `198.51.100.1` is shared, and only the port `1024` separates PC-B from PC-A. (b) Row 3: destination rewritten to `10.20.30.12:51001`, PC-C. (c) No row has inside global port 3389, so EDGE has nothing to translate it to and it reaches no inside host. With PAT an outside host can only answer; to accept a new inbound connection you need static NAT or static PAT.
+(a) Row 2: destination rewritten to `10.20.30.11:51000`, so PC-B receives it. The address `198.51.100.1` is shared, and only the port `1024` separates PC-B from PC-A.
+
+(b) Row 3: destination rewritten to `10.20.30.12:51001`, PC-C.
+
+(c) No row has inside global port 3389, so EDGE has nothing to translate it to and it reaches no inside host. With PAT an outside host can only answer; to accept a new inbound connection you need static NAT or static PAT.
 :::
 
 Ping has no ports. For ICMP Echo, PAT uses the **query identifier** in the ICMP header, which the reply carries back, in place of a port. This is a different field from the IPv4 Identification field used for fragments.

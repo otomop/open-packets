@@ -149,7 +149,13 @@ A URL can specify protocol, user, server and path. For example, a supporting IOS
 **Try it.** For each command, name the source and the destination, say which device is the client, and say what changes on R1. (a) `copy startup-config tftp:` (b) `copy tftp: running-config` (c) `copy flash:R1-before.cfg startup-config` (d) `copy running-config startup-config`
 
 :::solution
-(a) Source: R1's saved configuration. Destination: a file on the TFTP server. R1 is the client, and nothing on R1 changes. (b) Source: a file on the server. Destination: the active configuration. R1 is the client again, and the file's commands are merged into what is running at once; startup-config is untouched. (c) Both ends are on R1, so there is no client and no server. The saved file is replaced, and what is running stays as it is until the next reload. (d) Both ends are on R1. Startup-config becomes a copy of what is running now.
+(a) Source: R1's saved configuration. Destination: a file on the TFTP server. R1 is the client, and nothing on R1 changes.
+
+(b) Source: a file on the server. Destination: the active configuration. R1 is the client again, and the file's commands are merged into what is running at once; startup-config is untouched.
+
+(c) Both ends are on R1, so there is no client and no server. The saved file is replaced, and what is running stays as it is until the next reload.
+
+(d) Both ends are on R1. Startup-config becomes a copy of what is running now.
 :::
 
 ## TFTP, FTP, SCP and SFTP
@@ -186,7 +192,11 @@ One compatibility problem is common. Since OpenSSH 9.0, the workstation `scp` pr
 **Try it.** Choose a protocol for each job and give the reason. (a) Load an IOS image onto a new router over a cable that connects only your laptop and the router. (b) Send tonight's running-config to a backup server in another building. (c) A script on a workstation must list the files in a server directory before it fetches one, and the files hold passwords.
 
 :::solution
-(a) TFTP is acceptable: the image is public software, the link is isolated, and you check the hash afterwards. (b) SCP or SFTP, because the configuration holds password hashes, secrets and the addressing plan and crosses a shared network. (c) SFTP: it can list a directory and it is encrypted. TFTP cannot list, FTP would expose the login and the contents, and SCP only copies files you name.
+(a) TFTP is acceptable: the image is public software, the link is isolated, and you check the hash afterwards.
+
+(b) SCP or SFTP, because the configuration holds password hashes, secrets and the addressing plan and crosses a shared network.
+
+(c) SFTP: it can list a directory and it is encrypted. TFTP cannot list, FTP would expose the login and the contents, and SCP only copies files you name.
 :::
 
 ## Merge, replace and archive
@@ -204,7 +214,9 @@ Copying a file into startup-config replaces the saved file and changes nothing t
 **Try it.** R1 is running `hostname R1-TEST`, an interface `Loopback9` with the address `10.9.9.9/32`, and the static route `ip route 0.0.0.0 0.0.0.0 10.29.0.254`. The backup `flash:R1-before.cfg` is a complete configuration that contains `hostname R1` and `ip route 0.0.0.0 0.0.0.0 10.29.0.1`, and has no Loopback9. Predict the hostname, the loopback and the default routes (a) after `copy flash:R1-before.cfg running-config`, and (b) after `configure replace flash:R1-before.cfg` instead.
 
 :::solution
-(a) The hostname becomes `R1`, because a device has one hostname and the file's line overwrites it. Loopback9 stays, because the file never mentions it. Both default routes are now configured: a static route is added to the list, and nothing removed the old one, so R1 can still send traffic to a next hop that was meant to be gone. (b) The device matches the file: hostname `R1`, no Loopback9, and only the route through `10.29.0.1`. After a merge you would have to find and remove the leftovers yourself with `no` commands.
+(a) The hostname becomes `R1`, because a device has one hostname and the file's line overwrites it. Loopback9 stays, because the file never mentions it. Both default routes are now configured: a static route is added to the list, and nothing removed the old one, so R1 can still send traffic to a next hop that was meant to be gone.
+
+(b) The device matches the file: hostname `R1`, no Loopback9, and only the route through `10.29.0.1`. After a merge you would have to find and remove the leftovers yourself with `no` commands.
 :::
 
 The `archive` feature saves numbered copies of the configuration to a path you choose, each time you save or at a set interval. Copies kept on the device are lost with the device, so point the archive at a server when you can. Rollback automation is outside this chapter.
@@ -293,7 +305,13 @@ After every copy, check the destination: the right filename, a plausible size, r
 **Try it.** For each case, say where the fault is and what you would check first. (a) `copy running-config tftp:` prints a row of dots and then a `Timed out` error, although a ping from R1 to the server succeeds. (b) An FTP login to the server is accepted, but a directory listing never returns. (c) After a power cut R1 offers the initial configuration dialog, as if it were new. You answer `no`, and `show startup-config` still lists the full configuration. (d) A workstation's `scp` to S1 accepts the password and then fails at once.
 
 :::solution
-(a) The path works, so the fault is at the service: the TFTP server is not running, or something blocks UDP 69. Check the server before the network. (b) The control connection on TCP 21 works and the separate data connection does not. A firewall or NAT device is in the way; switch the client to passive mode. (c) The saved file is intact but was ignored, so read the last line of `show version`: the configuration register is `0x2142`. Load the settings with `copy startup-config running-config`, bring the interfaces up with `no shutdown`, set `config-register 0x2102`, and only then save. Saving first would write the empty running configuration over the good one. (d) Authentication worked, so look at what comes after it: a modern OpenSSH client speaking SFTP to an SCP-only server (use `scp -O`), a missing `ip scp server enable`, or a user who is not authorized at privilege level 15.
+(a) The path works, so the fault is at the service: the TFTP server is not running, or something blocks UDP 69. Check the server before the network.
+
+(b) The control connection on TCP 21 works and the separate data connection does not. A firewall or NAT device is in the way; switch the client to passive mode.
+
+(c) The saved file is intact but was ignored, so read the last line of `show version`: the configuration register is `0x2142`. Load the settings with `copy startup-config running-config`, bring the interfaces up with `no shutdown`, set `config-register 0x2102`, and only then save. Saving first would write the empty running configuration over the good one.
+
+(d) Authentication worked, so look at what comes after it: a modern OpenSSH client speaking SFTP to an SCP-only server (use `scp -O`), a missing `ip scp server enable`, or a user who is not authorized at privilege level 15.
 :::
 
 ## Exam focus

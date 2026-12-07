@@ -94,7 +94,11 @@ Because management and forwarding are separate, they fail separately. If a bridg
 **Try it.** For each AP, say where client traffic enters the wired network and what the AP's switch port must be. (a) A lightweight AP in local mode with one WLAN. (b) An autonomous AP with three SSIDs in three VLANs. (c) A Meraki AP in bridge mode with SSIDs in VLANs 20 and 30 and untagged management in VLAN 10.
 
 :::solution
-(a) At the controller, so the AP's cable carries only CAPWAP in the AP management VLAN: an access port. (b) At the AP, which tags each SSID into its own VLAN: a trunk that carries the management VLAN and the three client VLANs. (c) At the AP again: a trunk with native VLAN 10 that allows 10, 20 and 30. The dashboard manages the AP but carries none of this traffic.
+(a) At the controller, so the AP's cable carries only CAPWAP in the AP management VLAN: an access port.
+
+(b) At the AP, which tags each SSID into its own VLAN: a trunk that carries the management VLAN and the three client VLANs.
+
+(c) At the AP again: a trunk with native VLAN 10 that allows 10, 20 and 30. The dashboard manages the AP but carries none of this traffic.
 :::
 
 ```diagram

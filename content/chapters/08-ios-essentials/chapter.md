@@ -88,7 +88,15 @@ One classic trap: a mistyped word at an EXEC prompt, such as `shwo`, is taken as
 **Try it.** Predict what IOS does in each case. (a) At `R1(config)#` you type `show ip interface brief`. (b) At `R1>` you type `configure terminal`. (c) At `R1#` you type `conf` and press **Tab**. (d) At `R1(config-line)#` you type `end`. (e) At `R1(config)#` you type `hostname` and press Enter.
 
 :::solution
-(a) `% Invalid input detected at '^' marker.`, because `show` is an EXEC command. `do show ip interface brief` runs it from where you are. (b) The same message: user EXEC has no `configure` command, so enter `enable` first. (c) IOS completes the word to `configure` and waits for the rest of the line. (d) You return straight to `R1#`, however deep you were. `exit` would have gone up only one level, to `R1(config)#`. (e) `% Incomplete command.`, because `hostname` needs a name after it.
+(a) `% Invalid input detected at '^' marker.`, because `show` is an EXEC command. `do show ip interface brief` runs it from where you are.
+
+(b) The same message: user EXEC has no `configure` command, so enter `enable` first.
+
+(c) IOS completes the word to `configure` and waits for the rest of the line.
+
+(d) You return straight to `R1#`, however deep you were. `exit` would have gone up only one level, to `R1(config)#`.
+
+(e) `% Incomplete command.`, because `hostname` needs a name after it.
 :::
 
 ### Where the configuration lives
@@ -134,7 +142,13 @@ Start this chapter's lab on a new device instead of erasing an old one. `erase s
 **Try it.** R1 was saved a week ago with `hostname R1`. Today you change the hostname to `EDGE1` and add interface Loopback0, and you do not save. Say what R1 is running after each of these, taken separately. (a) A power cut. (b) `copy startup-config running-config`. (c) `erase startup-config` and nothing else. (d) `erase startup-config`, then `reload`, answering **yes** to the save question.
 
 :::solution
-(a) The saved configuration: hostname `R1` and no Loopback0. Both changes lived only in RAM. (b) The hostname returns to `R1`, because the saved file contains that line and a device has one hostname. Loopback0 stays, because the copy is a merge and the saved file says nothing about it. (c) Exactly what it was running before: `EDGE1` with Loopback0. Only NVRAM was emptied, and the loss shows at the next reload. (d) `EDGE1` with Loopback0 again. Answering yes wrote the running configuration back into NVRAM, so the erase achieved nothing.
+(a) The saved configuration: hostname `R1` and no Loopback0. Both changes lived only in RAM.
+
+(b) The hostname returns to `R1`, because the saved file contains that line and a device has one hostname. Loopback0 stays, because the copy is a merge and the saved file says nothing about it.
+
+(c) Exactly what it was running before: `EDGE1` with Loopback0. Only NVRAM was emptied, and the loss shows at the next reload.
+
+(d) `EDGE1` with Loopback0 again. Answering yes wrote the running configuration back into NVRAM, so the erase achieved nothing.
 :::
 
 ## Local accounts and privileged access
@@ -231,7 +245,13 @@ The example covers VTY 0–4. Inspect `show line`, the VTY sections in `show run
 **Try it.** R1 has an enable secret, the accounts `admin` (privilege 15) and `trainee` (default privilege), a console line with `password` and `login`, and VTY lines 0–4 with `login local` and `transport input ssh`. It has no other VTY lines. For each attempt, say what R1 asks for and which prompt the user reaches. (a) A laptop on the console port. (b) `trainee` over SSH. (c) `admin` over SSH. (d) Anyone over Telnet.
 
 :::solution
-(a) The console asks for the line password only, with no username, because `login` uses the line's shared password. The session starts at `R1>`, and `enable` with the enable secret leads to `R1#`. (b) A username and password, checked against the local database. `trainee` is at privilege 1, so the prompt is `R1>` and `enable` is still needed. (c) A username and password, then `R1#` directly, because the account starts at privilege 15. (d) The connection is refused before any prompt, because the VTY lines accept SSH only. The accounts are never consulted.
+(a) The console asks for the line password only, with no username, because `login` uses the line's shared password. The session starts at `R1>`, and `enable` with the enable secret leads to `R1#`.
+
+(b) A username and password, checked against the local database. `trainee` is at privilege 1, so the prompt is `R1>` and `enable` is still needed.
+
+(c) A username and password, then `R1#` directly, because the account starts at privilege 15.
+
+(d) The connection is refused before any prompt, because the VTY lines accept SSH only. The accounts are never consulted.
 :::
 
 A banner displays a notice to anyone who connects; it does not authenticate anyone. `banner motd #Authorized lab users only#` sets one, where `#` is a delimiter you choose to mark the start and end of the text. On the console and Telnet it appears before the login prompt.
@@ -396,7 +416,13 @@ As Chapter 06 showed, a successful ping proves the IP path and nothing about TCP
 **Try it.** For each report, name the first of the four gates that is closed and the command you would use to confirm it. (a) SSH from the PC times out, and `show ip interface brief` on R1 lists Gi0/0 as administratively down. (b) Ping works, SSH is refused at once, and Telnet from the same PC gets a login prompt. (c) SSH asks for a password and rejects it three times; the account was created on a different router. (d) `trainee` logs in over SSH and cannot enter `configure terminal`.
 
 :::solution
-(a) Gate 1, the IP path. `show ip interface brief` already shows it; `no shutdown` on Gi0/0 opens it. (b) Gate 2, the protocol the lines accept. Telnet answering shows the VTY lines are reachable but are not set for SSH, or the SSH server has no key. Check `show ip ssh` and the `transport input` line under `line vty`. (c) Gate 3, authentication. `show running-config | include username` shows whether the account exists on this device. (d) Gate 4, privilege, and nothing is broken: `show privilege` reports 1. `trainee` enters `enable` and the enable secret, or is given a higher privilege if that is the intent.
+(a) Gate 1, the IP path. `show ip interface brief` already shows it; `no shutdown` on Gi0/0 opens it.
+
+(b) Gate 2, the protocol the lines accept. Telnet answering shows the VTY lines are reachable but are not set for SSH, or the SSH server has no key. Check `show ip ssh` and the `transport input` line under `line vty`.
+
+(c) Gate 3, authentication. `show running-config | include username` shows whether the account exists on this device.
+
+(d) Gate 4, privilege, and nothing is broken: `show privilege` reports 1. `trainee` enters `enable` and the enable secret, or is given a higher privilege if that is the intent.
 :::
 
 ## Exam focus

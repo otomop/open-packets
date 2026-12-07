@@ -202,7 +202,15 @@ The exam set is small enough to learn as one list:
 **Try it.** Give the status code for each situation. (a) A script sends `GET /api/devices` with no `Authorization` header. (b) A read-only account sends a valid token with `DELETE /api/devices/r1`. (c) `POST /api/devices` with a correct body creates device r4. (d) `POST /api/devices` with the body `{"hostname": "R4",}`. (e) `DELETE /api/devices/r4` succeeds and returns no body.
 
 :::solution
-(a) `401 Unauthorized`: the server cannot tell who is asking. (b) `403 Forbidden`: the token is valid, so authentication passed, but the account lacks permission to delete. (c) `201 Created`, with a `Location` header pointing at the new device. (d) `400 Bad Request`: the trailing comma makes the body invalid JSON, so the server cannot read it. (e) `204 No Content`: success, and there is no body to parse.
+(a) `401 Unauthorized`: the server cannot tell who is asking.
+
+(b) `403 Forbidden`: the token is valid, so authentication passed, but the account lacks permission to delete.
+
+(c) `201 Created`, with a `Location` header pointing at the new device.
+
+(d) `400 Bad Request`: the trailing comma makes the body invalid JSON, so the server cannot read it.
+
+(e) `204 No Content`: success, and there is no body to parse.
 :::
 
 :::trap Accepted is not completed

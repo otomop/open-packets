@@ -5,7 +5,7 @@ title: The routing table
 subtitle: Read route entries, distinguish route selection from forwarding, and verify the chosen path.
 part: routing
 domain: routing
-minutes: { lesson: 95, lab: 60 }
+minutes: { lesson: 100, lab: 60 }
 summary: Interpret destination prefixes, route codes, next hops, administrative distance and metrics. Work through overlapping routes, defaults and equal-cost paths, then use routing and forwarding evidence to diagnose a controlled failure.
 objectives:
   v1: ["3.1", "3.1.a", "3.1.b", "3.1.c", "3.1.d", "3.1.e", "3.1.f", "3.1.g", "3.2", "3.2.a", "3.2.b", "3.2.c"]
@@ -96,6 +96,26 @@ Not every line has every field. Connected and local entries show no brackets and
 
 A line such as `10.0.0.0/8 is variably subnetted, 4 subnets, 4 masks` is a heading, not a route. It says that the indented entries below it are subnets of `10.0.0.0/8` and that they use four different masks. No /8 route exists unless a coded line shows one.
 
+Here is one more entry from R1's table, for you to read on your own:
+
+```output R1 route excerpt
+D    172.16.40.0/22 [90/3072] via 192.168.5.2, 00:12:07, GigabitEthernet0/1
+```
+
+**Try it.** For the entry above: (a) Which source supplied it? (b) What is its administrative distance? (c) What is 3072? (d) Which addresses does the prefix cover? (e) R1 forwards a packet for `172.16.42.9` with this route. Which destination IP address and which destination MAC address does the frame leaving R1 carry?
+
+:::solution
+(a) EIGRP, as an internal route: the code is `D`.
+
+(b) 90, the first number in the brackets.
+
+(c) The metric, here EIGRP's composite metric. It is not a hop count and cannot be compared with another protocol's metric.
+
+(d) `172.16.40.0` through `172.16.43.255`. A /22 spans four values of the third octet.
+
+(e) The destination IP address is still `172.16.42.9`. The destination MAC address belongs to the next hop, `192.168.5.2`, which R1 resolves with ARP on GigabitEthernet0/1.
+:::
+
 ## Identify the route source
 
 The code at the start of a line names the source that won decision 1 for that prefix. The legend at the top of `show ip route` lists many codes; these are the ones to know:
@@ -169,6 +189,18 @@ The AD is the optional last number of the static-route command, as in `ip route 
 Administrative distance never chooses between a /16 and a /24. They are different prefixes, so both are installed, and the packet's destination chooses between them by longest prefix match. AD only compares routes to the identical prefix.
 :::
 
+**Try it.** Say what the routing table holds in each case. (a) RIP offers `10.60.0.0/16` at 3 hops and OSPF offers it at cost 400. (b) OSPF offers `10.70.0.0/16` at cost 20, and a static route to the same prefix is configured with no distance. (c) EIGRP offers `10.80.0.0/16` and RIP offers `10.80.5.0/24`. Which is installed, and which carries a packet to `10.80.5.9`? (d) OSPF holds `10.90.0.0/16`, and a static route to it is configured with distance 130. What does `show ip route static` show now, and what happens if the OSPF route is lost?
+
+:::solution
+(a) The OSPF route, `[110/400]`. Distance 110 beats 120, and 400 is never compared with 3 because cost and hops are different units.
+
+(b) The static route, `[1/0]`. Distance 1 beats every routing protocol.
+
+(c) Both are installed, because they are different prefixes. The packet uses the RIP /24: it is the longest match, and distance plays no part between different prefixes.
+
+(d) Nothing for that prefix. The floating static route lost to OSPF and exists only in the running configuration. If the OSPF route disappears, the static route is installed as `[130/0]`.
+:::
+
 ## Compare metrics and recognize equal-cost paths
 
 Administrative distance chooses between sources. Inside one routing protocol, the **metric** chooses between paths. It is the protocol's own measure of how good a path is, and lower is better. OSPF adds up a **cost** for each outgoing interface along the path, based on bandwidth. RIP counts router **hops**. EIGRP calculates a composite value from bandwidth and delay. Because each protocol measures differently, a metric only means something next to another metric from the same protocol for the same prefix.
@@ -198,6 +230,20 @@ O    10.20.30.0/24 [110/20] via 10.0.12.2, 00:01:10, GigabitEthernet0/0
 This is **equal-cost multipath**, or **ECMP**. Both lines belong to the same prefix and show the same distance and metric. IOS routers install up to four equal-cost OSPF paths by default, and the limit is configurable.
 
 CEF shares traffic across the paths per flow by default. It hashes the source and destination addresses, so every packet of one conversation takes the same next hop and arrives in order. So a single large transfer gets the bandwidth of one link, not both, and the two links rarely carry equal byte counts.
+
+**Try it.** (a) OSPF finds two paths to one prefix, both at cost 30. What does the table show? (b) The costs are 30 and 40 instead. What does the table show, and where is the other path? (c) With two equal-cost paths installed, one user downloads one large file. Does the download use both links? (d) In `R 10.5.0.0/16 [120/4]`, what does the 4 mean? (e) What does a RIP metric of 16 mean?
+
+:::solution
+(a) One prefix with two next-hop lines, both `[110/30]`. That is equal-cost multipath.
+
+(b) Only the cost-30 path. The other stays in OSPF's own database and is installed if the first fails.
+
+(c) No. CEF shares traffic per flow, so every packet of that one conversation takes the same next hop.
+
+(d) Four routers to cross. RIP's metric is a hop count.
+
+(e) Unreachable. 15 hops is the most RIP can express.
+:::
 
 ## Apply longest prefix match
 
@@ -333,6 +379,20 @@ These are the faults this method finds most often:
 | Traffic uses the wrong of two paths | Prefix lengths of every matching route | A longer prefix wins regardless of AD or metric |
 
 With these readings in hand you can answer every routing-table exhibit question by the same routine: list the matching prefixes, take the longest, then read that line's source, distance, metric and next hop.
+
+**Try it.** Use the `show ip route` excerpt at the start of this section. Say which line each destination matches and what R1 does with the packet. (a) `10.20.30.200`. (b) `10.20.30.77`. (c) `10.0.12.1`. (d) `8.8.8.8`. (e) Someone adds `ip route 10.99.0.0 255.255.0.0 10.5.5.5`, and no route in the table covers `10.5.5.5`. Does a route to `10.99.0.0/16` appear?
+
+:::solution
+(a) The /25 to `Null0`. The /24 and the default also match, but the /25 is the longest, so R1 discards the packet.
+
+(b) The OSPF /24. `.77` is below `.128`, so the /25 does not match, and R1 forwards to `10.0.12.2`.
+
+(c) The local /32. The connected /30 also matches, but /32 is longer, so R1 takes the packet for itself.
+
+(d) Only the default route. R1 forwards it to `10.0.12.2`, the gateway of last resort.
+
+(e) No. R1 cannot resolve the next hop, so the static route is not installed. It appears in `show running-config` and not in `show ip route`.
+:::
 
 ## Exam focus
 

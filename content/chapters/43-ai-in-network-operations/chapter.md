@@ -87,7 +87,15 @@ One workflow can use both and add agentic behavior. A tool can read an anomaly s
 **Try it.** Classify each task as predictive, generative or agentic. (a) Estimate which of 40 access points is most likely to fail next month from their error history. (b) Turn 300 syslog lines into a ten-line incident summary. (c) Given the goal "find why VLAN 30 users lost their gateway", run `show` commands one after another, choosing each from the last result, and report a proposed fix. (d) Flag that a switch port's input errors jumped far above its usual rate. (e) Draft an IOS configuration for a new branch router from a written description.
 
 :::solution
-(a) Predictive: the output is a likelihood learned from history. (b) Generative: the output is new text. (c) Agentic: the system pursues a goal through a loop of its own tool calls, each chosen from the previous result; that it only reads does not change the class. (d) Predictive: anomaly detection compares a measurement with a learned baseline. (e) Generative: the output is new content, a configuration that still needs review before anyone applies it.
+(a) Predictive: the output is a likelihood learned from history.
+
+(b) Generative: the output is new text.
+
+(c) Agentic: the system pursues a goal through a loop of its own tool calls, each chosen from the previous result; that it only reads does not change the class.
+
+(d) Predictive: anomaly detection compares a measurement with a learned baseline.
+
+(e) Generative: the output is new content, a configuration that still needs review before anyone applies it.
 :::
 
 ## Predictive AI and the meaning of an alert

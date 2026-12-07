@@ -98,6 +98,20 @@ Order matters as much as content. Move CLIENTS-IN's permit 30 to the top and den
 
 One exception catches people out. If an interface refers to an ACL that does not exist or has no entries, IOS filters nothing: the implicit deny applies only once the list has at least one entry. So a mistyped ACL name on `ip access-group` silently leaves the interface open. For the same reason, do not build a restrictive list line by line on a live interface, because after the first `permit` everything else is denied. Write the whole list first, then apply it.
 
+**Try it.** Walk each packet through LAB-IN above and give the first entry that matches and the result. (a) PC-A, TCP to WEB port 443. (b) PC-B, ICMP echo to FILES. (c) PC-A, UDP to `8.8.8.8` port 53. (d) PC-B, ICMP echo to R1's own address `10.100.10.1`. (e) Entry 50 is removed. What changes for (c) and (d)?
+
+:::solution
+(a) Entry 40, dropped. Entry 10 is ICMP, entry 20 wants port 80, entry 30 wants FILES. Entry 40 matches any IP packet from the client LAN to the server LAN.
+
+(b) Entry 40, dropped. Entry 10 names WEB as the destination, so it misses a ping to FILES, and entries 20 and 30 are TCP.
+
+(c) Entry 50, forwarded. The destination is outside `10.100.20.0/24`, so entries 10 to 40 all miss.
+
+(d) Entry 50, delivered to R1. Entry 10 denies PC-B's ping to WEB only, and entry 40 needs a destination in the server LAN.
+
+(e) Both packets now match nothing and meet the implicit deny. The clients lose every destination outside the server LAN, including their own gateway.
+:::
+
 ## Wildcard masks
 
 An ACL entry rarely names one address. It names a set of addresses with an address and a **wildcard mask**. An IPv4 address is 32 bits, and the wildcard says which of those bits the ACL compares. For the pair `10.100.10.64 0.0.0.31`, the first three octets must match exactly. In the final octet, `64` is `01000000` and `31` is `00011111`. The first three bits must therefore be `010`; the remaining five may vary. That matches `.64` through `.95`.
@@ -189,6 +203,18 @@ The TCP option `established` matches when **ACK or RST is set**. A normal initia
 
 ICMP echo and echo-reply also need separate consideration. Their meaning does not determine interface direction: a server can send an echo request too. UDP has no TCP flags, so `established` cannot help its replies. If filtering both directions, write the necessary reverse rules explicitly and test them with the intended application.
 
+**Try it.** Write one extended entry for each requirement. (a) Any host may reach WEB with HTTPS. (b) The client LAN may not use Telnet to any destination. (c) The client LAN may send DNS queries over UDP to the server `10.100.20.53`. (d) The replies to (a) cross a list applied in the other direction. Write an entry that permits them, and say which port is now the source port.
+
+:::solution
+(a) `permit tcp any host 10.100.20.20 eq 443`.
+
+(b) `deny tcp 10.100.10.0 0.0.0.255 any eq 23`.
+
+(c) `permit udp 10.100.10.0 0.0.0.255 host 10.100.20.53 eq 53`. A policy that must also allow DNS over TCP needs a second entry with `tcp`.
+
+(d) `permit tcp host 10.100.20.20 eq 443 any`. In the reply the addresses are reversed and 443 is the source port; the destination is the client's high-numbered port. `permit tcp host 10.100.20.20 any established` also passes the replies, because each carries ACK.
+:::
+
 ## Names, sequence numbers and safe edits
 
 A numbered ACL built with `access-list` commands can only be added to at the end. A named ACL has its own configuration mode in which every entry has a sequence number, so you can insert or delete a single line. Give the list a meaningful name and number the entries yourself:
@@ -244,6 +270,18 @@ R1(config-line)# end
 Because VTY-ADMINS ends in an implicit deny, every source except PC-A is refused a session, whether it tries SSH or Telnet. The console line is not a VTY line and is unaffected, which is why you make management changes from the console. Keep the commands apart: `ip access-group` is an interface command and `access-class` is a line command; neither works in the other's mode.
 
 Apply the restriction to every VTY range present on the device; check `show line` and the running configuration. `in` here means incoming management connections. It is not an interface direction and does not filter transit web traffic. An interface ACL can still reject the SSH packet before it reaches the VTY control.
+
+**Try it.** On the chapter topology, choose the type of list, the place and the direction. (a) Only PC-A may open an SSH session to R1. (b) The client LAN must not reach FILES on any port, and everything else stays open. (c) A list meant to stop client requests to WEB is applied `out` on G0/0, and its counters stay at zero. Why? (d) G0/0 already has CLIENTS-IN applied inbound, and someone enters a second `ip access-group` with another list in the same direction. What happens?
+
+:::solution
+(a) A standard ACL that permits `host 10.100.10.10`, applied with `access-class` `in` on every VTY range. It filters sessions to the router itself, whichever interface they arrive on.
+
+(b) An extended ACL: `deny ip 10.100.10.0 0.0.0.255 host 10.100.20.30`, then `permit ip any any`, inbound on G0/0. A standard list could not name FILES, and near the source the packets are dropped before R1 routes them.
+
+(c) Client requests arrive on G0/0. An `out` list there sees only packets leaving toward the clients, which are replies. Apply it `in` on G0/0, or `out` on G0/1.
+
+(d) The new list replaces CLIENTS-IN. An interface holds one IPv4 list per direction, so the second command does not add a second filter.
+:::
 
 ## Verify and troubleshoot
 

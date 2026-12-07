@@ -116,7 +116,15 @@ Ping also finds **MTU** problems, where small packets get through and large ones
 **Try it.** R1 pings server `10.0.20.10`. Say what each result means and what you would do next. (a) `.!!!!`, and `!!!!!` when repeated. (b) `U.U.U`. (c) `!!!!!` when sourced from `10.0.99.1`, and `.....` when sourced from `10.0.10.1`. (d) `!!!!!` from PC-A itself, yet the server's web page does not open. (e) `ping 10.0.20.10 size 1500 df-bit` fails and size 1400 succeeds.
 
 :::solution
-(a) Nothing is wrong. The first probe was lost while a device on the path used ARP. (b) A router on the path answered "destination unreachable": it has no route, or a filter rejected the packet and said so. Read the routing table on the routers toward the server. (c) The forward path works, because both pings use it. The replies to `10.0.10.1` are lost, so R2 has no route back to `10.0.10.0/24`. (d) The IP path is proved in both directions. Move up: the name the browser used, the TCP port and the web service itself. (e) A link on the path has an MTU below 1500 bytes, often a tunnel. Small packets pass and full-size ones do not.
+(a) Nothing is wrong. The first probe was lost while a device on the path used ARP.
+
+(b) A router on the path answered "destination unreachable": it has no route, or a filter rejected the packet and said so. Read the routing table on the routers toward the server.
+
+(c) The forward path works, because both pings use it. The replies to `10.0.10.1` are lost, so R2 has no route back to `10.0.10.0/24`.
+
+(d) The IP path is proved in both directions. Move up: the name the browser used, the TCP port and the web service itself.
+
+(e) A link on the path has an MTU below 1500 bytes, often a tunnel. Small packets pass and full-size ones do not.
 :::
 
 ## Interpret traceroute
@@ -155,7 +163,13 @@ A ping reply showing TTL 126 means two routers only if the sender started at 128
 **Try it.** (a) A trace shows hop 1, then `* * *` at hop 2, then the destination at hop 3. Is hop 2 broken? (b) A trace shows hop 1 and then `* * *` on every line. Where is the fault, and when does the trace stop? (c) One hop prints `!A` in place of a time. What happened there? (d) A ping reply from a Linux server arrives with TTL 61. How many routers did the reply cross?
 
 :::solution
-(a) No. Hop 3 answered, so hop 2 forwarded the probes. That router does not send ICMP time exceeded, or limits how often it does. (b) At the hop 1 router or beyond it, on the forward or the return path; the trace alone cannot say which. It runs on to 30 hops unless you stop it with Ctrl+Shift+6 on IOS or Ctrl+C on Windows. (c) A filter on that router, usually an ACL, rejected the probe and reported it as administratively prohibited. (d) Three. Linux starts at 64, and `64 − 61 = 3`. That describes the reply's path only.
+(a) No. Hop 3 answered, so hop 2 forwarded the probes. That router does not send ICMP time exceeded, or limits how often it does.
+
+(b) At the hop 1 router or beyond it, on the forward or the return path; the trace alone cannot say which. It runs on to 30 hops unless you stop it with Ctrl+Shift+6 on IOS or Ctrl+C on Windows.
+
+(c) A filter on that router, usually an ACL, rejected the probe and reported it as administratively prohibited.
+
+(d) Three. Linux starts at 64, and `64 − 61 = 3`. That describes the reply's path only.
 :::
 
 ## Interfaces, counters, MAC and ARP tables
@@ -182,7 +196,15 @@ The **MAC address table** on a switch maps a MAC address and VLAN to the port wh
 **Try it.** Name the likely cause and the next step. (a) Gi0/1 is `administratively down/down`. (b) Gi0/1 is `down/down`. (c) Gi0/1 is `up/up`, its CRC count rose from 120 to 145 in one minute, and the switch at the other end counts late collisions. (d) A switch port is `err-disabled`. (e) You know only that a misbehaving host has the address `10.0.10.50`. Which two commands find its switch port?
 
 :::solution
-(a) `shutdown` is configured. Enter `no shutdown`. (b) No signal from the other end: the cable, a peer that is off or shut down, or a speed mismatch. (c) A duplex mismatch. This end runs full duplex and receives damaged frames; the other end fell back to half duplex and sees late collisions. Set both ends to autonegotiate, or both to the same fixed values. (d) A protection feature such as port security shut the port. Find and remove the cause first, then re-enable the port. (e) `show arp` on the router gives the MAC address for `10.0.10.50`, and `show mac address-table` on the switch gives the port where that address was learned.
+(a) `shutdown` is configured. Enter `no shutdown`.
+
+(b) No signal from the other end: the cable, a peer that is off or shut down, or a speed mismatch.
+
+(c) A duplex mismatch. This end runs full duplex and receives damaged frames; the other end fell back to half duplex and sees late collisions. Set both ends to autonegotiate, or both to the same fixed values.
+
+(d) A protection feature such as port security shut the port. Find and remove the cause first, then re-enable the port.
+
+(e) `show arp` on the router gives the MAC address for `10.0.10.50`, and `show mac address-table` on the switch gives the port where that address was learned.
 :::
 
 ## Logs and device operations
@@ -215,7 +237,15 @@ Wireshark marks *retransmission* and *duplicate ACK* when segments go missing. T
 **Try it.** A capture on PC-A's port shows each of these. Say what it tells you. (a) PC-A sends ARP requests for `10.0.20.10`, the remote server, and never for its gateway. (b) A DHCP Discover is repeated and no Offer follows. (c) A DNS response carries NXDOMAIN. (d) A TCP SYN to port 443 is answered at once by RST. (e) A TCP SYN to port 443 is repeated three times with no answer.
 
 :::solution
-(a) PC-A believes the server is on its own subnet, so its mask is wrong. A correct host would ask for the gateway's MAC address. (b) The request reaches nothing that can answer: check the DHCP server, its pool, and the relay (`ip helper-address`) on the gateway. (c) The DNS server answered, and the name does not exist. Check the spelling and the domain before blaming the network. (d) The path works in both directions. Nothing is listening on that port, or a firewall refused it. (e) The SYN or its reply is being dropped silently. Check routing in both directions, then any ACL on the path.
+(a) PC-A believes the server is on its own subnet, so its mask is wrong. A correct host would ask for the gateway's MAC address.
+
+(b) The request reaches nothing that can answer: check the DHCP server, its pool, and the relay (`ip helper-address`) on the gateway.
+
+(c) The DNS server answered, and the name does not exist. Check the spelling and the domain before blaming the network.
+
+(d) The path works in both directions. Nothing is listening on that port, or a firewall refused it.
+
+(e) The SYN or its reply is being dropped silently. Check routing in both directions, then any ACL on the path.
 :::
 
 ## Work through a complete diagnosis

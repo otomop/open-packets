@@ -92,7 +92,15 @@ The lab keeps PC-A and Server-A on one network, where SW1 carries their exchange
 **Try it.** (a) PC-A `192.0.2.10/24` sends to Server-A `192.0.2.20/24` through SW1. Which devices forward the frame, and does a router take part? (b) Server-A moves to `198.51.100.20/24`. What must now be on the path? (c) Forty desks, six phones and two access points on one floor need connecting. Which device? (d) Eight department networks in one building need to reach each other at full port speed. Which device? (e) A branch needs a provider connection with NAT and a VPN. Which device?
 
 :::solution
-(a) Only SW1, which looks up Server-A's MAC address and sends the frame out of one port. No router takes part, because both hosts are in `192.0.2.0/24`. (b) A router, or the routing function of a Layer 3 switch. PC-A now sends the frame to its default gateway, which forwards the packet to the other network. (c) A Layer 2 access switch with PoE for the phones and access points. (d) A Layer 3 switch, which routes between local networks in hardware and has many Ethernet ports. (e) A router, for the WAN interface types and the edge services.
+(a) Only SW1, which looks up Server-A's MAC address and sends the frame out of one port. No router takes part, because both hosts are in `192.0.2.0/24`.
+
+(b) A router, or the routing function of a Layer 3 switch. PC-A now sends the frame to its default gateway, which forwards the packet to the other network.
+
+(c) A Layer 2 access switch with PoE for the phones and access points.
+
+(d) A Layer 3 switch, which routes between local networks in hardware and has many Ethernet ports.
+
+(e) A router, for the WAN interface types and the edge services.
 :::
 
 ## Firewalls, IPS, access points and controllers
@@ -130,7 +138,15 @@ For example, if wired devices can reach an office server but wireless devices ca
 **Try it.** An office has a stateful firewall at its Internet edge, with the policy from the walk above. (a) A web server's reply arrives for a connection that PC-A opened. Is it allowed, and why? (b) An Internet host tries to open a new connection to PC-A. What happens? (c) An allowed HTTPS request to the DMZ web server carries a known exploit. Which device can stop it? (d) Of an IDS and an inline IPS, which can drop the traffic? (e) A floor has 30 access points. Autonomous, or lightweight with a controller?
 
 :::solution
-(a) Yes. No inbound rule permits it, but it matches the connection the firewall recorded when PC-A opened it. (b) It is dropped: it matches no recorded connection and no permit rule. (c) An IPS, or the intrusion prevention built into a next-generation firewall. The firewall rule only asks whether the connection is allowed. (d) The inline IPS, because the traffic passes through it. An IDS examines a copy and raises an alert. (e) Lightweight with a controller, so that one change reaches every AP and neighboring APs are coordinated.
+(a) Yes. No inbound rule permits it, but it matches the connection the firewall recorded when PC-A opened it.
+
+(b) It is dropped: it matches no recorded connection and no permit rule.
+
+(c) An IPS, or the intrusion prevention built into a next-generation firewall. The firewall rule only asks whether the connection is allowed.
+
+(d) The inline IPS, because the traffic passes through it. An IDS examines a copy and raises an alert.
+
+(e) Lightweight with a controller, so that one change reaches every AP and neighboring APs are coordinated.
 :::
 
 ## Power over Ethernet
@@ -159,7 +175,11 @@ A harder example mixes classes. The same 120 W switch powers six IP phones at 15
 **Try it.** (a) A switch has a 240 W PoE budget. It powers eight phones at 15.4 W each. How many cameras allocated 30 W each can be added? (b) A camera needs 20 W at its own input. Which is the lowest standard that supplies it? (c) A display needs 65 W at its input. Which type?
 
 :::solution
-(a) The phones reserve `8 × 15.4 = 123.2 W`, leaving `116.8 W`. `116.8 ÷ 30 = 3.9`, so three cameras fit and a fourth is denied. (b) 802.3at (PoE+), which guarantees 25.5 W at the device. 802.3af guarantees only 12.95 W. (c) 802.3bt Type 4, which guarantees 71.3 W at the device. Type 3 stops at 51 W.
+(a) The phones reserve `8 × 15.4 = 123.2 W`, leaving `116.8 W`. `116.8 ÷ 30 = 3.9`, so three cameras fit and a fourth is denied.
+
+(b) 802.3at (PoE+), which guarantees 25.5 W at the device. 802.3af guarantees only 12.95 W.
+
+(c) 802.3bt Type 4, which guarantees 71.3 W at the device. Type 3 stops at 51 W.
 :::
 
 On a supported Cisco PoE switch, `show power inline` is a useful first check. It reports the budget and per-port power information. An administratively disabled PoE port is different from a port denied power because the budget is exhausted. `power inline auto` enables normal detection and allocation; `power inline never` disables PoE on the selected port. Chapter 09 configures PoE ports; the 2960 in this chapter's lab does not need these commands.
@@ -197,7 +217,13 @@ The design grows in two directions: add a leaf for more server ports, or add a s
 **Try it.** (a) Six buildings each have one distribution switch. How many links join them in a full mesh, and how many through a core of two switches? (b) A spine-leaf fabric has three spines and six leaves. How many leaf-to-spine links does it have, and how many does a seventh leaf add? (c) How many switches does traffic cross between two servers on different leaves? (d) One building with 300 users: two-tier or three-tier?
 
 :::solution
-(a) Full mesh: `6 × 5 ÷ 2 = 15` links. Through the core: `6 × 2 = 12`, and each further building adds two. (b) Every leaf connects to every spine, so `6 × 3 = 18` links. A seventh leaf adds three, one to each spine. (c) Three: its own leaf, one spine and the destination's leaf. That is true for any pair of leaves, which is why delay is predictable. (d) Two-tier. A collapsed core does the distribution and core jobs in one redundant pair, and a separate core would add cost without solving anything.
+(a) Full mesh: `6 × 5 ÷ 2 = 15` links. Through the core: `6 × 2 = 12`, and each further building adds two.
+
+(b) Every leaf connects to every spine, so `6 × 3 = 18` links. A seventh leaf adds three, one to each spine.
+
+(c) Three: its own leaf, one spine and the destination's leaf. That is true for any pair of leaves, which is why delay is predictable.
+
+(d) Two-tier. A collapsed core does the distribution and core jobs in one redundant pair, and a separate core would add cost without solving anything.
 :::
 
 ## WAN, SOHO and cloud
@@ -228,7 +254,15 @@ NIST defines cloud computing by five characteristics: on-demand self-service, br
 **Try it.** (a) A company has six sites. How many links does a full mesh need, and how many does hub-and-spoke need? (b) In the hub-and-spoke design the hub site loses power. What can the branches still reach? (c) A home office's Internet connection fails. Can the desktop still print to the printer on the same appliance? (d) A web shop needs ten times its usual capacity for one week a year. On-premises or cloud, and which cloud characteristic is doing the work? (e) A company rents virtual machines and installs its own operating systems on them. Which service model is that?
 
 :::solution
-(a) Full mesh: `6 × 5 ÷ 2 = 15` links. Hub-and-spoke: five, one from each branch to the hub. (b) Only what is at their own site. Traffic between branches, and to the servers at the hub, passed through the hub. (c) Yes. The appliance's built-in switch and access point carry local traffic without the Internet link. (d) Cloud, because of elasticity: capacity expands for the sales week and contracts afterwards, without buying hardware that sits idle for the rest of the year. (e) IaaS. The provider supplies the virtual machines, storage and networks, and the customer runs everything above them.
+(a) Full mesh: `6 × 5 ÷ 2 = 15` links. Hub-and-spoke: five, one from each branch to the hub.
+
+(b) Only what is at their own site. Traffic between branches, and to the servers at the hub, passed through the hub.
+
+(c) Yes. The appliance's built-in switch and access point carry local traffic without the Internet link.
+
+(d) Cloud, because of elasticity: capacity expands for the sales week and contracts afterwards, without buying hardware that sits idle for the rest of the year.
+
+(e) IaaS. The provider supplies the virtual machines, storage and networks, and the customer runs everything above them.
 :::
 
 ## Reading the output
