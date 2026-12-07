@@ -341,20 +341,20 @@ Verification repeats the original failing test. After fixing client DNS, query t
 
 Record the source evidence, approved scope, actual action, and resulting test. If the action does not produce the intended result, stop and reassess. Repeating a guessed fix across more devices increases the affected scope without improving its justification.
 
-**Try it.** PC-A has the wrong DNS server typed in by hand. Say which check from the table each proposal fails. (a) "Reload R1." (b) A fix written in Junos syntax for an IOS router. (c) A change that sets the DNS server to an address that appears nowhere in your evidence. (d) "The command was accepted, so the problem is solved." (e) The DNS setting is changed without a note of the old value. (f) The change does not fix PC-A, and someone proposes applying it to twenty more PCs.
+**Try it.** PC-A has the wrong DNS server typed in by hand. Say which check from the table each proposal fails. (a) "Reload R1." (b) A fix written in Junos syntax for an IOS router. (c) A change that sets the DNS server to an address copied from a vendor's example. (d) "The command was accepted, so the problem is solved." (e) The DNS setting is changed without a note of the old value. (f) The change does not fix PC-A, and someone proposes applying it to twenty more PCs.
 
 :::solution
 (a) Target, evidence and impact. The fault is on a client, nothing points at R1, and a reload interrupts everyone behind it.
 
 (b) Platform.
 
-(c) Data. The value may have been copied from an example. Use the approved server, after confirming that it answers.
+(c) Data. The address is not from your network. Use the approved server, after confirming that it answers.
 
 (d) Verification. Repeat the original failing test: query the name, then open the application by name.
 
 (e) Rollback. Record the original value before you edit.
 
-(f) Stop and reassess. Repeating a guess widens the scope and adds no evidence.
+(f) Scope and evidence. Twenty more PCs is far more than was requested, and the failed result on PC-A shows that nothing supports the fix. Stop and reassess.
 :::
 
 ## Exam focus

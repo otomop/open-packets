@@ -232,7 +232,7 @@ SW1# show interfaces fastethernet0/24
 
 If both 10/100 ends are manually set to the same supported speed and duplex, they can also work correctly. A manual speed mismatch, such as one end forced to 10 Mbps and the other to 100 Mbps, can prevent link establishment entirely. The right repair is a deliberate matching configuration at both ends, followed by a traffic test.
 
-**Try it.** Predict each 10/100 link from the two rules. (a) Both ends are on auto. (b) SW1 is on auto, and SW2 is forced to 100 Mbps full duplex. (c) SW1 is on auto, and SW2 is forced to 100 Mbps half duplex. (d) SW1 is forced to 10 Mbps and SW2 to 100 Mbps. (e) A PC's port negotiates 100 Mbps on a gigabit switch. Does that prove the cable is bad? (f) Two switches are joined by a straight-through cable and the link works. You enter `speed 100` on one end, and the link goes down. Why?
+**Try it.** Predict each 10/100 link from the two rules. (a) Both ends are on auto. (b) SW1 is on auto, and SW2 is forced to 100 Mbps full duplex. (c) SW1 is on auto, and SW2 is forced to 100 Mbps half duplex. (d) SW1 is forced to 10 Mbps and SW2 to 100 Mbps. (e) A PC's port negotiates 100 Mbps on a gigabit switch. Does that prove the cable is bad? (f) Two switches are joined by a straight-through cable and the link works. You enter `speed 100` on both ends, and the link goes down. Why?
 
 :::solution
 (a) 100 Mbps full duplex at both ends. Both negotiate and pick the best mode they share.
@@ -245,7 +245,7 @@ If both 10/100 ends are manually set to the same supported speed and duplex, the
 
 (e) No. The far end may support only 100 Mbps. Check what both ends can do before you blame the cable.
 
-(f) Auto-MDIX corrects the pinout only while speed and duplex are both `auto`. With the speed forced, two switch ports need a crossover cable.
+(f) Auto-MDIX corrects the pinout only while speed and duplex are both `auto`. With the speed forced on both ends, neither port corrects it, and two switch ports need a crossover cable.
 :::
 
 ## Reading the output

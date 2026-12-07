@@ -225,7 +225,7 @@ When a non-edge port moves to forwarding, the switch has detected a **topology c
 
 (c) About six seconds, which is three missed hellos at two seconds each.
 
-(d) The port is half duplex, so the link type is shared. Proposal/agreement is not used on it, and the port moves to forwarding on the timers.
+(d) The link type is shared, normally because the port is half duplex. Proposal/agreement is not used on it, and the port moves to forwarding on the timers.
 
 (e) About `30` seconds. A PC cannot answer a proposal, so the port waits out the forward delay in discarding and again in learning. PortFast makes it an edge port, which forwards as soon as the link comes up.
 :::
@@ -285,7 +285,7 @@ STP has two cost scales. The **short** method is the original 16-bit scale and t
 
 The arithmetic is the same with either scale. With long costs, SW1 in Figure 14.1 would compare 20,000 + 20,000 = 40,000 through SW3 with 200,000 on the direct FastEthernet link and still choose the Gigabit path. Read the displayed costs before you calculate, and never mix the two tables.
 
-**Try it.** Use the Figure 14.1 design, with SW2 as root and short costs. (a) SW1 has the `cost 2` line on Fa0/24 shown above. Work out SW1's two path costs. Which port is its root port now? (b) After that change, which port in the triangle is blocked? (c) The current root of VLAN 10 has priority `8192`, and you enter `spanning-tree vlan 10 root primary` on another switch. Which priority does it take? (d) SW1 has two parallel links to the root SW2. SW2 sends port priority `64` on Gi0/1 and `128` on Gi0/2. Which link does SW1 choose, and on which rung of the ladder? (e) In (d), would lowering the port priority on SW1's own ports have had the same effect?
+**Try it.** Use the Figure 14.1 design, with SW2 as root and short costs. (a) SW1 has the `cost 2` line on Fa0/24 shown above. Work out SW1's two path costs. Which port is its root port now? (b) After that change, which port in the triangle is blocked? (c) The current root of VLAN 10 has priority `8192`, and you enter `spanning-tree vlan 10 root primary` on another switch. Which priority does it take? (d) SW1 has two parallel links of equal cost to the root SW2. SW2 sends port priority `64` on Gi0/1 and `128` on Gi0/2. Which link does SW1 choose, and on which rung of the ladder? (e) In (d), would lowering the port priority on SW1's own ports have had the same effect?
 
 :::solution
 (a) Direct to SW2: `0 + 2 = 2`. Through SW3: `4 + 4 = 8`. Fa0/24 is the root port, with a root cost of `2`.

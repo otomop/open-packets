@@ -82,7 +82,7 @@ A router-to-router link can therefore run OSPFv3 with link-local addresses alone
 
 What the next hop looks like depends on how the neighbor got its link-local address. This chapter sets short manual ones with `ipv6 address fe80::13:3 link-local`, so routes read `via FE80::13:3`. Without that command, IOS builds the link-local address with EUI-64 from the interface MAC address (Chapter 19), and the same route reads something like `via FE80::2CB:4AFF:FE6E:1201`. Both work. The manual form is easier to read and to match to a router. OSPFv3 never advertises link-local prefixes, only the global prefixes on each enabled interface, because a link-local address is useless beyond its own link.
 
-**The Hello carries no subnet.** An OSPFv2 Hello includes the sender's subnet mask, and a mismatch blocks the adjacency. The OSPFv3 Hello has no mask or prefix. Two routers on one link with `2001:db8:1::1/64` and `2001:db8:2::2/64` still reach Full, so a Full neighbor no longer tells you that the global addressing on the link is right.
+**The Hello carries no subnet.** OSPFv2 neighbors must be in the same IPv4 subnet with the same mask. The Hello carries the sender's mask, and a mismatch blocks the adjacency. The OSPFv3 Hello has no mask or prefix. Two routers on one link with `2001:db8:1::1/64` and `2001:db8:2::2/64` still reach Full, so a Full neighbor no longer tells you that the global addressing on the link is right.
 
 **Prefixes travel separately from topology.** OSPFv3's Router and Network LSAs describe only which routers connect to what. Two new LSAs carry the addresses: the Link LSA (type 8) and the Intra-Area-Prefix LSA (type 9). You do not need those numbers for single-area configuration, but the split explains a symptom you will meet in the lab: neighbors are Full and a LAN prefix is still missing, because its interface was never enabled for OSPFv3.
 
@@ -93,7 +93,7 @@ What the next hop looks like depends on how the neighbor got its link-local addr
 :::solution
 (a) Hellos go to `ff02::5`, AllSPFRouters, where every OSPFv3 router listens. Only the DR and BDR listen on `ff02::6`.
 
-(b) Yes. The OSPFv3 Hello carries no mask or prefix, and the routers talk from their link-local addresses. OSPFv2 would refuse, because its Hello includes the subnet mask.
+(b) Yes. The OSPFv3 Hello carries no mask or prefix, and the routers talk from their link-local addresses. OSPFv2 would refuse the same mistake: its neighbors must share one IPv4 subnet and mask, and a Hello from an address outside the receiving interface's subnet is discarded.
 
 (c) A link-local address with an interface, such as `via FE80::13:3, GigabitEthernet0/1`. The same link-local address can exist on several links, so the interface says which link.
 

@@ -414,7 +414,7 @@ After capture 2, `ipconfig` on the PC still shows an address in `2001:db8:16:99:
 | Fa0/1 violates again as soon as it is reset | PC-A must be the device on Fa0/1 and the sticky entry must be its MAC; resetting the port cannot fix a mismatch |
 | PC-B on Fa0/1 shuts the port in Step 4 | The violation mode in `show port-security interface fastethernet0/1`; set restrict or protect before you connect PC-B |
 | A PC gets a `.200` lease or gateway `10.1.10.254` | Snooping is off for VLAN 10, or Fa0/6 is trusted; only Gi0/1 may carry `ip dhcp snooping trust` |
-| No fresh lease | VLAN 10 in the snooping VLAN list, trust on Gi0/1, `no ip dhcp snooping information option`, then R1's interface and pool |
+| No fresh lease | Trust on Gi0/1, `no ip dhcp snooping information option`, then R1's interface and pool |
 | DAI blocks a DHCP client | The client's binding: IP, MAC, VLAN and port must all match; renew a lease that predates snooping |
 | The printer answers although DAI is on and Fa0/3 is untrusted | Expected in Packet Tracer 9.0.1, which does not enforce DAI: every counter in `show ip arp inspection statistics vlan 10` stays at 0. On a real switch, look for an ARP ACL or a trust line you did not intend |
 | PC shows `DHCP request failed.` or `0.0.0.0` | The same checks as the row above for no fresh lease; Packet Tracer shows `0.0.0.0` where a real PC shows `169.254.x.x` |

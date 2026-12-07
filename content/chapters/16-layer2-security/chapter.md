@@ -386,20 +386,20 @@ Start from the service that failed and work toward the feature responsible. Chan
 | Symptom | Likely causes | Check |
 |---|---|---|
 | Port is `err-disabled` | Port-security shutdown, a DHCP or ARP rate limit, storm-control shutdown, or BPDU guard | `show interfaces status`, `show logging`, `show port-security interface`, `show errdisable recovery` |
-| Client gets no lease after snooping is enabled | VLAN missing from snooping, server-facing port untrusted, or Option 82 rejected by the server | `show ip dhcp snooping` |
-| Client has an address but cannot reach its gateway | No binding because the lease predates snooping, or the gateway's port is not DAI-trusted | `show ip dhcp snooping binding`, `show ip arp inspection statistics vlan 10` |
+| Client gets no lease after snooping is enabled | Server-facing port untrusted, or Option 82 rejected by the server | `show ip dhcp snooping` |
+| Client has an address but cannot reach its gateway | No binding because the lease predates snooping or the VLAN is missing from snooping, or the gateway's port is not DAI-trusted | `show ip dhcp snooping binding`, `show ip arp inspection statistics vlan 10` |
 | Static host fails when DAI is enabled | No binding and no ARP ACL permit; a DHCP exclusion does not supply one | `show arp access-list`, `show ip arp inspection vlan 10` |
 | Broadcasts disappear in bursts | Storm control is above its rising threshold | `show storm-control` |
 | IPv4 works but IPv6 router discovery fails | Host role on the router's port, or a policy that is defined but not attached | `show ipv6 nd raguard policy`, the interface's running configuration |
 
 Three kinds of evidence answer three different questions. The running configuration shows what you intended. Bindings, counters and port states show what the switch is doing now. A fresh test, such as a renewed lease or a ping after clearing the ARP cache, shows whether the service works. An old lease or a cached ARP entry can make a broken policy look healthy, so test with fresh traffic. Exam questions turn on the same defaults and behaviors, gathered below.
 
-**Try it.** Name the feature responsible and the first command you would run. (a) A user moves a second laptop onto a port with `maximum 1`, and the port goes `err-disabled`. (b) Since snooping was enabled, no client in VLAN 10 gets a lease, and `show ip dhcp snooping` lists no VLANs. (c) A PC has a valid address but cannot reach its gateway, and the Dropped column of the DAI statistics is rising. (d) Broadcasts on Fa0/2 vanish in bursts, and its filter state reads `Blocking`. (e) After RA guard is configured, IPv6 hosts lose their default router while IPv4 keeps working.
+**Try it.** Name the feature responsible and the first command you would run. (a) A user moves a second laptop onto a port with `maximum 1`, and the port goes `err-disabled`. (b) Since snooping was enabled, no client in VLAN 10 gets a lease, and `show ip dhcp snooping` lists no trusted interface. (c) A PC has a valid address but cannot reach its gateway, and the Dropped column of the DAI statistics is rising. (d) Broadcasts on Fa0/2 vanish in bursts, and its filter state reads `Blocking`. (e) After RA guard is configured, IPv6 hosts lose their default router while IPv4 keeps working.
 
 :::solution
 (a) Port security, in its default shutdown mode. `show port-security interface` shows the violation and the last source address. Remove the extra device before you bring the port back.
 
-(b) DHCP snooping with no VLAN named. `show ip dhcp snooping` already shows it; add `ip dhcp snooping vlan 10`.
+(b) DHCP snooping with no trusted port. The server's replies enter on an untrusted port and are dropped. `show ip dhcp snooping` already shows it; add `ip dhcp snooping trust` on the port where the server's replies enter.
 
 (c) DAI. Either the PC has no binding or the gateway's port is not DAI-trusted. Compare `show ip dhcp snooping binding` with `show ip arp inspection interfaces`.
 

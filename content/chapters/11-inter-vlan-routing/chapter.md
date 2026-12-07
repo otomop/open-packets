@@ -271,7 +271,7 @@ A host can ping its own SVI gateway address while the switch is not forwarding b
 :::solution
 (a) The VLAN exists and is active, the SVI is not shut down, and at least one port in that VLAN is up and forwarding.
 
-(b) Up in Status and down in Protocol. Create the VLAN with `vlan 30` and put a port in it. Another `no shutdown` changes nothing.
+(b) Usually up in Status and down in Protocol; some switches show down in both. Either way autostate holds it down. Create the VLAN with `vlan 30` and put a port in it. Another `no shutdown` changes nothing.
 
 (c) Autostate takes Vlan20 to up/down, and its connected and local routes leave the table. Traffic from PC-A for that subnet is dropped at DSW1.
 

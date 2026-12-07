@@ -377,7 +377,7 @@ Tacacs+ Server -  public  :
         Total Packets Recv:         18  ← replies arrived; the server is answering
 ```
 
-Read it in this order. If the counters do not move when you log in, the line is not using this server: check the list on the line and the group in the list. If **Failed Connect Attempts** or **Socket Timeouts** rise, R1 cannot reach the server: check routing to 10.0.0.100, any ACL blocking TCP 49, and the source address. If packets are sent and received but the login is refused, the server answered FAIL: look in the server's log for an unknown user, a wrong password or an unregistered client address. For RADIUS, `show aaa servers` gives the same picture per server: its state (UP or DEAD), and counts of requests, timeouts, accepts and rejects.
+Read it in this order. If the counters do not move when you log in, the line is not using this server: check the list on the line and the group in the list. If **Failed Connect Attempts** or **Socket Timeouts** rise, R1 cannot reach the server: check routing to 10.0.0.100, any ACL blocking TCP 49, and the source address. If packets are sent and received but the login is refused, the server is answering. Either it answered FAIL, and its log shows an unknown user or a wrong password, or the shared key differs, so R1 cannot read the replies and IOS counts each one as ERROR. For RADIUS, `show aaa servers` gives the same picture per server: its state (UP or DEAD), and counts of requests, timeouts, accepts and rejects.
 
 On real IOS, `test aaa group MGMT-RAD netadmin <password> legacy` sends one authentication to the RADIUS group and prints whether it was accepted, without opening a session; some platforms do not support it for TACACS+. It tests the server and the key, not the line binding, and it puts the password on the command line, so use a lab account.
 
@@ -392,7 +392,7 @@ The classic faults, from the most damaging down:
 | Console login also asks the server | `show running-config \| section line con` | No `login authentication CONSOLE`, so the console uses the `default` list |
 | `show tacacs` counters do not move during a login | `show running-config \| section line vty` | The line uses another list, or the list names another group |
 | Failed Connect Attempts or Socket Timeouts rise | Ping the server, ACLs on the path, source interface | Server unreachable, TCP 49 blocked, or the request comes from an address the server does not know |
-| Packets sent and received, every central user refused | Server log, key on both sides | Shared key mismatch, unregistered client address, or unknown user |
+| Packets sent and received, every central user refused | Server log, key on both sides | Shared key mismatch, so the replies cannot be read, or the server rejects these users |
 | A `privilege 15` local user logs in but stops at `R1>` | `show running-config \| section aaa` | No `aaa authorization exec` list, so no privilege level is applied; use `enable` or add the list |
 | RADIUS requests time out though the server answers pings | `show running-config \| section radius`, server's listening ports | Port mismatch, such as 1645 on R1 and 1812 on the server |
 | Login accepted, then the session closes at once | Server's authorization policy | EXEC authorization denied the shell |
@@ -410,7 +410,7 @@ The change is finished when four tests pass in new sessions: a server account lo
 
 (c) R1 cannot open TCP 49 to the server. Ping the server, then check ACLs on the path and the source interface.
 
-(d) The server answers and says no: a key mismatch, an unregistered client address or unknown users. Read the server's log and compare the key on both sides.
+(d) Replies are arriving, yet no central login succeeds. Either the shared key differs, so R1 cannot read the replies (an ERROR, not a rejection), or the server is rejecting these users. Read the server's log and compare the key on both sides.
 
 (e) Authentication passed, and EXEC authorization refused the shell. Check the user's authorization policy on the server.
 :::

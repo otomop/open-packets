@@ -126,14 +126,14 @@ Mobility Express is the AireOS-era name for a controller inside an AP. Its Catal
 
 Placement has a forwarding cost. With a central controller and central switching, a branch laptop printing to a printer in the same room sends every packet across the WAN to the controller and back. FlexConnect, later in this chapter, removes that detour.
 
-**Try it.** (a) Put the four deployment models in order of scale, with the round AP count for each. (b) Where does the controller run in each? (c) One company runs Catalyst 9800-CL in its data center. Another manages its APs from the Meraki dashboard. Which of them has a WLC, and where can client data go in each? (d) With a central controller and central switching, a branch laptop prints to a printer in the same room. Which path do the packets take? (e) Which feature removes that detour? (f) A branch has 40 APs and no room for an appliance. Which two models fit?
+**Try it.** (a) Put the four deployment models in order of scale, with the round AP count for each. (b) Where does the controller run in each? (c) One company runs Catalyst 9800-CL in its data center. Another manages its APs from the Meraki dashboard. Which of them has a WLC, and where can client data go in each? (d) With a central controller and central switching, a branch laptop prints to a printer in the same room. Which path do the packets take? (e) Which feature removes that detour? (f) A branch has 40 APs, wants its controller on site, and has no room for an appliance. Which two models fit?
 
 :::solution
 (a) Unified, about 6,000. Cloud-based, about 3,000. Embedded, about 200. Mobility Express, about 100. The closer the controller sits to the edge, the fewer APs it serves.
 
 (b) In a dedicated appliance at a central site. In a virtual machine in a data center or cloud. Inside an access-layer switch. Inside one of the APs.
 
-(c) The first. The 9800-CL is a cloud-based controller: its APs join it with CAPWAP and can tunnel client data to it. Cloud-managed APs have no WLC, and the dashboard never carries their client data.
+(c) The first. The 9800-CL is a cloud-based controller: its APs join it with CAPWAP and can tunnel client data to it. Cloud-managed APs have no WLC, and the dashboard never carries their client data: in bridge mode the AP puts it into the local wired VLAN.
 
 (d) Across the WAN to the controller and back again.
 

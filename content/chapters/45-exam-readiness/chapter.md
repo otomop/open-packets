@@ -195,7 +195,7 @@ Keep first attempts separate from repeats. A high score straight after reading t
 
 (b) `(20×3 + 20×2 + 25×2 + 10×1 + 15×2 + 10×1) ÷ 3 = 200 ÷ 3`, about 67%.
 
-(c) No. It is a planning number, and it can hide a skill you have never practised. The two level-1 domains are where to work.
+(c) No. It is a planning number, and it can hide a skill you have never practised. To choose what to study first, rank by weight × (3 − level): IP Connectivity scores 25, and Network Access, IP Services and Automation score 20 each.
 
 (d) Level 1, because the notes were open. Level 3.
 

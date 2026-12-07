@@ -233,7 +233,7 @@ The snippet demonstrates syntax, not a complete VLAN 10 topology. In the lab you
 
 (b) At 10:08:00. Each frame from the source restarts the timer.
 
-(c) It moves to Fa0/9 at once. A frame from the same source on another port replaces the entry without waiting for the timer.
+(c) Unplugging the PC takes Fa0/3 down, which removes its entry, and the first frame on Fa0/9 is learned there at once. Had Fa0/3 stayed up, a frame from the same source on another port would still have moved the entry without waiting for the timer.
 
 (d) No. That command removes learned entries only. Remove the static entry with the matching `no mac address-table static` command.
 

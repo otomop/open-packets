@@ -82,7 +82,7 @@ An IOS device takes part in NTP in one of three roles, and each is set by a diff
 
 Peers suit two core routers that each have their own upstream servers: if one router loses its upstream, it can take time from the other. A client is one-way by design, so a faulty client can never pull its server off the right time.
 
-**Try it.** (a) R1 synchronizes to a stratum 2 server, and R2 synchronizes to R1. What stratum does each report? (b) R3 is eight router hops from a stratum 1 server and synchronizes to it directly. What is R3's stratum? (c) A router reports stratum 16. What does that say, and can a client synchronize to it? (d) A clock was set with `clock set` and shows the right time. Is the router synchronized? (e) Two core routers each have their own upstream server and should back each other up. Which command links them, and why not `ntp server` in both directions?
+**Try it.** (a) R1 synchronizes to a stratum 2 server, and R2 synchronizes to R1. What stratum does each report? (b) R3 is eight router hops from a stratum 1 server and synchronizes to it directly. What is R3's stratum? (c) A router reports stratum 16. What does that say, and can a client synchronize to it? (d) A clock was set by hand and shows the right time. Is the router synchronized? (e) Two core routers each have their own upstream server and should back each other up. Which command links them, and why not `ntp server` in both directions?
 
 :::solution
 (a) R1 reports 3 and R2 reports 4. Each device reports its server's stratum plus one.
@@ -91,7 +91,7 @@ Peers suit two core routers that each have their own upstream servers: if one ro
 
 (c) It is unsynchronized. A client cannot use it as a source.
 
-(d) No. A clock set by hand is not synchronized to anything. `show clock detail` reads `Time source is user configuration`.
+(d) No. A clock set by hand is not synchronized to anything. Read the synchronization state and the selected source, not the displayed time.
 
 (e) `ntp peer`, with the other router's address. Peers exchange time, and either can synchronize the other. A client takes time and never gives any back.
 :::

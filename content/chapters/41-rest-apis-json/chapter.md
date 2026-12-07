@@ -96,7 +96,7 @@ Under the **uniform interface**, `/api/devices` is the collection of all devices
 
 (b) Stateless.
 
-(c) Layered system.
+(c) Layered system: the load balancer sits in the path without the client knowing. Statelessness is what lets any of the three controllers answer each request.
 
 (d) The uniform interface. A RESTful design sends `DELETE` to `/api/devices/r1`. The URI names the resource and the method says what to do.
 

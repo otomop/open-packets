@@ -380,7 +380,7 @@ These are the faults this method finds most often:
 
 With these readings in hand you can answer every routing-table exhibit question by the same routine: list the matching prefixes, take the longest, then read that line's source, distance, metric and next hop.
 
-**Try it.** Use the `show ip route` excerpt at the start of this section. Say which line each destination matches and what R1 does with the packet. (a) `10.20.30.200`. (b) `10.20.30.77`. (c) `10.0.12.1`. (d) `8.8.8.8`. (e) Someone adds `ip route 10.99.0.0 255.255.0.0 10.5.5.5`, and no route in the table covers `10.5.5.5`. Does a route to `10.99.0.0/16` appear?
+**Try it.** Use the `show ip route` excerpt at the start of this section. Say which line each destination matches and what R1 does with the packet. (a) `10.20.30.200`. (b) `10.20.30.77`. (c) `10.0.12.1`. (d) `8.8.8.8`. (e) The default route is removed, and then someone adds `ip route 10.99.0.0 255.255.0.0 10.5.5.5`. No remaining route covers `10.5.5.5`. Does a route to `10.99.0.0/16` appear?
 
 :::solution
 (a) The /25 to `Null0`. The /24 and the default also match, but the /25 is the longest, so R1 discards the packet.

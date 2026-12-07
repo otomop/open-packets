@@ -82,7 +82,7 @@ The rest of this chapter follows two packets through a branch: a 200-byte voice 
 
 (b) `4 × 80 = 320` kb/s. Each call is 80 kb/s at Layer 3, not the codec's 64 kb/s.
 
-(c) Delay. The limit is 150 ms one way. Jitter (30 ms) and loss (1%) are within their limits.
+(c) Delay. The limit is 150 ms one way. Jitter (12 ms against a limit of 30 ms) and loss (0.4% against 1%) are within their limits.
 
 (d) No. QoS redistributes the service the link already has. It decides who waits and who is dropped.
 

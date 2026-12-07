@@ -98,14 +98,14 @@ Here is what each looks like on SW1's console. In the first, someone set `switch
 
 Read each message as local port and its value first, then the neighbor, its port and its value in the same order. The first says SW1 Gi0/1 uses native VLAN 1 and SW2 Gi0/2 uses 99. The message repeats every time an advertisement arrives until the two ends agree, so a console that keeps printing it is a link that is still wrong. Both faults let the link come up and pass some traffic: untagged frames land in different VLANs at each end, or the half-duplex side sees late collisions and errors under load. Without CDP you would find them only from the symptoms.
 
-**Try it.** (a) On a new Cisco switch, is CDP on? How often does it send, and which holdtime does it advertise? (b) With default timers, R1's row shows `Holdtme` 155. How long ago did R1's last advertisement arrive? (c) R1 is unplugged. For how long, at most, does SW1 keep listing it? (d) A switch has `no cdp run`, and Gi0/1 has `cdp enable`. Does CDP run on Gi0/1? (e) SW1's console prints `Native VLAN mismatch discovered on GigabitEthernet0/1 (10), with SW2 GigabitEthernet0/2 (1)`. Which port uses which native VLAN, and does CDP correct it? (f) Someone sets `cdp timer 90` and `cdp holdtime 60`. What do the neighbors see?
+**Try it.** (a) On a new Cisco switch, is CDP on? How often does it send, and which holdtime does it advertise? (b) With default timers, R1's row shows `Holdtme` 155. How long ago did R1's last advertisement arrive? (c) R1 stops sending CDP while its link to SW1 stays up. For how long, at most, does SW1 keep listing it? (d) A switch has `no cdp run`, and Gi0/1 has `cdp enable`. Does CDP run on Gi0/1? (e) SW1's console prints `Native VLAN mismatch discovered on GigabitEthernet0/1 (10), with SW2 GigabitEthernet0/2 (1)`. Which port uses which native VLAN, and does CDP correct it? (f) Someone sets `cdp timer 90` and `cdp holdtime 60`. What do the neighbors see?
 
 :::solution
 (a) Yes, globally and on every interface. It sends every 60 seconds and advertises a holdtime of 180 seconds.
 
 (b) 25 seconds ago: `180 − 155`.
 
-(c) Up to 180 seconds after its last advertisement. The entry counts down to zero and is then removed.
+(c) Up to 180 seconds after its last advertisement. The entry counts down to zero and is then removed. Had the link gone down, the entry would have been removed at once.
 
 (d) No. Both levels must permit it, and the interface command cannot override the global one.
 
@@ -293,7 +293,7 @@ Suppose the existing drawing says SW1 Gi0/1 connects to R1 Gi0/0, while SW1 Gi0/
 | SW1 Gi0/1 → R1 Gi0/0 | R1 on local Gi0/2, remote Gi0/0 | Change SW1 end to Gi0/2 |
 | SW1 Gi0/2 → SW2 Gi0/1 | SW2 on local Gi0/1, remote Gi0/2 | Correct both switch ends |
 
-If a link appears from only one end, the cable is fine: frames arrive in one direction. The silent side is not sending or the listening side is not receiving, so check `cdp run` and `cdp enable`, or `lldp run`, `lldp transmit` and `lldp receive`, on both devices. If the same Device ID appears on two unrelated ports, two devices may share a hostname; tell them apart by platform, management address or, in LLDP, chassis ID.
+If a link appears from only one end, the cable is not dead: frames arrived in at least one direction. With LLDP, the silent side is not sending or the listening side is not receiving, so check `lldp run`, `lldp transmit` and `lldp receive` on both devices. CDP has one setting for both directions. The device that lists nothing has CDP off, globally (`cdp run`) or on that port (`cdp enable`), so it neither sends nor listens, and the entry on the other device is a leftover that expires with its holdtime. If the same Device ID appears on two unrelated ports, two devices may share a hostname; tell them apart by platform, management address or, in LLDP, chassis ID.
 
 Interface descriptions are typed by people and go stale; neighbor tables are rebuilt every minute. When a description disagrees with a fresh two-way neighbor pair, correct the description. One exception: a neighbor's hostname is whatever its administrator configured, so a device you do not manage can advertise any name.
 
@@ -383,12 +383,12 @@ When a table does not match what you expect, work from the symptom to a single c
 
 | Symptom | Check | Likely cause |
 |---|---|---|
-| Neighbor missing from `show cdp neighbors` on one side only | `show cdp` and `show cdp interface` on both devices | `no cdp enable` on the silent device's port, or `no cdp run` on that device |
+| Neighbor missing from `show cdp neighbors` on one side only | `show cdp` and `show cdp interface` on both devices | CDP is off on the device that lists nothing: `no cdp enable` on its port, or `no cdp run`. The other side's entry is stale and ages out |
 | Neighbor missing on both sides | `show interfaces status` or `show ip interface brief` on both ends | The link is down, or CDP is off on both ends |
 | Device present in LLDP but never in CDP | `show lldp neighbors detail` for its chassis ID and system name | A non-Cisco device such as a server, phone or another vendor's switch that runs only LLDP |
 | `show lldp neighbors` returns `% LLDP is not enabled` | The global lines of `show running-config` | `lldp run` was never entered; LLDP is off by default |
 | LLDP neighbor seen in one direction only | `show lldp interface` on both ports | `no lldp transmit` on the sender or `no lldp receive` on the listener |
-| A neighbor that was removed is still listed | `Holdtme` or `Time remaining` counting down | Stale cache entry; it ages out at the end of the holdtime, or `clear cdp table` removes it now |
+| A neighbor that was removed is still listed | `Holdtme` or `Time remaining` counting down | Stale cache entry: the local port stayed up, so the entry ages out at the end of the holdtime, or `clear cdp table` removes it now |
 | Two unrelated ports list the same Device ID | Platform, management address and chassis ID | Two devices configured with the same hostname |
 | Console repeats `%CDP-4-NATIVE_VLAN_MISMATCH` | `show interfaces trunk` on both ends | Different `switchport trunk native vlan` values on the two ends of a trunk |
 
@@ -397,13 +397,13 @@ Each row narrows a missing or wrong entry to discovery settings, link state or a
 **Try it.** Name the likely cause and the check. (a) The link is up. SW2 lists SW1 in `show cdp neighbors`, and SW1 does not list SW2. (b) A server appears in `show lldp neighbors` and never in the CDP table. (c) The entry for SW2 shows the management address `192.168.12.12`, and a ping to that address fails. Is discovery at fault? (d) A switch was removed a minute ago and is still listed. (e) Two unrelated ports both list the Device ID `Switch`.
 
 :::solution
-(a) SW2 is not sending CDP on that port: `no cdp enable` on the port, or `no cdp run` on SW2. Compare `show cdp` and `show cdp interface` on both switches.
+(a) CDP is off on SW1, on that port (`no cdp enable`) or globally (`no cdp run`). SW1 then neither sends nor listens, and SW2's entry for SW1 is a leftover that expires within 180 seconds. Compare `show cdp` and `show cdp interface` on both switches.
 
 (b) Nothing is wrong. The server runs LLDP only. `show lldp neighbors detail` shows its chassis ID and system name.
 
 (c) No. Discovery works at Layer 2 and needs no IP. Check SW2's SVI address, mask and VLAN, and the route to it.
 
-(d) The entry is a stale cache entry. Watch `Holdtme` count down to the end, or remove it now with `clear cdp table`.
+(d) The entry is a stale cache entry. Watch `Holdtme` count down to the end, or remove it now with `clear cdp table`. An entry lingers only when the local port stayed up, for example when the switch was reached through another device. A directly cabled neighbor takes the link down with it, and its entry goes at once.
 
 (e) Two devices have the same hostname, here the default one. Compare the platform, the management address and the chassis ID, then give each device its own name.
 :::

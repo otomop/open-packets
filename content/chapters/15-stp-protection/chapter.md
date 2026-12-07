@@ -79,7 +79,7 @@ The role column is the check: root guard only ever goes on designated ports, and
 
 (d) Loop guard again. An alternate port stays blocked only while it hears BPDUs.
 
-(e) Not PortFast and not BPDU guard. It is an access port, but a switch is behind it, so it is an interswitch link and BPDUs belong there. Add root guard if the meeting-room switch must never be root.
+(e) Not PortFast and not BPDU guard. It is an access port, but a switch is behind it, so it is an interswitch link and BPDUs belong there. Expect the designated role on your port. Add root guard if the meeting-room switch must never be root.
 :::
 
 ## PortFast and operational edge status
