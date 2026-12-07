@@ -326,6 +326,24 @@ WLC(config-wlan)# exit
 
 The `0` says that you are typing the key unencrypted. Treat the command and any exported configuration as sensitive.
 
+**Try it.** (a) Which three things does a WLAN tie together on a controller? (b) What is the difference between the profile name and the SSID, and how long can an SSID be? (c) You create a WLAN on an AireOS controller, enable it without opening the Layer 2 page, and give the clients a pre-shared key. None of them can join. Why? (d) Clients of a WLAN mapped to the `users` interface pass security but get no address. Name two things outside the WLAN's security settings to check. (e) Which QoS profile suits a voice WLAN, and which is the default? (f) Users on one WLAN are dropped every 30 minutes. Which Advanced setting do you suspect? (g) On a Catalyst 9800, which object holds the SSID and security, which holds the client VLAN, and what joins the two?
+
+:::solution
+(a) An SSID, a security policy and a controller interface, which supplies the VLAN.
+
+(b) The profile name is the controller's own name for the WLAN object. The SSID is the name clients see, and it must match exactly, including case. An SSID can be up to 32 bytes long.
+
+(c) A new AireOS WLAN defaults to WPA2 with AES and 802.1X key management, so it expects a RADIUS server and no PSK client can join. Untick 802.1X, tick PSK and enter the key.
+
+(d) Whether the switch trunk to the controller carries that interface's VLAN, and whether a DHCP server serves that VLAN.
+
+(e) Platinum for voice. Silver is the default.
+
+(f) The session timeout. 1800 seconds is 30 minutes. Check it against the client's timestamps before you change anything.
+
+(g) A WLAN profile holds the SSID and security. A policy profile holds the client VLAN. A policy tag maps one to the other, and an AP advertises only the WLANs in the tag assigned to it.
+:::
+
 ## Protect controller administration
 
 The controller stores every PSK and RADIUS secret and controls every AP, so protect its own management access as you would a router's. Use HTTPS for the web interface and SSH for the CLI. HTTP and Telnet send the administrator password in clear text.

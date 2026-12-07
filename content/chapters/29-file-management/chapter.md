@@ -286,6 +286,22 @@ The **configuration register** on classic routers controls how the device starts
 
 Password recovery on a classic router follows from that. Interrupt startup with a break to reach ROMMON, enter `confreg 0x2142` and `reset`. The router boots without its saved configuration, so no password is asked for. Enter privileged mode, load the saved settings with `copy startup-config running-config`, set a new enable secret, and bring the interfaces back up with `no shutdown`, because a merged configuration leaves them administratively down. Then put the register back with `config-register 0x2102` and save. If you forget that last step, the router ignores its configuration again at the next reload.
 
+**Try it.** (a) What does each part of the name `c2900-universalk9-mz.SPA.155-3.M4a.bin` tell you? (b) `dir flash:` shows 60,000,000 bytes free, and the new image is 103,917,116 bytes. What must you decide before you copy, and what is the risk? (c) After the copy, `verify /md5` prints a value that differs from the one on Cisco's download page. What do you do, and what is the router running in the meantime? (d) In step 4, why does `copy running-config startup-config` come before `reload`? (e) What is the second `boot system` line in step 4 for? (f) A router comes up after a reload with an empty configuration, yet `show startup-config` shows the saved one. Which value do you check, where do you find it, and what should it be?
+
+:::solution
+(a) `c2900` is the platform, the 2900 series routers. `universalk9` is the universal feature set with cryptography. `mz` means it runs from RAM and is stored compressed. `SPA` marks a digitally signed production image. `155-3.M4a` is the release, 15.5(3)M4a.
+
+(b) Which file to remove to make room. If you delete the running image and the copy then fails, there is no way back.
+
+(c) Stop. Check that you compared the right file with the right hash, then copy the file again. The router is still running its current software, because copying an image activates nothing.
+
+(d) The router reads the `boot system` lines from startup-config when it starts. Unsaved lines would not be there.
+
+(e) It is a fallback. If the new file is missing or cannot be loaded, the router tries the old image.
+
+(f) The configuration register, on the last line of `show version`. `0x2142` makes the router ignore startup-config at boot. The normal value is `0x2102`.
+:::
+
 ## Verify and troubleshoot transfers
 
 Find the stage that failed. A successful ping shows only that ICMP gets through. The transfer still needs its own port open (TCP 22 for SCP and SFTP, UDP 69 for TFTP, TCP 21 for FTP), a server process listening on it, permission to read or write the file, and enough free space at the destination.

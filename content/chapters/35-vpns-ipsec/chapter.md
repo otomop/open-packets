@@ -225,6 +225,24 @@ The older **IKEv1** has the same two stages under different names, and you will 
 
 IKEv1 and IKEv2 do not interoperate, and RFC 9395 deprecates IKEv1, so new VPNs use IKEv2.
 
+**Try it.** (a) Two gateways protect traffic in both directions with ESP. How many IPsec SAs is that, and how does the receiver know which SA a packet belongs to? (b) Which transport and port does IKE use? (c) R-BR offers only `AES-CBC-256` and R-HQ offers only `AES-CBC-128`. Both are AES. Does IKE succeed? (d) What does Diffie-Hellman give the two peers, and what does it not prove? (e) Name the two IKEv2 exchanges in order. How many messages do they take in all? (f) In IKEv1, which phase agrees the transform set? What does `QM_IDLE` in `show crypto isakmp sa` tell you? (g) A design has 200 branch gateways. Would you authenticate them with a pre-shared key or with certificates, and why?
+
+:::solution
+(a) Two, one for each direction. Each ESP packet carries an SPI, which tells the receiver which SA, and so which key, to use.
+
+(b) UDP port 500.
+
+(c) No. The proposals have no encryption algorithm in common, because the key length is part of what must match.
+
+(d) The same secret key at both ends, without the key ever crossing the network. It does not prove who the other side is, so IKE authenticates the peer as well.
+
+(e) `IKE_SA_INIT`, then `IKE_AUTH`. Four messages: one request and one reply each.
+
+(f) Phase 2, quick mode. `QM_IDLE` is the healthy state of the phase 1 SA.
+
+(g) Certificates. No secret has to be shared between each pair of gateways, so they scale to many peers. A pre-shared key suits a handful of tunnels.
+:::
+
 ## Traffic selection and tunnel interfaces
 
 A gateway does not encrypt everything it forwards. Something must tell it which packets belong in the VPN, and IOS has two ways to say so.

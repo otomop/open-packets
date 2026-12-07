@@ -97,6 +97,22 @@ Set the maximum to the number of addresses the port legitimately carries. A Cisc
 
 Secure addresses do not age out by default (aging time `0`). `switchport port-security aging time 10` removes dynamically learned secure addresses after 10 minutes, counted from when they were learned (`absolute`, the default) or last seen (`inactivity`). Sticky entries never age. This timer is separate from the 300-second aging of the ordinary MAC address table.
 
+**Try it.** (a) You enter `switchport port-security` on a port that is still in its default dynamic mode. What happens, and which command must come first? (b) A port has `switchport port-security` and no other port-security command. How many addresses may it hold, and what does it do on a violation? (c) Fa0/1 uses sticky learning with a maximum of 1. The configuration was saved, and afterward the port learned PC-A. The switch is then reloaded without another save. Which secure address does the port hold afterward, and what is the risk? (d) A Cisco IP phone with a PC plugged into it connects to one port. Which maximum does the port need, and why? (e) Someone sets PC-A's MAC address on another laptop and plugs it into Fa0/1 in PC-A's place. Does port security stop it? (f) A port has `switchport port-security aging time 10`. Which secure addresses does the timer remove, and which never age?
+
+:::solution
+(a) The switch rejects the command because the port is a dynamic port. Enter `switchport mode access` first.
+
+(b) One address, and the port shuts down.
+
+(c) None. The sticky line was written after the save, so it existed only in the running configuration and is gone. The port now secures whichever device sends the first frame, and that may not be PC-A.
+
+(d) Two: the phone's MAC address in the voice VLAN and the PC's in the data VLAN.
+
+(e) No. Port security checks an address, not who is using it. Proving who is connected needs authentication such as 802.1X.
+
+(f) Dynamically learned secure addresses, 10 minutes after they were learned. Sticky entries never age.
+:::
+
 ## Choose a violation response and recover service
 
 The **violation mode** decides what the switch does about the extra address. All three modes drop the offending frames. They differ in how much they tell you and how much service they take away. "Tell you" means a syslog message (an entry in the switch's log) and an SNMP trap (an alert pushed to a management server); [NTP, syslog and SNMP](#/chapter/ntp-syslog-snmp) covers both.
