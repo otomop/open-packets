@@ -5,7 +5,7 @@ title: "Network management and SDN"
 subtitle: "Separate forwarding, control and management, then compare how networks are operated."
 part: automation
 domain: aiops
-minutes: { lesson: 105, lab: 60 }
+minutes: { lesson: 115, lab: 60 }
 summary: "Understand controllers and their APIs, trace traffic through an underlay and overlay, and compare device, cloud, controller, automation and infrastructure-as-code workflows."
 objectives:
   v1: ["6.1", "6.2", "6.3", "6.3.a", "6.3.b"]
@@ -134,6 +134,22 @@ When a controller becomes unavailable, ask what it was providing. If it only man
 Devices keep forwarding with the tables they already hold, so users may notice nothing at first. What stops is whatever the controller provided: new policy, new provisioning and, in some designs, learning new routes or endpoints. An answer that says all forwarding stops the moment a controller fails is wrong for the designs the CCNA covers.
 :::
 
+**Try it.** (a) In a traditional network, where are routes computed, and who sees the whole network? (b) A team runs scripts over SSH against forty routers that each run OSPF. Is that controller-based networking? (c) In Cisco's controller-based designs, does user traffic pass through the controller? (d) A controller that only manages and provisions is offline for an hour. What stops, and what continues? (e) Three controllers run as a cluster for one site. Is that still centralized? (f) Name two things a controller keeps or reports that forty separate SSH sessions do not.
+
+:::solution
+(a) On each device, by its routing protocol. Nobody sees the whole network. Each device knows its neighbors.
+
+(b) No. It is a traditional network with automation. "Traditional" describes where control lives, not how commands are entered.
+
+(c) No. The network devices forward it.
+
+(d) Changes, provisioning and monitoring stop. Forwarding continues on the tables the devices already hold.
+
+(e) Yes. Logically centralized means applications see one controller service. The cluster removes the single point of failure.
+
+(f) Any two of these: an inventory it discovers itself, a report of drift and compliance for every device, and a change log for every job.
+:::
+
 ## SDN architecture: three layers and two APIs
 
 **Software-defined networking (SDN)** separates the control plane from the data plane and lets software program the network through APIs. The standard picture has three layers: applications on top, the controller in the middle and the network devices at the bottom. The two APIs are named from the controller's point of view: north is up toward applications, south is down toward devices.
@@ -178,6 +194,22 @@ Now trace the opening job, adding NTP server `10.200.0.11` beside `10.200.0.10`,
 5. The results travel the other way: the controller collects state from the devices (southbound), and you or your script read the job status and compliance report from the controller (northbound).
 
 The device ends up with the same `ntp server 10.200.0.11` line either way. What changed is who typed it, how many times, and where the record of intent and result is kept. Step 5 is still not proof of service: confirm with `show ntp associations` on a sample of switches, as the first section of this chapter required.
+
+**Try it.** (a) A script asks a controller for its device list. Which API is that, and what does it almost always look like? (b) The controller then pushes a line to forty switches. Which direction is that, and which protocols might carry it? (c) Name each: XML over SSH on TCP 830; HTTPS with JSON or XML; the modeling language both of them read. (d) Which southbound protocol programs a switch's flow table directly, and which carries policy from APIC to ACI switches? (e) `GET /inventory` returns `200 OK` at 09:10, with `"collectedAt":"09:00:00Z"` in the body. What does that reply prove about SW1 at 09:10? (f) A controller job reports success for the new NTP server on all forty switches. What is still unproven?
+
+:::solution
+(a) Northbound. It is almost always a REST API: HTTPS requests that return data, usually as JSON.
+
+(b) Southbound. SSH or NETCONF here. RESTCONF, SNMP, OpenFlow and OpFlex are the other southbound names.
+
+(c) NETCONF. RESTCONF. YANG.
+
+(d) OpenFlow. OpFlex.
+
+(e) Nothing. The request succeeded, and the data describes SW1 as it was at 09:00.
+
+(f) That the switches reach the server and synchronize. The job proved that the configuration was accepted. Check `show ntp associations` on a sample of switches.
+:::
 
 ## Underlay, overlay and fabric
 
@@ -254,6 +286,22 @@ LISP keeps two facts apart: the endpoint identifier says who an endpoint is, and
 
 A branch router typically has two or more transports, such as an MPLS circuit, a broadband internet link and LTE, and builds IPsec tunnels to the other sites over each. **Application-aware routing** then measures loss, latency and jitter on every tunnel and sends each application over a path that meets its policy, for example voice over the tunnel with the lowest jitter. Losing a management component and losing a control component are different events: without Manager you cannot change templates, while tunnels and routing continue; without Controllers, the edges keep forwarding on what they last learned until that information times out.
 
+**Try it.** (a) Name the controller for each: a campus fabric, a data-center fabric, the WAN. (b) In SD-Access, which protocol records where an endpoint is, which tunnels its frames, and what carries its group? (c) In which Catalyst Center workflow do you set a site's NTP servers? Push a template to new switches? Read a client's health score? (d) In ACI, two servers sit in different EPGs with no contract between them. Can they communicate? And where do servers attach in a spine-leaf fabric? (e) Which SD-WAN component authenticates a new router, which distributes routes with OMP, and which holds the templates? (f) The SD-WAN Manager is unreachable for an hour. Do the tunnels drop?
+
+:::solution
+(a) Catalyst Center for SD-Access. APIC for ACI. For Catalyst SD-WAN, the Manager, the Controller and the Validator.
+
+(b) LISP records the location. VXLAN tunnels the frames. A scalable group tag from Cisco TrustSec carries the group.
+
+(c) Design. Provision. Assurance.
+
+(d) No, not until a contract permits it. Servers attach to leaf switches only, and every leaf connects to every spine.
+
+(e) The Validator, formerly vBond. The Controller, formerly vSmart. The Manager, formerly vManage.
+
+(f) No. Tunnels and routing continue. You cannot change templates until the Manager returns.
+:::
+
 ## Five ways to manage a network
 
 The v2.0 objective names approaches, not exclusive product categories:
@@ -273,6 +321,22 @@ The approaches overlap. A cloud-hosted controller is both cloud-based and contro
 An **idempotent** operation gives the same end state however many times you run it. "Ensure VLAN 20 exists" is idempotent: the first run creates the VLAN and later runs change nothing. A script that blindly sends commands is not, because it acts again on every run. Idempotent tools make drift easy to fix: run the definition again and only the differences change.
 
 A backup records observed configuration. It may become input to a reviewed desired-state definition, but copying yesterday's mistakes does not establish today's intent. **Git** is a version-control tool that records changes to project files; a **commit** records a version in that history. Reverting a Git commit changes repository history/state; it does not by itself undo a deployed network change. Review and apply a recovery plan, then verify the network.
+
+**Try it.** (a) Name the approach for each: an engineer opens SSH to R1 and reads its routing table; a team runs its access points from a vendor's hosted dashboard; a tool runs the same `show` commands against an inventory of forty switches; reviewed files in Git describe the VLANs, and a tool applies them. (b) Can one product be both cloud-based and controller-based? (c) The approved NTP servers are `10.200.0.10` and `10.200.0.11`, and SW7 has `.10` and `.19`. What is the difference called, and what do you change on SW7? (d) Which is idempotent: "ensure VLAN 20 exists", or a script that creates the next free VLAN number each time it runs? (e) A change applied from Git broke a site, and you revert the commit. Is the network repaired? (f) Is last night's configuration backup the source of truth?
+
+:::solution
+(a) Device-based. Cloud-based. Automation-based. Infrastructure as code.
+
+(b) Yes. A cloud-hosted controller is both, and an automation tool can call its API. The approaches overlap.
+
+(c) Configuration drift. Keep `.10`, remove `.19` and add `.11`. Then check the configuration and the synchronization separately.
+
+(d) "Ensure VLAN 20 exists". Its first run creates the VLAN and later runs change nothing. The other script adds a VLAN on every run.
+
+(e) No. The revert changes the repository only. Apply a reviewed recovery plan, then verify the network.
+
+(f) No. A backup records observed state, mistakes included. The source of truth is the approved record of desired state.
+:::
 
 ## Verify and troubleshoot
 

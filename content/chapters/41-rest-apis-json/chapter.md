@@ -5,7 +5,7 @@ title: "REST APIs and JSON"
 subtitle: "Read requests, responses, credentials and structured network data accurately."
 part: automation
 domain: none
-minutes: { lesson: 105, lab: 60 }
+minutes: { lesson: 115, lab: 60 }
 summary: "Interpret REST-style HTTP exchanges and JSON without confusing encoding, authentication, authorization, transport protection or a completed network change."
 objectives:
   v1: ["6.5", "6.7"]
@@ -89,6 +89,22 @@ Under the **uniform interface**, `/api/devices` is the collection of all devices
 
 **Client-server** means your script and the controller share nothing but the request and response format, so the controller can be upgraded or put behind a load balancer and the script keeps working while the paths and JSON fields stay the same.
 
+**Try it.** (a) Is REST a protocol? What do HTTP and JSON each supply in a REST API? (b) Every request carries its credential and names its target again. Which constraint is that? (c) A load balancer sits in front of three controllers, and the script does not know. Which constraint allows that? (d) An API offers `/api/deleteDevice?id=r1`. Which constraint does it ignore, and what does a RESTful design send? (e) Does stateless mean that the server stores nothing? (f) Which of the six constraints is optional?
+
+:::solution
+(a) No. REST is an architectural style, a set of design rules. HTTP carries the requests and responses, and JSON is the data format.
+
+(b) Stateless.
+
+(c) Layered system.
+
+(d) The uniform interface. A RESTful design sends `DELETE` to `/api/devices/r1`. The URI names the resource and the method says what to do.
+
+(e) No. The server keeps the resource data, the accounts and its logs. It keeps no memory of your previous request.
+
+(f) Code on demand.
+:::
+
 ## Requests: URIs, verbs and headers
 
 Every resource has a **URI** (uniform resource identifier), the full address a client sends a request to. Take `https://controller.example/api/devices?site=branch1` apart:
@@ -157,6 +173,22 @@ A **safe** method only reads. GET is safe; the server logging your request does 
 That difference matters when a request times out. A timed-out PUT can simply be sent again. A timed-out POST may have succeeded with only the reply lost, so check with a GET whether the resource exists before you send it again, or you can create it twice.
 
 For a JSON body, `Content-Type: application/json` says what the body you are sending is. `Accept: application/json` says which format you want back. Neither header grants access. A **schema** in the API's documentation defines the expected structure, field types and limits, for example that `enabled` must be a boolean.
+
+**Try it.** (a) Take `https://nms.example:8443/api/interfaces?device=r1&status=down` apart into scheme, host, port, path and query. (b) Which method and URI create a device in the collection `/api/devices`? Which change only the `enabled` field of device `r3`? Which remove it? (c) A device record holds `hostname`, `site` and `enabled`. You send `PUT` with `{"hostname": "R3-BR1"}`. What is left in the record? (d) A POST times out. Why should you not simply send it again? And a PUT? (e) Which header describes the body you send, and which says what you want back? Does either grant access? (f) Which methods are safe, and which are idempotent?
+
+:::solution
+(a) Scheme `https`. Host `nms.example`. Port 8443, in place of the default 443. Path `/api/interfaces`. The query holds two filters, `device=r1` and `status=down`, joined with `&`.
+
+(b) `POST /api/devices`. `PATCH /api/devices/r3`. `DELETE /api/devices/r3`.
+
+(c) Only `hostname`. PUT replaces the whole resource, so `site` and `enabled` are lost.
+
+(d) The POST may have succeeded with only the reply lost, and a second POST can create a second resource. Check with a GET first. A PUT can be sent again, because it is idempotent.
+
+(e) `Content-Type` describes the body you send. `Accept` says what you want back. Neither grants access. The credential travels in `Authorization`.
+
+(f) Only GET is safe. GET, PUT and DELETE are idempotent. POST is not, and PATCH is not guaranteed to be.
+:::
 
 ## Responses: status codes
 
@@ -260,6 +292,22 @@ Each failure stops at a different stage, so the first thing you see tells you wh
 | `401` on every request | Is the `Authorization` header present, spelled right, with the right scheme? Has the token expired? | Authentication failed |
 | `401` that started after an hour of working requests | Token lifetime | The bearer token expired; request a new one |
 | `200` on GET but `403` on DELETE with the same token | The account's role or the token's scope | Authenticated but not authorized for writes |
+
+**Try it.** (a) A capture of a plain HTTP request shows `Authorization: Basic YWRtaW46Y2lzY28=`. What has the capture given away? (b) What is the practical difference between an API key and a bearer token? (c) Is OAuth 2.0 a header format? What does the client finally send to the API? (d) Requests worked for an hour, and now every one returns `401`. What is the likely cause? (e) A token reads the inventory with `200` and gets `403` on a DELETE. Is the token invalid? (f) curl reports a certificate problem and prints no status code. Name two things to check, and say why `--insecure` is the wrong repair.
+
+:::solution
+(a) The username and the password. Base64 is an encoding, and anyone decodes it in one step. Basic is acceptable only inside HTTPS.
+
+(b) An API key is issued once and works until someone revokes it. A bearer token is short-lived, and you fetch a new one when it expires. Whoever holds either one can use it.
+
+(c) No. It is a framework for obtaining tokens. The client presents the access token to the API as a bearer token, in `Authorization: Bearer ...`.
+
+(d) The bearer token expired. Request a new one.
+
+(e) No. The token is valid. It is authenticated and not authorized: its role or scope does not cover writes.
+
+(f) Any two of the signing CA, the name in the certificate, its expiry date and your computer's clock. `--insecure` turns off the check that you are talking to the real server.
+:::
 
 ## JSON: the data encoding you must read
 
@@ -465,6 +513,22 @@ interfaces:
 To identify a format in an exam exhibit, look at the first characters: `{` or `[` is JSON, `<` is XML, and `key: value` lines with no braces are YAML.
 
 [Chapter 42](#/chapter/ansible-terraform) writes Ansible playbooks in YAML, so its indentation rules return there.
+
+**Try it.** (a) One exhibit begins `<device>`, a second begins `{`, and a third has lines such as `hostname: R1` with no braces. Name each format. (b) Which of the three allows no comments? In which does indentation change the meaning? (c) How does each format write a list? (d) Write one JSON object with the hostname SW2, `enabled` set to true and a `vlans` list of 10 and 20. (e) In JSON, give the type of `"24"`, `24`, `true`, `"true"` and `null`. (f) A schema says `enabled` must be a boolean, and a script sends `"enabled": "yes"`. Is that valid JSON? What does the API answer?
+
+:::solution
+(a) XML. JSON. YAML.
+
+(b) JSON allows no comments. Indentation changes the meaning only in YAML.
+
+(c) JSON puts the values in `[ ]`. XML repeats the same element. YAML starts each item on its own line with `- `.
+
+(d) `{"hostname": "SW2", "enabled": true, "vlans": [10, 20]}`. The key names and the string are in double quotes, and the boolean and the numbers are not.
+
+(e) String, number, boolean, string and null.
+
+(f) It is valid JSON with the wrong type for that field. The API answers `400`.
+:::
 
 ## Reading the output
 

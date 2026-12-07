@@ -5,7 +5,7 @@ title: Virtualization
 subtitle: "Understand virtual machines, containers, host uplinks and separate routing contexts."
 part: automation
 domain: infra
-minutes: { lesson: 105, lab: 55 }
+minutes: { lesson: 115, lab: 55 }
 summary: "Compare virtualization boundaries, trace a virtual machine's Ethernet traffic, and explain why VRFs keep identical prefixes separate."
 objectives:
   v1: ["1.12", "1.2.f"]
@@ -131,6 +131,22 @@ The two are often combined. Cloud providers run customers' containers inside VMs
 
 Container networking affects what your switch sees. On Docker's default bridge network, the host translates containers' outbound traffic to its own address with the source NAT from [chapter 26](#/chapter/nat-pat), so the physical switch learns only the host's MAC address. Other network drivers give each container its own MAC address. Count containers on the host, not in the MAC table.
 
+**Try it.** An ESXi host runs three VMs: one with Windows Server, and two with Linux that run four containers each. (a) How many guest kernels are running? (b) The kernel of one Linux VM crashes. What stops, and what keeps running? (c) Can one of those Linux containers run directly on the Windows Server VM's kernel? (d) What is the difference between an image and a container, and between an engine and an orchestrator? (e) Why does a container start faster than a VM? (f) On Docker's default bridge network, eight containers on one host send traffic out. How many source MAC addresses does the physical switch learn from them?
+
+:::solution
+(a) Three: one Windows kernel and two Linux kernels. The eight containers add none. Each group of four shares the kernel of the VM it runs in.
+
+(b) That VM and its four containers stop. The other Linux VM, its four containers and the Windows VM keep running.
+
+(c) No. A container uses the kernel of the host it runs on, so it needs a Linux kernel. Different kernels share hardware as VMs, not as containers.
+
+(d) An image is the read-only package, and a container is a running instance of it. An engine runs containers on one host. An orchestrator runs them across a cluster of hosts.
+
+(e) No guest operating system has to boot. Only the application's processes start.
+
+(f) One, the host's. On the default bridge the host translates the containers' outbound traffic to its own address.
+:::
+
 ## Virtual switches and physical uplinks
 
 The VMs on a host need a switch, and the hypervisor provides one in software. Each VM's **vNIC** plugs into a port on a **virtual switch**, and the host's physical NICs are that switch's uplinks to yours. The rules you know still apply: VMs in the same VLAN on the same virtual switch reach each other without the frame leaving the server, and VMs in different VLANs need a router even though they share a host.
@@ -193,6 +209,22 @@ Hosts usually have two or more uplinks, called **NIC teaming**, in one of two de
 A virtualized host shows one MAC address per vNIC behind a single switch port. That is normal, and it breaks port security's default limit of one address from [chapter 16](#/chapter/layer2-security): the second VM triggers a violation and the default action shuts the port down. An unauthorized switch produces the same MAC-table evidence, so check what the port should connect before you raise the limit.
 :::
 
+**Try it.** A host carries VM-A in VLAN 10 and VM-B in VLAN 20 on one uplink to SW1 Gi0/1. (a) Who puts VM-A in VLAN 10, and where? Which piece do you configure? (b) Does VM-A send tagged frames? Where is the tag added? (c) VM-A pings VM-C, which is also in VLAN 10 on the same virtual switch. Does SW1 see those frames? (d) VM-A pings VM-B. What does that need? (e) SW1's allowed list is `10,20,999`, and VLAN 20 was never created on SW1. In which block of `show interfaces trunk` does VLAN 20 appear, and where is it missing? (f) Gi0/1 has port security with its defaults. What happens when the second VM sends a frame?
+
+:::solution
+(a) The hypervisor administrator, on the virtual port that VM-A's vNIC connects to. You configure only SW1's port, here as a trunk that allows VLANs 10 and 20.
+
+(b) No. The vNIC sends untagged frames. The virtual switch adds the 802.1Q tag on the uplink and strips it from the reply.
+
+(c) No. The virtual switch forwards between VMs in the same VLAN without using the uplink.
+
+(d) A router or a Layer 3 switch, although both VMs share a host. Different VLANs are different subnets.
+
+(e) It appears under `Vlans allowed on trunk`. It is missing from `Vlans allowed and active in management domain`, and from the forwarding block below it.
+
+(f) A violation. The default limit is one MAC address, and the default action shuts the port down. Several addresses on a host port are normal, so check what the port connects and then raise the limit.
+:::
+
 ## Cloud service and deployment models
 
 Virtualization makes cloud practical, but the words are not synonyms. **Cloud computing** is a way of consuming computing as a service. NIST defines it by five characteristics: on-demand self-service, broad network access, resource pooling, rapid elasticity and measured service. A rack of VMs that an administrator builds by hand on request is virtualized, but it is not a cloud. **On-premises** equipment is owned and run by the organization at its own site.
@@ -236,6 +268,24 @@ Moving a workload from on-premises to a public cloud changes the network enginee
 | Capacity | Bought in advance, rarely changed | Added or removed in minutes, billed for use |
 
 Two consequences follow. The WAN or internet link to the provider becomes part of the path to every cloud application, so its bandwidth and redundancy matter as much as the core switches did. And configuration moves from device CLIs to portals and APIs, which [chapter 40](#/chapter/network-management-and-sdn) develops.
+
+**Try it.** Name the service model in (a) to (c) and the deployment model in (d) and (e). (a) You rent a VM, then install Linux updates and a web server on it. (b) Developers upload code to a managed platform and never log in to an operating system. (c) Staff sign in to hosted email. (d) A university runs its own cluster with a self-service portal for its departments. (e) That university starts extra web servers at a public provider during enrolment, over a VPN to its own cluster. (f) A company owns one server and separately buys hosted email. Is that hybrid? (g) An administrator builds VMs by hand whenever a ticket arrives. Is that a cloud?
+
+:::solution
+(a) IaaS. You patch the operating system.
+
+(b) PaaS. You supply only the code, and the provider patches and scales what is underneath.
+
+(c) SaaS. You supply only users, settings and data.
+
+(d) A private cloud. One organization uses it, and the portal gives self-service.
+
+(e) A hybrid cloud. A private and a public cloud are joined so that workloads can move between them.
+
+(f) No. Nothing connects the two.
+
+(g) No. It is virtualized, but it has no on-demand self-service, which is one of the five characteristics in the NIST definition.
+:::
 
 ## VRFs: one router, several routing tables
 
@@ -346,6 +396,22 @@ The classic faults, with the check that separates each from the others:
 | A VM loses connectivity after live migration | `show interfaces trunk` on the destination host's port | The destination host's uplink does not carry the VM's VLAN |
 | `show ip route` lacks a route that should exist | `show vrf`, then `show ip route vrf NAME` | The interface is in a VRF; the route is in that VRF's table |
 | A VRF's hosts cannot reach the internet | `show ip route vrf NAME` for a default route | The default route was added to the global table only |
+
+**Try it.** Give the first check and the likely cause. (a) The host's management address answers, and the VMs in VLAN 20 do not. (b) A colleague typed `switchport trunk allowed vlan 30` to add VLAN 30, and the VMs in VLANs 10 and 20 stopped. (c) Every tagged VLAN works, and the one VLAN the host sends untagged does not. (d) A VM loses connectivity after it is migrated to another host. (e) `show ip route` on R1 does not list `10.10.10.0/24`, and hosts in that subnet use R1 as their gateway. (f) MAC addresses flap between the two switch ports that connect one host.
+
+:::solution
+(a) `show interfaces trunk` on SW1. VLAN 20 is missing from the allowed list. The management address uses another VLAN or NIC, so it proves nothing about the guest VLANs.
+
+(b) `show interfaces trunk`. Without `add`, the command replaced the whole list with VLAN 30. Restore the list, and use `switchport trunk allowed vlan add 30` for one more VLAN.
+
+(c) The native VLAN on SW1 against the host's untagged VLAN. They do not match.
+
+(d) `show interfaces trunk` on the switch port of the destination host. That uplink does not carry the VM's VLAN.
+
+(e) `show vrf`, then `show ip route vrf NAME`. The interface is in a VRF, and the route is in that VRF's table.
+
+(f) `show etherchannel summary` and the host's teaming mode. SW1 bundles the ports and the host does not, or the reverse.
+:::
 
 With those checks in hand, the exam points for this chapter come down to the boundaries below.
 

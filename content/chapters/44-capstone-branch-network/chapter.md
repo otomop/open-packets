@@ -5,7 +5,7 @@ title: "Capstone: the branch network"
 subtitle: Combine switching, routing, addressing, translation and access policy, then verify the complete path.
 part: capstone
 domain: none
-minutes: { lesson: 115, lab: 345 }
+minutes: { lesson: 125, lab: 345 }
 summary: Build a small branch and HQ network, record expected behavior, and diagnose separate trunk, OSPF and ACL faults from evidence.
 objectives:
   v1: ["1.6", "2.1", "2.1.c", "2.2", "2.4", "2.5", "3.3", "3.4", "4.2", "4.3", "4.5", "4.6", "4.8", "5.3", "5.6"]
@@ -90,6 +90,22 @@ This is a teaching design. It has one router uplink, one WAN path and shared lab
 
 The evidence discipline from chapter 43 still applies when no AI is involved: keep a measured result separate from a hypothesis, choose a test that distinguishes competing causes, and verify the intended behavior after a repair. Chapter 45 then asks you to transfer these habits to a changed design with less guidance.
 
+**Try it.** (a) Rewrite "the guest network works" as an acceptance test. (b) Why are the VLANs and trunks built before R1's subinterfaces? (c) Why is GUEST-IN applied only after PAT is proven? (d) The plan changes the guest subnet to `10.10.30.0/24`. Which parts of the configuration copy that prefix? (e) What must already work before you test browsing by name? (f) NTP and syslog are configured after GUEST-IN. Why does the ACL not block them?
+
+:::solution
+(a) Name a source, a destination, a service and the expected result. For example: PC-GUEST obtains a lease in `10.10.20.0/24` and opens the external HTTP page, and a new guest ping to the staff PC fails.
+
+(b) R1's subinterface answers only frames tagged for its VLAN. With Layer 2 proven first, a failed gateway ping can only be a fault in the new layer.
+
+(c) An ACL turns a working path into a deliberate failure. Applied too early, every failed test has two explanations: the policy, or a fault not yet found.
+
+(d) R1's guest subinterface, the DHCP pool and its exclusions, the OSPF `network` statement, NAT-LANS on R2 and GUEST-IN. That is why addressing is fixed before routing.
+
+(e) Routes in both directions, which is stage 4. PAT translates only packets that reach R2, and R2 must route each reply back inside.
+
+(f) GUEST-IN filters only traffic that enters G0/0.20. Packets the devices send themselves never meet it.
+:::
+
 ## Plan addresses and packet paths
 
 The VLAN numbers and subnet numbers resemble each other for readability. They are independent values: changing a subnet does not require changing its VLAN ID. Infrastructure addresses are separate so you can recognize a router's source address when a test behaves differently from a client test.
@@ -159,6 +175,22 @@ PortFast and BPDU guard go on the two PC ports only, never on the inter-switch c
 
 The router-facing trunk does not appear in `show interfaces trunk` until R1's physical port is enabled and the link is up. The reverse trap matters more for troubleshooting: R1's G0/0.20 stays up/up even when VLAN 20 is removed from the switch's allowed list, because a subinterface follows the physical link. Check both ends of the trunk before you trust either.
 
+**Try it.** (a) `show etherchannel summary` shows `Po1(SU)` with `Fa0/23(P) Fa0/24(P)`. What do S, U and P say? (b) Both ends of the bundle are set to LACP `passive`. Does it form? (c) One file transfer between two hosts crosses Po1. Does it run at twice the speed of one link? (d) SW1 has priority 24576. Which root priority does `show spanning-tree vlan 99` display, and why? (e) Which ports get PortFast and BPDU guard? (f) VLAN 20 is removed from the allowed list on the switch port that faces R1. What does R1 show for G0/0.20?
+
+:::solution
+(a) S: the port-channel is Layer 2. U: it is in use. P: the member is bundled in the port-channel.
+
+(b) No. At least one end must be `active` to start the negotiation.
+
+(c) No. Each conversation is hashed onto one member link. Two links add capacity for many flows.
+
+(d) 24675. The switch adds the VLAN ID to the priority it displays: `24576 + 99`.
+
+(e) The two PC ports only. Never the inter-switch channel.
+
+(f) Still up/up. A subinterface follows the physical link, so the fault shows only on the switch, in `show interfaces trunk`.
+:::
+
 ## Add gateways, DHCP and OSPF
 
 R1's physical interface carries tagged frames; its subinterfaces bind VLAN tags to gateway addresses. Enable the parent and leave it unaddressed. The unused native subinterface has its encapsulation but no IPv4 address. A new tagged client subinterface has this essential configuration:
@@ -196,6 +228,22 @@ A plain ping from R1 uses its exit interface's address, `10.255.12.1`, as the so
 An empty table can mean no traffic has arrived, an ACL dropped it earlier, a route is missing, the inside and outside roles are swapped, or the entries have aged out. Find which before you change the NAT configuration.
 :::
 
+**Try it.** (a) PC-GUEST has a correct lease. What has that proved, and what has it not? (b) R1's LAN subinterfaces are passive. Are their subnets advertised to R2? Does a neighbor form on them? (c) R1 and R2 are FULL, and R2 has no route to `10.10.20.0/24`. Give a likely cause. (d) R2's static default route is removed. What happens to R1's default route, and which keyword would change that? (e) A plain `ping 198.51.100.10` from R1 fails, and the same ping sourced from `10.10.10.1` succeeds. Is PAT broken? (f) SW1, at `10.10.99.11`, sends a packet toward the external server. NAT-LANS does not match it. Does R2 drop the packet?
+
+:::solution
+(a) Only the local VLAN path: the access port, the trunks, R1's subinterface and the pool. It says nothing about OSPF, PAT or the external server.
+
+(b) The subnets are advertised over the transit adjacency. No neighbor forms on the LAN side, because a passive interface sends no hellos.
+
+(c) The guest subnet was never put into OSPF on R1. FULL says the databases are synchronized. It does not say every LAN is in them.
+
+(d) R1 loses its default route too. Without `always`, R2 advertises a default only while it has one in its own table. `default-information originate always` would keep advertising it.
+
+(e) No. The plain ping leaves from `10.255.12.1`, the transit address, which NAT-LANS leaves out on purpose. It goes out untranslated, and the ISP has no route back.
+
+(f) No. The selector is not a filter. The packet leaves R2 with its private source address, and the reply never returns because the ISP has no route back.
+:::
+
 ## Apply policy and management controls
 
 The guest policy is defined in packet terms. Permit DHCP client-to-server traffic first because initial requests use source `0.0.0.0`. Permit guest ICMP echo replies to staff so a staff diagnostic ping can finish. Deny other guest packets to staff, management and the HQ/transit block, then permit the intended guest source toward other destinations.
@@ -207,6 +255,22 @@ Apply `GUEST-IN` inbound on R1's guest subinterface. A staff ping to the guest l
 Protect management separately. GUEST-IN's final permit lets guest packets reach the guest gateway address `10.10.20.1`, including its SSH port. A standard access list permitting only `10.10.10.0/24`, applied to the VTY lines with `access-class`, together with `login local` and `transport input ssh`, limits logins to staff sources using SSH. Keep the console open and prove a fresh staff login before you close the session. The simulated ISP is not managed in this exercise.
 
 NTP and syslog give you timestamps you can trust and a record of events. Use the HQ server as the time source and record the stratum each router reports. For syslog, create a harmless interface event and confirm SRV-HQ received it: a configured `logging host` only sends messages over UDP, and nothing confirms delivery except looking at the receiver. Record a feature the simulator does not support as unsupported, not as passed.
+
+**Try it.** GUEST-IN is applied inbound on G0/0.20. (a) Why does the DHCP permit come first? (b) A staff PC pings PC-GUEST. Which line lets the test finish, and in which direction does that packet meet the ACL? (c) A staff PC opens a TCP connection to a service on PC-GUEST. Does it work? (d) Two guest PCs in VLAN 20 ping each other. Does GUEST-IN see the packets? (e) A guest opens SSH to `10.10.20.1`, which GUEST-IN permits. What stops the login? (f) R1 has `logging host 10.255.20.10` in its configuration. Does that show that SRV-HQ received the messages?
+
+:::solution
+(a) A new client's first requests come from source `0.0.0.0`. A line written for the guest subnet does not match them, and without the permit the guest gets no lease.
+
+(b) The line that permits guest ICMP echo replies to staff. The request leaves R1 outbound through G0/0.20, where no list is applied. The reply comes back inbound, and that line permits it.
+
+(c) No. The ACL is stateless, so the guest's TCP replies meet the deny that follows. The `established` keyword would admit them, and the capstone does not use it.
+
+(d) No. That traffic is switched inside VLAN 20 and never reaches R1.
+
+(e) The standard access list applied to the VTY lines with `access-class`. It permits only sources in `10.10.10.0/24`.
+
+(f) No. The command only sends the messages over UDP. Create a harmless event and look for it on the server.
+:::
 
 ## Verify the design and isolate faults
 
