@@ -226,7 +226,7 @@ SW1# show ip dhcp snooping
 Predict which server's Offer PC-B will accept, and why. Then renew PC-B's lease three times (Static, then DHCP each time) and run `ipconfig` after each renewal. Finally compare the two servers' records: `show ip dhcp binding` on R1 and the DHCP pool on ROGUE.
 
 :::expected
-`show ip dhcp snooping` lists only Gi0/1 as trusted; Fa0/6 is untrusted by default and needs no configuration to be protected. Every renewal gives PC-B an address in R1's range, `10.1.10.50` upward, with gateway `10.1.10.1`. It never receives a `.200` address or gateway `.254`. Both servers hear PC-B's Discover, because a Discover is a client message and is allowed in on untrusted Fa0/2. ROGUE answers, but its Offer enters SW1 on untrusted Fa0/6, so SW1 drops it. The only Offer PC-B hears comes from R1 through trusted Gi0/1.
+`show ip dhcp snooping` lists only Gi0/1 as trusted; Fa0/6 is untrusted by default and needs no configuration to be protected. Every renewal gives PC-B an address in R1's range, `10.1.10.50` upward, with gateway `10.1.10.1`. It never receives a `.200` address or gateway `.254`. PC-B's Discover is a client message, so it is allowed in on untrusted Fa0/2. Cisco documents that SW1 forwards it only out trusted ports, so ROGUE may never hear it; if ROGUE does answer, its Offer enters SW1 on untrusted Fa0/6, so SW1 drops it. The only Offer PC-B hears comes from R1 through trusted Gi0/1.
 
 Notice that nothing in the PC's output reveals the rogue. Snooping protects the clients; you still have to find and remove the device. Do that now: turn ROGUE's DHCP service Off, then delete ROGUE and its cable, so the rest of the lab has the original four endpoints.
 :::

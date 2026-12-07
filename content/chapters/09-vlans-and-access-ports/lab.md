@@ -6,7 +6,7 @@ minutes: 50
 ---
 You will split one switch into the lesson's user, printer and voice VLANs, then cause the two faults that catch people out: a VLAN that has been deleted, and a port that is connected but in the wrong VLAN. Build the switching part as a new Packet Tracer project. The PoE budget in Step 9 and the endpoint table in Step 8 are paper exercises. The output quoted in this lab is what the 2960, the 3560 and the PCs print in Packet Tracer 9.0.1; other versions may word it differently. The endpoint table in Step 8 was added in December 2026 and is answered on paper, not in Packet Tracer. There is no router or call server, so traffic between VLANs fails by design and the phone does not register.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 ## Topology
 
@@ -223,7 +223,7 @@ Now extend the plan on paper to endpoints this lab does not contain. For each ro
 |---|---|
 | Ceiling camera | One untagged network, VLAN 40; no local power socket |
 | AP in a controller design | Its own management untagged in VLAN 50; tunnels all client traffic to the WLC; powered from the switch |
-| AP switching clients locally | Management untagged in VLAN 100; staff clients tagged 110; guests tagged 120 |
+| AP switching clients locally | Management untagged in VLAN 100; staff clients tagged 110; guests tagged 120; powered from the switch |
 | Virtualization host | Its virtual switch tags VLANs 10, 20 and 30 onto one uplink |
 | Storage appliance | Two NICs configured as one LACP team, one VLAN 20 |
 

@@ -508,7 +508,7 @@ Then answer:
 :::solution Check the operations and their verification
 `POST /devices`; `PUT /devices/r7`; `PATCH /devices/r7` with the documented patch body; `DELETE /devices/r7`; `GET /tasks/9`.
 
-1. The create may have succeeded with only the reply lost, so check with a GET whether r7's record exists before you send the POST again. A repeated POST can create a duplicate.
+1. The create may have succeeded with only the reply lost, so check with a GET on `/devices` whether the new device already exists before you send the POST again. A repeated POST can create a duplicate.
 2. 202 means the request was accepted for processing. Follow the task to a final state, then verify the device itself; the job is not complete, and the device is not proven changed.
 3. XML, YAML and JSON.
 :::

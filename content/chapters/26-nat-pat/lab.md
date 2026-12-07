@@ -248,7 +248,7 @@ Outbound inside: `10.20.30.11:51000 → 203.0.113.10:80`. Outbound outside: `198
 Finally, repeat Step 4's inbound test. From WEB's Command Prompt, ping `198.51.100.17` again. Predict the result first: the static entry was removed in Step 5.
 
 :::expected
-The ping fails. EDGE holds no static entry for `.17`, and PAT creates entries only when an inside host sends first, so EDGE has nothing to translate `198.51.100.17` to and the packet never reaches PC-A. This is the contrast the lesson draws: with dynamic NAT or PAT an outside host can only answer; to accept a new inbound connection you need static NAT or static PAT, which the challenge configures.
+The ping fails. EDGE holds no static entry for `.17`, and PAT creates entries only when an inside host sends first, so EDGE has nothing to translate `198.51.100.17` to and the packet never reaches PC-A. EDGE routes it back to ISP by its default route, and the two routers pass it between them until its TTL runs out, so WEB may see `TTL expired in transit` instead of a timeout. This is the contrast the lesson draws: with dynamic NAT or PAT an outside host can only answer; to accept a new inbound connection you need static NAT or static PAT, which the challenge configures.
 :::
 
 ```state
@@ -412,7 +412,7 @@ The active rule uses Gi0/0/1 overload; new client entries use `198.51.100.1`. `s
 To finish, write one line for each mode: the static mapping for PC-A, the two-address pool with the third host failing, interface PAT, and pool PAT. For each, note the inside global address used and whether HTTP worked. Add the wrong-ACL fault, the swapped roles and their repairs.
 
 ```state
-{"status":"Interface PAT baseline saved","tone":"ok","focus":["EDGE"],"flows":[{"path":["A","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-A HTTP test","tags":{"EDGE":"10.20.30.10 → 198.51.100.1"}},{"path":["B","SW","EDGE","ISP","WEB"],"back":true,"with":true,"tone":"alt","label":"PC-B HTTP test","tags":{"EDGE":"10.20.30.11 → 198.51.100.1"},"wait":1.5},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-C HTTP test","tags":{"EDGE":"10.20.30.12 → 198.51.100.1"},"with":true,"wait":1.5}],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"list 1 Gi0/0/1 overload","tone":"ok"},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["New client entries","198.51.100.1","ok"],["Three clients","HTTP works","ok"],["Kept for challenge","PUBPOOL · ISP /28 route"],["Saved","SW1, EDGE, ISP · nat-baseline.pkt","ok"]]}
+{"status":"Interface PAT baseline saved","tone":"ok","focus":["EDGE"],"flows":[{"path":["A","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-A HTTP test","tags":{"EDGE":"10.20.30.10 → 198.51.100.1"}},{"path":["B","SW","EDGE","ISP","WEB"],"back":true,"with":true,"tone":"alt","label":"PC-B HTTP test","tags":{"EDGE":"10.20.30.11 → 198.51.100.1"},"wait":1.5},{"path":["C","SW","EDGE","ISP","WEB"],"back":true,"label":"PC-C HTTP test","tags":{"EDGE":"10.20.30.12 → 198.51.100.1"},"with":true,"wait":1.5}],"roles":[{"node":"EDGE","peer":"SW","text":"inside"},{"node":"EDGE","peer":"ISP","text":"outside"}],"chips":[{"node":"EDGE","text":"list 1 Gi0/0/1 overload","tone":"ok"},{"node":"ISP","text":"198.51.100.16/28 → .1"}],"rows":[["New client entries","198.51.100.1","ok"],["Three clients","HTTP works","ok"],["Kept for challenge","PUBPOOL · ISP /28 route"],["Saved","SW1, EDGE, ISP · nat-complete.pkt","ok"]]}
 ```
 
 ## Troubleshooting

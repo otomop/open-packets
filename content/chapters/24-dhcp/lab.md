@@ -1,5 +1,5 @@
 ---
-title: Trace DHCP clients through a relay, then diagnose two allocation failures
+title: Trace DHCP clients through a relay, then diagnose three allocation failures
 environment: packet-tracer
 devices: ["3 × Cisco 2911 routers (R1 relay, R2 server, R3 client)", "2 × Catalyst 2960-24TT switches (SW1, SW2)", "3 × PC-PT (PC-A, PC-B, PC-C)", "1 × Server-PT (DNS1)"]
 minutes: 45
@@ -302,7 +302,7 @@ R2# ping 10.10.10.1
 Switch to Simulation mode with the DHCP filter, retry DHCP on PC-B, and step until the exchange stops. Note the last device that handles each message. Return to Realtime. On PC-A, load `http://10.10.20.53` again.
 
 :::expected
-R1 reports `Helper address is 10.10.20.2` on Gi0/0, so the relay is correct. `show ip route` on R2 lists only the connected `10.10.20.0/24`, and the ping to `10.10.10.1` fails. PC-B still gets no lease. This time its Discover does reach R2, relayed with giaddr `10.10.10.1`, and R2 still has a free address to offer. The Offer is addressed to giaddr, and R2 has no route to `10.10.10.0/24`, so the Offer never leaves R2.
+R1 reports `Helper address is 10.10.20.2` on Gi0/0, so the relay is correct. `show ip route` on R2 lists only the connected `10.10.20.0/24` and its local `10.10.20.2/32`, and the ping to `10.10.10.1` fails. PC-B still gets no lease. This time its Discover does reach R2, relayed with giaddr `10.10.10.1`, and R2 still has a free address to offer. The Offer is addressed to giaddr, and R2 has no route to `10.10.10.0/24`, so the Offer never leaves R2.
 
 PC-A's page still loads: DNS1 answers through its own gateway, R1, and never needs R2. The client symptom is the same as in Step 6, but the relay checks pass and the fault is on the server's routing table.
 :::

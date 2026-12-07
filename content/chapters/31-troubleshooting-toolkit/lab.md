@@ -1,5 +1,5 @@
 ---
-title: Diagnose four faults on a two-router path
+title: Diagnose six faults on a two-router path
 environment: packet-tracer
 devices: ["2 × 2911 routers (R1, R2)", "2 × 2960 switches (SW1, SW2)", "1 × PC-PT (PC-A)", "1 × Server-PT (SRV)"]
 minutes: 45

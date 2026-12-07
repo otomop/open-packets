@@ -164,7 +164,7 @@ SW1(config-if)# switchport mode dynamic auto
 SW1(config-if)# end
 ```
 
-Before Step 4, predict one more case. You will configure SW1 first as `switchport mode trunk` with `switchport nonegotiate` while SW2 is still `dynamic auto`. SW1 sends no DTP request, so SW2 stays an access port until it gets its own `switchport mode trunk`. Step 4's expected output shows the log messages that mismatch produces.
+Before Step 4, predict one more case. You will configure SW1 first as `switchport mode trunk` with `switchport nonegotiate` while SW2 is still `dynamic auto`. Predict whether SW2 becomes a trunk before it gets its own `switchport mode trunk`. Step 4's expected output gives the answer and the log messages that state produces.
 :::
 
 ```state

@@ -830,7 +830,7 @@ Work the chapter's method in your notebook: state the failed requirement as a te
 :::solution Diagnosis for ticket 1
 The failed requirement is "a new guest ping to staff is denied". Start at the guest PC: `ipconfig /all` shows a lease in `10.10.10.50–254` with gateway `10.10.10.1`, a staff address. R1's `show ip dhcp binding` lists PC-GUEST's MAC address in the staff range. So the guest is no longer a guest at Layer 3, and GUEST-IN on G0/0.20 never sees its packets.
 
-Go down one layer to the guest's switch port. On SW2, `show vlan brief` lists Fa0/2 in VLAN 10, not 20, and `show running-config interface fastethernet0/2` shows `switchport access vlan 10`. The cause is the wrong access VLAN on the guest port. The descriptions, the banner and password encryption are harmless.
+Go down one layer to the guest's switch port. On SW2, `show vlan brief` lists Fa0/2 in VLAN 10, not 20, and `show running-config` shows `switchport access vlan 10` under `interface FastEthernet0/2`. The cause is the wrong access VLAN on the guest port. The descriptions, the banner and password encryption are harmless.
 
 Repair only that line, then renew the guest lease:
 
@@ -875,7 +875,7 @@ Work the same method and record each command and what it rules out.
 :::solution Diagnosis for ticket 2
 The failed test is "staff to SRV-REMOTE over HTTP". The closest working test is "staff to SRV-HQ", which proves Layer 2, the gateway, OSPF and R2's inside interface. Look beyond R2's inside.
 
-R1 still has `O*E2 0.0.0.0/0` via `10.255.12.2`, because R2 still has a default route to originate. On R2, `show ip route` shows `S* 0.0.0.0/0 [1/0] via 203.0.113.20`. That address is on R2's connected `203.0.113.0/24`, so IOS installs the route, but no device owns it. `ping 203.0.113.2` from R2 succeeds and `ping 203.0.113.20` fails, and `show ip arp` has no entry for `.20`. Translations can still appear in `show ip nat translations`, because R2 translates a packet after the routing decision; an entry proves translation, not delivery. DNS fails for the same reason, because the DNS server is also `198.51.100.10`.
+R1 still has `O*E2 0.0.0.0/0` via `10.255.12.2`, because R2 still has a default route to originate. On R2, `show ip route` shows `S* 0.0.0.0/0 [1/0] via 203.0.113.20`. That address is on R2's connected `203.0.113.0/24`, so IOS installs the route, but no device owns it. `ping 203.0.113.2` from R2 succeeds and `ping 203.0.113.20` fails, and `show ip arp` has no MAC address for `.20` (real IOS may list it briefly as `Incomplete`). Translations can still appear in `show ip nat translations`, because R2 translates a packet after the routing decision; an entry proves translation, not delivery. DNS fails for the same reason, because the DNS server is also `198.51.100.10`.
 
 The cause is the wrong next hop on R2's static default route. Repair it:
 
@@ -921,7 +921,7 @@ Work the same method. Then answer: is the guest policy still protecting staff, m
 :::solution Diagnosis for ticket 3
 The failed test is "guest to SRV-REMOTE over HTTP". Staff browsing works, so R2, PAT and the ISP are fine. The guest's lease and gateway ping work, so SW2, Po1, VLAN 20 and R1's G0/0.20 are fine. What differs between staff and guest at R1 is the guest policy.
 
-`show ip interface gigabitethernet0/0.20` shows `Outgoing access list is GUEST-IN` and `Inbound access list is not set`. The list is applied in the wrong direction. Every GUEST-IN entry matches a guest source address, but packets leaving R1 toward the guest carry other sources, such as `198.51.100.10`. None matches, so the implicit deny drops every reply, and `show access-lists GUEST-IN` counters do not rise for them. The lease and the gateway ping still work, because an outbound ACL does not filter packets the router itself sends.
+`show ip interface gigabitethernet0/0.20` shows `Outgoing access list is GUEST-IN` and `Inbound access list is not set`. The list is applied in the wrong direction. Line 10 matches only client-to-server DHCP and every other GUEST-IN entry matches a guest source address, but packets leaving R1 toward the guest carry other sources, such as `198.51.100.10`. None matches, so the implicit deny drops every reply, and `show access-lists GUEST-IN` counters do not rise for them. The lease and the gateway ping still work, because an outbound ACL does not filter packets the router itself sends.
 
 And no, the policy is not protecting anything. Nothing filters the guest's requests on the way in, so a guest ping reaches staff, management and HQ hosts; only their replies are dropped on the way back. The descriptions and banner are harmless.
 

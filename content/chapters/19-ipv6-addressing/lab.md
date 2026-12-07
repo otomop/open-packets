@@ -244,8 +244,10 @@ ping fd5a:9c41:73e2:1::1
 :::expected
 Gi0/0 now lists three addresses: `FE80::1`, `2001:DB8:ACAD:1::1` and `FD5A:9C41:73E2:1::1`. One interface holding link-local, global unicast and unique local addresses together is normal. The routing table gains a connected `FD5A:9C41:73E2:1::/64` and a local /128 for the new address. PC-A's ping succeeds: PC-A has no address in the ULA prefix, so it sends the echo to its gateway `fe80::1`, and R1 answers for its own address.
 
-A ULA is not routed on the Internet, so it suits devices that must be reachable only inside the organisation. Remove it before you continue, so that the routing table matches the rest of the lab:
+A ULA is not routed on the Internet, so it suits devices that must be reachable only inside the organisation.
 :::
+
+Remove the ULA before you continue, so that the routing table matches the rest of the lab:
 
 ```ios R1
 R1# configure terminal

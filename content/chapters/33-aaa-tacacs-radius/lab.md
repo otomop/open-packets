@@ -347,10 +347,10 @@ R1's server address, client source, shared key, and selected authentication port
 
 ## Step 11: Extension: Verify RADIUS success and rejection
 
-Repeat fresh Morgan authentication, then a wrong Morgan password. Test local-only recovery while central service is On and predict the result first: the server answers Access-Reject for an unknown user, so the SSH login is refused, exactly as in Step 5. On real IOS, `show radius statistics` and `show aaa servers` count the requests and replies. Packet Tracer has neither command, so your evidence is the controlled accounts, the service configuration and what Simulation mode shows. A direct `test aaa` command, if available, does not replace the SSH binding test.
+Repeat fresh Morgan authentication, then a wrong Morgan password. Test local-only recovery while central service is On and predict the result first from the rule you applied in Step 5. On real IOS, `show radius statistics` and `show aaa servers` count the requests and replies. Packet Tracer has neither command, so your evidence is the controlled accounts, the service configuration and what Simulation mode shows. A direct `test aaa` command, if available, does not replace the SSH binding test.
 
 :::expected
-A valid central account can authenticate. An Access-Reject is a completed denial and does not allow local fallback. An Access-Challenge continues authentication rather than meaning either success or server failure. No per-command authorization or accounting outcome is asserted by these login-only tests.
+A valid central account can authenticate. The server answers Access-Reject for the wrong password and for the unknown user `recovery`, so both SSH logins are refused, exactly as in Step 5. An Access-Reject is a completed denial and does not allow local fallback. An Access-Challenge continues authentication rather than meaning either success or server failure. No per-command authorization or accounting outcome is asserted by these login-only tests.
 :::
 
 ```state

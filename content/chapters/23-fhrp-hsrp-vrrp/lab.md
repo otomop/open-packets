@@ -348,9 +348,9 @@ Failover still works without preempt: R2 becomes Active when R1's LAN interface 
 R3's route is not tied to HSRP. R1's LAN is back in OSPF, so R3 returns to the cost-11 path through 10.0.13.1. Traffic now leaves the LAN through R2, the first hop in `tracert` is 192.168.10.3, and the replies return through R1. The ping works; asymmetric paths like this are normal.
 
 The same rule explains the exam's favourite case: if two routers have equal priority, the one that comes up second stays Standby even if it has the higher IP address, because a tie never takes an occupied Active role.
+:::
 
 Now put preempt back:
-:::
 
 ```ios R1
 R1# configure terminal

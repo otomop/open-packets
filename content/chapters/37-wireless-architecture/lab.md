@@ -254,7 +254,7 @@ Both startup configurations are saved. You are working in the fault copy, and th
 
 ## Step 9: Describe architectures, AP modes and controller discovery
 
-Your lab used one design: a lightweight AP in local mode, centrally switched, joined to a unified controller on its own subnet. The exam asks you to describe the others. Answer on paper, then open the solution.
+Your lab used one design: a lightweight AP in local mode, centrally switched, joined to a unified controller on the AP's own subnet. The exam asks you to describe the others. Answer on paper, then open the solution.
 
 **Part A.** Name the architecture, controller deployment model or AP mode that fits each case.
 

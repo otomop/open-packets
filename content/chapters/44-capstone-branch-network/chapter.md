@@ -72,6 +72,7 @@ For this branch the dependencies give seven build stages and a fault stage. The 
 | 6 Security | 7–8 | GUEST-IN, SSH, MGMT-SOURCES | Every allowed flow passes | Chapters [08](#/chapter/ios-essentials), [34](#/chapter/acls) |
 | 7 Management and baseline | 9–10 | NTP, syslog, saved baseline | Routes to SRV-HQ | [Chapter 27](#/chapter/ntp-syslog-snmp) |
 | Faults and handover | 11–19 | Three controlled faults | A saved baseline | [Chapter 31](#/chapter/troubleshooting-toolkit) |
+| Blind tickets | 20–22 | Three faults to find from the symptom alone | The handover file | [Chapter 31](#/chapter/troubleshooting-toolkit) |
 
 NTP and syslog can follow security because GUEST-IN filters only traffic entering G0/0.20; packets the devices send themselves never meet it.
 

@@ -249,7 +249,7 @@ Network Destination        Netmask          Gateway       Interface  Metric
 
 E1. Which gateway does traffic to 203.0.113.9 use, and why? E2. Which interface carries traffic to 192.168.8.40, and why does the metric not matter here?
 
-**Exhibit F, Windows.** `ipconfig /all` shows `Autoconfiguration IPv4 Address . . : 169.254.18.7` on the Wi-Fi adapter, and:
+**Exhibit F, Windows.** `ipconfig /all` shows `Autoconfiguration IPv4 Address. . : 169.254.18.7(Preferred)` on the Wi-Fi adapter, and:
 
 ```output Windows: netsh wlan show interfaces (excerpt)
     State                  : connected

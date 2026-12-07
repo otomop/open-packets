@@ -191,13 +191,15 @@ Stop here if repeated tests fail. Use the troubleshooting checks before introduc
 
 ## Step 6: Observe rejection of an overlapping subnet and an invalid address
 
-Use unused Gi0/2 for two bad addresses. This isolates the tests from the working LANs. Before entering anything, answer two questions. First, what range does `192.168.44.200/24` cover, and which existing subnets does it include? Second, what are the network and broadcast of `192.168.44.224/27`, and can `.224` be a host? Then try both, reading the router's response after each line.
+Use unused Gi0/2 for two bad addresses. This isolates the tests from the working LANs. Before entering anything, answer two questions. First, what range does `192.168.44.200/24` cover, and which existing subnets does it include? Second, what are the network and broadcast of `192.168.44.224/27`, and can `.224` be a host? Then try both, reading the router's response after each line. The `no shutdown` comes first for a reason: IOS checks a new address for overlap against interfaces that are enabled, and an interface that is still shut down can be given an overlapping address that only fails later, when you try to enable it. The `shutdown` at the end returns Gi0/2 to its unused state.
 
 ```ios R1
 R1# configure terminal
 R1(config)# interface gigabitethernet0/2
+R1(config-if)# no shutdown
 R1(config-if)# ip address 192.168.44.200 255.255.255.0
 R1(config-if)# ip address 192.168.44.224 255.255.255.224
+R1(config-if)# shutdown
 R1(config-if)# end
 R1# show running-config
 R1# show ip interface brief
@@ -208,7 +210,7 @@ R1# show ip interface brief
 
 `192.168.44.224/27` has all host bits zero: it is the network address of `.224/27`, whose broadcast is .255. IOS rejects it with a message such as `Bad mask /27 for address 192.168.44.224`.
 
-Gi0/2 remains unassigned, and Gi0/0 and Gi0/1 keep their working addresses. Do not interpret a prompt returning as proof that a command succeeded.
+Gi0/2 remains `unassigned` and is `administratively down` again, and Gi0/0 and Gi0/1 keep their working addresses. Do not interpret a prompt returning as proof that a command succeeded.
 :::
 
 ```state

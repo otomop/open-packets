@@ -297,12 +297,12 @@ Plan: 0 to add, 1 to change, 0 to destroy.
 
 ```output
 TASK [Read interfaces] *********************************************************
-fatal: [r1]: UNREACHABLE! => {"changed": false, "msg": "ssh connection failed: timed out connecting to 10.42.0.2:22"}
+fatal: [r1]: FAILED! => {"changed": false, "msg": "ssh connection failed: timed out connecting to 10.42.0.2:22"}
 fatal: [r2]: FAILED! => {"changed": false, "msg": "ssh connection failed: Authentication failed"}
 fatal: [r3]: FAILED! => {"changed": false, "msg": "show ip interface brif\r\n                     ^\r\n% Invalid input detected at '^' marker."}
 
 PLAY RECAP *********************************************************************
-r1   : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0
+r1   : ok=0    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0
 r2   : ok=0    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0
 r3   : ok=0    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0
 ```
@@ -311,10 +311,10 @@ For each router, name the layer that failed and the first thing you check.
 
 :::solution
 - r1: Ansible never reached an SSH service. Check the address, the route from the control node and whether SSH is enabled on r1, then test manual SSH from the same control node.
-- r2: the SSH session opened but the login was refused, and `network_cli` reports it as `FAILED`, not `UNREACHABLE`. Check the account and password for r2.
+- r2: the SSH service answered but refused the login. Check the account and password for r2.
 - r3: the connection and login worked, because the router itself answered `% Invalid input`. The command in the task is misspelled: `show ip interface brief`.
 
-Two hosts share `failed=1` for different reasons, so read the message, not only the recap.
+All three hosts show `failed=1` for different reasons, so read the message, not only the recap. Some Ansible versions report a connection timeout such as r1's as `UNREACHABLE!` with `unreachable=1`; the message and the first check are the same.
 :::
 
 ```state

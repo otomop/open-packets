@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["2 × Catalyst 2960 switches (SW1, SW2)", "1 × Cisco 2911 router (R1)", "1 × PC-PT (PC-A)"]
 minutes: 50
 ---
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 Build one small management LAN, collect neighbor evidence from both switches, and correct a deliberately inaccurate connection record. Then create one-way LLDP visibility and restore it without changing IP addressing.
 
@@ -94,7 +94,7 @@ R1(config-if)# end
 Set PC-A using **Desktop → IP Configuration → Static**, including the exact mask and gateway in the table.
 
 :::expected
-After the ports become operational, each switch SVI becomes up/up because VLAN 1 has active forwarding members, and the console logs `%LINEPROTO-5-UPDOWN: Line protocol on Interface Vlan1, changed state to up`. On SW1, `show ip interface brief | include up` lists FastEthernet0/1, GigabitEthernet0/1, GigabitEthernet0/2 and Vlan1 with 192.168.12.11. On R1, `show ip interface brief` shows GigabitEthernet0/0 with 192.168.12.1 as `up` and `up`, and the interfaces you did not configure as `administratively down`. Check each network device and PC-A's `ipconfig` before continuing.
+After the ports become operational, each switch SVI becomes up/up because VLAN 1 has active forwarding members, and the console logs `%LINEPROTO-5-UPDOWN: Line protocol on Interface Vlan1, changed state to up`. On SW1, `show ip interface brief | include up` lists FastEthernet0/1, GigabitEthernet0/1, GigabitEthernet0/2 and Vlan1 with 192.168.12.11. GigabitEthernet0/2 comes up only once R1's Gi0/0 is enabled, so repeat the command after configuring R1 if it is missing. On R1, `show ip interface brief` shows GigabitEthernet0/0 with 192.168.12.1 as `up` and `up`, and the interfaces you did not configure as `administratively down`. Check each network device and PC-A's `ipconfig` before continuing.
 :::
 
 ```state
@@ -175,7 +175,7 @@ SW1# ping 192.168.21.12
 :::expected
 SW1 still lists SW2 on local Gi0/1, port ID Gi0/2: the cable and CDP are untouched. The detail record now advertises `192.168.21.12`, the address SW2 actually has. Both pings fail. Nothing owns 192.168.12.12 any more, and 192.168.21.12 is outside SW1's subnet, so SW1 sends it to its gateway R1, which has no route to that network. A fresh neighbor entry proves adjacency, not IP reachability. The detail record is still useful here: it shows the wrong address without a login to SW2.
 
-Restore SW2's address, then repeat SW1's ping to 192.168.12.12; it succeeds again.
+Restore SW2's address, then repeat SW1's ping to 192.168.12.12; it succeeds again, though the first echo can be lost while ARP resolves.
 
 ```ios SW2
 SW2# configure terminal

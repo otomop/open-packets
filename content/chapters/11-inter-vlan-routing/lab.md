@@ -421,7 +421,7 @@ SW1# show ip interface brief
 From PC-A, run `ping 192.168.10.2`. From PC-B, run `ping 192.168.10.2`.
 
 :::expected
-Vlan10 is `up` and `up`, because VLAN 10 has active ports. PC-A reaches SW1: it is on PC-A's own subnet. PC-B's ping fails. Its echo request does reach SW1 through R1, but SW1 must send the reply to 192.168.20.12, which is off its subnet, and SW1 has no gateway to send it to. Add one:
+Vlan10 is `up` and `up`, because VLAN 10 has active ports. PC-A reaches SW1: it is on PC-A's own subnet. PC-B's echo request also reaches SW1 through R1, but SW1 must send the reply to 192.168.20.12, which is off its subnet, and SW1 has no gateway to send it to. Whether the ping fails depends on the switch: a 2960 with no default gateway ARPs even for an off-subnet address, and R1 answers that ARP for 192.168.20.12 with its own MAC because proxy ARP is on by default on its subinterfaces. If PC-B's ping succeeds, that is why; it fails as soon as R1 has `no ip proxy-arp` on Gi0/0.10. Do not rely on proxy ARP. Add a gateway:
 
 ```ios SW1
 SW1# configure terminal
@@ -429,7 +429,7 @@ SW1(config)# ip default-gateway 192.168.10.1
 SW1(config)# end
 ```
 
-PC-B's ping now succeeds. `ip default-gateway` serves only SW1's own traffic. SW1 still forwards user frames only within each VLAN; R1 does the routing.
+PC-B's ping now succeeds without depending on proxy ARP. `ip default-gateway` serves only SW1's own traffic. SW1 still forwards user frames only within each VLAN; R1 does the routing.
 :::
 
 Now break a host instead of a switch. On PC-B, change only the default gateway to `192.168.20.254`, an address no device owns. Predict the result of each test, then run them.
@@ -449,7 +449,7 @@ ping 192.168.20.12
 :::
 
 ```state
-{"status":"SW1 managed · PC-B gateway fixed","tone":"ok","focus":["s","b"],"flows":[{"path":["b","s","r"],"back":true,"label":"PC-B pings SW1 192.168.10.2","tags":{"r":"Routed into VLAN 10 · SW1 replies via .10.1"}},{"path":["a","s","r"],"back":true,"label":"PC-A pings PC-B","tags":{"r":"To VLAN 20 · reply via gateway .20.1"}}],"rows":[["SW1 Vlan10","192.168.10.2/24","ok"],["No ip default-gateway","PC-B cannot reach SW1","bad"],["PC-B gateway .254","Own gateway works · cross-VLAN fails","bad"],["Restored","Gateway 192.168.20.1","ok"]]}
+{"status":"SW1 managed · PC-B gateway fixed","tone":"ok","focus":["s","b"],"flows":[{"path":["b","s","r"],"back":true,"label":"PC-B pings SW1 192.168.10.2","tags":{"r":"Routed into VLAN 10 · SW1 replies via .10.1"}},{"path":["a","s","r"],"back":true,"label":"PC-A pings PC-B","tags":{"r":"To VLAN 20 · reply via gateway .20.1"}}],"rows":[["SW1 Vlan10","192.168.10.2/24","ok"],["No ip default-gateway","Reply to PC-B relies on proxy ARP","bad"],["PC-B gateway .254","Own gateway works · cross-VLAN fails","bad"],["Restored","Gateway 192.168.20.1","ok"]]}
 ```
 
 ## Evidence to keep

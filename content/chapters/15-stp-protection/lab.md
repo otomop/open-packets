@@ -6,7 +6,7 @@ minutes: 45
 ---
 The core lab, Steps 1–6, takes about 45 minutes in Packet Tracer: you build the protected baseline, configure PortFast and BPDU guard, err-disable a host port with a switch and recover it by hand, then block a superior root with root guard and watch it clear on its own. The optional extension, Steps 7–11, adds about 25 minutes: loop guard and the BPDU-filter fault (CML/hardware or the paper path), timed errdisable recovery, and the final save of the fully protected baseline.
 
-Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
+Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
 You will trigger each protection from the lesson and then recover from it: BPDU guard on a host port, root guard against a downstream switch that claims root, and loop guard on an uplink that stops hearing BPDUs. Build a new project from the configuration below; no saved file from another chapter is needed. The three switches form a line with no redundant link, so nothing you do here can create a real loop.
 
@@ -158,8 +158,6 @@ SW1(config-if)# end
 SW1# show spanning-tree vlan 10
 ```
 
-Without PortFast, Fa0/5 is not an edge port. A PC does not answer Rapid PVST+'s proposal, so the port cannot use the fast handshake and waits out the timers: it reads `BLK` (discarding), then `LRN`, and reaches `FWD` about 30 seconds after the link comes up, two forward-delay periods of 15 seconds. During that time PC-A cannot send or receive anything.
-
 Then configure PortFast and BPDU guard on SW1's specific host port, and bounce the port again. This time `show spanning-tree vlan 10` should list Fa0/5 as `FWD` as soon as the link is up. On SW2, demonstrate the equivalent global defaults for its nontrunking host ports.
 
 ```ios SW1
@@ -184,6 +182,8 @@ SW2# show spanning-tree interface fastethernet0/5 detail
 ```
 
 :::expected
+Without PortFast, Fa0/5 is not an edge port. A PC does not answer Rapid PVST+'s proposal, so the port cannot use the fast handshake and waits out the timers: it reads `BLK` (discarding), then `LRN`, and reaches `FWD` about 30 seconds after the link comes up, two forward-delay periods of 15 seconds. During that time PC-A cannot send or receive anything.
+
 PC-A can reach PC-B and SW3's SVI: PC-B answers with `TTL=128` and the switch with `TTL=255`, and the first echo to a new address can print `Request timed out.` while ARP resolves.
 
 `spanning-tree portfast` prints a warning that begins `%Warning: portfast should only be enabled on ports connected to a single host`; that is normal. SW1 Fa0/5 becomes forwarding as an edge after the controlled bounce: the `detail` output reads `is designated forwarding` and ends with `The port is in the portfast mode` and `Link type is point-to-point by default`. Packet Tracer's `detail` output has no BPDU guard line, and its `show spanning-tree vlan 10` lists the port as plain `P2p` where a real switch adds `Edge`. Confirm the guard in the configuration instead: `show running-config | begin 0/5` lists `spanning-tree portfast` and `spanning-tree bpduguard enable` under FastEthernet0/5. No violation exists with PC-A attached.

@@ -269,7 +269,7 @@ Now the SNMP half of the worksheet. A monitoring station polls R2, and R2 sends 
 :::solution SNMP answers
 1. A Get to UDP 161 on R2; R2 returns a Response to the manager's source port with `sysName.0 = R2`.
 2. A Trap to 10.60.0.60 on UDP 162. A Trap is never acknowledged, so a lost Trap is simply missed. `snmp-server host 10.60.0.60 informs version 2c LABTRAP` would send acknowledged Informs instead, which are resent until a Response arrives.
-3. The community string, in clear text, and every value in the reply. With that community they can send their own Gets, and Sets too if the community is read-write.
+3. The community string, in clear text, and the objects requested; if they also capture the reply, every value in it. With that community they can send their own Gets, and Sets too if the community is read-write.
 4. authNoPriv. Messages are authenticated with SHA, but the contents are not encrypted.
 5. authPriv, set by the keyword `priv` on the group line, with `auth` and `priv` secrets on the user.
 6. The request is refused: a user must meet the group's security level, and authNoPriv is below authPriv.
@@ -369,7 +369,7 @@ R2# show ntp status
 Removing and re-entering the server line restarts the association, so R2 has to select its source again under the new rule. Wait two or three minutes and repeat the two `show ntp` commands.
 
 :::expected
-The ping succeeds, and R1 keeps answering on UDP 123, but R2 cannot reproduce the hash on R1's replies with its own secret, so it discards them. The association to `.1` never gains its `*`, and `show ntp status` stays `Clock is unsynchronized, stratum 16`. Nothing about IP reachability is wrong: the fault is the shared secret.
+The ping succeeds, and R1 keeps answering on UDP 123, but R2 cannot reproduce the hash on R1's replies with its own secret, so it discards them. Reach may stay at 0 or climb, depending on the platform, but the association to `.1` never gains its `*`, and `show ntp status` reads `Clock is unsynchronized, stratum 16` (at once in Packet Tracer, as in Step 4; real IOS can go on reporting synchronized for a while). The ping proves only that IP reachability is fine, and reach at most narrows the fault to NTP itself; neither names the mismatch. The fault is the shared secret.
 :::
 
 Correct R2's secret and check again after a few minutes:

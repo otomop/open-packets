@@ -220,7 +220,7 @@ Gi1/0/7   auto   off        0.0     n/a                 n/a   30.0
 
 1. Check the budget: do the four powered ports add up to the Used figure?
 2. A new AP on Gi1/0/5 stays dark. Why? Would moving it to Gi1/0/8 help?
-3. An IP phone on Gi1/0/6 stays dark. What is the cause, and what command fixes it?
+3. A class 3 IP phone on Gi1/0/6 stays dark. What is the cause, and what command fixes it?
 4. Gi1/0/7 has a cable connected, but nothing is powered. Name two possible causes.
 5. Another switch has 60 W remaining, but the free port's Max is 15.4 W. Will a class 4 AP get power there?
 

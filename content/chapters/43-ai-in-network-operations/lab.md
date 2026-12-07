@@ -336,7 +336,7 @@ This part is on paper. Answer each part before you open its solution.
 :::solution
 1. Fixed rule: Friday 16:00 (92%) and Tuesday 15:00 (87%). Learned baseline: Tuesday 11:00 (above 80%), Saturday 02:00 (far above 5%) and Tuesday 15:00. Friday's 92% is normal for quarter-end, so the baseline does not flag it.
 2. For a service-affecting detector it is a false positive: nobody was affected. For an unusual-traffic detector it is a true positive: the traffic was unusual. Define the detector's job before you grade it.
-3. Both: a true positive for each. The fixed rule's Friday alert, with no user impact, is its false positive; the baseline's catch of Saturday at 02:00 is something the fixed rule missed.
+3. Both: a true positive for each. The fixed rule's Friday alert flags a peak that is normal for quarter-end, so it is a false positive if that peak affected nobody; the baseline's catch of Saturday at 02:00 is something the fixed rule missed.
 :::
 
 **Part C: a forecast.** The same link's daily peak is 64% and has grown about 4 percentage points a month. When does the forecast say the peak reaches 84%? Next month the branch rolls out a video application. What happens to the forecast?

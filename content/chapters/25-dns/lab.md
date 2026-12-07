@@ -169,7 +169,7 @@ Save the project. Change only PC-A's DNS server to 10.1.1.54. Then work through 
 2. Read the resolver the PC actually uses: run `ipconfig /all` and find the `DNS Servers` line.
 3. Ping that resolver address.
 4. Query it: `nslookup app.lab.example`.
-5. Compare with the design: which address should the `DNS Servers` line show?
+5. Compare with the application's view: request `http://app.lab.example` in the browser, then compare the `DNS Servers` line with the design's address.
 
 Leave the wrong setting in place until you have noted all five results.
 
@@ -178,7 +178,7 @@ No host owns 10.1.1.54, so PC-A's ARP request for it goes unanswered and the DNS
 :::expected
 `nslookup` prints `DNS request timed out.` three times, about 45 seconds in all, and then `*** Request to 10.1.1.54 timed-out`; the page still loads by address. The fault is PC-A's choice of resolver. A timeout says nothing about the records: `app.lab.example` is still stored on DNS1.
 
-Your five lines should read: check 1 passes, so the path and WEB1 are fine. Check 2 shows `DNS Servers` 10.1.1.54, not the design's 10.1.1.53. Check 3 fails, because no host owns .54. Check 4 times out. Check 5 names the fault: the resolver address on the PC. The records were never in question, because no server replied.
+Your five lines should read: check 1 passes, so the path and WEB1 are fine. Check 2 shows `DNS Servers` 10.1.1.54, not the design's 10.1.1.53. Check 3 fails, because no host owns .54. Check 4 times out. Check 5 fails by name just as `nslookup` did, so nothing local to the browser is at fault, and the design comparison names the fault: the resolver address on the PC. The records were never in question, because no server replied.
 :::
 
 ```state
@@ -250,17 +250,17 @@ These five cases cover the record types and the result this lab's small network 
 | Mail | lab.example MX 10 mail.lab.example. The exchanger name returns NXDOMAIN. The intended mail server is 10.1.1.25 and its service works by address in this controlled test. |
 | Delegation | The parent delegates branch.lab.example to oldns.lab.example at 10.2.2.53. That device no longer serves the child zone. The approved new authority is ns2.lab.example at 10.2.2.54 and answers correctly when queried directly. |
 | Reverse name | app.lab.example A 10.1.1.80 works. A query for 80.1.1.10.in-addr.arpa returns no PTR data. The approved reverse name is app.lab.example. |
-| Empty answer | `nslookup -type=MX www.lab.example 10.1.1.53` returns status NOERROR with an empty answer section. Mail for the lab is meant to go to `lab.example`, whose MX record works. |
+| Empty answer | `nslookup -type=MX app.lab.example 10.1.1.53` returns status NOERROR with an empty answer section. Mail for the lab is meant to go to `lab.example`, whose MX record works. |
 
 :::solution Record worksheet answers
-IPv6: change `app.lab.example AAAA` to 2001:db8:25::80, query AAAA again and test the service over IPv6. The A record is correct and stays. Mail: add `mail.lab.example A 10.1.1.25`; the MX record stays. Query the MX, then the exchanger's A record, and allow for the cached NXDOMAIN to expire. Delegation: in the parent zone, change the NS record for `branch.lab.example` to `ns2.lab.example` and make sure that name resolves to 10.2.2.54, with a glue record if needed. Verify through the resolver the clients use. Reverse: add `80.1.1.10.in-addr.arpa PTR app.lab.example` in the reverse zone, then query the address again. The A record stays. Empty answer: this is NODATA, not NXDOMAIN. The name `www.lab.example` exists (it is a CNAME to `app.lab.example`), but neither it nor its target holds an MX record. Mail is not meant to go to `www`, so nothing needs to change; an empty answer is a fault only when the design says that type should exist at that name.
+IPv6: change `app.lab.example AAAA` to 2001:db8:25::80, query AAAA again and test the service over IPv6. The A record is correct and stays. Mail: add `mail.lab.example A 10.1.1.25`; the MX record stays. Query the MX, then the exchanger's A record, and allow for the cached NXDOMAIN to expire. Delegation: in the parent zone, change the NS record for `branch.lab.example` to `ns2.lab.example` and make sure that name resolves to 10.2.2.54, with a glue record if needed. Verify through the resolver the clients use. Reverse: add `80.1.1.10.in-addr.arpa PTR app.lab.example` in the reverse zone, then query the address again. The A record stays. Empty answer: this is NODATA, not NXDOMAIN. The name `app.lab.example` exists (it holds an A record), but it holds no MX record. Mail is not meant to go to `app`, so nothing needs to change; an empty answer is a fault only when the design says that type should exist at that name.
 :::
 
 
 To finish, list the five results you observed (working lookup, unused resolver, absent name, wrong answer, repaired answer) with the name, type and server queried for each. A repair is specific only when it names the record's owner and type; “fix DNS” is not an answer.
 
 ```state
-{"status":"Paper: four record cases","chips":[{"node":"R","text":"ip domain-lookup","tone":"ok"},{"node":"DNS","text":"DNS On","tone":"ok"},{"node":"WEB","text":"HTTP On","tone":"ok"}],"rows":[["IPv6 application","Server ::80 · A .80 · AAAA returns ::81"],["Mail","MX 10 mail.lab.example · name NXDOMAIN"],["Delegation","branch → oldns 10.2.2.53 · not serving"],["Reverse name","80.1.1.10.in-addr.arpa · no PTR data"]]}
+{"status":"Paper: five record cases","chips":[{"node":"R","text":"ip domain-lookup","tone":"ok"},{"node":"DNS","text":"DNS On","tone":"ok"},{"node":"WEB","text":"HTTP On","tone":"ok"}],"rows":[["IPv6 application","Server ::80 · A .80 · AAAA returns ::81"],["Mail","MX 10 mail.lab.example · name NXDOMAIN"],["Delegation","branch → oldns 10.2.2.53 · not serving"],["Reverse name","80.1.1.10.in-addr.arpa · no PTR data"],["Empty answer","MX at app.lab.example · NOERROR, no data"]]}
 ```
 
 ## Troubleshooting
