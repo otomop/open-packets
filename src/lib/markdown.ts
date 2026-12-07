@@ -7,7 +7,13 @@ export type Block =
   | { type: "diagram"; spec: DiagramSpec; raw: string }
   | { type: "container"; name: string; title: string; blocks: Block[] };
 
-marked.use({ gfm: true, breaks: false });
+marked.use({
+  gfm: true,
+  breaks: false,
+  // A bare address in the content is always an example, such as http://192.0.2.20, so it stays plain text.
+  // Real links are written as [text](url).
+  tokenizer: { url() { return undefined; } },
+});
 
 /** Post-process marked's HTML: external links open in a new tab, tables get a scroll wrapper, inner headings are demoted below the section h2. */
 function polish(html: string): string {

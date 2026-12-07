@@ -120,7 +120,8 @@ h2.display { font-size: clamp(28px, 4vw, 44px); }
 .nav-list a:hover { color: var(--ink); background: var(--bg-3); }
 .nav-list a.on { color: var(--ink); border-left-color: var(--accent-text); }
 .nav-foot { margin-top: auto; padding: 12px; display: flex; flex-direction: column; gap: 4px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-4); letter-spacing: .06em; }
-.main { grid-area: main; min-width: 0; overflow-x: clip; padding: 40px 48px 96px; }
+/* A long hash, address or path wraps inside its box and is never cut off at the edge of a narrow screen. */
+.main { grid-area: main; min-width: 0; overflow-x: clip; overflow-wrap: break-word; padding: 40px 48px 96px; }
 .lab-body, .md { min-width: 0; overflow-wrap: break-word; }
 .md code, .md a { overflow-wrap: anywhere; }
 /* In a table a command or address must stay whole: the column widens and the table scrolls in its frame instead. */
