@@ -222,7 +222,7 @@ Follow one frame to see every header. A client on WLAN `STAFF`, `192.168.20.50`,
 5. The VLAN 20 gateway routes it to 192.168.30.10.
 ```
 
-Two things follow from the walk. The switch port facing the AP only ever sees frames between `192.168.10.21` and `192.168.10.5`, which is why it is an access port in VLAN 10. And the client's subnet, `192.168.20.0/24`, has to exist in only one place, on the controller's trunk and its gateway, however many APs serve it.
+Two things follow from the walk. The switch port facing the AP carries no client VLAN. Client data crosses it only as CAPWAP between `192.168.10.21` and `192.168.10.5`, and that, like the AP's own DHCP and ARP, is untagged in VLAN 10, which is why it is an access port in VLAN 10. And the client's subnet, `192.168.20.0/24`, has to exist in only one place, on the controller's trunk and its gateway, however many APs serve it.
 
 :::trap Radio encryption is not tunnel encryption
 WPA2 and WPA3 protect the radio link, and that protection ends at the AP. On the wired path to the controller, client data is encrypted only if CAPWAP data DTLS is enabled or the application encrypts it, as HTTPS does. Only the control tunnel is always encrypted.

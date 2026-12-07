@@ -150,7 +150,7 @@ Tracing the route to 10.0.20.10
   2 10.0.20.10 1 msec 1 msec 0 msec  ← the destination answered, so the trace is complete
 ```
 
-A trace that cannot reach its destination does not stop by itself. It carries on to its limit of **30 hops** and prints `* * *` for each one. IOS waits three seconds for every probe, so a dead trace takes several minutes. Stop it with the escape sequence named in the first line of the output: **Ctrl+Shift+6**. The same keys stop a ping. On Windows, Ctrl+C stops `tracert`.
+A trace that cannot reach its destination does not stop by itself. It carries on to its limit of **30 hops** and prints `* * *` for each one. IOS waits three seconds for every probe, so a dead trace takes several minutes. Stop it with the escape sequence that the first line of the output refers to, **Ctrl+Shift+6**. The same keys stop a ping. On Windows, Ctrl+C stops `tracert`.
 
 In place of a time, IOS prints a code when a router answers a probe with an ICMP unreachable message. `!H` (host unreachable) and `!N` (network unreachable) mean the router that answered has no route onward. `!A` (administratively prohibited) means a filter on that router, usually an ACL, rejected the probe. In each case the address at the start of the line is the router to examine.
 
