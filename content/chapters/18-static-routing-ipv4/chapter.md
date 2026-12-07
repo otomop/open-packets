@@ -5,7 +5,7 @@ title: Static routing (IPv4)
 subtitle: Configure a path to a remote network and verify the route back.
 part: routing
 domain: routing
-minutes: { lesson: 85, lab: 60 }
+minutes: { lesson: 90, lab: 60 }
 summary: Configure network, host, default and floating IPv4 routes. Distinguish a configured route from an installed route, choose a suitable next-hop form, and test both directions.
 objectives:
   v1: ["3.3", "3.3.a", "3.3.b", "3.3.c", "3.3.d"]
@@ -153,6 +153,20 @@ This replaces the next-hop-only line; do not configure both. The router needs no
 
 The forms also fail differently. A route that names an interface leaves the table as soon as that interface goes down. A next-hop-only route leaves only when no route resolves its next hop, and with two links to the same neighbor another route might still resolve it. Naming the interface ties the route to one link, which makes failover predictable. The lab uses fully specified routes for that reason.
 
+**Try it.** Each line is entered on R1 after `ip route 192.168.20.0 255.255.255.0`. Name the form and say what R1 still has to work out. (a) `10.0.12.2`. (b) `gigabitethernet0/0`. (c) `gigabitethernet0/0 10.0.12.2`. (d) Which of the three makes R1 send ARP requests for PC-B itself, and why is that a problem? (e) Which leaves the table soonest when Gi0/0 goes down?
+
+:::solution
+(a) Next hop only, a recursive route. R1 looks up `10.0.12.2` to find the exit interface, Gi0/0, then uses ARP for that address.
+
+(b) Exit interface only. R1 knows the interface but not the next device, so it treats every destination in the prefix as if it were on that link.
+
+(c) Fully specified. Nothing is left to work out: one interface, and one ARP request for `10.0.12.2`.
+
+(d) Form (b). On Ethernet R1 asks for the MAC address of `192.168.20.12`, which is behind R2 and never hears the request. It works only if R2 answers on PC-B's behalf, and it fills R1's ARP table with one entry per destination.
+
+(e) Forms (b) and (c), because they name the interface. Form (a) leaves only when nothing resolves `10.0.12.2`.
+:::
+
 ## Default routes
 
 A branch router with one way out does not need a separate route for every remote network. A **default route** covers them all. Its destination is `0.0.0.0` with mask `0.0.0.0`, the prefix /0. Zero bits have to match, so every IPv4 address matches it. It is also the shortest possible prefix, so longest prefix match uses it only when no more specific installed route matches.
@@ -179,6 +193,18 @@ A default does not replace more specific entries. With the table above, a packet
 A default moves the packet one hop and no further. R2 must still know where the destination is and how to route the reply. If R1 and R2 each have a default pointing at the other, a packet for a network neither knows bounces between them. Each router lowers its TTL by 1, and the packet is discarded when the TTL reaches 0. TTL limits the damage; the repair is to correct the routes.
 
 Do not confuse this with `ip default-gateway` from Chapter 11. That command gives a Layer 2 switch, which does not route, a gateway for its own management traffic. A router that forwards packets uses `ip route 0.0.0.0 0.0.0.0`.
+
+**Try it.** R1 holds the two static routes in the output above. (a) Which route carries a packet for `192.168.20.12`? (b) Which carries a packet for `203.0.113.8`? (c) The default route is removed. What does the gateway of last resort line read, and what happens to the packet in (b)? (d) R1 and R2 each have only a default route, pointing at the other. A packet for `172.31.1.1` arrives at R1. What happens to it?
+
+:::solution
+(a) The /24. Both routes match, and the longer prefix wins.
+
+(b) The default, to `10.0.12.2`. Nothing else matches.
+
+(c) `Gateway of last resort is not set`. R1 has no matching route, so it drops the packet.
+
+(d) R1 sends it to R2, R2 sends it back, and so on. Each router lowers the TTL by 1 until it reaches 0, and the packet is discarded with an ICMP time exceeded message to the sender. A default route moves a packet one hop; some router further on has to know the destination.
+:::
 
 ## Floating static routes
 
@@ -219,6 +245,18 @@ A distance-200 /32 still wins forwarding over an installed distance-1 /24 for th
 :::
 
 A floating route takes over only when the primary route leaves the table. Shutting a direct router-to-router link does that, because both ends lose the link. If a switch sits between the routers and the far router fails, R1's interface stays up, the primary stays installed and traffic is lost. A static route never tests the path beyond its own interface. IOS can tie a route to a tracked probe, but that is beyond this chapter.
+
+**Try it.** (a) Write R1's backup route to `192.168.20.0/24` through Gi0/1 and `10.0.13.2`, to wait behind a static primary. (b) The primary is now an OSPF route. Which distance suits the backup, and why would 5 be wrong? (c) While the primary is up, where can you see the backup? (d) A colleague types the backup as `ip route 192.168.20.128 255.255.255.128 gigabitethernet0/1 10.0.13.2 200`. What happens the moment it is entered?
+
+:::solution
+(a) `ip route 192.168.20.0 255.255.255.0 gigabitethernet0/1 10.0.13.2 5`. Any distance above 1 works.
+
+(b) A value above 110, such as 120. At distance 5 the static route would beat OSPF and become the primary.
+
+(c) Only in the running configuration, for example with `show running-config | include ^ip route`. `show ip route static` lists installed routes, and the backup is not installed.
+
+(d) It is installed at once. A /25 is a different prefix from the /24, so distance is never compared, and traffic for `192.168.20.128` through `.255` moves to the backup link by longest prefix match.
+:::
 
 ## Test the return path
 
@@ -293,6 +331,18 @@ The route through Gi0/0 leaves the table while its line stays in the configurati
 | Primary fails but traffic does not move to the backup | Whether R1's primary interface actually went down | A switch between the routers keeps R1's interface up |
 
 Each fault fits one of the three checks from the start of the chapter: configured, installed, or working in both directions. The exam questions on static routing test the same three.
+
+**Try it.** Name the fault and the reading that confirms it. (a) PC-A's ping to PC-B fails, and `ping 192.168.20.12` typed on R1 succeeds. (b) A route is in `show running-config` and missing from `show ip route static`; the interfaces are up and no other route covers that prefix. (c) A route is installed, all traffic for its prefix fails, and `show ip arp` lists the next hop as `Incomplete`. (d) Both links carry traffic for `192.168.20.0/24` while the primary is up.
+
+:::solution
+(a) R2 has no return route to `192.168.10.0/24`. R1's own ping is sourced from `10.0.12.1`, which R2 is connected to. `ping 192.168.20.12 source 192.168.10.1` fails in the same way as the PC, and `show ip route` on R2 shows nothing covering `192.168.10.11`.
+
+(b) The next hop does not resolve, usually a mistyped address. Compare the next hop in the line with the connected routes in `show ip route`.
+
+(c) The next-hop address is inside the transit subnet but nobody answers for it: a wrong last digit, or the neighbor's interface is down. Ping the neighbor's real address.
+
+(d) The backup has no higher distance, so both routes are installed at distance 1 and R1 shares traffic between them. `show running-config | include ^ip route` shows the missing number at the end of the backup line.
+:::
 
 ## Exam focus
 

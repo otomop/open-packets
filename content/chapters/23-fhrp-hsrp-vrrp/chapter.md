@@ -5,7 +5,7 @@ title: "HSRP and VRRP"
 subtitle: Read gateway redundancy status and prove that traffic survives the loss of one router.
 part: routing
 domain: routing
-minutes: { lesson: 95, lab: 60 }
+minutes: { lesson: 100, lab: 60 }
 summary: Understand a virtual default gateway, interpret HSRP and VRRP roles, and distinguish a successful election from working end-to-end forwarding. Use a guided HSRP lab to observe failover, preemption, and uplink tracking.
 objectives:
   v1: ["3.5"]
@@ -153,6 +153,20 @@ When R2 takes over, it sends a **gratuitous ARP**: an unsolicited ARP reply, sou
 After a failover the virtual IP and virtual MAC are the same as before. What changes is the switch port that leads to that MAC. Do not confuse the switch's MAC-to-port table with the host's IP-to-MAC ARP cache.
 :::
 
+**Try it.** The timers are at their defaults. (a) R2 hears a Hello from R1 at second 0, and R1 loses power at second 1. When does R2 become Active, and for how long were the hosts without a gateway? (b) After that failover, does PC-A's ARP entry for `192.168.10.1` have to change? What does change? (c) Which HSRP states send Hellos? (d) `show standby` reports `Initial` on one router. What is the usual cause? (e) Both routers report `Active`. What does that tell you?
+
+:::solution
+(a) At second 10. The hold timer restarted at the last Hello and runs for 10 seconds, so the hosts had no gateway for about 9 seconds.
+
+(b) No. The virtual IP and the virtual MAC are the same as before. R2's gratuitous ARP makes SW1 move the virtual MAC to R2's port in its MAC address table.
+
+(c) Speak, Standby and Active.
+
+(d) Its interface is down, so HSRP is not running on it.
+
+(e) The two routers do not hear each other's Hellos. Look at the VLAN, the HSRP version and the group number, not at the priorities.
+:::
+
 ## Priority, preemption, and tracking
 
 Each router keeps its own real address, and both name the same virtual IP:
@@ -194,6 +208,20 @@ The older one-line form `standby 1 track gigabitethernet0/1 20` tracks the inter
 
 Two optional commands appear in real configurations. `standby 1 preempt delay minimum 60` makes a recovering router wait 60 seconds before it preempts, so its routing table can fill first. `standby 1 timers 1 3` shortens Hello and hold to 1 and 3 seconds for faster failover.
 
+**Try it.** R1 has priority 110, preempt, and `standby 1 track 1 decrement 20` on its uplink. R2 has priority 100. Say which router is Active after each event, taken separately. (a) R1's uplink fails, and R2 has preempt. (b) R1's uplink fails, and R2 has no preempt. (c) R1's uplink fails, R2 has preempt, and the decrement was left at the default 10. (d) R1 loses power, and R2 has no preempt. (e) After (d), R1 comes back, and this time R1 has no preempt either.
+
+:::solution
+(a) R2. R1 drops to 90, R2's 100 is higher, and R2 may take the role from a live router because it has preempt.
+
+(b) R1, at priority 90. Without preempt R2 cannot take the role from a router that is still sending Hellos, so the hosts' traffic arrives at a router with no uplink.
+
+(c) R1. It drops to 100, which only ties with R2, and a tie does not trigger preemption.
+
+(d) R2. The group has no Active router at all, so the Standby takes over. Preempt is not needed for that.
+
+(e) R2 stays Active and R1 waits in Standby, in spite of its 110. Without preempt a recovering router does not take the role back.
+:::
+
 ## VRRP for IPv4 and IPv6
 
 **Virtual Router Redundancy Protocol (VRRP)** does the same job as HSRP but is an open standard, so routers from different vendors can share a gateway. A group still shares a virtual IP and a virtual MAC, one router forwards, and the others wait. The names and the defaults differ.
@@ -232,6 +260,20 @@ Side by side, at the depth the exam expects:
 | Default preemption | Off | On | Off for the AVG role |
 
 For the exam, if a question asks which FHRP is an open standard, the answer is VRRP. If it asks which one load-balances within a single group, the answer is GLBP.
+
+**Try it.** (a) Routers from two vendors must share one gateway address. Which protocol? (b) Give the IPv4 virtual MAC address of VRRP group 10, and of HSRP version 1 group 10. (c) A VRRP Backup has priority 100 and hears 1-second advertisements. How long does it wait before taking over? And at priority 200? (d) A VRRP router's own interface address is the virtual IP. What is its priority, and what is it called? (e) A higher-priority router recovers. By default, does it take the role back in HSRP? In VRRP?
+
+:::solution
+(a) VRRP, the open standard. HSRP and GLBP are Cisco protocols.
+
+(b) Group 10 is `0a` in hexadecimal: `0000.5e00.010a` for VRRP and `0000.0c07.ac0a` for HSRP version 1.
+
+(c) Three advertisement intervals plus the skew: `3 + (256 − 100) ÷ 256`, about 3.6 seconds. At priority 200 the skew is `56 ÷ 256`, so about 3.2 seconds. The higher priority times out first.
+
+(d) 255. It is the address owner and is always Master while it is up.
+
+(e) HSRP: no, preemption is off by default. VRRP: yes, preemption is on by default.
+:::
 
 ## Reading the output
 

@@ -5,7 +5,7 @@ title: Layer 2 security
 subtitle: Control endpoint traffic with port security, DHCP snooping, ARP inspection, storm control and RA guard.
 part: switching
 domain: services
-minutes: { lesson: 75, lab: 60 }
+minutes: { lesson: 80, lab: 60 }
 summary: Build an access-port policy from the traffic it must permit. Configure and verify MAC limits, DHCP and ARP trust boundaries, storm thresholds and IPv6 router-advertisement protection, then diagnose failures without disabling every control.
 objectives:
   v1: ["5.7"]
@@ -239,6 +239,20 @@ Total number of bindings: 1
 
 Each row ties a client MAC and IP address to the VLAN and port where the client was seen, for the length of the lease. The switch learns a row only from an exchange it watches: a host that obtained its lease before snooping was enabled has no binding until it renews, and a host with a static address never has one. The table is held in memory, so saving the configuration does not save it, and a reload empties it unless a snooping database is configured.
 
+**Try it.** SW1 has the snooping configuration shown above. (a) Which of its ports is trusted, and why that one? (b) A DHCP Offer arrives on Fa0/3. What does SW1 do? (c) A DHCP Discover arrives on Fa0/3. What does SW1 do? (d) An engineer enters `ip dhcp snooping` and forgets the VLAN command. What is inspected? (e) On another switch, snooping was enabled with the two global commands and the trust command only. Trust is correct, yet no client gets a lease from the IOS router. Which default do you suspect?
+
+:::solution
+(a) Only Gi0/1. It is the port where the real server's replies enter SW1. Every other port keeps the default, untrusted.
+
+(b) It drops the Offer. An Offer is a server message, and Fa0/3 is untrusted.
+
+(c) It forwards the Discover. Client messages are allowed in on untrusted ports.
+
+(d) Nothing. Snooping is on globally, but no VLAN is named, so no VLAN is inspected.
+
+(e) Option 82. The switch inserts it into client requests by default, and a server that does not expect it rejects them. `no ip dhcp snooping information option` turns the insertion off.
+:::
+
 ## Validate ARP claims with DAI
 
 :::trap
@@ -292,6 +306,20 @@ Each `host` keyword means one exact address, so both the sender IP and the sende
 Three optional checks compare an ARP message with the Ethernet frame that carries it. `ip arp inspection validate src-mac` drops an ARP message whose sender MAC differs from the frame's source MAC, `dst-mac` does the same in replies for the target MAC and the frame's destination MAC, and `ip` drops impossible addresses such as `0.0.0.0` or `255.255.255.255`. List every check you want in one command, because a new `validate` command replaces the previous one.
 
 DAI also rate-limits ARP so that a flood cannot overload the switch. An untrusted port may receive **15 ARP packets per second** by default and is err-disabled with cause `arp-inspection` if it exceeds that; a trusted port has no limit. This limit counts ARP only and is unrelated to the DHCP snooping limit, even when both are set to 15.
+
+**Try it.** The binding table holds `10.1.10.50` with `00aa.0000.0001` on Fa0/1 in VLAN 10, and Gi0/1 is trusted for DAI. Say what DAI does with each ARP message. (a) It enters Fa0/1 with sender `10.1.10.50` and `00aa.0000.0001`. (b) It enters Fa0/2 and claims sender `10.1.10.1` with PC-B's MAC address. (c) It enters Gi0/1 from R1, which has a static address. (d) It comes from a printer with the static address `10.1.10.20` on Fa0/4, and no ARP ACL exists. (e) It comes from a PC that obtained its lease before snooping was enabled.
+
+:::solution
+(a) Forwarded. The sender IP, MAC, VLAN and port match the binding.
+
+(b) Dropped. No row ties `10.1.10.1` to that MAC on Fa0/2, so PC-B cannot pose as the gateway.
+
+(c) Forwarded without inspection, because the port is trusted. That is why R1's port needs DAI trust as well as snooping trust.
+
+(d) Dropped. A static host has no binding, and excluding the address from the pool does not create one. Permit the pair in an ARP ACL and apply it with `ip arp inspection filter`.
+
+(e) Dropped until the PC renews its lease. The switch learns a binding only from an exchange it watches.
+:::
 
 ## Limit traffic storms
 
@@ -365,6 +393,20 @@ Start from the service that failed and work toward the feature responsible. Chan
 | IPv4 works but IPv6 router discovery fails | Host role on the router's port, or a policy that is defined but not attached | `show ipv6 nd raguard policy`, the interface's running configuration |
 
 Three kinds of evidence answer three different questions. The running configuration shows what you intended. Bindings, counters and port states show what the switch is doing now. A fresh test, such as a renewed lease or a ping after clearing the ARP cache, shows whether the service works. An old lease or a cached ARP entry can make a broken policy look healthy, so test with fresh traffic. Exam questions turn on the same defaults and behaviors, gathered below.
+
+**Try it.** Name the feature responsible and the first command you would run. (a) A user moves a second laptop onto a port with `maximum 1`, and the port goes `err-disabled`. (b) Since snooping was enabled, no client in VLAN 10 gets a lease, and `show ip dhcp snooping` lists no VLANs. (c) A PC has a valid address but cannot reach its gateway, and the Dropped column of the DAI statistics is rising. (d) Broadcasts on Fa0/2 vanish in bursts, and its filter state reads `Blocking`. (e) After RA guard is configured, IPv6 hosts lose their default router while IPv4 keeps working.
+
+:::solution
+(a) Port security, in its default shutdown mode. `show port-security interface` shows the violation and the last source address. Remove the extra device before you bring the port back.
+
+(b) DHCP snooping with no VLAN named. `show ip dhcp snooping` already shows it; add `ip dhcp snooping vlan 10`.
+
+(c) DAI. Either the PC has no binding or the gateway's port is not DAI-trusted. Compare `show ip dhcp snooping binding` with `show ip arp inspection interfaces`.
+
+(d) Storm control, dropping broadcasts above its rising threshold. `show storm-control` confirms it, and the word has nothing to do with spanning tree. Then look for the loop or the faulty device.
+
+(e) RA guard. The router's port has the host role, or the router policy was never attached. Check `show ipv6 nd raguard policy` and the interface's configuration.
+:::
 
 ## Exam focus
 
