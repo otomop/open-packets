@@ -11,7 +11,7 @@ Practice revised December 2026. If you completed an earlier version, repeat the 
 
 You will build the lesson's two IPv6 LANs on R1. LAN 1 is addressed by hand. On LAN 2, R1 builds its address with modified EUI-64 and PC-B configures itself with SLAAC. No DHCPv6 server, DNS service or static route is needed, because R1 connects directly to both LANs.
 
-Start from a new, empty Packet Tracer file. Work out each address before you open a solution, and write what your own devices show into the worksheet. Your MAC addresses, and so your EUI-64 results, will differ from the examples. Where Packet Tracer behaves differently from a real router, the step says so. Steps 7 and 8 were added in December 2026 and have not yet been run in Packet Tracer.
+Start from a new, empty Packet Tracer file. Work out each address before you open a solution, and write what your own devices show into the worksheet. Your MAC addresses, and so your EUI-64 results, will differ from the examples. Where Packet Tracer behaves differently from a real router, the step says so. Steps 7 and 8 were added in December 2026 and have not yet been run in Packet Tracer. The notation questions at the end of Step 4 were added at the same time and are answered on paper.
 
 ## Topology
 
@@ -135,6 +135,24 @@ Gi0/1 shows a global address of `2001:DB8:ACAD:2:` followed by the identifier yo
 The output also shows the /64 subnet and the multicast groups the interface has joined: `FF02::1`, `FF02::2` and one solicited-node group, `FF02::1:FF` followed by the last six hexadecimal digits of the identifier. The two addresses share those digits, so they share the group. If the suffix differs from your calculation, recheck the MAC, the position of `fffe` and the flipped bit before you change any configuration.
 
 On a real router you could also type `ipv6 address fe80::1 link-local` here, as on Gi0/0, and the global address would keep its MAC-based identifier, because IOS always builds an `eui-64` address from the MAC. Packet Tracer 9.0 builds it from the interface's current link-local identifier instead: with a manual `fe80::1` on Gi0/1 it shows `2001:DB8:ACAD:2::1`. That is why this lab leaves Gi0/1's link-local address automatic.
+:::
+
+Now practise the notation on paper, using the addresses in front of you. Apply the lesson's two rules in both directions.
+
+1. Write **R1-LAN2** exactly as IOS printed it, then fully expanded as eight groups of four digits, then in canonical form.
+2. Expand R1's Gi0/0 link-local address, `fe80::1`.
+3. Write the canonical form of `2001:0db8:acad:0000:0000:0100:0000:0000`.
+4. Which of these are the same address as PC-A's `2001:db8:acad:1::10`? `2001:db8:acad:1:0:0:0:10`, `2001:db8:acad:1::1`, `2001:0db8:acad:0001::0010`, `2001:db8:acad:10::10`.
+5. Expand the solicited-node group you read in the output above.
+
+:::solution
+The worked answers use the Step 3 example MAC, `001a.2b3c.4d5e`; yours follow the same pattern with your own identifier.
+
+1. IOS prints `2001:DB8:ACAD:2:21A:2BFF:FE3C:4D5E`. Fully expanded it is `2001:0db8:acad:0002:021a:2bff:fe3c:4d5e`. The canonical form is `2001:db8:acad:2:21a:2bff:fe3c:4d5e`: lowercase, no leading zeros, and no `::` because no group is all zeros.
+2. Two groups are visible, so `::` stands for six: `fe80:0000:0000:0000:0000:0000:0000:0001`.
+3. Dropping leading zeros gives `2001:db8:acad:0:0:100:0:0`. Two runs of two zero groups tie, so the leftmost becomes `::`: `2001:db8:acad::100:0:0`. `0100` keeps its trailing zeros.
+4. The first and the third. `::1` ends in `0001`, not `0010`, and `acad:10` changes the subnet group from `0001` to `0010`.
+5. `FF02::1:FF3C:4D5E` shows four groups, so `::` stands for four: `ff02:0000:0000:0000:0000:0001:ff3c:4d5e`.
 :::
 
 ```state
