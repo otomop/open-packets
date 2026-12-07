@@ -9,7 +9,7 @@ The core lab, Steps 1–8, takes about 45 minutes: you build the network, watch 
 
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build a new Packet Tracer project. Exact wording varies by Packet Tracer version.
+Build a new Packet Tracer project. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently.
 
 ## Topology
 
@@ -66,7 +66,7 @@ R1# show ip interface brief
 ```
 
 :::expected
-Once the switch port finishes its spanning-tree transition, Gi0/2 is up/up. The transit ports stay down until R2 is enabled. From PC-A's Desktop → Command Prompt, run `ping 192.168.10.1`. The first reply may be lost while ARP resolves; ping again. Fix any local failure before adding routes.
+Once the switch port finishes its spanning-tree transition, Gi0/2 is up/up. Gi0/0 and Gi0/1 read Status `up` and Protocol `down` until R2 is enabled. From PC-A's Desktop → Command Prompt, run `ping 192.168.10.1`. The first reply may be lost while ARP resolves; ping again. Fix any local failure before adding routes.
 :::
 
 ```state
@@ -98,7 +98,7 @@ R2# ping 10.0.13.1
 ```
 
 :::expected
-Both transit pings succeed, and PC-B can ping `192.168.20.1`. Each router's table has three connected (`C`) routes, one per interface, and a local (`L`) /32 route for each of its own addresses. Neither router has a route to the other LAN, so PC-A's ping to `192.168.20.12` fails. That is the starting point for the lab, not a fault to fix on the PC.
+Both transit pings succeed, and PC-B can ping `192.168.20.1`. The first ping on each transit link prints `.!!!!`, because one packet is lost while ARP resolves. Each router's table has three connected (`C`) routes, one per interface, and a local (`L`) /32 route for each of its own addresses. Neither router has a route to the other LAN, so PC-A's ping to `192.168.20.12` fails. Each line reads `Reply from 192.168.10.1: Destination host unreachable.`, which is R1 reporting that it has no route. That is the starting point for the lab, not a fault to fix on the PC.
 :::
 
 ```state
@@ -124,7 +124,7 @@ ping 192.168.20.12
 ```
 
 :::expected
-R1 lists the /24 static route through Gi0/0 and `10.0.12.2` at distance 1. R1's own ping succeeds because its source is `10.0.12.1`, which R2 reaches through its connected transit route. PC-A's ping fails because R2 has no route back to `192.168.10.11`. Confirm that with `show ip route` on R2. In Simulation mode you can watch the request reach PC-B and the reply stop at R2.
+R1 lists the /24 static route through `10.0.12.2` at distance 1: `S 192.168.20.0/24 [1/0] via 10.0.12.2`. The filtered command leaves out the interface; the full `show ip route` ends the same line with `, GigabitEthernet0/0`. R1's own ping succeeds because its source is `10.0.12.1`, which R2 reaches through its connected transit route. PC-A's ping still fails, but its message has changed to `Request timed out.`: R1 now forwards the request, and R2 has no route back to `192.168.10.11` for the reply. Confirm that with `show ip route` on R2. In Simulation mode you can watch the request reach PC-B and the reply stop at R2.
 :::
 
 ```state
@@ -141,7 +141,7 @@ R2# show ip route static
 ```
 
 :::expected
-R2 now has the return /24 at distance 1. Repeat PC-A's ping to PC-B, then ping `192.168.10.11` from PC-B. Both succeed. Optionally run `tracert 192.168.20.12` from PC-A: the hops are `192.168.10.1`, then R2's primary address `10.0.12.2`, then PC-B.
+R2 now has the return /24 at distance 1: `S 192.168.10.0/24 [1/0] via 10.0.12.1`. Repeat PC-A's ping to PC-B, then ping `192.168.10.11` from PC-B. Both succeed; the first ping may lose one reply while ARP resolves. Optionally run `tracert 192.168.20.12` from PC-A: the hops are `192.168.10.1`, then R2's primary address `10.0.12.2`, then PC-B.
 :::
 
 ```state
@@ -160,10 +160,10 @@ R1# show running-config
 R1# show ip route static
 ```
 
-On current IOS and IOS XE you can also write `ip route 192.168.20.0 255.255.255.0 gigabitethernet0/1 10.0.13.2 5`, naming the exit interface as well. Packet Tracer does not accept a distance after an exit interface and next hop, so the backup names only its next hop, which R1 reaches through connected Gi0/1.
+On current IOS and IOS XE you can also write `ip route 192.168.20.0 255.255.255.0 gigabitethernet0/1 10.0.13.2 5`, naming the exit interface as well. Packet Tracer does not accept a distance after an exit interface and next hop: type that line as far as `10.0.13.2 ?` and the help offers only `<cr>`. So the backup names only its next hop, which R1 reaches through connected Gi0/1.
 
 :::expected
-The running configuration has two routes to `192.168.20.0/24`. The routing table still shows only the primary at distance 1. Distance 5 makes the other route a backup; it does not mean five hops. Because the primary names its interface, it cannot stay installed by resolving its next hop through the backup link.
+The running configuration has two routes to `192.168.20.0/24`. To print only those lines, use `show running-config | include ip route`: it shows `ip route 192.168.20.0 255.255.255.0 GigabitEthernet0/0 10.0.12.2` and `ip route 192.168.20.0 255.255.255.0 10.0.13.2 5`. The routing table still shows only the primary at distance 1, `[1/0] via 10.0.12.2`. Distance 5 makes the other route a backup; it does not mean five hops. Because the primary names its interface, it cannot stay installed by resolving its next hop through the backup link.
 :::
 
 ```state
@@ -204,13 +204,13 @@ R1# show ip route static
 Run `show ip interface brief` and `show ip route static` on R2 as well. Because the routers are cabled directly, R2's Gi0/0 goes down when R1's is shut. Then repeat the PC pings.
 
 :::expected
-R1 installs the backup shown below, and R2 installs its return /24 through Gi0/1 and `10.0.13.1` at distance 5. A few pings may be lost while the routes change.
+R1 lists Gi0/0 as `administratively down` and `down`; R2 lists its own Gi0/0 as `up` and `down`. R1 installs the backup shown below, and R2 installs its return /24 through Gi0/1 and `10.0.13.1` at distance 5: `S 192.168.10.0/24 [5/0] via 10.0.13.1`. Both tables change as soon as the interface goes down. A few pings may be lost while the routes change.
 
 ```output R1# show ip route static
 S    192.168.20.0/24 [5/0] via 10.0.13.2
 ```
 
-PC-to-PC pings work again over the backup. If they do not, check the backup route and Gi0/1 on both routers before you restore the primary.
+PC-to-PC pings work again over the backup, and `tracert 192.168.20.12` from PC-A now lists `10.0.13.2` as its second hop. If they do not, check the backup route and Gi0/1 on both routers before you restore the primary.
 :::
 
 ```state
@@ -228,7 +228,7 @@ R1# show ip route static
 ```
 
 :::expected
-Wait for the link to come up. Both routers install their distance-1 routes through Gi0/0 again, and the backup lines remain in the configuration. Repeat the PC pings. Save a copy of the project now if you want a checkpoint before the next step.
+Wait for the link to come up. Both routers install their distance-1 routes through Gi0/0 again, and the backup lines remain in the configuration. Repeat the PC pings; the first one after the restore may lose a reply or two. Save a copy of the project now if you want a checkpoint before the next step.
 :::
 
 This completes the core lab. Each router now holds its primary route and its floating backup, which is the same baseline the extension restores in Step 12 and the Challenge starts from. On each router run `copy running-config startup-config` and press Enter at the filename prompt, then save the project as `18-ipv4-static-baseline.pkt`. Steps 9–12 are optional.
@@ -252,7 +252,7 @@ R1# show ip route 192.168.20.12
 As in Step 5, Packet Tracer does not accept the distance after `gigabitethernet0/1 10.0.13.2`, so the host route names only its next hop; real IOS accepts both forms.
 
 :::expected
-The /32 at distance 200 is installed beside the distance-1 /24. They are different prefixes, so their distances are never compared. Traffic for PC-B uses the /32 through Gi0/1; traffic for `192.168.20.1` uses the /24 through Gi0/0. Ping both addresses from PC-A, and use Simulation mode to see the two paths. PC-B's replies return over the primary, because R2 has no host route. The path is asymmetric and the ping still works.
+The /32 at distance 200 is installed beside the distance-1 /24. They are different prefixes, so their distances are never compared. The full table reads `192.168.20.0/24 is variably subnetted, 2 subnets, 2 masks`, then `S 192.168.20.0/24 [1/0] via 10.0.12.2, GigabitEthernet0/0` and `S 192.168.20.12/32 [200/0] via 10.0.13.2`. `show ip route 192.168.20.12` begins `Routing entry for 192.168.20.12/32` and `Known via "static", distance 200, metric 0`. Traffic for PC-B uses the /32 through Gi0/1; traffic for `192.168.20.1` uses the /24 through Gi0/0. Ping both addresses from PC-A. PC-B's replies return over the primary, because R2 has no host route. The path is asymmetric and the ping still works. `tracert 192.168.20.12` cannot show the difference: in Packet Tracer 9.0.1 it still lists `10.0.12.2` as the second hop, because R2 answers the trace from the interface its reply leaves by. To see the two paths, use Simulation mode, or count packets. On R1 run `show interfaces gigabitethernet0/1 | include packets`, ping PC-B once from PC-A, and run it again: `packets output` on Gi0/1 has risen by four. The same check on Gi0/0 shows `packets output` unchanged and `packets input` up by four, the replies.
 :::
 
 ```state
@@ -272,7 +272,7 @@ R2# show ip route
 ```
 
 :::expected
-R2 has a connected entry for `203.0.113.8/32`. From PC-A, `ping 203.0.113.8` fails because R1 has no route that matches and no default. Read R1's routing table to confirm it.
+R2 logs the line protocol on Loopback0 changing state to up, and has a connected entry for it: `C 203.0.113.8/32 is directly connected, Loopback0`. From PC-A, `ping 203.0.113.8` fails with `Reply from 192.168.10.1: Destination host unreachable.`, because R1 has no route that matches and no default. Read R1's routing table to confirm it.
 :::
 
 ```state
@@ -291,7 +291,7 @@ R1# show ip route
 ```
 
 :::expected
-R1 lists an `S*` /0 route through R2, and the `Gateway of last resort` line names `10.0.12.2`. PC-A can now ping `203.0.113.8`: only the /0 matches on R1, and R2 replies through its existing route to PC-A's LAN. The /32 still forwards traffic for PC-B, because it is a longer match than the default.
+R1 lists an `S*` /0 route through R2, `S* 0.0.0.0/0 [1/0] via 10.0.12.2`, and the line above the routes now reads `Gateway of last resort is 10.0.12.2 to network 0.0.0.0`. The table is long enough to pause at `--More--`; press the space bar for the rest, or `q` to stop. PC-A can now ping `203.0.113.8`: only the /0 matches on R1, and R2 replies through its existing route to PC-A's LAN. The /32 still forwards traffic for PC-B, because it is a longer match than the default.
 :::
 
 ```state
@@ -370,7 +370,7 @@ R1# show running-config
 R1# show ip route static
 ```
 
-With both links up, R1 installs the /26 at AD 1 through 10.0.12.2; the AD-150 candidate remains configured. R2’s return to 192.168.10.0/24 uses 10.0.12.1 at AD 1. From PC-A run `ping 198.51.100.65` and record the result.
+With both links up, R1 installs the /26 at AD 1 through 10.0.12.2; the AD-150 candidate remains configured. `show ip route static` on R1 lists `198.51.100.0/26 is subnetted, 1 subnets` and `S 198.51.100.64 [1/0] via 10.0.12.2`, and R2 lists `C 198.51.100.64/26 is directly connected, Loopback10`. R2’s return to 192.168.10.0/24 uses 10.0.12.1 at AD 1. From PC-A run `ping 198.51.100.65` and record the result. The replies come from 198.51.100.65 with `TTL=254`, and the first may be lost.
 
 Introduce the independent failure only after that baseline works:
 
@@ -383,7 +383,7 @@ R1# show ip interface brief
 R1# show ip route static
 ```
 
-Leave it shut. R1’s new /26 should now use 10.0.13.2 at AD 150. The direct cable makes R2’s Gi0/0 lose carrier; its existing return /24 should use 10.0.13.1 at AD 5. Inspect R2’s interface state and route table and repeat PC-A’s ping before recovery. The two directions do not need equal distances.
+Leave it shut. R1’s new /26 should now use 10.0.13.2 at AD 150: `S 198.51.100.64 [150/0] via 10.0.13.2`, beside `S 192.168.20.0/24 [5/0] via 10.0.13.2`. The direct cable makes R2’s Gi0/0 lose carrier; its existing return /24 should use 10.0.13.1 at AD 5. Inspect R2’s interface state and route table and repeat PC-A’s ping before recovery. R2 lists Gi0/0 as `up` and `down` and `S 192.168.10.0/24 [5/0] via 10.0.13.1`, and the ping succeeds. `tracert 198.51.100.65` lists 192.168.10.1 and then 198.51.100.65 in every state, so use the route tables, not the trace, as your evidence of the path. The two directions do not need equal distances.
 
 Restore the primary in a separate operation:
 
