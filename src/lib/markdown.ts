@@ -15,6 +15,8 @@ function polish(html: string): string {
     .replace(/<a href="(https?:\/\/[^"]+)"/g, '<a href="$1" target="_blank" rel="noreferrer"')
     .replace(/<table>/g, '<div class="table-scroll"><table>')
     .replace(/<\/table>/g, "</table></div>")
+    // A short one-word code span (a keyword, a state, an address) is marked so CSS can keep it on one line.
+    .replace(/<code>([^<\s]{1,20})<\/code>/g, '<code class="tok">$1</code>')
     .replace(/<h([12])>/g, "<h3>")
     .replace(/<\/h[12]>/g, "</h3>");
 }

@@ -123,6 +123,10 @@ h2.display { font-size: clamp(28px, 4vw, 44px); }
 .main { grid-area: main; min-width: 0; overflow-x: clip; padding: 40px 48px 96px; }
 .lab-body, .md { min-width: 0; overflow-wrap: break-word; }
 .md code, .md a { overflow-wrap: anywhere; }
+/* In a table a command or address must stay whole: the column widens and the table scrolls in its frame instead. */
+.md td code, .md th code, .md td a, .md th a { overflow-wrap: normal; }
+/* A short one-word term such as err-disabled never splits at its hyphen. */
+.md code.tok { white-space: nowrap; }
 .scrim { display: none; }
 .shell.bp-switch .sidenav, .shell.bp-switch .sidenav-inner { transition: none !important; }
 @media not all and (max-width: 800px) {
@@ -297,6 +301,11 @@ table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-nu
 th { text-align: left; font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding: 8px 10px; border-bottom: 1px solid var(--line-3); font-weight: 600; }
 td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 td code { font-size: .92em; }
+/* On a phone, lesson tables give their width to the text: tighter gutters, and the outer cells line up with the paragraph edges. */
+@media (max-width: 560px) {
+  .md th, .md td { padding-left: 6px; padding-right: 6px; }  .md th:first-child, .md td:first-child { padding-left: 0; }
+  .md th:last-child, .md td:last-child { padding-right: 0; }
+}
 /* Supporting text inside a lesson follows the reading scale instead of staying at a fixed small size. */
 .article table { font-size: max(14px, .86em); }
 .article .cli-block { font-size: max(13px, .78em); }
