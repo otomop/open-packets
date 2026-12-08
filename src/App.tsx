@@ -1,6 +1,8 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import Shell from "./components/Shell";
 import { useRoute } from "./lib/router";
+import { chapterById } from "./lib/course";
+import { pageTitle } from "./lib/title";
 import Today from "./pages/Today";
 import { LoadBoundary, LoadingContent } from "./components/LoadBoundary";
 import StorageNotice from "./components/StorageNotice";
@@ -19,6 +21,8 @@ const Reference = lazy(() => import("./pages/Reference"));
 
 export default function App() {
   const route = useRoute();
+  const title = pageTitle(route.path, route.parts, (id) => chapterById.get(id)?.title);
+  useEffect(() => { document.title = title; }, [title]);
   let page: React.ReactNode;
   switch (route.path) {
     case "": page = <Today />; break;
