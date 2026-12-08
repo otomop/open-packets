@@ -18,7 +18,7 @@ export default function Tickets({ id }: { id?: string }) {
         <div className="page-head"><div className="eyebrow tone-accent">Troubleshooting tickets · {ticketBank.length}</div><h1 className="display wipe">Read the evidence. Name the cause.</h1><p className="lead">Each ticket gives you a fault report and the command output you would collect. Name the root cause, then compare your reasoning and repair with the worked answer.</p></div>
         <div className="panel-list">
           {ticketBank.map((x) => { const s = p.tickets[x.id]; return (
-            <a key={x.id} href={href("tickets", x.id)} className="ticket-row"><span><b>{x.title}</b><small>{x.chapterTitle} · {x.objectives.map((o) => o.replace(":", " ")).join(", ")}</small></span><span className="muted">{x.exhibits.length} exhibit{x.exhibits.length === 1 ? "" : "s"}</span><span className={`pill ${s ? (s.correct ? "ok" : "") : "dim"}`}>{s ? (s.correct ? "solved" : "retry") : "new"}</span></a>
+            <a key={x.id} href={href("tickets", x.id)} className="ticket-row"><span><b>{x.title}</b><small>{[x.chapterTitle, x.objectives.map((o) => o.replace(":", " ")).join(", ")].filter(Boolean).join(" · ")}</small></span><span className="muted">{x.exhibits.length} exhibit{x.exhibits.length === 1 ? "" : "s"}</span><span className={`pill ${s ? (s.correct ? "ok" : "") : "dim"}`}>{s ? (s.correct ? "solved" : "retry") : "new"}</span></a>
           ); })}
           {!ticketBank.length && <div className="empty">No tickets yet.</div>}
         </div>

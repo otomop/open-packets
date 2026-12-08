@@ -1,0 +1,58 @@
+[
+  {
+    "id": "network-models-t01",
+    "title": "The server answers its own LAN and nobody else",
+    "objectives": [],
+    "scenario": "PC-A, 192.168.10.10/24, is on R1's first LAN. Server-B, 192.168.20.20/24, is on R1's second LAN. R1 is 192.168.10.1 on the first LAN and 192.168.20.1 on the second. Server-B was rebuilt this morning. Since then PC-A cannot ping it.",
+    "exhibits": [
+      {
+        "title": "PC-A",
+        "text": "IP address        192.168.10.10\nSubnet mask       255.255.255.0\nDefault gateway   192.168.10.1\n\nPing 192.168.10.1     reply received\nPing 192.168.20.20    Request timed out (no reply came back)"
+      },
+      {
+        "title": "R1",
+        "text": "Ping 192.168.20.20    all five replies received"
+      },
+      {
+        "title": "Server-B",
+        "text": "IP address        192.168.20.20\nSubnet mask       255.255.255.0\nDefault gateway   0.0.0.0 (not set)"
+      }
+    ],
+    "question": "Which fault does the evidence show?",
+    "options": [
+      "PC-A sends the request straight to Server-B and never uses its gateway.",
+      "Server-B has no default gateway, so it cannot send its reply to another subnet.",
+      "Server-B's cable is unplugged.",
+      "R1 does not pass broadcasts, so PC-A's ARP request cannot reach Server-B."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "PC-A's settings are right: 192.168.20.20 is outside its subnet, so it sends the request to 192.168.10.1, and R1 delivers it. The reply is the problem. To Server-B, 192.168.10.10 is a remote address, and a host sends every remote packet to its default gateway. Server-B has none, so the reply is never sent. R1's own ping works because R1 is on Server-B's LAN, where no gateway is needed. PC-A never sends an ARP request for Server-B; it asks only for its gateway.",
+    "fix": "On Server-B, set the default gateway to 192.168.20.1, R1's address on that LAN. In Packet Tracer that is Desktop, then IP Configuration. Then repeat the ping from PC-A:\n\n```text\nping 192.168.20.20\n```\nA ping needs both directions to work. When one host answers its neighbors and no one else, check that host's gateway first."
+  },
+  {
+    "id": "network-models-t02",
+    "title": "The ping works and the page does not load",
+    "objectives": [],
+    "scenario": "PC-A, 192.168.10.10, reaches Server-B, 192.168.20.20, through R1. Users report that the web page at http://192.168.20.20 stopped loading after maintenance on the server last night. Nothing else was changed.",
+    "exhibits": [
+      {
+        "title": "PC-A",
+        "text": "Ping 192.168.20.20            four replies from 192.168.20.20\nBrowser, http://192.168.20.20 Request Timeout"
+      }
+    ],
+    "question": "Where should you look first?",
+    "options": [
+      "Layer 1: a cable or port on the path is down.",
+      "Layer 2: a switch cannot find Server-B's MAC address.",
+      "Layer 3: PC-A or Server-B has a wrong gateway.",
+      "Above Layer 3: nothing on Server-B answers on TCP port 80."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A successful ping is a packet that went to Server-B and a reply that came back. That clears the cables, the switches, both gateways and R1: Layers 1 to 3 work in both directions. What is left is above them. A web page needs a TCP connection to port 80 and a web service to answer it, and the maintenance was on the server. Use the layers this way on every fault: find the highest layer that works, then look just above it.",
+    "fix": "On Server-B, check that the web service is running. In Packet Tracer that is Services, then HTTP, then On. Then load the page from PC-A again:\n\n```text\nhttp://192.168.20.20\n```\nIf the page still fails with the service on, the next thing to check is a filter on TCP port 80 between the two hosts."
+  }
+]

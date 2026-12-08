@@ -68,5 +68,36 @@
     ],
     "explanation": "SW2 reports LLDP disabled, so it sends no LLDP. LLDP needs the global process and the interface directions both on. Clearing SW1's table or changing a timer does not make SW2 transmit, and CDP is a separate working protocol.",
     "fix": "Enable LLDP on SW2.\n\n```ios SW2\nSW2# configure terminal\nSW2(config)# lldp run\nSW2(config)# interface gigabitethernet0/2\nSW2(config-if)# lldp transmit\nSW2(config-if)# lldp receive\nSW2(config-if)# end\nSW2# show lldp\nSW2# show lldp interface gigabitethernet0/2\nSW2# show lldp neighbors\n```\n\n```ios SW1\nSW1# show lldp interface gigabitethernet0/1\nSW1# show lldp neighbors\n```\n\nWait one advertisement interval, then confirm each switch lists the other and its port. Review LLDP policy on other SW2 ports now that it runs globally, and save. If the simulator lacks LLDP, treat this as a paper exercise, not a protocol test."
+  },
+  {
+    "id": "cdp-lldp-t03",
+    "title": "A working uplink is missing from the neighbor table",
+    "objectives": [
+      "v1:2.3",
+      "v2:2.3"
+    ],
+    "scenario": "SW1 Gi0/1 connects to SW2 Gi0/2, and SW1 Gi0/2 connects to R1 Gi0/0. All three are Cisco devices. Both links are up and users reach everything through them. A network map built from CDP shows R1 and no link between the two switches. The outputs were taken an hour after the last change.",
+    "exhibits": [
+      {
+        "title": "SW1 (ports that are down are left out)",
+        "text": "SW1# show cdp neighbors\nDevice ID   Local Intrfce  Holdtme  Capability  Platform  Port ID\nR1          Gig 0/2        155      R           C2911     Gig 0/0\nSW1# show cdp interface\nGigabitEthernet0/2 is up, line protocol is up\n  Encapsulation ARPA\n  Sending CDP packets every 60 seconds\n  Holdtime is 180 seconds"
+      },
+      {
+        "title": "SW2 (ports that are down are left out)",
+        "text": "SW2# show cdp neighbors\nDevice ID   Local Intrfce  Holdtme  Capability  Platform  Port ID\nSW2# show cdp interface\nGigabitEthernet0/2 is up, line protocol is up\n  Encapsulation ARPA\n  Sending CDP packets every 60 seconds\n  Holdtime is 180 seconds"
+      }
+    ],
+    "question": "Why does neither switch list the other?",
+    "options": [
+      "CDP is switched off globally on SW1.",
+      "CDP is switched off on SW1's port Gi0/1.",
+      "CDP is switched off globally on SW2.",
+      "The link between the switches is down at Layer 2."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "`show cdp interface` lists every port where CDP runs. On SW1 it shows Gi0/2 and not Gi0/1, although Gi0/1 is up, so Gi0/1 has `no cdp enable`. A port without CDP neither sends advertisements nor listens for them. SW1 therefore learns nothing from SW2, and SW2 hears nothing from SW1; any older entry aged out after 180 seconds. CDP still runs globally on both switches: SW1 lists R1, and SW2 is sending on Gi0/2.",
+    "fix": "```ios SW1\nSW1# configure terminal\nSW1(config)# interface gigabitethernet0/1\nSW1(config-if)# cdp enable\nSW1(config-if)# end\nSW1# show cdp neighbors\n```\nAllow up to 60 seconds for the next advertisement. SW1 must then list SW2 on `Gig 0/1`, and SW2 must list SW1 on `Gig 0/2`."
   }
 ]

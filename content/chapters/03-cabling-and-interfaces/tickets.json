@@ -64,5 +64,32 @@
     ],
     "explanation": "The inventory pairs SR optics over multimode fiber at one end with LR optics meant for single-mode at the other. The 180 m path is within SR-on-OM3 reach, but the two module types are incompatible.",
     "fix": "For the OM3 design, fit a supported 10GBASE-SR module at both ends, following the equipment’s module replacement and fiber-handling procedure. An LR design instead needs single-mode fiber and LR modules at both ends; changing a label does not change the installed fiber.\n\nThen verify transmit-to-receive polarity, clean the connectors, and compare received power with each module’s permitted range. Never look into a live fiber. Check the interface and transceiver displays, test traffic and watch for new errors."
+  },
+  {
+    "id": "cabling-and-interfaces-t03",
+    "title": "A new cable run corrupts frames",
+    "objectives": [
+      "v2:1.1",
+      "v1:1.4"
+    ],
+    "scenario": "A camera in the workshop connects to SW1 Fa0/5 over a new 60 m copper run that passes the welding bay. Video freezes several times an hour. Both ends are left at automatic speed and duplex, and the camera reports 100 Mbps full duplex. The counters were cleared one hour ago.",
+    "exhibits": [
+      {
+        "title": "SW1",
+        "text": "SW1# show interfaces status\nPort    Name    Status     Vlan  Duplex  Speed  Type\nFa0/5   Camera  connected  1     a-full  a-100  10/100BaseTX\nSW1# show interfaces fastethernet0/5\n  Full-duplex, 100Mb/s, media type is 10/100BaseTX\n     0 runts, 0 giants, 0 throttles\n     4812 input errors, 4812 CRC, 0 frame, 0 overrun, 0 ignored\n     0 output errors, 0 collisions, 3 interface resets\n     0 babbles, 0 late collision, 0 deferred"
+      }
+    ],
+    "question": "What do the counters point to?",
+    "options": [
+      "A duplex mismatch between the camera and SW1.",
+      "Frames damaged on the cable: a poor termination or interference along the run.",
+      "Congestion: more traffic is sent to the port than it can carry.",
+      "The camera sends frames larger than the port accepts."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Every input error is a CRC error: frames arrive with a frame check sequence that no longer matches, so they were damaged on the way. A duplex mismatch also raises CRC errors, but on its full-duplex end only, and here both ends negotiated full duplex and there are no collisions, late collisions or runts. Congestion shows as output drops and oversized frames as giants, and both are 0. That leaves the cable: a new run, terminated on site, beside welding equipment. The interface resets are the link dropping.",
+    "fix": "```ios SW1\nSW1# clear counters fastethernet0/5\nSW1# show interfaces fastethernet0/5\n```\nNothing in the configuration is wrong. Test the run with a cable certifier, terminate it again or route it away from the welding bay, then clear the counters and watch for an hour. CRC must stay at or near 0."
   }
 ]

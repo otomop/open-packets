@@ -70,5 +70,34 @@
     ],
     "explanation": "R2 can reply to the R1 transit source by its connected /64 but has no route to PC-A's LAN. Add the return route on R2.",
     "fix": "On R2, add the return route.\n```ios R2\nR2# show ipv6 route\nR2# configure terminal\nR2(config)# ipv6 route 2001:db8:10::/64 gigabitethernet0/0 fe80::1\nR2(config)# end\nR2# show ipv6 route static\nR2# show ipv6 neighbors\n```\nPing between PC-A and PC-B in both directions, then save R2."
+  },
+  {
+    "id": "static-routing-ipv6-t04",
+    "title": "Static hosts answer and SLAAC hosts do not",
+    "objectives": [
+      "v1:3.3",
+      "v1:3.3.b",
+      "v2:3.2",
+      "v2:3.2.b"
+    ],
+    "scenario": "R1 reaches R2 at 2001:db8:12::2. R2's LAN is 2001:db8:20::/64. From R1, PC-B at 2001:db8:20::12 answers a ping. A printer on the same LAN formed its address with SLAAC, 2001:db8:20:0:211:22ff:fe33:4455, and does not answer R1. The printer answers hosts on its own LAN and answers R2.",
+    "exhibits": [
+      {
+        "title": "R1",
+        "text": "R1# show ipv6 route static\nS   2001:DB8:20::/80 [1/0]\n     via 2001:DB8:12::2\nR1# show ipv6 route 2001:db8:20:0:211:22ff:fe33:4455\n% Route not found"
+      }
+    ],
+    "question": "Why can R1 reach PC-B and not the printer?",
+    "options": [
+      "SLAAC addresses are link-local, so they cannot be routed.",
+      "R2 has no route back to R1 for packets from the printer.",
+      "The route's prefix length is /80, which covers only part of the /64.",
+      "The next hop must be a link-local address for a SLAAC host."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A /80 fixes the first five hextets. Written in full, the route covers addresses that begin `2001:0db8:0020:0000:0000`. PC-B's `::12` has a fifth hextet of 0, so it matches. The printer's address is `2001:0db8:0020:0000:0211:22ff:fe33:4455` in full, and its fifth hextet is `0211`, so the route does not cover it and R1 has no other route to use. The LAN is a /64 and the route must say so. The printer's address is a global unicast address, formed from the /64 prefix and its interface ID.",
+    "fix": "```ios R1\nR1# configure terminal\nR1(config)# no ipv6 route 2001:db8:20::/80 2001:db8:12::2\nR1(config)# ipv6 route 2001:db8:20::/64 2001:db8:12::2\nR1(config)# end\nR1# show ipv6 route static\n```\nThe route must read `2001:DB8:20::/64`. Then ping the printer and PC-B from R1."
   }
 ]
