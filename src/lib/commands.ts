@@ -24,6 +24,35 @@ const IOS_PREFIXES: Readonly<Record<string, number>> = {
   show: 2, configure: 4, terminal: 4, interface: 3, interfaces: 3,
   "running-config": 3, "startup-config": 5, brief: 2, shutdown: 4, description: 4, enable: 3,
 };
+// Everyday shortenings that hold only at one position: the keyword on the right may be cut to that
+// many letters when it follows the keyword on the left ("" is the start of the command). Each is a
+// form IOS has no second keyword for at that position (sw mo tr, ip add, sh cdp nei det). Positions
+// where IOS does have one stay out: "ip ro" in configuration could be route or routing, and
+// "show interfaces tr" could be trunk or transceiver.
+const IOS_PREFIXES_AFTER: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  "": { switchport: 2, "spanning-tree": 4 },
+  no: { switchport: 2, "spanning-tree": 4 },
+  switchport: { mode: 2, access: 3, trunk: 2 },
+  mode: { access: 3, trunk: 2 },
+  access: { vlan: 2 },
+  trunk: { allowed: 3, native: 3, encapsulation: 3 },
+  allowed: { vlan: 2 },
+  native: { vlan: 2 },
+  ip: { address: 3 },
+  ipv6: { address: 3 },
+  "spanning-tree": { vlan: 2, portfast: 5, bpduguard: 5, summary: 3 },
+  show: { vlan: 2, "spanning-tree": 4, version: 3, "access-lists": 8 },
+  mac: { "address-table": 3 },
+  cdp: { neighbors: 3 },
+  lldp: { neighbors: 3 },
+  ospf: { neighbor: 3 },
+  neighbors: { detail: 3 },
+  nat: { translations: 5 },
+};
+// The same, for show commands only.
+const IOS_SHOW_PREFIXES_AFTER: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  ip: { route: 2, protocols: 4 },
+};
 const INTERFACES: Readonly<Record<string, string>> = {
   gigabitethernet: "gigabitethernet", gig: "gigabitethernet", gi: "gigabitethernet",
   tengigabitethernet: "tengigabitethernet", tengig: "tengigabitethernet", te: "tengigabitethernet",
@@ -108,12 +137,18 @@ function canonicalUnits(drill: CommandExercise, platform: Platform): Unit[] | nu
   return units;
 }
 
-function keywordMatches(given: string, expected: string, previous: string, abbreviated: boolean): boolean {
-  const g = given.toLowerCase(), e = expected.toLowerCase();
+function keywordMatches(given: string, expected: string, previous: string, abbreviated: boolean, show = false): boolean {
+  const g = given.toLowerCase(), e = expected.toLowerCase(), p = previous.toLowerCase();
   if (g === e) return true;
   if (!abbreviated) return false;
-  const min = e === "terminal" && previous.toLowerCase() === "configure" ? 1 : IOS_PREFIXES[e];
-  return min !== undefined && g.length >= min && e.startsWith(g);
+  const here = Object.hasOwn(IOS_PREFIXES_AFTER, p) ? IOS_PREFIXES_AFTER[p][e] : undefined;
+  const shown = show && Object.hasOwn(IOS_SHOW_PREFIXES_AFTER, p) ? IOS_SHOW_PREFIXES_AFTER[p][e] : undefined;
+  const min = e === "terminal" && p === "configure" ? 1 : Math.min(IOS_PREFIXES[e] ?? Infinity, here ?? Infinity, shown ?? Infinity);
+  return g.length >= min && e.startsWith(g);
+}
+
+function isShow(answer: string): boolean {
+  return /^(?:do\s+)?show(?:\s|$)/i.test(answer.trim());
 }
 
 function isTestNetConnection(drill: CommandExercise, platform: Platform): boolean {
@@ -128,7 +163,7 @@ function unitMatches(given: string, unit: Unit, previous: string, index: number,
   if (platform === "ios") {
     // en is a familiar user-EXEC shortcut, but conflicts with end in configuration.
     if (index === 0 && />$/.test(drill.mode.trim()) && unit.text.toLowerCase() === "enable" && given.toLowerCase() === "en") return true;
-    return keywordMatches(given, unit.text, previous, unit.abbreviated !== false);
+    return keywordMatches(given, unit.text, previous, unit.abbreviated !== false, isShow(drill.answer));
   }
   if (platform === "windows" || (platform === "powershell" && index === 0)) return given.toLowerCase() === unit.text.toLowerCase();
   return given === unit.text;
@@ -163,7 +198,7 @@ function alternativeUnits(text: string, canonical: Unit[], platform: Platform): 
   // unchanged arguments, and keywords equal to or shortening the same keyword.
   // A different grammar/value stays a finite literal alternative, never a guess.
   if (units.length !== canonical.length || !canonical.every((unit, i) => unit.kind === "keyword"
-    ? keywordMatches(units[i].text, unit.text, canonical[i - 1]?.text ?? "", true)
+    ? keywordMatches(units[i].text, unit.text, canonical[i - 1]?.text ?? "", true, canonical[0]?.text.toLowerCase() === "show")
     : units[i].text === unit.text)) return units;
   return units.map((unit, i) => canonical[i].kind === "keyword" ? { ...unit, kind: "keyword", abbreviated: false } : unit);
 }

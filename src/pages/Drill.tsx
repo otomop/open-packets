@@ -93,7 +93,7 @@ export function CommandSession({ list, chapterId, onRestart, onNextChapter }: {
   }} ariaLabel={n => `Command ${n + 1} of ${list.length}`} onPick={pick} /> : undefined}>
     <div className="article command-session">
       {finished ? <section className="command-summary" aria-label="Command practice results">
-        <span className="eyebrow">Round complete</span><h2 ref={heading} tabIndex={-1}>What to revisit</h2>
+        <span className="eyebrow">Round complete</span><h2 ref={heading} tabIndex={-1}>{review.length ? "What to revisit" : "All correct without help"}</h2>
         <p>{checked.length} checked · {skipped.length} skipped · {list.length - checked.length - skipped.length} not checked</p>
         <p className="command-result-count"><strong>{independent.length}</strong> correct without help · {assisted.length} checked with help</p>
         <ol className="command-result-list">{list.map((item, n) => {
@@ -101,7 +101,7 @@ export function CommandSession({ list, chapterId, onRestart, onNextChapter }: {
           const status = !result?.first ? result?.skipped ? "Skipped" : "Not checked" : result.first.correct ? result.first.assisted ? "Correct with help" : "Correct without help" : result.grade?.correct ? "Corrected after review" : "Needs review";
           return <li key={item.id}><button type="button" className="link" onClick={() => { pick(n); setFinished(false); }}>{item.task}</button><span>{status}</span></li>;
         })}</ol>
-        <div className="command-actions">{review.length > 0 && <button type="button" className="btn accent" onClick={() => onRestart(review.map(item => item.id))}>Practice these again · {review.length}</button>}<button type="button" className="btn ghost" onClick={() => onRestart()}>Repeat this set</button>{onNextChapter && <button type="button" className="btn ghost" onClick={onNextChapter}>Next chapter →</button>}</div>
+        <div className="command-actions">{review.length > 0 && <button type="button" className="btn accent" onClick={() => onRestart(review.map(item => item.id))}>Practice these again · {review.length}</button>}<button type="button" className="btn ghost" onClick={() => onRestart()}>Repeat this set</button>{onNextChapter && <button type="button" className={review.length ? "btn ghost" : "btn accent"} onClick={onNextChapter}>Next chapter →</button>}</div>
         <p className="muted small">Corrections keep your first result. Use the chapter lab to check that you can apply these commands on a device.</p>
       </section> : <>
         <div className="command-progress"><span className="eyebrow">{String(ch?.number ?? 0).padStart(2, "0")} · {d.chapterTitle}</span><span>{i + 1} of {list.length}</span></div>
@@ -168,7 +168,7 @@ export function DrillRunner({ chapterId }: { chapterId?: string }) {
       <div className="command-resources"><a className="link" href={chapterHref(filter, "learn")}>Open lesson →</a>{chapter?.lab && <a className="link" href={chapterHref(filter, "lab")}>Open chapter lab →</a>}</div>
       {plan && plan.reviewLinks.length > 0 && <div className="command-related"><h3>Related practice</h3>{plan.reviewLinks.map(link => <p key={link.chapterId}><a className="link" href={chapterHref(link.chapterId, drillBank.some(item => item.chapterId === link.chapterId) ? "drill" : "learn")}>{String(chapterById.get(link.chapterId)?.number).padStart(2, "0")} · {chapterById.get(link.chapterId)?.title} →</a><span>{link.reason}</span></p>)}</div>}
     </section>}
-    <details className="command-help"><summary>How command practice works</summary><p>Each task starts at its displayed prompt. Type one command without the prompt. Selected common IOS abbreviations are accepted; use full keywords if an abbreviation is not recognized. Supplied values must match, and computer commands follow their own syntax.</p><p>Hints and lesson links open support when needed. Corrections and repeat visits within a round do not add extra first attempts. The chapter lab is where you execute commands and inspect real results.</p></details>
+    <details className="command-help"><summary>How command practice works</summary><p>Each task starts at its displayed prompt. Type one command without the prompt. Everyday IOS abbreviations are accepted, such as <code>conf t</code>, <code>sh ip int br</code>, <code>sw mo tr</code> and <code>ip add</code>; if one is not recognized, type the full keyword. Supplied values must match, and computer commands follow their own syntax.</p><p>Hints and lesson links open support when needed. Corrections and repeat visits within a round do not add extra first attempts. The chapter lab is where you execute commands and inspect real results.</p></details>
   </div>;
 }
 

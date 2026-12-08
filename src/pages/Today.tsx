@@ -138,7 +138,7 @@ export default function Today() {
         {[
           ["practice", "Practice", "Exam-style questions with exhibits; mistakes come back until you beat them."],
           ["subnetting", "Subnetting trainer", "Network, mask, wildcard, VLSM and IPv6 drills with a binary view."],
-          ["drill", "Command drill", "Type the IOS command from the task. Abbreviations accepted."],
+          ["drill", "Command drill", "Type the IOS command from the task. Everyday abbreviations accepted."],
           ["tickets", "Tickets", "Read the outputs, name the root cause, see the fix."],
         ].map(([to, t, d]) => (
           <a key={to} className="cell lift" href={href(to)} style={{ textDecoration: "none", gridColumn: "span 1" }}>

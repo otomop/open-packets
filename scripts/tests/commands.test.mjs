@@ -42,6 +42,40 @@ test("selected IOS abbreviations apply to annotated keyword positions", () => {
   no("ip rou", exercise([keyword("ip routing")], "R1(config)#"));
 });
 
+test("everyday IOS shortenings are accepted where IOS has no second keyword, and only there", () => {
+  const port = "SW1(config-if)#";
+  yes("sw mo tr", exercise([keyword("switchport mode trunk")], port));
+  yes("sw mo acc", exercise([keyword("switchport mode access")], port));
+  yes("sw acc vl 10", exercise([keyword("switchport access vlan"), argument("10")], port));
+  yes("sw tr all vl add 20", exercise([keyword("switchport trunk allowed vlan add"), argument("20")], port));
+  yes("sw tr nat vl 999", exercise([keyword("switchport trunk native vlan"), argument("999")], port));
+  yes("no sw", exercise([keyword("no switchport")], port));
+  yes("ip add 10.0.0.1 255.255.255.0", exercise([keyword("ip address"), argument("10.0.0.1"), argument("255.255.255.0")], "R1(config-if)#"));
+  yes("ipv6 add 2001:db8::1/64", exercise([keyword("ipv6 address"), argument("2001:db8::1/64")], "R1(config-if)#"));
+  yes("span portf", exercise([keyword("spanning-tree portfast")], port));
+  yes("span vl 10 root primary", exercise([keyword("spanning-tree vlan"), argument("10"), keyword("root primary")], "SW1(config)#"));
+  yes("sh ip ro", exercise([keyword("show ip route")]));
+  yes("do sh ip ro", exercise([keyword("do show ip route")], "R1(config)#"));
+  yes("sh vl br", exercise([keyword("show vlan brief")], "SW1#"));
+  yes("sh span vl 10", exercise([keyword("show spanning-tree vlan"), argument("10")], "SW1#"));
+  yes("sh mac add", exercise([keyword("show mac address-table")], "SW1#"));
+  yes("sh cdp nei det", exercise([keyword("show cdp neighbors detail")]));
+  yes("sh lldp nei", exercise([keyword("show lldp neighbors")]));
+  yes("sh ip ospf nei", exercise([keyword("show ip ospf neighbor")]));
+  yes("sh ip nat trans", exercise([keyword("show ip nat translations")]));
+  // Too short to be one keyword, or a position where IOS has two that start the same way.
+  no("s mo t", exercise([keyword("switchport mode trunk")], port), /selected common abbreviations/);
+  no("ip ad 10.0.0.1 255.255.255.0", exercise([keyword("ip address"), argument("10.0.0.1"), argument("255.255.255.0")], "R1(config-if)#"));
+  no("ip ro 0.0.0.0 0.0.0.0 10.0.0.1", exercise([keyword("ip route"), argument("0.0.0.0"), argument("0.0.0.0"), argument("10.0.0.1")], "R1(config)#"));
+  no("sh ipv6 ro", exercise([keyword("show ipv6 route")]));
+  no("sh int tr", exercise([keyword("show interfaces trunk")], "SW1#"));
+  // A shortening belongs to its position: "acc" is access after switchport, nothing after show.
+  no("sh acc", exercise([keyword("show access-lists")]));
+  yes("sh access-l", exercise([keyword("show access-lists")]));
+  // A value is never a keyword, whatever precedes it.
+  no("sw acc vl 1", exercise([keyword("switchport access vlan"), argument("10")], port), /value/);
+});
+
 test("alphabetic names and secrets cannot be shortened or case-folded", () => {
   const cases = [
     exercise([keyword("hostname"), argument("BranchRouter")], "R1(config)#"),
