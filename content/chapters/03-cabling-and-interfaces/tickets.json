@@ -76,7 +76,7 @@
     "exhibits": [
       {
         "title": "SW1",
-        "text": "SW1# show interfaces status\nPort    Name    Status     Vlan  Duplex  Speed  Type\nFa0/5   Camera  connected  1     a-full  a-100  10/100BaseTX\nSW1# show interfaces fastethernet0/5\n  Full-duplex, 100Mb/s, media type is 10/100BaseTX\n     0 runts, 0 giants, 0 throttles\n     4812 input errors, 4812 CRC, 0 frame, 0 overrun, 0 ignored\n     0 output errors, 0 collisions, 3 interface resets\n     0 babbles, 0 late collision, 0 deferred"
+        "text": "SW1# show interfaces status\nPort    Name    Status     Vlan  Duplex  Speed  Type\nFa0/5   Camera  connected  1     a-full  a-100  10/100BaseTX\nSW1# show interfaces fastethernet0/5\n  Full-duplex, 100Mb/s, media type is 10/100BaseTX\n  Input queue: 0/75/0/0 (size/max/drops/flushes); Total output drops: 0\n     0 runts, 0 giants, 0 throttles\n     4812 input errors, 4812 CRC, 0 frame, 0 overrun, 0 ignored\n     0 output errors, 0 collisions, 3 interface resets\n     0 babbles, 0 late collision, 0 deferred"
       }
     ],
     "question": "What do the counters point to?",
@@ -89,7 +89,7 @@
     "answer": [
       1
     ],
-    "explanation": "Every input error is a CRC error: frames arrive with a frame check sequence that no longer matches, so they were damaged on the way. A duplex mismatch also raises CRC errors, but on its full-duplex end only, and here both ends negotiated full duplex and there are no collisions, late collisions or runts. Congestion shows as output drops and oversized frames as giants, and both are 0. That leaves the cable: a new run, terminated on site, beside welding equipment. The interface resets are the link dropping.",
-    "fix": "```ios SW1\nSW1# clear counters fastethernet0/5\nSW1# show interfaces fastethernet0/5\n```\nNothing in the configuration is wrong. Test the run with a cable certifier, terminate it again or route it away from the welding bay, then clear the counters and watch for an hour. CRC must stay at or near 0."
+    "explanation": "Every input error is a CRC error: frames arrive with a frame check sequence that no longer matches, so they were damaged on the way. A duplex mismatch also raises CRC errors on its full-duplex end, but here both ends negotiated full duplex and SW1 counts no runts. Its collision counters prove nothing either way, because a full-duplex port never counts collisions. Congestion shows as output drops and oversized frames as giants, and both are 0. That leaves the cable: a new run, terminated on site, beside welding equipment. The interface resets suggest that the link keeps dropping.",
+    "fix": "Nothing in the configuration is wrong. Test the run with a cable certifier, then terminate it again or route it away from the welding bay. After the repair, clear the counters and read them again an hour later:\n\n```ios SW1\nSW1# clear counters fastethernet0/5\nSW1# show interfaces fastethernet0/5\n```\nCRC must stay at or near 0."
   }
 ]

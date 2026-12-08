@@ -916,5 +916,35 @@
       "2": "It is the other way round: VLAN 10 is on both trunks and VLAN 20 is not.",
       "3": "VLAN 10 is allowed on both trunks, so PC-A and PC-C can talk."
     }
+  },
+  {
+    "id": "trunks-dtp-q36",
+    "type": "single",
+    "objectives": [
+      "v1:2.2.a",
+      "v2:2.1.b"
+    ],
+    "difficulty": 2,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Four links between SW1 and SW2",
+      "text": "Link  SW1 end                        SW2 end\nA     mode trunk, nonegotiate        dynamic auto\nB     dynamic desirable              dynamic auto\nC     dynamic auto                   dynamic auto\nD     mode access                    dynamic desirable"
+    },
+    "prompt": "Every link is up. On which links do both ends operate as trunks?",
+    "options": [
+      "Link B only",
+      "Links A and B",
+      "Links B and C",
+      "Links A, B and D"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "One end must ask and the other must be willing. On link B, `dynamic desirable` asks and `dynamic auto` answers, so both ends trunk. On link A, SW1 is a trunk, but `nonegotiate` stops it sending DTP, so SW2 never hears a request and stays an access port: one end tags and the other does not. On link C both ends wait and neither asks. On link D SW2 asks, but an access port refuses, so both ends are access ports.",
+    "whyWrong": {
+      "1": "On link A only SW1 is a trunk. With `nonegotiate` it sends no DTP, and a `dynamic auto` port becomes a trunk only when it is asked.",
+      "2": "On link C both ends are `dynamic auto`. Each waits for the other to ask, so the link stays an access link.",
+      "3": "Link A is a trunk at one end only, and on link D the access port refuses the request from SW2."
+    }
   }
 ]

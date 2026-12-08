@@ -1005,5 +1005,35 @@
       4
     ],
     "explanation": "LACP is the IEEE protocol: `active` starts the negotiation and `passive` only answers, so two passive ends never form a bundle. PAgP is Cisco proprietary: `desirable` starts and `auto` only answers. `on` forces the bundle with no protocol and no checking, so both ends must be `on`."
+  },
+  {
+    "id": "etherchannel-q43",
+    "type": "single",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "difficulty": 3,
+    "exhibit": {
+      "kind": "cli",
+      "title": "Po1 between SW1 and SW2 during the nightly restore",
+      "text": "Po1: Gi0/1 and Gi0/2, Layer 2, LACP active. Both members are (P).\nSRV1, with one MAC address, is on SW1. Sixty PCs are on SW2.\nAll are in one VLAN. SRV1 sends restore data to all sixty PCs.\n\nSW1# show etherchannel load-balance   (trimmed)\nEtherChannel Load-Balancing Configuration:\n        src-mac\nSW2# show etherchannel load-balance   (trimmed)\nEtherChannel Load-Balancing Configuration:\n        src-mac\n\nSW1 Gi0/1 output rate   940 Mb/s\nSW1 Gi0/2 output rate     2 Mb/s"
+    },
+    "prompt": "Which change spreads the restore traffic across both members?",
+    "options": [
+      "On SW1, set `port-channel load-balance dst-mac`.",
+      "On SW2, set `port-channel load-balance dst-mac`.",
+      "Add a third member to Po1 on both switches.",
+      "Change both ends from LACP to `mode on`."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Each switch chooses the member for the frames that it sends, and the restore flows from SW1 to SW2. Every one of those frames has SRV1's MAC as its source, so under `src-mac` they all hash to one member. `dst-mac` hashes on sixty different destination addresses and spreads them over both links. `src-dst-mac` would do the same.",
+    "whyWrong": {
+      "1": "SW2 chooses only for frames it sends toward SW1. Those all have SRV1 as their destination, so `dst-mac` there would put the return traffic on one member and leave the restore unchanged.",
+      "2": "The hash input is still one source MAC, so all the frames still choose a single member. The third link would sit idle too.",
+      "3": "The negotiation mode decides how the bundle forms. It has no effect on which member carries a frame."
+    }
   }
 ]
