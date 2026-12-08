@@ -59,7 +59,7 @@ export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, to
     <div className="q-card" id={anchorId} ref={card} tabIndex={0} onKeyDown={onKey}>
       <span role="status" style={{ position: "absolute", left: -9999 }}>{verdict}</span>
       <div className="q-bar">
-        <span className="eyebrow">{index !== undefined && total ? `Question ${index + 1} of ${total} · ` : ""}{match ? "match each item" : multi ? `choose ${q.answer.length}` : "choose one"}{objective ? ` · ${objective.replace(":", " ")}` : ""}</span>
+        <span className="eyebrow">{index !== undefined && total ? `Question ${index + 1} of ${total} · ` : ""}{match ? "match each item" : multi ? `choose ${q.answer.length}` : "choose one"}{objective ? ` · exam topic ${objective.slice(objective.indexOf(":") + 1)}` : ""}</span>
         <span className="eyebrow">{"◆".repeat(q.difficulty || 1)}<span className="dim">{"◆".repeat(3 - (q.difficulty || 1))}</span></span>
       </div>
       <ExhibitView exhibit={q.exhibit} />

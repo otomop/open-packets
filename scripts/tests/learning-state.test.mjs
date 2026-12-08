@@ -320,9 +320,9 @@ test("a question shows the exam topic from the learner's own blueprint version",
     return objectives => JSON.stringify(rt.render(() => QuestionView({ q: { id: "q1", type: "single", objectives, difficulty: 1, options: ["a", "b"], answer: [0], prompt: "question", explanation: "reason" }, state: { order: [0, 1], picked: [], revealed: false }, onPick() {} })));
   };
   const both = ["v1:2.4", "v2:1.9"];
-  assert.ok(view("v2")(both).includes(' · v2 1.9"'));
-  assert.ok(!view("v2")(both).includes("v1 2.4"));
-  assert.ok(view("v1")(both).includes(' · v1 2.4"'));
+  assert.ok(view("v2")(both).includes(' · exam topic 1.9"'));
+  assert.ok(!view("v2")(both).includes("2.4"));
+  assert.ok(view("v1")(both).includes(' · exam topic 2.4"'));
   // Tagged for the other version only: no topic number is better than the wrong blueprint's.
   assert.ok(!view("v2")(["v1:1.13.c"]).includes("1.13"));
 });

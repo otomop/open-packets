@@ -65,7 +65,7 @@ export function Bar({ value, tone }: { value: number; tone?: string }) {
 
 export function ExhibitView({ exhibit }: { exhibit: Exhibit | null | undefined }) {
   if (!exhibit) return null;
-  if (exhibit.kind === "cli") return <CodeBlock lang="output" title={exhibit.title ?? "exhibit"} text={exhibit.text} />;
+  if (exhibit.kind === "cli") return <CodeBlock lang="output" kind="exhibit" title={exhibit.title ?? "exhibit"} text={exhibit.text} />;
   return <Diagram spec={exhibit.spec} compact />;
 }
 

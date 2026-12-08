@@ -2,7 +2,7 @@ import { memo, useMemo, useState } from "react";
 import { cliCopyText, cliLines, parseBlocks, type Block } from "@/lib/markdown";
 import Diagram from "./Diagram";
 
-export function CodeBlock({ lang, title, text }: { lang: string; title?: string; text: string }) {
+export function CodeBlock({ lang, title, text, kind }: { lang: string; title?: string; text: string; kind?: string }) {
   const [copied, setCopied] = useState(false);
   const isCli = lang === "ios" || lang === "output";
   const lines = useMemo(() => (isCli ? cliLines(text, lang) : null), [text, lang, isCli]);
@@ -16,13 +16,15 @@ export function CodeBlock({ lang, title, text }: { lang: string; title?: string;
     } catch {}
   };
   const header = title || (lang === "ios" ? "configuration" : lang === "output" ? "output" : lang !== "text" ? lang : "");
+  // What the block is, beside its title. Most "output" blocks are not the output of a show command
+  // (a ping, a log line, a trace, a test record), so the label says no more than is true of all of them.
+  const label = kind ?? (lang === "ios" ? "commands" : lang === "output" ? "output" : "");
   return (
     <div className={`cli-block lang-${lang}`}>
       {(header || lang === "ios") && (
         <div className="cli-head">
           <span className="cli-title">{header}</span>
-          {lang === "ios" && <span className="cli-kind">commands</span>}
-          {lang === "output" && <span className="cli-kind">show output</span>}
+          {label && label !== header && <span className="cli-kind">{label}</span>}
           <button type="button" className="cli-copy" onClick={copy} aria-label="Copy to clipboard">{copied ? "Copied" : "Copy"}</button>
         </div>
       )}
