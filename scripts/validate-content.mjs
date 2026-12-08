@@ -17,6 +17,7 @@ const partIds = new Set(course.parts.map((p) => p.id));
 const domainIds = new Set([...course.domains.v2.map((d) => d.id), "none"]);
 const chapterIds = new Set();
 const questionIds = new Set();
+const ticketIds = new Set();
 const cardIds = new Set();
 const DIAGRAM_TYPES = new Set(["topology", "sequence", "bits", "binary", "timeline", "matrix", "layers"]);
 const NODE_KINDS = new Set(["router", "switch", "l3switch", "pc", "laptop", "server", "ap", "wlc", "phone", "firewall", "cloud", "printer", "hub"]);
@@ -250,7 +251,20 @@ for (const c of course.chapters) {
   for (const t of c.tickets) {
     if (!t.id || !t.title || !t.scenario || !Array.isArray(t.options) || !Array.isArray(t.answer)) err(`${where}: ticket ${t.id ?? "?"} is incomplete`);
     if (t.answer?.some((a) => a < 0 || a >= t.options.length)) err(`${where}: ticket ${t.id} has an invalid answer index`);
+    // A solved ticket is stored by id, and the page asks for one root cause.
+    if (ticketIds.has(t.id)) err(`${where}: duplicate ticket id ${t.id}`);
+    ticketIds.add(t.id);
+    if (Array.isArray(t.answer) && t.answer.length !== 1) err(`${where}: ticket ${t.id} must name exactly one root cause`);
+    if (Array.isArray(t.options) && (t.options.length < 3 || new Set(t.options).size !== t.options.length || t.options.some((o) => typeof o !== "string" || !o.trim()))) err(`${where}: ticket ${t.id} needs 3 or more distinct options`);
+    for (const key of ["question", "explanation"]) if (typeof t[key] !== "string" || !t[key].trim()) err(`${where}: ticket ${t.id} has no ${key}`);
+    for (const x of t.exhibits ?? []) if (!x?.title?.trim() || !x?.text?.trim()) err(`${where}: ticket ${t.id} has an exhibit without a title or text`);
+    for (const o of t.objectives ?? []) {
+      const [track, id] = o.split(":");
+      if (track === "v1" ? !v1Ids.has(id) : track === "v2" ? !v2Ids.has(id) : true) err(`${where}: ticket ${t.id} has a bad objective tag "${o}"`);
+    }
   }
+  // Every chapter after the introduction offers three scenarios, so a learner meets more than one kind of fault.
+  if (c.number > 0 && c.tickets.length < 3) warn(`${where}: fewer than three troubleshooting tickets (${c.tickets.length})`);
   for (const p of c.prereqs) if (!course.chapters.some((x) => x.id === p)) err(`${where}: unknown prereq "${p}"`);
   for (const s of c.sources) {
     try {
