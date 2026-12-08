@@ -11,7 +11,7 @@ You will build the lesson's two-gateway LAN, watch HSRP elect R1, and then break
 
 The core lab, Steps 1–10, takes about 60 minutes: you build the group, read the virtual identity, fail R1's LAN interface and watch R1 preempt back, repeat the failure without preempt, then track R1's uplink, fail it and restore it. The optional extension, Steps 11–13, adds about 20 minutes: HSRP version 2, then VRRP status read on paper, because Packet Tracer does not include VRRP, and a final save. The challenge is also done on paper.
 
-Use blank devices and a new file. The 2911 has the three GigabitEthernet ports named below. Use straight-through copper between the switch and the routers and PC; use crossover or auto-connect for the router-to-router and server-to-router links. In CML or on hardware, map your image's interface names before typing. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently. Step 7 was added in December 2026 and has not yet been run in Packet Tracer.
+Use blank devices and a new file. The 2911 has the three GigabitEthernet ports named below. Use straight-through copper between the switch and the routers and PC; use crossover or auto-connect for the router-to-router and server-to-router links. In CML or on hardware, map your image's interface names before typing. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently.
 
 ## Topology
 
@@ -343,9 +343,9 @@ R3# show ip route 192.168.10.0
 On PC-A, ping the server and run `tracert 203.0.113.10`.
 
 :::expected
-Failover still works without preempt: R2 becomes Active when R1's LAN interface goes down, because R2 is taking a vacant role. After the restore, R1 stays Standby. `show standby` on R1 reads `Priority 110 (configured 110)`, higher than R2's 100, but without `Preemption enabled` R1 waits while an Active router exists. R2's line keeps the `P` flag and reads Active.
+Failover still works without preempt: R2 becomes Active when R1's LAN interface goes down, because R2 is taking a vacant role. After the restore, R1 logs `Speak -> Standby` and stays Standby. `show standby` on R1 reads `State is Standby`, `Preemption disabled` and `Priority 110 (configured 110)`: its priority is higher than R2's 100, but without preemption R1 waits while an Active router exists. R1's line in `show standby brief` has no `P` flag. R2's line keeps the `P` flag and reads Active. In Packet Tracer 9.0.1, R1 lists the Active router as `unknown` and R2 lists the Standby router as `unknown` in this state; the states and priorities are correct.
 
-R3's route is not tied to HSRP. R1's LAN is back in OSPF, so R3 returns to the cost-11 path through 10.0.13.1. Traffic now leaves the LAN through R2, the first hop in `tracert` is 192.168.10.3, and the replies return through R1. The ping works; asymmetric paths like this are normal.
+R3's route is not tied to HSRP. R1's LAN is back in OSPF, so R3 returns to the cost-11 path through 10.0.13.1. Traffic now leaves the LAN through R2, the first hop in `tracert` is 192.168.10.3, and the replies return through R1. The ping works; asymmetric paths like this are normal. Repeat it if the first attempt fails: in the Packet Tracer run the first ping after the restore timed out four times while the devices resolved addresses again, and the second was answered four times.
 
 The same rule explains the exam's favorite case: if two routers have equal priority, the one that comes up second stays Standby even if it has the higher IP address, because a tie never takes an occupied Active role.
 :::
@@ -360,9 +360,7 @@ R1(config-if)# end
 R1# show standby brief
 ```
 
-With preempt restored, R1's 110 beats R2's 100 and R1 takes the Active role within a few seconds, logging `Standby -> Active`. Both routers show the `P` flag again, and the configuration matches the Step 3 baseline once more.
-
-Step 7 was added in December 2026 and has not yet been run in Packet Tracer.
+With preempt restored, R1's 110 beats R2's 100 and R1 takes the Active role within a few seconds, logging `Standby -> Active`, and R2 logs `Speak -> Standby`. Both routers show the `P` flag again, and the configuration matches the Step 3 baseline once more.
 
 ```state
 {"status":"No preempt · R1 waits","tone":"warn","focus":["R1","R2"],"flows":[{"event":["R1","R2"],"wait":1.2,"tone":"warn","tags":{"R1":"no standby 1 preempt · Gi0/0 shut","R2":"Standby → Active"}},{"event":["R1"],"wait":1.2,"tags":{"R1":"Gi0/0 up · 110 but stays Standby"}},{"path":["PC","SW","R2","R3","S"],"label":"Outbound via R2","tags":{"R2":"Active · 100"}},{"path":["S","R3","R1","SW","PC"],"tone":"reply","label":"Reply via R1","tags":{"R3":"OSPF · via 10.0.13.1 · cost 11"}},{"event":["R1","R2"],"tags":{"R1":"standby 1 preempt · → Active","R2":"Active → Standby"}}],"chips":[{"node":"R1","text":"STANDBY · 110 · no P","tone":"warn","until":4},{"node":"R1","text":"ACTIVE · 110 · P","tone":"accent","from":4},{"node":"R2","text":"ACTIVE · 100 · P","tone":"accent","until":4},{"node":"R2","text":"STANDBY · 100 · P","from":4}],"rows":[["Failover without preempt","Works · R2 takes a vacant role","ok"],["R1 restored, no preempt","Standby at 110","warn"],["R3 return path","Via R1 · OSPF does not follow HSRP"],["Preempt restored","R1 Active again","ok"]]}

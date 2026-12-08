@@ -280,7 +280,7 @@ R3# show ipv6 route ospf
 
 
 :::solution
-R2 learns 2001:DB8:10::/64 through FE80::1 and 2001:DB8:30::/64 through FE80::3, both out GigabitEthernet0/0 at cost 10 + 1 = 11. Each next hop is the neighbor's link-local address on the shared segment, never its global address, and it is only meaningful together with the exit interface. This is the main evidence for the lesson's point, because Packet Tracer prints R2's routes as IOS does.
+R2 learns 2001:DB8:10::/64 through FE80::1 and 2001:DB8:30::/64 through FE80::3, both out GigabitEthernet0/0 at cost 10 + 1 = 11. Each next hop is the neighbor's link-local address on the shared segment, never its global address, and it is only meaningful together with the exit interface. This is the main evidence for the lesson's point, because Packet Tracer prints R2's two LAN routes as IOS does: `O 2001:DB8:10::/64 [110/11]` with `via FE80::1, GigabitEthernet0/0`, and `O 2001:DB8:30::/64 [110/11]` with `via FE80::3, GigabitEthernet0/0`. R2's table has a third OSPF entry, for the direct link 2001:DB8:13::/64, which Packet Tracer prints wrongly; Troubleshooting explains it.
 
 The shared path costs 10 + 1 = 11 and the direct path costs 25 + 1 = 26, in both directions, so the metric is 11 on both routers. On IOS, R1 learns 2001:DB8:30::/64 [110/11] via FE80::3, GigabitEthernet0/0, and R3 learns 2001:DB8:10::/64 [110/11] via FE80::1, GigabitEthernet0/0.
 
@@ -288,8 +288,6 @@ Packet Tracer gets the metric right and the next hop wrong. Its tables read [110
 
 Both pings work; the first may lose a packet while Neighbor Discovery resolves the gateways. The packets keep their global destinations while each router forwards to a link-local next hop.
 :::
-
-Step 4 was revised in December 2026 to read R2's table first. The R2 next hops above match the Packet Tracer note in the solution, but the step has not yet been run in Packet Tracer in this revised form.
 
 ```state
 {"status":"Calculate the totals, then test","focus":["R2","R1","R3"],"roles":[{"node":"R1","peer":"SW","text":"DR"},{"node":"R2","peer":"SW","text":"BDR"},{"node":"R3","peer":"SW","text":"DROTHER"}],"chips":[{"node":"R2","text":"LAN 10 via fe80::1 · LAN 30 via fe80::3 · Gi0/0"}],"rows":[["Link costs","Shared 10 · direct 25 · client LAN 1"],["R2 next hops","fe80::1 and fe80::3 on Gi0/0 · cost 11","ok"],["R1 · R3","Check the metric: 11"],["Record separately","Global prefix · link-local next hop"]]}
