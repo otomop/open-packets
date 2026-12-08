@@ -215,6 +215,8 @@ R1(dhcp-config)# exit
 
 Option 43 supplies only an address. The AP still needs a route to the controller, UDP `5246` and `5247` permitted along the path, and a valid certificate.
 
+Packet Tracer 9.0.1 does not accept the `hex` form. Its router offers only `option 43 ip 192.168.10.5`, and the simulator's lightweight AP joins a controller in another subnet with it; the lab's optional Step 12 runs it. On real Cisco equipment, use the hex value built above.
+
 ```diagram
 {"type":"sequence","title":"Fig 37.2 — From an IP address to a registered AP","actors":["AP","DHCP server","WLC"],"steps":[{"from":0,"to":1,"label":"Obtain IP settings","note":"lease, gateway and optional discovery information"},{"from":0,"to":2,"label":"CAPWAP discovery","note":"UDP 5246; before the DTLS session"},{"from":2,"to":0,"label":"Discovery response"},{"from":0,"to":2,"label":"Establish DTLS and join","note":"certificate and compatibility checks","accent":true},{"from":2,"to":0,"label":"Configuration and operational state"},{"from":0,"to":2,"label":"Centrally switched client data","note":"UDP 5247; separate data-encryption policy"}],"caption":"A lease proves address allocation; a registered AP record proves that discovery and the subsequent join completed."}
 ```
