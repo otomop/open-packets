@@ -313,7 +313,7 @@ test("lab progress counts only distinct steps still present after a lab revision
 test("a question shows the exam topic from the learner's own blueprint version", () => {
   const view = track => {
     const rt = runtime({
-      "@/lib/course": {}, "@/lib/banks/questions": {}, "@/lib/router": {}, "@/lib/store": { useProgress: pick => pick({ settings: { track } }) }, "@/lib/mastery": {},
+      "@/lib/course": {}, "@/lib/banks/questions": {}, "@/lib/router": {}, "@/lib/store": { useProgress: pick => pick({ settings: { track } }) }, "@/lib/mastery": {}, "@/lib/practice-scope": {},
       "@/lib/markdown": { inlineHtml: x => x }, "@/components/ui": { LETTERS: ["A", "B", "C"], shuffle: x => x }, "@/components/ChapterLayout": {},
     });
     const { QuestionView } = rt.load("src/pages/Practice.tsx");
@@ -329,7 +329,7 @@ test("a question shows the exam topic from the learner's own blueprint version",
 
 test("question shortcuts affect only the focused question and cannot double-submit", () => {
   const rt = runtime({
-    "@/lib/course": {}, "@/lib/banks/questions": {}, "@/lib/router": {}, "@/lib/store": { useProgress: pick => pick({ settings: { track: "v2" } }) }, "@/lib/mastery": {},
+    "@/lib/course": {}, "@/lib/banks/questions": {}, "@/lib/router": {}, "@/lib/store": { useProgress: pick => pick({ settings: { track: "v2" } }) }, "@/lib/mastery": {}, "@/lib/practice-scope": {},
     "@/lib/markdown": { inlineHtml: x => x }, "@/components/ui": { LETTERS: ["A", "B", "C"], shuffle: x => x }, "@/components/ChapterLayout": {},
   });
   const { QuestionView } = rt.load("src/pages/Practice.tsx");
