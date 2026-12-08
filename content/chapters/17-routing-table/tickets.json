@@ -69,5 +69,36 @@
     ],
     "explanation": "Both routes are for the same /16, so AD decides. The static command has no distance, so it uses AD 1 and beats OSPF's 110. Metrics from different sources are never compared.",
     "fix": "Give the static route an AD of 130 so OSPF is preferred.\n\n```ios R1\nR1# configure terminal\nR1(config)# no ip route 10.60.0.0 255.255.0.0 10.0.99.2\nR1(config)# ip route 10.60.0.0 255.255.0.0 10.0.99.2 130\nR1(config)# end\nR1# show ip route 10.60.0.0\nR1# show running-config | include ^ip route\n```\n\nOSPF's AD of 110 now beats 130, so the O route is installed and the static route waits as a floating backup. Confirm the installed source and test traffic both ways."
+  },
+  {
+    "id": "routing-table-t03",
+    "title": "Headquarters works and the Internet does not",
+    "objectives": [
+      "v1:3.1.g",
+      "v2:3.1"
+    ],
+    "scenario": "R1 is a branch router. Its only uplink is Gi0/0 to R2, 10.0.12.2, which leads to headquarters and to the Internet. PCs in 192.168.10.0/24 reach the servers in 10.20.30.0/24 at headquarters. No PC reaches any Internet address. R2 itself can ping 203.0.113.10.",
+    "exhibits": [
+      {
+        "title": "R1",
+        "text": "R1# show ip route\nGateway of last resort is not set\n\n      10.0.0.0/8 is variably subnetted, 3 subnets, 3 masks\nC        10.0.12.0/30 is directly connected, GigabitEthernet0/0\nL        10.0.12.1/32 is directly connected, GigabitEthernet0/0\nO        10.20.30.0/24 [110/20] via 10.0.12.2, 00:04:18, GigabitEthernet0/0\n      192.168.10.0/24 is variably subnetted, 2 subnets, 2 masks\nC        192.168.10.0/24 is directly connected, GigabitEthernet0/1\nL        192.168.10.1/32 is directly connected, GigabitEthernet0/1"
+      },
+      {
+        "title": "PC-A",
+        "text": "C:\\> ping 203.0.113.10\nPinging 203.0.113.10 with 32 bytes of data:\nReply from 192.168.10.1: Destination host unreachable.\nReply from 192.168.10.1: Destination host unreachable."
+      }
+    ],
+    "question": "Why does the ping to 203.0.113.10 fail?",
+    "options": [
+      "R1 forwards the packet with the OSPF route, and R2 has no route back.",
+      "No route on R1 matches 203.0.113.10 and R1 has no default route, so R1 discards the packet.",
+      "The OSPF route has administrative distance 110, which is too high for Internet traffic.",
+      "The line `10.0.0.0/8 is variably subnetted` matches the packet and sends it to the wrong place."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "R1 compares the destination with each route. `203.0.113.10` is not inside 10.0.12.0/30, 10.20.30.0/24 or 192.168.10.0/24, and `Gateway of last resort is not set` says that no default route exists. A packet that matches nothing is discarded, and R1 tells the sender so with the unreachable message from 192.168.10.1. The packet never reaches R2. The `10.0.0.0/8` line is a heading for the subnets beneath it, not a route.",
+    "fix": "```ios R1\nR1# configure terminal\nR1(config)# ip route 0.0.0.0 0.0.0.0 10.0.12.2\nR1(config)# end\nR1# show ip route\n```\nExpect `Gateway of last resort is 10.0.12.2 to network 0.0.0.0` and an `S*` line for `0.0.0.0/0`. Then ping 203.0.113.10 from PC-A."
   }
 ]

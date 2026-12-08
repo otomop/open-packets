@@ -60,5 +60,32 @@
     ],
     "explanation": "The peers share an IPv4 subnet, but the port sits in VLAN 20 instead of VLAN 10, which separates them at Layer 2. The MAC entry was learned from fresh traffic on the new port, so clearing it would not help.",
     "fix": "```ios SW1\nSW1# configure terminal\nSW1(config)# interface fastethernet0/18\nSW1(config-if)# description User workstation\nSW1(config-if)# switchport mode access\nSW1(config-if)# switchport access vlan 10\nSW1(config-if)# end\nSW1# show interfaces fastethernet0/18 switchport\n```\nGenerate traffic, confirm the MAC entry appears in VLAN 10, and retest the peer. Save after verification."
+  },
+  {
+    "id": "vlans-and-access-ports-t04",
+    "title": "Both printers go silent after a tidy-up",
+    "objectives": [
+      "v1:2.1",
+      "v2:2.2"
+    ],
+    "scenario": "SW1 serves users in VLAN 10 and two printers in VLAN 20, on Fa0/3 and Fa0/4. After a configuration tidy-up last night, neither printer answers a ping, not even from the other printer. Both printer links are up, their IP settings are unchanged, and users in VLAN 10 work normally.",
+    "exhibits": [
+      {
+        "title": "SW1",
+        "text": "SW1# show vlan brief\nVLAN Name       Status     Ports\n---- ---------- ---------- ---------------------------\n1    default    active     Fa0/5, Fa0/6, Fa0/7, Fa0/8\n10   USERS      active     Fa0/1, Fa0/2\n20   PRINTERS   act/lshut  Fa0/3, Fa0/4"
+      }
+    ],
+    "question": "What stopped the printers?",
+    "options": [
+      "VLAN 20 was deleted, so its ports are inactive.",
+      "The printer ports were moved to another VLAN.",
+      "VLAN 20 was shut down, so its ports forward nothing in it.",
+      "Both printer ports are err-disabled."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "VLAN 20 is still in the database and still lists Fa0/3 and Fa0/4, so it was not deleted and the ports were not moved. The status column is the only thing that changed: `act/lshut` means that someone entered `shutdown` under `vlan 20`. The ports stay up and stay listed, but the switch forwards no frames in that VLAN. A deleted VLAN would have no row at all, and its ports would appear in no row.",
+    "fix": "```ios SW1\nSW1# configure terminal\nSW1(config)# vlan 20\nSW1(config-vlan)# no shutdown\nSW1(config-vlan)# end\nSW1# show vlan brief\n```\nThe status must read `active` again. Then ping one printer from the other."
   }
 ]

@@ -67,5 +67,35 @@
     ],
     "explanation": "R1 reports stratum 16, so it is unsynchronized and cannot serve usable time to R2. Fix R1's source first.",
     "fix": "Switch R1 to the approved alternate source.\n\n```ios\nR1# configure terminal\nR1(config)# no ntp server 203.0.113.10\nR1(config)# ntp server 203.0.113.20\nR1(config)# end\nR1# show ntp associations\nR1# show ntp status\n```\n\nWait for source selection. R1 should report stratum 3 and R2 stratum 4. Do not use ntp master just to clear the alarm. Then save."
+  },
+  {
+    "id": "ntp-syslog-snmp-t03",
+    "title": "R2 loses its time source after authentication is added",
+    "objectives": [
+      "v1:4.2"
+    ],
+    "scenario": "R1, 10.0.12.1, is synchronized to an outside source and serves time to R2. NTP authentication was added to both routers today. The design calls for key number 1 with the lab secret NtpLab27. R2 was synchronized before the change and is not now. R2 can ping 10.0.12.1.",
+    "exhibits": [
+      {
+        "title": "R2",
+        "text": "R2# show ntp associations\n  address         ref clock       st   when   poll reach  delay  offset   disp\n ~10.0.12.1       .AUTH.          16      -     64     0  0.000   0.000  15937.\n * sys.peer, ~ configured\nR2# show running-config | include ntp\nntp authentication-key 1 md5 (secret hidden)\nntp authenticate\nntp trusted-key 1\nntp server 10.0.12.1 key 1"
+      },
+      {
+        "title": "R1",
+        "text": "R1# show ntp status\nClock is synchronized, stratum 3, reference is 203.0.113.20\nR1# show running-config | include ntp\nntp authentication-key 2 md5 (secret hidden)\nntp trusted-key 2\nntp server 203.0.113.20"
+      }
+    ],
+    "question": "What is the fault?",
+    "options": [
+      "R1 is not synchronized, so it has no time to give.",
+      "The key numbers differ: R2 uses key 1 and R1 has only key 2.",
+      "R2 has no `ntp authenticate`, so its key is ignored.",
+      "R2 has no `ntp trusted-key`, so it rejects every server."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "R2 signs its requests with key 1. R1 holds key 2 only, so it cannot verify the request and answers with a crypto-NAK, a reply that says authentication failed and carries no time. R2 discards it. That is what the output shows: `.AUTH.` in the `ref clock` column, reach 0 and no `*`. The key number and the secret must both match on the two routers. R1 itself is synchronized at stratum 3, and R2 has all three of its authentication lines.",
+    "fix": "```ios R1\nR1# configure terminal\nR1(config)# ntp authentication-key 1 md5 NtpLab27\nR1(config)# ntp trusted-key 1\nR1(config)# end\n```\nThen run `show ntp associations` on R2. Allow a few poll intervals: `reach` must rise from 0, the `ref clock` must show R1's source, and the line must gain its `*`. Remove key 2 from R1 if nothing else uses it."
   }
 ]

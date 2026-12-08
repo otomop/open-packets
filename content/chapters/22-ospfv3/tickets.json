@@ -58,5 +58,36 @@
     ],
     "explanation": "The Hello and dead intervals differ (10/40 against 3/12), so each router ignores the other's Hellos. Area, instance and network type match.",
     "fix": "```ios R3\nR3# configure terminal\nR3(config)# interface gigabitethernet0/1\nR3(config-if)# no ipv6 ospf hello-interval\nR3(config-if)# no ipv6 ospf dead-interval\nR3(config-if)# end\nR3# show ipv6 ospf interface gigabitethernet0/1\nR3# show ipv6 ospf neighbor\n```\nConfirm 10/40 on both ends and a Full direct adjacency. If a new timer pair is intended, set it on both peers."
+  },
+  {
+    "id": "ospfv3-t03",
+    "title": "Full neighbors and no routes across the link",
+    "objectives": [
+      "v2:3.3.b",
+      "v2:3.3.c"
+    ],
+    "scenario": "R1 and R3 are joined by a direct link on their Gi0/1 interfaces. R3's interface on the shared segment is shut down for cabling work, so the direct link is the only path between them. Area, timers and MTU match, and each router lists the other in state FULL on Gi0/1. Both LAN interfaces are in OSPFv3. R1 has no route to R3's LAN, 2001:db8:30::/64, and R3 has none to R1's LAN, 2001:db8:10::/64.",
+    "exhibits": [
+      {
+        "title": "R1",
+        "text": "R1# show ipv6 ospf interface gigabitethernet0/1 | include Network Type\n  Network Type POINT_TO_POINT, Cost: 1\nR1# show ipv6 route 2001:db8:30::/64\n% Route not found"
+      },
+      {
+        "title": "R3",
+        "text": "R3# show ipv6 ospf interface gigabitethernet0/1 | include Network Type\n  Network Type BROADCAST, Cost: 1\nR3# show ipv6 route 2001:db8:10::/64\n% Route not found"
+      }
+    ],
+    "question": "Which fault fits the evidence?",
+    "options": [
+      "The two ends use different network types.",
+      "The two ends have different MTUs.",
+      "The Hello and dead intervals differ.",
+      "R3's LAN interface is passive."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "R1 treats the link as point-to-point and R3 treats it as broadcast. That difference does not stop the Hellos, so the neighbors still reach Full. But R3, acting as DR, describes the link as a multi-access network, and R1 describes a point-to-point link to R3. SPF uses a link only when both ends describe it the same way, so it leaves this one out. Neither LAN route is installed. An MTU difference would stall the neighbors in ExStart or Exchange, and a timer difference would leave no neighbor at all. A passive LAN interface is still advertised.",
+    "fix": "```ios R3\nR3# configure terminal\nR3(config)# interface gigabitethernet0/1\nR3(config-if)# ipv6 ospf network point-to-point\nR3(config-if)# end\nR3# show ipv6 ospf neighbor\nR3# show ipv6 route ospf\n```\nThe adjacency restarts and returns as `FULL/  -` at both ends. Each router must then hold an `O` route to the other LAN."
   }
 ]

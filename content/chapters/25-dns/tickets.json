@@ -60,5 +60,36 @@
     ],
     "explanation": "no ip domain-lookup turns off the router's DNS client, even though a resolver is configured. Other DNS clients and address pings work.",
     "fix": "Enable the router's DNS client and retest.\n\n```ios\nR1# configure terminal\nR1(config)# ip domain-lookup\nR1(config)# end\nR1# show hosts\nR1# ping app.lab.example\n```\n\nConfirm the name resolves to 10.1.1.80, then save."
+  },
+  {
+    "id": "dns-t03",
+    "title": "The router still pings the old server",
+    "objectives": [
+      "v1:4.3",
+      "v2:4.4"
+    ],
+    "scenario": "The application app.lab.example moved from 10.1.1.80 to 10.1.1.81 yesterday, and the record on DNS1, 10.1.1.53, was changed. The old server is switched off. PCs open the application by name. R1's reachability check, a ping to the name, has failed since the move.",
+    "exhibits": [
+      {
+        "title": "R1",
+        "text": "R1# ping app.lab.example\nSending 5, 100-byte ICMP Echos to 10.1.1.80, timeout is 2 seconds:\n.....\nR1# show hosts\nDefault domain is lab.example\nName/address lookup uses domain service\nName servers are 10.1.1.53\n\nHost                      Port  Flags      Age Type   Address(es)\napp.lab.example           None  (perm, OK)  0   IP    10.1.1.80"
+      },
+      {
+        "title": "PC-A",
+        "text": "C:\\> nslookup app.lab.example 10.1.1.53\nServer:  ns1.lab.example\nAddress: 10.1.1.53\n\nName:    app.lab.example\nAddress: 10.1.1.81"
+      }
+    ],
+    "question": "Why does R1 use the old address?",
+    "options": [
+      "DNS1 still holds the old record for the name.",
+      "R1 has cached the old answer, and its TTL has not run out.",
+      "DNS lookup is switched off on R1.",
+      "A static host entry on R1 answers for the name, so R1 never asks DNS1."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The entry is flagged `perm`, which marks a static `ip host` mapping typed into R1's configuration. A cached DNS answer is flagged `temp` and ages out; a static entry never does, and R1 uses it without sending a query. DNS1 is correct, as the PC's query shows, and `Name/address lookup uses domain service` shows that lookup is on.",
+    "fix": "```ios R1\nR1# configure terminal\nR1(config)# no ip host app.lab.example\nR1(config)# end\nR1# ping app.lab.example\nR1# show hosts\n```\nThe ping must now go to 10.1.1.81, and `show hosts` must list the name as `temp`, learned from DNS1. `clear host` would not have helped: it removes cached entries, not configured ones."
   }
 ]
