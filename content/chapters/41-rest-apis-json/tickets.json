@@ -50,5 +50,40 @@
     ],
     "explanation": "The audit shows the first creation committed and the GET confirms the object exists. POST is not idempotent, so repeating after a timeout collided with the existing ID.",
     "fix": "Compare the returned object with the intended attributes before treating it as complete. For future uncertain outcomes, use task or resource lookup or idempotency support. Do not delete an existing object just to make a blind retry succeed."
+  },
+  {
+    "id": "rest-apis-json-t03",
+    "title": "The body is valid JSON, and the API still answers 400",
+    "objectives": [
+      "v1:6.5",
+      "v1:6.7"
+    ],
+    "scenario": "A script enables an interface through a controller's documented REST API. The token is current: a GET sent with the same header returns 200. The PUT below is answered with 400 every time. A JSON checker reports that the body is valid.",
+    "exhibits": [
+      {
+        "title": "API documentation: PUT /api/interfaces/{name}",
+        "text": "Body, application/json:\n  description   string\n  enabled       boolean\n  vlan          integer"
+      },
+      {
+        "title": "Request",
+        "text": "PUT /api/interfaces/Gi0-1 HTTP/1.1\nContent-Type: application/json\nX-Auth-Token: [omitted]\n\n{\n  \"description\": \"Uplink to SW2\",\n  \"enabled\": \"true\",\n  \"vlan\": 20\n}"
+      },
+      {
+        "title": "Response",
+        "text": "HTTP/1.1 400 Bad Request\n\n{\"error\": \"validation failed\", \"field\": \"enabled\"}"
+      }
+    ],
+    "question": "Which change makes the request acceptable?",
+    "options": [
+      "Send the value true as a boolean, without quotation marks.",
+      "Send True with a capital letter, to match the type named in the documentation.",
+      "Request a new token, because 400 reports a credential the server could not read.",
+      "Change the verb to POST, because a PUT cannot carry a JSON body."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The body is valid JSON, so syntax is not the fault. In quotation marks, `\"true\"` is a string, and the documented type of `enabled` is boolean, so the server rejects the value with 400 and names the field. A credential problem would be 401 or 403 and an unsupported verb 405. `True` with a capital letter is not JSON at all.",
+    "fix": "Change one line of the body to `\"enabled\": true` and send the PUT again. Expect the success code the API documents, then read the interface back with GET and check that `enabled` is `true` and `vlan` is `20`, a number without quotation marks. In a script, build the body from native values and let the JSON library write it: typing JSON by hand invites this mistake."
   }
 ]

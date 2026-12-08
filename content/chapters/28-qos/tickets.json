@@ -62,5 +62,35 @@
     ],
     "explanation": "The drops come from the local policer. A shaper buffers a short burst and sends it later, while a bigger queue elsewhere or a larger minimum share does not change the policer's drop action.",
     "fix": "Replace the drop policer with an outbound shaper that matches the provider's rate and burst, for example `shape average 20000000` under a policy class. Verify the policy, counters and queue depth in a lab. Sustained demand above 20 Mb/s still needs less traffic or more capacity, because a shaper's buffer is finite."
+  },
+  {
+    "id": "qos-t03",
+    "title": "Downloads still arrive unmarked although the policy counts packets",
+    "objectives": [
+      "v1:4.7"
+    ],
+    "scenario": "R1’s Gi0/0 faces the user LAN and Gi0/1 faces the server network. The requirement is that packets from the servers to the users which arrive with DSCP 0 are re-marked AF21 as they enter R1. An engineer attached the existing policy MARK-IN and reports that it works, because its counter rises. During a two-minute download with no other traffic, the readings below were taken on R1.",
+    "exhibits": [
+      {
+        "title": "R1# show policy-map interface — after the test",
+        "text": "GigabitEthernet0/0\n  Service-policy input: MARK-IN\n    Class-map: DEFAULT-IP (match-all)\n      1480 packets\n      Match: dscp default (0)\n      QoS Set\n        dscp af21"
+      },
+      {
+        "title": "Packets inspected as they leave R1",
+        "text": "Server to PC, leaving Gi0/0:   DSCP 0\nPC to server, leaving Gi0/1:   DSCP 18 (AF21)"
+      }
+    ],
+    "question": "What explains the marks?",
+    "options": [
+      "The class is match-all, so it needs a second criterion before it can mark downloads.",
+      "The user-LAN switch resets DSCP to 0 at its trust boundary after R1 has marked the packets.",
+      "The policy is an input policy on Gi0/0, so it sees only what the users send; downloads enter on Gi0/1.",
+      "The set action applies to the first packet of a flow, and the rest of a download keeps its mark."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "An input policy acts on packets entering that interface. On Gi0/0 those are the users’ requests and acknowledgments, which is what the 1,480 matches are and why PC-to-server packets leave Gi0/1 as AF21. The server’s packets enter on Gi0/1, where no policy is attached, so they cross R1 unchanged. The readings were taken on R1 itself, before any switch could alter them. A counter that rises shows that something matched, not that the intended traffic did.",
+    "fix": "Move the policy to the interface the downloads enter:\n\n```ios R1\nR1# configure terminal\nR1(config)# interface gigabitethernet0/0\nR1(config-if)# no service-policy input MARK-IN\nR1(config-if)# interface gigabitethernet0/1\nR1(config-if)# service-policy input MARK-IN\nR1(config-if)# end\nR1# show policy-map interface\n```\nExpect the output to list GigabitEthernet0/1 only. Note the counter, repeat the download and compare, then inspect a server-to-PC packet leaving Gi0/0: it should read DSCP 18, AF21."
   }
 ]

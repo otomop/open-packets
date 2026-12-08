@@ -59,5 +59,36 @@
     ],
     "explanation": "The AP port is an access port in VLAN 10, but the AP needs the guest VLAN tagged. Management and the central CORP WLAN work while the local guest path fails.",
     "fix": "Change the AP port to the documented trunk:\n\n```ios\nSW1# configure terminal\nSW1(config)# interface gigabitethernet1/0/7\nSW1(config-if)# switchport mode trunk\nSW1(config-if)# switchport trunk native vlan 10\nSW1(config-if)# switchport trunk allowed vlan 10,30\nSW1(config-if)# spanning-tree portfast trunk\nSW1(config-if)# end\nSW1# show interfaces trunk\n```\n\nWait for reconvergence, confirm AP registration, then request a fresh guest lease. Verify a 10.30.0.x/24 address, gateway 10.30.0.1 and guest access, then retest CORP."
+  },
+  {
+    "id": "wireless-architecture-t03",
+    "title": "During a WAN outage guests can join but arriving staff cannot",
+    "objectives": [
+      "v1:2.6",
+      "v2:2.2.b"
+    ],
+    "scenario": "A branch AP runs in FlexConnect mode; its controller and the only RADIUS server, 192.168.10.20, are at headquarters. Both WLANs are locally switched, and the branch router supplies DHCP for both client VLANs. The WAN link has been down for forty minutes. Clients that were connected before the outage still reach the branch servers on both WLANs. New guests join GUEST normally. Staff who arrive cannot join STAFF, although their accounts are valid.",
+    "exhibits": [
+      {
+        "title": "WLANs on the branch AP",
+        "text": "SSID    Security                 Switching   Authentication source\nSTAFF   WPA2-Enterprise, 802.1X  Local       RADIUS 192.168.10.20 (headquarters)\nGUEST   WPA2-Personal, PSK       Local       Pre-shared key"
+      },
+      {
+        "title": "Branch checks during the outage",
+        "text": "AP state: FlexConnect, standalone (no controller)\nBranch router: ping 192.168.10.20 fails\nBranch router: DHCP leases issued to new GUEST clients"
+      }
+    ],
+    "question": "Why can new staff not join while new guests can?",
+    "options": [
+      "In standalone mode an AP stops local switching for every 802.1X WLAN.",
+      "Without its controller the AP refuses all new associations until CAPWAP returns.",
+      "The STAFF VLAN has lost its DHCP service, which is supplied from headquarters.",
+      "The AP checks a pre-shared key itself, but 802.1X needs the RADIUS server across the failed WAN."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Switching and authentication are separate settings. Both WLANs are locally switched, so connected clients on both keep forwarding. To admit a new client, a PSK WLAN needs nothing beyond the AP, while an 802.1X WLAN must ask a RADIUS server, and the only one is at headquarters, out of reach. New guests joining shows that the AP still accepts associations, and DHCP for both VLANs is at the branch.",
+    "fix": "Nothing on the AP is broken, and new staff can join again when the WAN returns. To survive the next outage, give the branch an authentication source it can reach without the WAN, such as a RADIUS server at the branch listed as a backup for its FlexConnect APs. Then test it the way it will be used: in an agreed window, cut the AP's path to headquarters and have a client that was not connected join STAFF."
   }
 ]

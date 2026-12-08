@@ -58,5 +58,35 @@
     ],
     "explanation": "The device rejected a mistyped command. Index 1 is still correct once that command succeeds, and ignoring the failure would not produce the expected result.",
     "fix": "In the fault copy, change only the line to `- show ip interface brief`. Run the syntax check and `--limit r1 --list-hosts`, then run the repaired file with the same limit and `--ask-pass`. Verify the command task succeeds and the display shows r1's real interface output. Compare it with the manual baseline. `show version` may have run before the bad command failed."
+  },
+  {
+    "id": "ansible-terraform-t05",
+    "title": "After the state file was deleted, the plan wants to create everything again",
+    "objectives": [
+      "v1:6.6"
+    ],
+    "scenario": "A Terraform configuration manages three VLAN objects on a controller through a provider, with local state. Yesterday's apply added the third VLAN, which turned out to be unwanted. To undo it, a colleague deleted terraform.tfstate. The configuration files are unchanged, and nothing has been applied since. The controller's own interface still lists all three VLANs.",
+    "exhibits": [
+      {
+        "title": "terraform state list",
+        "text": "(no output)"
+      },
+      {
+        "title": "terraform plan — action lines and summary",
+        "text": "  # controller_vlan.users will be created\n  # controller_vlan.voice will be created\n  # controller_vlan.guest will be created\n\nPlan: 3 to add, 0 to change, 0 to destroy."
+      }
+    ],
+    "question": "What explains this plan?",
+    "options": [
+      "Deleting the state removed the three VLANs from the controller, so they must be built again.",
+      "The plan is cached from the first run and will show no changes once it is refreshed.",
+      "Terraform lost its record of the objects it manages; the VLANs still exist, so it proposes to create them again.",
+      "The provider must be downloaded again with terraform init before the plan can read the controller."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "State is what links each resource address to a real object. With the file gone, `terraform state list` is empty and Terraform sees three resources in the configuration that it believes do not exist, so it plans three additions. Nothing was removed from the controller: deleting state is not a rollback. Applying this plan would try to create VLANs that are already there.",
+    "fix": "Do not apply this plan. Put back the state that describes what exists: restore terraform.tfstate from its backup copy, then run `terraform state list` and expect three addresses, and `terraform plan` and expect no changes. To undo the unwanted VLAN, change the configuration: remove the `guest` resource, run `terraform plan`, read that it proposes `0 to add, 0 to change, 1 to destroy`, and apply that. Keep state somewhere that is backed up and access-controlled, such as a remote backend with locking."
   }
 ]

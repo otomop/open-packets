@@ -51,5 +51,36 @@
     ],
     "explanation": "The host tags VLAN 20, but SW1's trunk allows only VLANs 10 and 999, so SW1 drops VLAN 20 frames on Gi0/1. Use the `add` keyword so VLAN 10 keeps working.",
     "fix": "Add VLAN 20 to the trunk's allowed list:\n\n```ios\nSW1# configure terminal\nSW1(config)# interface gigabitethernet0/1\nSW1(config-if)# switchport trunk allowed vlan add 20\nSW1(config-if)# end\nSW1# show interfaces trunk\nSW1# show mac address-table\n```\n\nPing the gateway from a VLAN 20 guest, then repeat the VLAN 10 guest's test to confirm it still works."
+  },
+  {
+    "id": "virtualization-t03",
+    "title": "The host's uplink shuts down when a second VM starts",
+    "objectives": [
+      "v1:1.12",
+      "v2:2.2.d"
+    ],
+    "scenario": "Host HV1 connects to SW1 Gi0/1, a trunk that carries VLANs 10 and 20; both are allowed and active. Host management uses a separate NIC and still answers. Last week a hardening template added port security to every port that faces a server, this one included. HV1 ran a single VM in VLAN 10 until today. The moment a second VM, in VLAN 20, was started, both VMs lost the network.",
+    "exhibits": [
+      {
+        "title": "SW1# show interfaces gigabitethernet0/1 — first line",
+        "text": "GigabitEthernet0/1 is down, line protocol is down (err-disabled)"
+      },
+      {
+        "title": "SW1# show port-security interface gigabitethernet0/1 — excerpt",
+        "text": "Port Security              : Enabled\nPort Status                : Secure-shutdown\nViolation Mode             : Shutdown\nMaximum MAC Addresses      : 1\nLast Source Address:Vlan   : 0200.0000.0020:20\nSecurity Violation Count   : 1"
+      }
+    ],
+    "question": "What shut the port down?",
+    "options": [
+      "VLAN 20 is not in the trunk's allowed list, so its first frame disabled the port.",
+      "Each VM has its own MAC address, and the second one exceeded port security's limit of one.",
+      "The second VM sent frames untagged, which exposed a native VLAN mismatch.",
+      "The virtual switch sent a BPDU, and BPDU guard disabled the port."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A virtualized host presents one MAC address per virtual NIC behind a single switch port. Port security's default maximum is one address and its default violation action is to shut the port down. The first VM's address filled the limit; the first frame from 0200.0000.0020 was a violation, as the last source address and the count show. A missing VLAN drops that VLAN's frames without disabling the port.",
+    "fix": "First confirm that Gi0/1 really leads to HV1: an unauthorized switch produces the same evidence. Then set a limit that fits the host, or remove port security from this uplink if policy allows, and recover the port:\n\n```ios SW1\nSW1# configure terminal\nSW1(config)# interface gigabitethernet0/1\nSW1(config-if)# switchport port-security maximum 10\nSW1(config-if)# shutdown\nSW1(config-if)# no shutdown\nSW1(config-if)# end\nSW1# show port-security interface gigabitethernet0/1\n```\nExpect Port Status `Secure-up`, then check that both VMs reach their gateways. An err-disabled port does not come back by itself: it needs `shutdown` and `no shutdown` once the cause is removed."
   }
 ]
