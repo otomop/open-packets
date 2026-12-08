@@ -43,7 +43,7 @@ export default function Plan() {
         ))}</div>}
         {!plan.schedule.length && <div className="empty">Every required chapter is complete — spend the remaining weeks on practice, tickets and the blueprint map.</div>}
       </section>
-      <div className="callout callout-tip"><div className="callout-label">How to use the weeks</div><div className="md"><ul><li>Each chapter: read → lab → checkpoint, then its flashcards the next day.</li><li>Every day: due flashcards first (10 minutes), then one quick-10 practice session.</li><li>Every week: one focused session on your weakest objective, and rebuild one earlier lab from a blank file.</li><li>Review weeks: exam simulations, mistakes mode, tickets, and the exam-readiness chapter.</li></ul></div></div>
+      <div className="callout callout-tip"><div className="callout-label">How to use the weeks</div><div className="md"><ul><li>Each chapter: read → lab → checkpoint, then its flashcards the next day.</li><li>Every day: due flashcards first (10 minutes), then one quick-10 practice session.</li><li>Every week: one focused session on your weakest exam topic, and rebuild one earlier lab from a blank file.</li><li>Review weeks: exam simulations, mistakes mode, tickets, and the exam-readiness chapter.</li></ul></div></div>
     </div>
   );
 }

@@ -21,7 +21,7 @@ export default function Chapters() {
         <p className="lead">{chapters.length} chapters in {course.parts.length} parts, ordered for learning. {doneCount} of {required.length} required chapters complete. Chapters outside your track are marked optional.</p>
       </div>
       <div className="q-bar toolbar">
-        <label className="field" style={{ minWidth: "min(280px, 100%)" }}><span className="sr-only" style={{ position: "absolute", left: -9999 }}>Search chapters</span><input placeholder="Search chapters or objective ids…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <label className="field" style={{ minWidth: "min(280px, 100%)" }}><span className="sr-only" style={{ position: "absolute", left: -9999 }}>Search chapters</span><input placeholder="Search chapters or exam topic numbers…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <label className="check"><input type="checkbox" checked={onlyRequired} onChange={(e) => setOnlyRequired(e.target.checked)} /> Required for my track only</label>
       </div>
       {course.parts.map((part) => {

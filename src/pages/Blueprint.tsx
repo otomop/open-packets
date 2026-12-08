@@ -28,7 +28,7 @@ export default function Blueprint() {
   const counts = useMemo(() => { const pool = trackPool(questionBank, track); return new Map(om.filter((o) => o.id === topicOf(o.id)).map((o) => [o.id, inScope(pool, track, "obj:" + o.id).length])); }, [om, track]);
   return (
     <div className="page">
-      <div className="page-head"><div className="eyebrow tone-accent">Blueprint map</div><h1 className="display wipe">Every objective, mapped.</h1><p className="lead">The official exam topics, the chapters that teach each one, and your recent accuracy on questions tagged with it. {mapped} of {om.length} entries are covered by a chapter.</p></div>
+      <div className="page-head"><div className="eyebrow tone-accent">Blueprint map</div><h1 className="display wipe">Every exam topic, mapped.</h1><p className="lead">The official exam topics, the chapters that teach each one, and your recent accuracy on questions tagged with it. {mapped} of {om.length} entries are covered by a chapter.</p></div>
       <div className="q-bar toolbar">
         <div className="seg"><button type="button" className={track === "v2" ? "on" : ""} onClick={() => setTrack("v2")}>v2.0 · from 3 Feb 2027</button><button type="button" className={track === "v1" ? "on" : ""} onClick={() => setTrack("v1")}>v1.1 · until 2 Feb 2027</button></div>
         <a className="link" href={exam.topicsUrl} target="_blank" rel="noreferrer">Official {exam.label} exam topics (PDF) ↗</a>
@@ -38,7 +38,7 @@ export default function Blueprint() {
         const seen = objs.filter((o) => o.recent >= 0);
         return (
           <details key={d.id} className="domain" open>
-            <summary><h2>{d.n} {d.title}</h2><span className="w">{d.weight}% of the exam · {seen.length}/{objs.length} objectives attempted</span></summary>
+            <summary><h2>{d.n} {d.title}</h2><span className="w">{d.weight}% of the exam · {seen.length}/{objs.length} topics attempted</span></summary>
             <div className="panel-list">
               {objs.map((o) => (
                 <div key={o.id} id={"topic-" + o.id} className={`obj-row${o.id.split(".").length > 2 ? " sub" : ""}${own && o.id === target ? " is-target" : ""}`}>

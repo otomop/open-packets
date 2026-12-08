@@ -7,7 +7,7 @@ import { mistakeIds } from "@/lib/mastery";
 import { pickExamMix } from "@/lib/exam-mix";
 import { hasAnswer, isComplete, isCorrect, matchChoice, seriesOrder, withMatchChoice } from "@/lib/question";
 import { clearSavedSession, readSavedSession, writeSavedSession } from "@/lib/practice-session";
-import { inScope, sessionLabel, trackPool, validScope } from "@/lib/practice-scope";
+import { inScope, scoredIndexes, sessionLabel, trackPool, validScope } from "@/lib/practice-scope";
 import { inlineHtml } from "@/lib/markdown";
 import { ExhibitView, LETTERS, Reveal, fmtDate, fmtMinutes, shuffle } from "@/components/ui";
 import { JumpGrid, TabLayout, jumpToId } from "@/components/ChapterLayout";
@@ -229,6 +229,7 @@ export default function Practice() {
   const [cur, setCur] = useState(saved?.cur ?? 0);
   const [finished, setFinished] = useState(false);
   const [took, setTook] = useState(0); // seconds the finished session lasted
+  const [skipped, setSkipped] = useState(0); // questions left unanswered when a check-as-you-go session ended early
   const [deadline, setDeadline] = useState(saved?.deadline ?? 0);
   const [left, setLeft] = useState(() => (saved?.deadline ? Math.max(0, Math.round((saved.deadline - Date.now()) / 1000)) : 0));
   const startedAt = useRef(saved?.startedAt ?? 0);
@@ -254,6 +255,7 @@ export default function Practice() {
     setCur(0);
     setFinished(false);
     setTook(0);
+    setSkipped(0);
     setMode(sessionMode);
     finishing.current = false;
     attemptId.current = crypto.randomUUID();
@@ -272,8 +274,16 @@ export default function Practice() {
 
   const finish = () => {
     if (!session || finishing.current) return;
+    // An exam scores every question. A session checked as it goes ends with the ones answered; the rest stay unseen.
+    // One left with nothing answered is dropped, not saved as a row of wrong answers.
+    const keep = scoredIndexes(UNGRADED_UNTIL_END.includes(mode), session.map((x, i) => hasAnswer(x, states[i].picked)));
+    if (!keep.length) { setSession(null); return; }
     finishing.current = true;
-    const revealed = states.map((s) => ({ ...s, revealed: true }));
+    const scored = keep.map((i) => session[i]);
+    const before = keep.map((i) => states[i]);
+    const revealed = before.map((s) => ({ ...s, revealed: true }));
+    setSession(scored);
+    setSkipped(session.length - scored.length);
     setStates(revealed);
     setFinished(true);
     // The result summary sits above question 1, so finishing returns there.
@@ -281,10 +291,10 @@ export default function Practice() {
     window.scrollTo({ top: 0 });
     let score = 0;
     const results: { questionId: string; correct: boolean }[] = [];
-    session.forEach((q, i) => { const ok = isCorrect(q, revealed[i].picked); if (ok) score++; if (!states[i].revealed) results.push({ questionId: q.id, correct: ok }); });
+    scored.forEach((q, i) => { const ok = isCorrect(q, revealed[i].picked); if (ok) score++; if (!before[i].revealed) results.push({ questionId: q.id, correct: ok }); });
     const durationSec = Math.round((Date.now() - startedAt.current) / 1000);
     setTook(durationSec);
-    recordPracticeAttempt({ id: attemptId.current, date: new Date().toISOString(), mode, scope, score, total: session.length, questionIds: session.map((q) => q.id), answers: Object.fromEntries(session.map((q, i) => [q.id, revealed[i].picked])), durationSec }, results);
+    recordPracticeAttempt({ id: attemptId.current, date: new Date().toISOString(), mode, scope, score, total: scored.length, questionIds: scored.map((q) => q.id), answers: Object.fromEntries(scored.map((q, i) => [q.id, revealed[i].picked])), durationSec }, results);
   };
 
   if (!session) {
@@ -292,7 +302,7 @@ export default function Practice() {
       <div className="page">
         <div className="page-head"><div className="eyebrow tone-accent">Practice · {questionBank.length} questions</div><h1 className="display wipe">Find out what you know.</h1><p className="lead">Exhibit-based questions, shuffled options, and an explanation for every wrong answer. Unseen and missed questions are served first.</p></div>
         <div className="modes">
-          {([["quick", "Quick 10", "Ten questions, check each as you go."], ["focus", "Focused 20", "Twenty from one chapter, domain or objective."], ["exam", "Exam simulation", `60 questions · 120 minutes · ${track === "v1" ? "v1.1" : "v2.0"} domain weights · no feedback until the end.`], ["mistakes", `Mistakes (${mistakes.size})`, "Questions you last got wrong, until you beat them."], ["placement", "Placement test", "Already know some networking? One question per chapter, no feedback until the end, then a list of what to study and what to skim."]] as const).map(([m, t, d]) => (
+          {([["quick", "Quick 10", "Ten questions, check each as you go."], ["focus", "Focused 20", "Twenty from one chapter, domain or exam topic."], ["exam", "Exam simulation", `60 questions · 120 minutes · ${track === "v1" ? "v1.1" : "v2.0"} domain weights · no feedback until the end.`], ["mistakes", `Mistakes (${mistakes.size})`, "Questions you last got wrong, 20 at a time, until you beat them."], ["placement", "Placement test", "Already know some networking? One question per chapter, no feedback until the end, then a list of what to study and what to skim."]] as const).map(([m, t, d]) => (
             <button key={m} type="button" className={mode === m ? "on" : ""} onClick={() => setMode(m)}><b>{t}</b><small>{d}</small></button>
           ))}
         </div>
@@ -301,18 +311,19 @@ export default function Practice() {
             <select value={scope} onChange={(e) => setScope(e.target.value)}>
               <option value="">All required chapters</option>
               <optgroup label="Domains">{domains.map((d) => <option key={d.id} value={"domain:" + d.id}>{d.n} {d.title}</option>)}</optgroup>
-              <optgroup label="Objectives">{objectives.map(([k, t]) => <option key={k} value={"obj:" + k.slice(3)}>{k.slice(3)} {t}</option>)}</optgroup>
+              <optgroup label="Exam topics">{objectives.map(([k, t]) => <option key={k} value={"obj:" + k.slice(3)}>{k.slice(3)} {t}</option>)}</optgroup>
               <optgroup label="Chapters">{[...chapterById.values()].map((c) => <option key={c.id} value={"chapter:" + c.id}>{String(c.number).padStart(2, "0")} {c.title}</option>)}</optgroup>
             </select>
           </label>
         )}
+        {mode === "mistakes" && !mistakes.size && <p className="muted small" role="status">Nothing waiting here. A question joins this list when you get it wrong, and leaves when you next get it right.</p>}
         <div><button type="button" className="btn" disabled={mode === "mistakes" && !mistakes.size} onClick={() => start()}>Start session →</button></div>
         {p.attempts.length > 0 && (
           <section className="part-block">
             <div className="part-head"><h2>Previous sessions</h2></div>
             <div className="review-list sessions panel-list">
               {p.attempts.slice(-12).reverse().map((a) => (
-                <a key={a.id} href="#/practice" onClick={(e) => { e.preventDefault(); const qs = a.questionIds.map((id) => questionById.get(id)).filter(Boolean) as BankQuestion[]; if (!qs.length) return; setSession(qs); setStates(qs.map((q) => ({ order: q.options.map((_, i) => i), picked: a.answers[q.id] ?? [], revealed: true }))); setMode(a.mode as Mode); setScope(a.scope); finishing.current = true; setCur(0); setFinished(true); setDeadline(0); setTook(a.durationSec); }}>
+                <a key={a.id} href="#/practice" onClick={(e) => { e.preventDefault(); const qs = a.questionIds.map((id) => questionById.get(id)).filter(Boolean) as BankQuestion[]; if (!qs.length) return; setSession(qs); setStates(qs.map((q) => ({ order: q.options.map((_, i) => i), picked: a.answers[q.id] ?? [], revealed: true }))); setMode(a.mode as Mode); setScope(a.scope); finishing.current = true; setCur(0); setFinished(true); setDeadline(0); setTook(a.durationSec); setSkipped(0); }}>
                   <span className={`mark ${a.score / a.total >= 0.8 ? "ok" : "bad"}`}>{Math.round((a.score / a.total) * 100)}%</span>
                   <span>{fmtDate(a.date)} · {sessionLabel(a.mode, a.mode === "focus" ? a.scope : "")}</span>
                   <span className="dim num">{a.score} / {a.total}</span>
@@ -336,17 +347,25 @@ export default function Practice() {
   const pct = Math.round((score / session.length) * 100);
   // Shown until the learner answers or moves on, so landing in the middle of a session is not a surprise.
   const resumed = !!saved && !finished && cur === saved.cur && states === saved.states;
+  // Asked before a session ends with questions open. Ending one with nothing answered loses nothing, so it is not asked.
+  const mayEnd = (early: boolean) => {
+    const open = session.length - answered;
+    const those = `${open} question${open === 1 ? " is" : "s are"} unanswered`;
+    if (!answered) return true;
+    if (UNGRADED_UNTIL_END.includes(mode)) return open ? confirm(`${those} and will count as wrong. Finish anyway?`) : !early || confirm("End the session and see your result?");
+    return !open || confirm(`${those} and will be left out of the result. Finish anyway?`);
+  };
   return (
     <div className="page">
       <div className="q-bar toolbar">
-        <button type="button" className="link" onClick={() => { if (finished || confirm("End this session? Unanswered questions count as wrong.")) { if (!finished) finish(); else setSession(null); } }}>{finished ? "← Practice" : "End session"}</button>
+        <button type="button" className="link" onClick={() => { if (finished) setSession(null); else if (mayEnd(true)) finish(); }}>{finished ? "← Practice" : "End session"}</button>
         <div className="dots">{session.map((x, i) => <button key={x.id} type="button" className={i === cur ? "cur" : finished ? (isCorrect(x, states[i].picked) ? "ok" : "bad") : hasAnswer(x, states[i].picked) ? "ans" : ""} aria-label={`Question ${i + 1}`} onClick={() => setCur(i)} />)}</div>
         {deadline > 0 && !finished && <span className={`timer${left < 600 ? " low" : ""}`}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>}
       </div>
       {resumed && <p className="muted small" role="status">Picked up where you left off: {answered} of {session.length} answered.{deadline > 0 ? " The exam clock kept running while you were away." : ""}</p>}
       {finished && cur === 0 && (
         <Reveal className="results-grid" stagger>
-          <div><span className="eyebrow">Session result</span><div className="score num">{score}<span>/{session.length}</span></div><p className="muted">{pct}% · {sessionLabel(mode, mode === "focus" ? scope : "")}{took > 0 ? ` · ${took < 60 ? "under a minute" : fmtMinutes(Math.round(took / 60))}${mode === "exam" ? " of 2 h" : ""}` : ""}</p>{mode === "exam" && <p className="small" style={{ marginTop: 10 }}>{pct >= 85 ? "Above this course's readiness bar of 85% on questions you had not seen before." : pct >= 70 ? "Close. This course's readiness bar is 85% on questions you had not seen before; work through the chapters listed below, then sit another simulation." : "Not ready yet. Study the chapters listed below before another simulation."}{seenBefore.current > 0 ? ` You had answered ${seenBefore.current} of these ${session.length} questions before, so part of this score is memory.` : ""} Cisco does not publish its passing score.</p>}{mode === "placement" && <p className="small" style={{ marginTop: 10 }}>One question per chapter is a first sort, not a verdict. Study every chapter you missed. For a chapter you got right, pass its checkpoint before you skim it.</p>}</div>
+          <div><span className="eyebrow">Session result</span><div className="score num">{score}<span>/{session.length}</span></div><p className="muted">{pct}% · {sessionLabel(mode, mode === "focus" ? scope : "")}{took > 0 ? ` · ${took < 60 ? "under a minute" : fmtMinutes(Math.round(took / 60))}${mode === "exam" ? " of 2 h" : ""}` : ""}{skipped > 0 ? ` · ${skipped} not answered, left for another session` : ""}</p>{mode === "exam" && <p className="small" style={{ marginTop: 10 }}>{pct >= 85 ? "Above this course's readiness bar of 85% on questions you had not seen before." : pct >= 70 ? "Close. This course's readiness bar is 85% on questions you had not seen before; work through the chapters listed below, then sit another simulation." : "Not ready yet. Study the chapters listed below before another simulation."}{seenBefore.current > 0 ? ` You had answered ${seenBefore.current} of these ${session.length} questions before, so part of this score is memory.` : ""} Cisco does not publish its passing score.</p>}{mode === "placement" && <p className="small" style={{ marginTop: 10 }}>One question per chapter is a first sort, not a verdict. Study every chapter you missed. For a chapter you got right, pass its checkpoint before you skim it.</p>}</div>
           <div className="mastery-rows">{byDomain.map(({ d, total, ok }) => <Fragment key={d.id}><span>{d.title}</span><span className="val">{ok}/{total}</span><span className="bar"><i className={`tone-${d.id}`} style={{ width: `${(ok / total) * 100}%` }} /></span></Fragment>)}</div>
         </Reveal>
       )}
@@ -362,7 +381,7 @@ export default function Practice() {
       <div className="q-bar toolbar">
         <button type="button" className="btn ghost" disabled={cur === 0} onClick={() => setCur(cur - 1)}>← Previous</button>
         <span className="muted num">{answered} / {session.length} answered{!finished && !UNGRADED_UNTIL_END.includes(mode) ? ` · ${score} correct` : ""}</span>
-        {cur < session.length - 1 ? <button type="button" className="btn" onClick={() => setCur(cur + 1)}>Next →</button> : !finished ? <button type="button" className="btn accent" onClick={() => { const open = session.length - answered; if (!open || confirm(`${open} question${open === 1 ? " is" : "s are"} unanswered and will count as wrong. Finish anyway?`)) finish(); }}>Finish &amp; review</button> : <button type="button" className="btn" onClick={() => setSession(null)}>New session</button>}
+        {cur < session.length - 1 ? <button type="button" className="btn" onClick={() => setCur(cur + 1)}>Next →</button> : !finished ? <button type="button" className="btn accent" onClick={() => { if (mayEnd(false)) finish(); }}>Finish &amp; review</button> : <button type="button" className="btn" onClick={() => setSession(null)}>New session</button>}
       </div>
       {finished && (
         <div className="review-list panel-list">
@@ -370,7 +389,7 @@ export default function Practice() {
           {session.some((x, i) => !isCorrect(x, states[i].picked)) && <div style={{ paddingTop: 12, paddingBottom: 16 }}><button type="button" className="btn ghost sm" onClick={() => { const wrong = session.filter((x, i) => !isCorrect(x, states[i].picked)); start(wrong, "mistakes"); }}>Retry the {session.filter((x, i) => !isCorrect(x, states[i].picked)).length} you missed</button></div>}
         </div>
       )}
-      <p className="muted small panel"><a href={href("blueprint")}>Blueprint map</a> shows mastery per objective from all your answers.</p>
+      <p className="muted small panel"><a href={href("blueprint")}>Blueprint map</a> shows mastery per exam topic from all your answers.</p>
     </div>
   );
 }

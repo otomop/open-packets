@@ -32,6 +32,15 @@ export function inScope<T extends Scoped>(pool: T[], track: Track, scope: string
   return pool;
 }
 
+/** Which questions of a session count when it ends. An exam or placement test scores every one, as
+    the exam does. A session checked as it goes scores only what was answered: a question never
+    attempted is not a mistake, and must not land in the mistakes pool or the topic mastery.
+    A session of any kind left with nothing answered was not sat, so nothing of it counts. */
+export function scoredIndexes(scoreAll: boolean, answered: readonly boolean[]): number[] {
+  if (!answered.some(Boolean)) return [];
+  return answered.map((_, i) => i).filter((i) => scoreAll || answered[i]);
+}
+
 const MODE_NAMES: Record<string, string> = { quick: "Quick 10", focus: "Focused 20", exam: "Exam simulation", mistakes: "Mistakes", placement: "Placement test" };
 
 /** A session in the reader's words: "Focused 20 · exam topic 1.4", not the stored "focus · obj:1.4". */

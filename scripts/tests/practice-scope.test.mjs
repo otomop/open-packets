@@ -65,6 +65,19 @@ test("only a scope the practice page offers is accepted from a link", () => {
   assert.equal(practiceHref("obj:1.1"), "#/practice?scope=obj%3A1.1");
 });
 
+test("a question never attempted is not scored, except in an exam that was sat", () => {
+  const { scoredIndexes } = load();
+  const some = [true, false, true, false];
+  // Checked as it goes: ending early keeps what was answered and leaves the rest unseen.
+  assert.deepEqual(Array.from(scoredIndexes(false, some)), [0, 2]);
+  // Exam and placement: every question counts, as on the exam.
+  assert.deepEqual(Array.from(scoredIndexes(true, some)), [0, 1, 2, 3]);
+  assert.deepEqual(Array.from(scoredIndexes(false, [true, true])), [0, 1]);
+  // Opened and left without an answer: not a session, in either kind.
+  assert.deepEqual(Array.from(scoredIndexes(false, [false, false])), []);
+  assert.deepEqual(Array.from(scoredIndexes(true, [false, false])), []);
+});
+
 test("a past session is named in the reader's words", () => {
   const { sessionLabel } = load();
   assert.equal(sessionLabel("quick", ""), "Quick 10");

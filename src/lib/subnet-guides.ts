@@ -19,7 +19,7 @@ export const SUBNET_MODES: SubnetGuide[] = [
     chapterId: "ipv4-addressing",
     sectionId: "network-broadcast-and-usable-hosts",
     pitfall: "A .0 or .255 ending alone does not identify a network or broadcast address. A supported /31 point-to-point link uses both addresses; /32 identifies one address.",
-    scope: "Core IPv4 address arithmetic for v1.1 objective 1.6 and v2.0 objective 1.3. Configuration and operational verification remain in the lesson and lab.",
+    scope: "Core IPv4 address arithmetic for v1.1 exam topic 1.6 and v2.0 exam topic 1.3. Configuration and operational verification remain in the lesson and lab.",
   },
   {
     id: "hosts",

@@ -93,7 +93,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   return (
     <div className="palette-backdrop" onMouseDown={onClose}>
       <div className="palette" role="dialog" aria-modal="true" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
-        <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); document.getElementById("palette-results")?.scrollTo({ top: 0 }); }} placeholder="Search terms, chapters, sections, commands, objectives…"
+        <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); document.getElementById("palette-results")?.scrollTo({ top: 0 }); }} placeholder="Search terms, chapters, sections, commands, exam topics…"
           role="combobox" aria-label="Search the course" aria-autocomplete="list" aria-expanded={hits.length > 0} aria-controls="palette-results" aria-activedescendant={hits[sel] ? "palette-hit-" + sel : undefined}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") { e.preventDefault(); movedByKey.current = true; setSel((s) => Math.min(hits.length - 1, s + 1)); }
