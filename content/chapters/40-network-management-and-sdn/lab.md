@@ -13,6 +13,8 @@ The core lab, Steps 1–7, takes about 60 minutes. Steps 1–6 (about 45 minutes
 
 The optional extension, Steps 8–10, adds about 20 minutes: you find and fix configuration drift, apply only the difference and save the result.
 
+Steps 1–6, 8–10 and the Challenge were run in Packet Tracer 9.0.1 on two 2911 routers (IOS 15.1(4)M4), and the output quoted is what it printed. Each step says where the simulator differs from a real router.
+
 ## Topology
 
 ```diagram
@@ -79,7 +81,7 @@ R2(config-router)# end
 ```
 
 :::expected
-Both used physical interfaces are up/up. OSPF becomes FULL over the point-to-point link; no DR/BDR election is required on that link. The LANs are advertised but do not send OSPF hellos.
+Both used physical interfaces are up/up. OSPF becomes FULL over the point-to-point link, and each console logs `%OSPF-5-ADJCHG: Process 1, Nbr … on GigabitEthernet0/0 from LOADING to FULL, Loading Done`. No DR/BDR election is required on that link. The LANs are advertised but do not send OSPF hellos.
 :::
 
 ```state
@@ -96,7 +98,25 @@ R1# show ip route ospf
 R1# show ip route 10.2.2.10
 ```
 
-On real IOS you would also run `show ip cef 10.2.2.10` to read the forwarding (FIB) entry the data plane uses; Packet Tracer does not have it, so the route lookup stands in.
+```output R1
+R1# show ip ospf neighbor
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           0   FULL/  -        00:00:33    10.0.12.2       GigabitEthernet0/0
+
+R1# show ip route ospf
+     10.0.0.0/8 is variably subnetted, 5 subnets, 3 masks
+O       10.2.2.0 [110/2] via 10.0.12.2, 00:01:31, GigabitEthernet0/0
+
+R1# show ip route 10.2.2.10
+Routing entry for 10.2.2.0/24
+Known via "ospf 1", distance 110, metric 2, type intra area
+  Last update from 10.0.12.2 on GigabitEthernet0/0, 00:01:32 ago
+  Routing Descriptor Blocks:
+  * 10.0.12.2, from 2.2.2.2, 00:01:32 ago, via GigabitEthernet0/0
+      Route metric is 2, traffic share count is 1
+```
+
+On real IOS you would also run `show ip cef 10.2.2.10` to read the forwarding (FIB) entry the data plane uses. Packet Tracer's 2911 rejects `show ip cef` with `% Invalid input detected`, so the route lookup stands in.
 
 ```ios R2
 R2# show ip ospf neighbor
@@ -104,7 +124,7 @@ R2# show ip route ospf
 ```
 
 :::expected
-R1 has a route to 10.2.2.0/24 via 10.0.12.2; R2 has the return route to 10.1.1.0/24 via 10.0.12.1. With the default reference bandwidth and these Gigabit interfaces, the expected OSPF path cost to the remote LAN is 2. The FULL adjacency concerns database synchronization, not proof of every application path. `show ip route 10.2.2.10` shows the same next hop that the forwarding table uses.
+R1 has a route to 10.2.2.0/24 via 10.0.12.2; R2 has the return route to 10.1.1.0/24 via 10.0.12.1. With the default reference bandwidth and these Gigabit interfaces, the expected OSPF path cost to the remote LAN is 2. The state reads `FULL/  -`: the dash where DR or BDR would appear confirms that the point-to-point link held no election. The FULL adjacency concerns database synchronization, not proof of every application path. `show ip route 10.2.2.10` shows the same next hop that the forwarding table uses.
 :::
 
 ```state
@@ -119,10 +139,12 @@ From PC-A's command window:
 ping 10.2.2.10
 ```
 
-From PC-B also run `ping 10.1.1.10`; record the two directed tests separately. Repeat after ARP learning. In Simulation mode, filter ICMP and follow the packets through both routers.
+From PC-B also run `ping 10.1.1.10`; record the two directed tests separately. Repeat after ARP learning.
+
+Then follow one echo hop by hop. Click Simulation at the bottom right, click Show All/None to empty the filter list, then Edit Filters and tick ICMP. Run the ping from PC-A again and press the step-forward button: the envelope moves one device per press. Click Realtime when you have seen a full round trip, and let the ping finish before you type anything else in that window.
 
 :::expected
-The PCs can communicate in both directions. Routers forward transit ICMP using installed information; they do not invoke a new OSPF calculation per echo. For R1 and R2 the echoes are data-plane traffic: neither router is the source or the destination.
+The PCs can communicate in both directions. In the run, the very first ping lost its first two echoes (`Request timed out.` twice, then two replies) while PC-A, R1 and R2 each resolved a next hop with ARP; every later ping returned four replies. Each reply shows `TTL=126`: the PC sent 128 and each router took one off. In Simulation mode the envelope visits PC-A, R1, R2 and PC-B, then R2, R1 and PC-A. Routers forward transit ICMP using installed information; they do not invoke a new OSPF calculation per echo. For R1 and R2 the echoes are data-plane traffic: neither router is the source or the destination.
 :::
 
 ```state
@@ -142,11 +164,18 @@ R2(config)# ip ssh version 2
 R2(config)# line vty 0 4
 R2(config-line)# login local
 R2(config-line)# transport input ssh
+R2(config-line)# exit
+R2(config)# line vty 5 15
+R2(config-line)# login local
+R2(config-line)# transport input ssh
 R2(config-line)# end
 R2# show ip ssh
+R2# show running-config | section line
 ```
 
-If the model exposes VTY 5–15, apply the same `login local` and `transport input ssh` settings to that range too. Inspect `show running-config` to determine the available ranges. Current IOS and IOS XE also accept `crypto key generate rsa modulus 2048`; Packet Tracer needs the `general-keys` keyword, and the resulting keys are the same.
+The 2911 has sixteen VTY lines, 0 to 15, and `show line` lists them. The block sets both ranges, because a range you skip keeps its defaults. `show running-config | section line` prints only the line sections, so you can check both; on another model, read that output to find its ranges.
+
+Current IOS and IOS XE also accept `crypto key generate rsa modulus 2048`. Packet Tracer's 2911 rejects that form at `modulus` and needs the `general-keys` keyword; the resulting keys are the same. When the keys are ready the console logs `%SSH-5-ENABLED: SSH 1.99 has been enabled`, and after `ip ssh version 2`, `show ip ssh` reads `SSH Enabled - version 2.0`.
 
 From PC-A:
 
@@ -154,19 +183,32 @@ From PC-A:
 ssh -l observer 10.2.2.1
 ```
 
-Enter the fictional password at its prompt. On R2's console use `show users`; then type `exit` in the PC's SSH session.
+Enter the fictional password at the `Password:` prompt; nothing is echoed. The account has privilege 15, so the session lands at `R2#`. Leave it open, and on R2's console run:
+
+```ios R2
+R2# show users
+R2# show tcp brief
+```
+
+```output R2# show users
+    Line       User       Host(s)              Idle       Location
+*  0 con 0                idle                 00:00:00
+ 390 vty 0     observer   idle                 00:00:52
+```
+
+Then type `exit` in the PC's SSH session. It answers `[Connection to 10.2.2.1 closed by foreign host]`.
 
 :::expected
-The VTY session identifies observer and source 10.1.1.10. R2 is the management endpoint; R1 forwards the same packets as transit traffic.
+`show users` lists observer on `vty 0`. A real router prints the client's address in the Location column; Packet Tracer leaves it empty. `show tcp brief` supplies the source instead: local address `10.2.2.1.22` (R2, TCP port 22), foreign address `10.1.1.10` with a client port such as 1025, state `ESTABLISHED`. R2 is the management endpoint; R1 forwards the same packets as transit traffic.
 :::
 
 ```state
-{"status":"SSH to R2 checkpoint","tone":"ok","focus":["R2"],"flows":[{"path":["A","R1","R2"],"back":true,"label":"ssh -l observer 10.2.2.1","tags":{"R1":"Forwards as transit traffic","R2":"Mgmt endpoint · observer 10.1.1.10"}}],"roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"SSHv2 · VTY ssh only","tone":"ok"}],"rows":[["R2 SSH","Version 2 · RSA 2048","ok"],["VTY lines","login local · transport input ssh"],["show users","observer · 10.1.1.10","ok"],["Roles","R2 endpoint · R1 transit"]]}
+{"status":"SSH to R2 checkpoint","tone":"ok","focus":["R2"],"flows":[{"path":["A","R1","R2"],"back":true,"label":"ssh -l observer 10.2.2.1","tags":{"R1":"Forwards as transit traffic","R2":"Mgmt endpoint · observer 10.1.1.10"}}],"roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"SSHv2 · VTY ssh only","tone":"ok"}],"rows":[["R2 SSH","Version 2 · RSA 2048","ok"],["VTY 0–15","login local · transport input ssh"],["show users","observer on vty 0","ok"],["show tcp brief","10.1.1.10 → 10.2.2.1 port 22","ok"],["Roles","R2 endpoint · R1 transit"]]}
 ```
 
 ## Step 5: Block the management source and observe
 
-Predict new SSH, transit ping and OSPF outcomes before applying the change. Apply this deliberately restrictive VTY ACL from R2's still-open console. Include VTY 5–15 only if that range exists.
+Predict new SSH, transit ping and OSPF outcomes before applying the change. Apply this deliberately restrictive VTY ACL from R2's still-open console, on both VTY ranges.
 
 ```ios R2
 R2# configure terminal
@@ -176,17 +218,22 @@ R2(config-std-nacl)# 20 deny any
 R2(config-std-nacl)# exit
 R2(config)# line vty 0 4
 R2(config-line)# access-class LAB-MGMT in
+R2(config-line)# exit
+R2(config)# line vty 5 15
+R2(config-line)# access-class LAB-MGMT in
 R2(config-line)# end
 ```
 
-Repeat the same ACL attachment on any existing VTY 5–15 range. Attempt a **new** PC-A SSH session. Separately ping PC-B and inspect OSPF neighbors.
+Attempt a **new** PC-A SSH session. Separately ping PC-B from PC-A, and on R2 run `show ip ospf neighbor` and `show access-lists LAB-MGMT`.
 
 :::expected
-PC-A's source 10.1.1.10 is denied by the VTY ACL. Transit pings still work and OSPF remains FULL. This ACL applies to management access, not the routers' transit interfaces. If SSH still works, confirm that you opened a new session and covered every usable VTY range.
+PC-A's source 10.1.1.10 is denied by the VTY ACL: the new attempt prints `% Connection refused by remote host` with no password prompt. Transit pings still return four replies and OSPF remains FULL. This ACL applies to management access, not the routers' transit interfaces. `show access-lists LAB-MGMT` counts the refusal on its `deny any` line; Packet Tracer prints the entries without their sequence numbers.
+
+In the run, a session that was already open when the ACL went on kept answering commands until it was closed. The list is checked when a connection arrives, which is why the test must be a new session. If a new session still works, confirm that both VTY ranges carry the `access-class` line.
 :::
 
 ```state
-{"status":"PC-A SSH denied","tone":"warn","focus":["R2"],"flows":[{"event":["R2"],"wait":1.2,"tags":{"R2":"VTY access-class LAB-MGMT in"}},{"path":["A","R1","R2"],"label":"New ssh -l observer 10.2.2.1","tags":{"R1":"Forwards as transit traffic"},"stop":"R2","stopText":"VTY ACL denies source 10.1.1.10"},{"path":["A","R1","R2","B"],"back":true,"label":"PC-A pings PC-B","tags":{"R2":"Transit · VTY ACL doesn't apply"}}],"roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"SSHv2 · VTY ssh only","tone":"ok","until":0},{"node":"R2","text":"VTY ACL permits PC-B only","tone":"warn","from":0}],"rows":[["LAB-MGMT","10 permit 10.2.2.10 · 20 deny any"],["New PC-A SSH","Denied","warn"],["Transit ping","Still works","ok"],["OSPF","Still FULL","ok"]]}
+{"status":"PC-A SSH denied","tone":"warn","focus":["R2"],"flows":[{"event":["R2"],"wait":1.2,"tags":{"R2":"VTY access-class LAB-MGMT in"}},{"path":["A","R1","R2"],"label":"New ssh -l observer 10.2.2.1","tags":{"R1":"Forwards as transit traffic"},"stop":"R2","stopText":"VTY ACL denies source 10.1.1.10"},{"path":["A","R1","R2","B"],"back":true,"label":"PC-A pings PC-B","tags":{"R2":"Transit · VTY ACL doesn't apply"}}],"roles":[{"node":"R1","peer":"R2","text":"P2P"},{"node":"R2","peer":"R1","text":"P2P"},{"node":"R1","peer":"A","text":"passive"},{"node":"R2","peer":"B","text":"passive"}],"chips":[{"node":"R2","text":"SSHv2 · VTY ssh only","tone":"ok","until":0},{"node":"R2","text":"VTY ACL permits PC-B only","tone":"warn","from":0}],"rows":[["LAB-MGMT","10 permit 10.2.2.10 · 20 deny any"],["New PC-A SSH","Connection refused","warn"],["Transit ping","Still works","ok"],["OSPF","Still FULL","ok"]]}
 ```
 
 ## Step 6: Restore authorized management access
@@ -201,10 +248,17 @@ R2(config-std-nacl)# end
 R2# show access-lists LAB-MGMT
 ```
 
-Open a fresh SSH session and repeat the transit ping. Close the SSH session afterwards.
+```output R2# show access-lists LAB-MGMT
+Standard IP access list LAB-MGMT
+    permit host 10.2.2.10
+    permit host 10.1.1.10
+    deny any (16 match(es))
+```
+
+Packet Tracer leaves out the sequence numbers, but the order shows that line 15 landed between the PC-B permit and the deny. Open a fresh SSH session and repeat the transit ping. Close the SSH session afterwards.
 
 :::expected
-PC-A now matches the permit at sequence 15. Management access and transit forwarding both work. Counter changes can support the test, but cumulative counters alone do not identify the source of every packet.
+PC-A now matches the permit at sequence 15. Management access and transit forwarding both work. Counter changes can support the test, but cumulative counters alone do not identify the source of every packet. In the run one refused attempt added 16 matches to the deny line and one accepted session added 2 to its permit line, so the numbers do not count sessions either.
 :::
 
 ```state
@@ -289,10 +343,17 @@ This completes the core. If you stop here, run `copy running-config startup-conf
 On paper, the approved description for R2 Gi0/1 is exactly `Branch-B LAN`. Read:
 
 ```ios R2
-R2# show running-config
+R2# show running-config | section GigabitEthernet0/1
 ```
 
-Find the `interface GigabitEthernet0/1` section. On real IOS, `show running-config interface gigabitethernet0/1` shows just that section; Packet Tracer does not have it. Identify the smallest change needed. This is what an automation tool does on every run: compare desired state with observed state and change only the difference.
+```output R2
+interface GigabitEthernet0/1
+ ip address 10.2.2.1 255.255.255.0
+ duplex auto
+ speed auto
+```
+
+On real IOS, `show running-config interface gigabitethernet0/1` shows just that section. Packet Tracer's 2911 rejects that form, and the `section` filter does the same job; type the interface name as the configuration prints it. Identify the smallest change needed. This is what an automation tool does on every run: compare desired state with observed state and change only the difference.
 
 :::expected
 The fresh interface has no description, so it differs from approved intent. Existing addresses, OSPF and interface state already match the required network; changing them would be unnecessary.
@@ -309,10 +370,19 @@ R2# configure terminal
 R2(config)# interface gigabitethernet0/1
 R2(config-if)# description Branch-B LAN
 R2(config-if)# end
-R2# show running-config
+R2# show running-config | section GigabitEthernet0/1
+R2# show interfaces gigabitethernet0/1
 ```
 
-Read the description under `interface GigabitEthernet0/1`. On real IOS, `show interfaces description` lists every interface's description in one table; Packet Tracer does not have it. Explain what a second comparison should report.
+```output R2
+interface GigabitEthernet0/1
+ description Branch-B LAN
+ ip address 10.2.2.1 255.255.255.0
+ duplex auto
+ speed auto
+```
+
+Read the description in the section, then find `Description: Branch-B LAN` on the third line of `show interfaces gigabitethernet0/1`; type `q` at its `--More--` prompt. On real IOS, `show interfaces description` lists every interface's description in one table; Packet Tracer's 2911 rejects it. Explain what a second comparison should report.
 
 :::expected
 The description matches, so a second comparison reports no difference. Entering the same description again changes nothing: that is idempotence.
@@ -337,7 +407,7 @@ R2# copy running-config startup-config
 Accept R2's destination filename with Enter and wait for completion. Save `management-planes-baseline.pkt` with a short record of each successful and failed test.
 
 :::expected
-The saved design includes both authorized management sources, correct routing and the intended description.
+Each router asks `Destination filename [startup-config]?`, then prints `Building configuration...` and `[OK]`. The saved design includes both authorized management sources, correct routing and the intended description.
 :::
 
 ```state
@@ -348,7 +418,9 @@ The saved design includes both authorized management sources, correct routing an
 
 - OSPF fails: check the exact transit addresses, interface status, matching network type and area.
 - Pings fail: check both PC gateways and both route tables before assuming an ACL fault.
+- A new SSH attempt prints `% Connection refused by remote host`: the VTY ACL denied that source. That is the intended result in Step 5 and a fault after Step 6.
 - SSH fails after the ACL repair: inspect VTY ranges, sequence order, actual source address, keys and local login.
+- A command you typed on a PC did nothing: Packet Tracer drops keys typed while a ping is still printing. Wait for the statistics lines, then type it again.
 - A controller is unreachable in a real network: inspect its documented management protocols; a user ping tests a different service.
 
 ### Evidence to keep
@@ -375,11 +447,14 @@ R2(config)# interface gigabitethernet0/1
 R2(config-if)# description Branch-B users
 R2(config-if)# end
 R2# show access-lists LAB-MGMT
-R2# show running-config
+R2# show running-config | section GigabitEthernet0/1
+R2# show running-config | section line
 R2# show ip ospf neighbor
 ```
 
 Preserve sequence 15 permitting PC-A and sequence 20 denying other sources; verify the list remains attached to every usable VTY range. Before the change PC-B can attempt `ssh -l observer 10.2.2.1` with the supplied account, then exit. Afterward a **new** PC-B attempt must be denied, while PC-A's new SSH attempt succeeds. Test PC-A → PC-B and PC-B → PC-A pings, OSPF state and the exact new description. These establish different parts of acceptance; one result cannot replace the others.
+
+In the Packet Tracer run, PC-B's SSH session opened before the change. Afterwards `show access-lists LAB-MGMT` listed `permit host 10.1.1.10` and then `deny any`, both VTY ranges still carried `access-class LAB-MGMT in`, a new PC-B attempt printed `% Connection refused by remote host`, PC-A's new session opened, both pings returned four replies and the neighbor stayed FULL.
 
 The required final list is PC-A permit then deny any; no IP, OSPF or transit-interface policy change is needed.
 
