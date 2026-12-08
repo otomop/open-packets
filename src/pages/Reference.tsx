@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { factsBank } from "@/lib/banks/facts";
 import { course, isRequired, chapterById } from "@/lib/course";
-import { chapterHref } from "@/lib/router";
+import { chapterHref, useRoute } from "@/lib/router";
 import { useProgress } from "@/lib/store";
 import { inlineHtml } from "@/lib/markdown";
 import { hasAllWords, queryWords } from "@/lib/text-search";
@@ -11,8 +11,10 @@ import { caps } from "@/components/ui";
     for someone who already knows the material. */
 export default function Reference() {
   const track = useProgress((p) => p.settings.track);
-  const [q, setQ] = useState("");
-  const [onlyRequired, setOnlyRequired] = useState(true);
+  // A search hit opens this page already filtered (#/reference?q=ssh 22). The fact may sit in a chapter outside the track, so nothing is hidden then.
+  const asked = useRoute().query.get("q") ?? "";
+  const [q, setQ] = useState(asked);
+  const [onlyRequired, setOnlyRequired] = useState(!asked);
   const needle = q.trim().toLowerCase();
   const words = queryWords(needle);
   const chapters = useMemo(() => {

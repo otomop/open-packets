@@ -7,7 +7,7 @@ import { domainMastery } from "@/lib/mastery";
 import { Kbd, caps } from "./ui";
 import { ExamDateDialog } from "./ExamDate";
 import { MOBILE_QUERY, useMedia } from "@/lib/useMedia";
-import type { Progress } from "@/lib/types";
+import type { BankFacts, Progress } from "@/lib/types";
 import type { GlossaryEntry } from "@/lib/glossary";
 import { searchSite, type SearchHit } from "@/lib/site-search";
 
@@ -37,15 +37,16 @@ function Icon({ d, size = 17 }: { d: string; size?: number }) {
 
 type Hit = SearchHit;
 
-function useSearch(query: string, terms: GlossaryEntry[], track: string): Hit[] {
-  return useMemo(() => searchSite(query, track, { terms, chapters, objectiveText, href }), [query, terms, track]);
+function useSearch(query: string, terms: GlossaryEntry[], facts: BankFacts[], track: string): Hit[] {
+  return useMemo(() => searchSite(query, track, { terms, facts, chapters, objectiveText, href }), [query, terms, facts, track]);
 }
 
 function Palette({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const [terms, setTerms] = useState<GlossaryEntry[]>([]);
-  const hits = useSearch(q, terms, useProgress((p) => p.settings.track));
+  const [facts, setFacts] = useState<BankFacts[]>([]);
+  const hits = useSearch(q, terms, facts, useProgress((p) => p.settings.track));
   const input = useRef<HTMLInputElement>(null);
   // Whatever had focus when search opened gets it back on close, so a keyboard user is not dropped at the top of the page.
   const opener = useRef<Element | null>(document.activeElement);
@@ -61,8 +62,13 @@ function Palette({ onClose }: { onClose: () => void }) {
     movedByKey.current = false;
     document.getElementById("palette-hit-" + sel)?.scrollIntoView({ block: "nearest" });
   }, [sel]);
-  // The glossary loads when search first opens, so it stays out of the first page load.
-  useEffect(() => { let live = true; import("@/lib/glossary").then((m) => { if (live) setTerms(m.default); }, () => {}); return () => { live = false; }; }, []);
+  // The glossary and the key facts load when search first opens, so they stay out of the first page load.
+  useEffect(() => {
+    let live = true;
+    import("@/lib/glossary").then((m) => { if (live) setTerms(m.default); }, () => {});
+    import("@/lib/banks/facts").then((m) => { if (live) setFacts(m.factsBank); }, () => {});
+    return () => { live = false; };
+  }, []);
   const go = (h: Hit) => {
     onClose();
     const [hash, anchor] = h.to.split(/#(?=[^/])/);
@@ -85,7 +91,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         <p role="status" style={{ position: "absolute", left: -9999 }}>{!q ? "" : hits.length ? `${hits.length} result${hits.length === 1 ? "" : "s"}` : "No matches"}</p>
         <ul id="palette-results" role={hits.length ? "listbox" : undefined} aria-label={hits.length ? "Results" : undefined}>
           {hits.map((h, i) => <li key={h.to + h.label} id={"palette-hit-" + i} role="option" aria-selected={i === sel} className={i === sel ? "sel" : ""} onMouseEnter={() => setSel(i)} onClick={() => go(h)}><b>{h.label}</b><small>{h.sub}</small></li>)}
-          {q && !hits.length && <li className="empty" aria-hidden="true">No matches. Try one or two words. Ports, timers and other numbers are on the Key facts page.</li>}
+          {q && !hits.length && <li className="empty" aria-hidden="true">No matches. Try one or two words.</li>}
         </ul>
         {/* The close hint is a real button: a touch screen has no Esc key. Esc covers the keyboard, so it is not a Tab stop. */}
         <div className="palette-foot"><span className="palette-keys"><Kbd>↑↓</Kbd> move <Kbd>↵</Kbd> open</span> <button type="button" tabIndex={-1} className="palette-close" aria-label="Close search" onClick={onClose}><Kbd>esc</Kbd> close</button></div>

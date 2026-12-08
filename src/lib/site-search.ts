@@ -15,6 +15,8 @@ interface SearchChapter {
 export interface SearchSource {
   terms: readonly { term: string; def: string }[];
   chapters: readonly SearchChapter[];
+  /** The key-facts box of each lesson. Loaded when search opens; absent until then. */
+  facts?: readonly { chapterTitle: string; items: readonly string[] }[];
   /** Exam topics, keyed "v2:1.4". */
   objectiveText: ReadonlyMap<string, string>;
   href: (...parts: string[]) => string;
@@ -46,6 +48,16 @@ export function searchSite(query: string, track: string, source: SearchSource, l
     if (has(c.title + " " + c.subtitle) || c.id.includes(q)) hits.push({ label: `${String(c.number).padStart(2, "0")} · ${c.title}`, sub: c.subtitle, to: href("chapter", c.id) });
     for (const s of c.sections) if (s.id !== "intro" && has(s.title)) hits.push({ label: s.title, sub: `Section · ${c.title}`, to: href("chapter", c.id) + "#" + s.id, chapterId: c.id });
     for (const d of c.commands) if (commandHasWords(words, d.answer)) hits.push({ label: d.answer, sub: `Command at ${d.mode} · ${c.title}`, to: href("chapter", c.id, "drill") });
+  }
+  // Key facts hold the ports, timers and defaults that no title names. A hit opens the Key facts page filtered to the query.
+  let found = 0;
+  for (const f of source.facts ?? []) {
+    for (const item of f.items) {
+      if (found === 3 || !has(item)) continue;
+      found++;
+      const plain = item.replace(/[`*_]/g, "");
+      hits.push({ label: plain.length > 110 ? plain.slice(0, 107) + "…" : plain, sub: `Key fact · ${f.chapterTitle}`, to: href("reference") + "?q=" + encodeURIComponent(q) });
+    }
   }
   // Exam topics from the learner's own exam version: the other version numbers the same topics differently.
   for (const [tag, text] of source.objectiveText) {

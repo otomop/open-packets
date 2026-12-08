@@ -52,3 +52,21 @@ test("exam topics come from the learner's own version, and a topic number leads"
   assert.ok(!labels("native vlan").some((l) => l.includes("v1.1 topic")));
   assert.ok(labels("native vlan", "v1").some((l) => l.includes("v1.1 topic")));
 });
+
+test("key facts answer the queries no title names, and open the Key facts page on that query", () => {
+  const withFacts = { ...source, facts: [
+    { chapterTitle: "Secure device access", items: ["SSH uses TCP `22`; Telnet uses TCP 23.", "A **login block** slows guessing."] },
+    { chapterTitle: "Ansible & Terraform", items: ["Ansible reaches IOS devices over SSH, TCP 22 by default.", "SSH port 22 again.", "And SSH 22 once more.", "A fourth SSH 22 fact."] },
+  ] };
+  const hits = Array.from(searchSite("ssh 22", "v2", withFacts));
+  // At most three, marked as key facts, with the markdown marks removed.
+  assert.deepEqual(hits.map((h) => h.label), ["SSH uses TCP 22; Telnet uses TCP 23.", "Ansible reaches IOS devices over SSH, TCP 22 by default.", "SSH port 22 again."]);
+  assert.equal(hits[0].sub, "Key fact · Secure device access");
+  assert.equal(hits[0].to, "#/reference?q=ssh%2022");
+  // Before the facts have loaded, search simply has none.
+  assert.deepEqual(labels("ssh 22"), []);
+  // Titles and commands still come before facts.
+  const mixed = Array.from(searchSite("trunk", "v2", { ...source, facts: [{ chapterTitle: "802.1Q trunks", items: ["A trunk tags every VLAN but the native one."] }] }), (h) => h.sub.split(" · ")[0]);
+  assert.ok(mixed.indexOf("Key fact") > mixed.indexOf("Glossary"));
+  assert.ok(mixed.indexOf("Key fact") > mixed.lastIndexOf("Command at SW1(config-if)#"));
+});
