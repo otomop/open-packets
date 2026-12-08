@@ -481,6 +481,9 @@ details.callout-expected td code { white-space: nowrap; }
 .timer.low { color: var(--bad); }
 .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
 .modes button { background: var(--bg); border: 0; padding: 18px 20px; text-align: left; display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: background var(--t-fast); }
+/* The practice picker has five modes. Flex lets the last row fill its width, so no empty cell is left over. */
+.modes:not(.subnet-modes) { display: flex; flex-wrap: wrap; }
+.modes:not(.subnet-modes) button { flex: 1 1 200px; }
 .modes button:hover { background: var(--bg-3); }
 .modes button.on { background: var(--bg-3); box-shadow: inset 0 -2px 0 var(--accent-text); }
 .modes b { font-size: 16px; } .modes small { color: var(--ink-3); font-size: 13px; }
@@ -575,11 +578,13 @@ details.callout-expected td code { white-space: nowrap; }
 @media (max-width: 1100px) {
   .subnet-page .subnet-workspace { grid-template-columns: minmax(0, 1fr); }
   .subnet-page .subnet-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .subnet-page .subnet-modes button:last-child { grid-column: 1 / -1; }
   .subnet-page .subnet-controls { grid-template-columns: minmax(130px, 180px) minmax(0, 1fr); }
   .subnet-controls .btn { grid-column: 1 / -1; justify-self: start; }
 }
 @media (max-width: 600px) {
   .subnet-page .subnet-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .subnet-page .subnet-modes button:last-child { grid-column: auto; }
   .subnet-page .subnet-controls { grid-template-columns: minmax(0, 1fr); }
   .subnet-page .q-card { padding: 20px 16px; }
 }
