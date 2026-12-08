@@ -87,7 +87,7 @@ export default function Today() {
             <>
               <p style={{ fontSize: 17, lineHeight: 1.45 }}>{c.subtitle || c.summary}</p>
               <div className="progress-segs" aria-label={`${sectionsDone} of ${sectionsTotal} sections`}>{Array.from({ length: Math.max(1, sectionsTotal) }, (_, i) => <span key={i} className={i < sectionsDone ? "done" : ""} />)}</div>
-              <span className="muted">{fmtMinutes(chapterMinutes(c))} · {c.sections.filter((s) => s.id !== "intro").length} sections · lab {c.lab ? fmtMinutes(c.minutes.lab) : "—"}</span>
+              <span className="muted">{fmtMinutes(chapterMinutes(c))} · {sectionsTotal} sections · lab {c.lab ? fmtMinutes(c.minutes.lab) : "—"}</span>
               <div style={{ marginTop: "auto" }}><a className="btn" href={chapterHref(c.id)}>{cp?.opened ? "Resume reading" : "Start chapter"} →</a></div>
             </>
           ) : <p>All done. Head to practice and the blueprint map to shore up weak objectives.</p>}
@@ -113,7 +113,7 @@ export default function Today() {
               </Fragment>
             ))}
           </div>
-          <span className="muted" style={{ marginTop: "auto" }}>{weakest?.weakest ? <>Weakest: <b>{weakest.weakest.id}</b> {weakest.weakest.text}</> : "Answer questions to map your weak spots."} <a className="link" href={href("blueprint")}>map</a></span>
+          <span className="muted" style={{ marginTop: "auto" }}>{weakest?.weakest ? <>Weakest: <b>{weakest.weakest.id}</b> {weakest.weakest.text}</> : "Answer questions to map your weak spots."} <a className="link" href={href("blueprint")}>Blueprint map →</a></span>
         </div>
         <div className="cell stat">
           <span className="eyebrow">04 · Path</span>

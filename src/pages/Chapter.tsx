@@ -37,7 +37,7 @@ export default function ChapterPage({ id, tab: requestedTab }: { id: string; tab
   const track = p.settings.track;
   const objs = c.objectives[track];
   const prev = prevChapter(c), next = nextChapter(c);
-  const counts: Record<string, string> = { learn: `${c.sections.filter((s) => s.id !== "intro").length}`, lab: c.lab ? `${c.lab.steps.length} steps` : "—", check: `${c.questions.length}`, cards: `${c.cards.length}`, drill: `${c.commands.length}` };
+  const counts: Record<string, string> = { learn: `${reading.total}`, lab: c.lab ? `${c.lab.steps.length} steps` : "—", check: `${c.questions.length}`, cards: `${c.cards.length}`, drill: `${c.commands.length}` };
   return (
     <div className="page" data-chapter-id={c.id}>
       <div className="chapter-head">

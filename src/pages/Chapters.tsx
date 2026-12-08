@@ -35,7 +35,6 @@ export default function Chapters() {
                 const cp = p.chapters[c.id];
                 const reading = sectionProgress(c.sections, cp?.sectionsDone);
                 const req = isRequired(c, track);
-                const secTotal = c.sections.filter((s) => s.id !== "intro").length;
                 return (
                   <a key={c.id} href={chapterHref(c.id)} className={`chapter-row${cp?.completed ? " done" : ""}${req ? "" : " optional"}`}>
                     <span className="n num">{cp?.completed ? "✓" : String(c.number).padStart(2, "0")}</span>
@@ -48,7 +47,7 @@ export default function Chapters() {
                         {cp?.checkpoint && <span className={`pill ${cp.checkpoint.score / cp.checkpoint.total >= 0.8 ? "ok" : ""}`}>checkpoint {cp.checkpoint.score}/{cp.checkpoint.total}</span>}
                       </span>
                     </span>
-                    <span className="meta">{fmtMinutes(chapterMinutes(c))}<br />{secTotal} sections{c.lab ? " · lab" : ""}</span>
+                    <span className="meta">{fmtMinutes(chapterMinutes(c))}<br />{reading.total} sections{c.lab ? " · lab" : ""}</span>
                     <span className="meta">{cp ? `${reading.done}/${reading.total} read` : "not started"}{cp?.labDone ? " · lab ✓" : ""}</span>
                   </a>
                 );

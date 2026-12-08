@@ -233,8 +233,9 @@ button.link { min-height: 24px; }
 .countdown b { font-family: var(--font-display); font-weight: 900; font-size: clamp(64px, 8vw, 120px); line-height: .86; letter-spacing: -.02em; color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .today-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); }
 .today-grid .cell { min-height: 300px; }
-.start-paths { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); margin-bottom: 24px; }
-.start-paths .cell { text-decoration: none; }
+/* Flex, not grid: when the three cards wrap two and one, the last one fills its row and leaves no empty cell. */
+.start-paths { display: flex; flex-wrap: wrap; margin-bottom: 24px; }
+.start-paths .cell { flex: 1 1 min(280px, 100%); text-decoration: none; }
 .progress-segs { display: flex; gap: 4px; }
 .progress-segs span { flex: 1; height: 6px; background: var(--line-2); }
 .progress-segs span.done { background: var(--accent-text); }
@@ -635,6 +636,8 @@ details.domain summary .w { margin-left: auto; font-family: var(--font-mono); fo
 .exam-dialog { width: min(580px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line-3); background: var(--bg); color: var(--ink); overflow: auto; }
 .exam-dialog[open] { animation: rise var(--t-slow) var(--ease-enter) both; }
 .exam-dialog::backdrop { background: rgba(0, 0, 0, .62); animation: fade var(--t-base) both; }
+/* The page behind a modal dialog stays put; the gutter is kept so nothing shifts sideways. */
+html:has(dialog[open]:modal) { overflow: hidden; scrollbar-gutter: stable; }
 .exam-dialog-body { padding: 30px 30px 24px; display: flex; flex-direction: column; gap: 14px; }
 .exam-dialog h2.display { font-size: clamp(38px, 7vw, 60px); }
 .exam-dialog .lead { font-size: 16px; color: var(--ink-2); }
