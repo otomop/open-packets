@@ -113,6 +113,22 @@ export function planSummary(p: Progress, now = new Date()): PlanSummary {
   return { remaining, remainingMinutes, weeksAtPace, weeksAvailable, hoursPerWeekNeeded, onTrack, reviewWeeks, schedule };
 }
 
+/** First day of plan week n (1-based). The plan starts today: week 1 is today and the six days after it. */
+export function weekStart(week: number, now = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 * (week - 1));
+}
+
+/**
+ * Where the exam falls in the week list, so the list can show it. `reviewFrom` is the plan week
+ * review time starts in, `examAfter` the last whole week before the exam, and `spare` the weeks
+ * left between the last chapter and review. Null without an exam date still ahead.
+ */
+export function planMilestones(plan: Pick<PlanSummary, "weeksAvailable" | "hoursPerWeekNeeded" | "reviewWeeks" | "schedule">): { reviewFrom: number; examAfter: number; spare: number } | null {
+  if (plan.weeksAvailable === null || plan.hoursPerWeekNeeded === null) return null;
+  const studyWeeks = Math.max(0, plan.weeksAvailable - plan.reviewWeeks);
+  return { reviewFrom: studyWeeks + 1, examAfter: plan.weeksAvailable, spare: Math.max(0, studyWeeks - plan.schedule.length) };
+}
+
 /** Consecutive days (ending today or yesterday) with any recorded activity. */
 export function streak(p: Progress, now = new Date()): number {
   const has = (d: Date) => (p.activity[localDateKey(d)] ?? 0) > 0;

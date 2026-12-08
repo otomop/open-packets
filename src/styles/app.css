@@ -623,8 +623,14 @@ details.callout-expected td code { white-space: nowrap; }
 .plan-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; align-items: end; }
 .week { display: grid; grid-template-columns: 90px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
 .week .wk { font-family: var(--font-display); font-weight: 800; font-size: 26px; text-transform: uppercase; color: var(--ink-3); }
+.week .wk small { display: block; margin-top: 2px; font-family: var(--font-mono); font-weight: 400; font-size: 12px; text-transform: none; color: var(--ink-4); }
+/* Where review and the exam fall in the list: a row of the list, marked like the row a search opens. */
+.week.mark { background: var(--bg-3); box-shadow: inset 2px 0 0 var(--accent); }
+.week.mark.late { box-shadow: inset 2px 0 0 var(--bad); }
+.week.mark .wk { font-size: 18px; color: var(--ink-2); align-self: center; }
+.week.mark > div { display: grid; gap: 4px; font-size: 14px; }
 .week a { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; text-decoration: none; font-size: 14px; }
-.week a span:last-child { font-family: var(--font-mono); font-size: 12px; color: var(--ink-4); }
+.week a span:last-child { font-family: var(--font-mono); font-size: 12px; color: var(--ink-4); white-space: nowrap; flex: none; }
 
 /* ---- blueprint ---- */
 .obj-row { display: grid; grid-template-columns: 70px 1fr 160px 90px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
