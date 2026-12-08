@@ -64,5 +64,36 @@
     ],
     "explanation": "The maximum is 1 and the phone already holds it. The PC is a second source, so the port err-disables. Raise the limit to match the endpoints before you reset the port.",
     "fix": "Raise the maximum to 2, then reset the port.\n\n```ios ASW1\nASW1# configure terminal\nASW1(config)# interface fastethernet0/7\nASW1(config-if)# switchport port-security maximum 2\nASW1(config-if)# shutdown\nASW1(config-if)# no shutdown\nASW1(config-if)# end\nASW1# show port-security interface fastethernet0/7\nASW1# show port-security address\n```\n\nSend phone and PC traffic and confirm show port-security address lists the phone in VLAN 20 and the PC in VLAN 10. Then save."
+  },
+  {
+    "id": "layer2-security-t03",
+    "title": "One PC loses its gateway after DAI is enabled",
+    "objectives": [
+      "v1:5.7",
+      "v2:4.7.b"
+    ],
+    "scenario": "SW1 serves VLAN 10. R1 on Gi0/1 is the gateway, 10.1.10.1, and the DHCP server; leases last eight days. Gi0/1 is trusted for DHCP snooping and for DAI. Snooping and DAI were both enabled on VLAN 10 at 09:00 today. PC-A on Fa0/1 has been running since yesterday. PC-B on Fa0/2 was switched on at 10:00. PC-B works. PC-A still holds its address and can reach nothing, not even 10.1.10.1.",
+    "exhibits": [
+      {
+        "title": "PC-A",
+        "text": "C:\\> ipconfig /all\n   IPv4 Address. . . . . : 10.1.10.50\n   Subnet Mask . . . . . : 255.255.255.0\n   Default Gateway . . . : 10.1.10.1\n   Lease Obtained. . . . : yesterday 14:10"
+      },
+      {
+        "title": "SW1",
+        "text": "SW1# show ip dhcp snooping binding\nMacAddress          IpAddress    Lease(sec)  Type           VLAN  Interface\n00:AA:00:00:00:02   10.1.10.51   689400      dhcp-snooping  10    FastEthernet0/2\nTotal number of bindings: 1\nSW1# show ip arp inspection statistics vlan 10\n Vlan      Forwarded        Dropped     DHCP Drops      ACL Drops\n   10             31             12             12              0"
+      }
+    ],
+    "question": "Why is PC-A cut off?",
+    "options": [
+      "Fa0/1 is untrusted for DHCP snooping, so the switch drops PC-A's DHCP messages.",
+      "Gi0/1 is not trusted for DAI, so the gateway's ARP replies are dropped.",
+      "PC-A's lease is older than snooping, so it has no binding and DAI drops its ARP.",
+      "The binding table holds one row for each VLAN, and PC-B took it."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "DAI passes an ARP message from an untrusted port only when its sender IP and MAC match a row in the snooping binding table. The switch learns a row by watching a DHCP exchange, and PC-A obtained its lease before snooping was enabled. The table holds PC-B alone, so every ARP message from PC-A counts as a DHCP drop. PC-B working shows that the gateway's port is trusted. Client DHCP messages are allowed in on untrusted ports.",
+    "fix": "```ios SW1\nSW1# show ip dhcp snooping binding\nSW1# show ip arp inspection statistics vlan 10\n```\nThe switch needs no change. On PC-A run `ipconfig /release` and then `ipconfig /renew`. The Release may not reach R1, which does no harm. The renew starts with a broadcast Discover, so the exchange does not depend on ARP, and SW1 records the binding when it sees the ACK. PC-A must then appear in the first output and the drop count must stop rising."
   }
 ]

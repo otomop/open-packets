@@ -60,5 +60,36 @@
     ],
     "explanation": "R1 runs HSRP version 2 (0000.0c9f.f MAC) and R2 runs version 1 (0000.0c07.ac MAC). The versions do not interoperate, so each router stays Active.",
     "fix": "```ios R2\nR2# configure terminal\nR2(config)# interface gigabitethernet0/0\nR2(config-if)# standby version 2\nR2(config-if)# end\nR2# show standby\nR2# show standby brief\n```\nThis assumes version 2 is intended. Confirm one Active router, one Standby and a successful client ping before you save."
+  },
+  {
+    "id": "fhrp-hsrp-vrrp-t03",
+    "title": "The primary router is back and still on standby",
+    "objectives": [
+      "v1:3.5",
+      "v2:3.4"
+    ],
+    "scenario": "R1, 192.168.10.2, is the intended Active router for HSRP group 1 with priority 110. R2, 192.168.10.3, has the default priority. The virtual gateway is 192.168.10.1. R1 was reloaded last night after its configuration was rebuilt from a template. It has been up for six hours, its uplink works, and clients have had no outage. R2 is still forwarding.",
+    "exhibits": [
+      {
+        "title": "R1",
+        "text": "R1# show standby brief\n                     P indicates configured to preempt.\nInterface   Grp  Pri P State   Active          Standby         Virtual IP\nGi0/0       1    110   Standby 192.168.10.3    local           192.168.10.1"
+      },
+      {
+        "title": "R2",
+        "text": "R2# show standby brief\n                     P indicates configured to preempt.\nInterface   Grp  Pri P State   Active          Standby         Virtual IP\nGi0/0       1    100 P Active  local           192.168.10.2    192.168.10.1"
+      }
+    ],
+    "question": "Why has R1 not taken the Active role back?",
+    "options": [
+      "R2 has preemption, which lets it keep the role against a higher priority.",
+      "R1's priority is only 10 higher, and a takeover needs a larger difference.",
+      "The two routers disagree about the virtual IP address.",
+      "R1 has no preemption, so it does not take the role from a healthy Active router."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "An HSRP election runs only when the group has no Active router. When R1 came back, R2 was Active and healthy, so R1 settled as Standby. To take the role from a working Active router, the higher-priority router itself needs `preempt`, and R1's line has no `P`. R2's preemption only matters when R2 has the higher priority. Any strictly higher priority is enough, and both routers show the same virtual IP.",
+    "fix": "```ios R1\nR1# configure terminal\nR1(config)# interface gigabitethernet0/0\nR1(config-if)# standby 1 preempt\nR1(config-if)# end\nR1# show standby brief\n```\nR1 takes the role as soon as the command is entered. Expect `P` and `Active` on R1, with R2 listed as Standby. Clients keep the same gateway address and virtual MAC address, so nothing changes on the hosts."
   }
 ]

@@ -68,5 +68,36 @@
     ],
     "explanation": "The native VLANs differ: SW1 uses 99 and the replacement SW2 uses 1. SW2 puts untagged VLAN 99 frames from SW1 into VLAN 1, and the mismatch can trigger STP protection.",
     "fix": "Set the documented native VLAN on the replacement switch.\n\n```ios SW2\nSW2# configure terminal\nSW2(config)# interface gigabitethernet0/1\nSW2(config-if)# switchport trunk native vlan 99\nSW2(config-if)# end\nSW2# show interfaces trunk\n```\n\nCompare native and allowed settings on both ends and wait for any STP state to recover. Retest VLAN 99 and VLAN 10. If a port stays blocked, read its state; do not disable STP. Update the replacement template and save."
+  },
+  {
+    "id": "trunks-dtp-t03",
+    "title": "Two new switches pass VLAN 1 and nothing else",
+    "objectives": [
+      "v1:2.2.a",
+      "v2:2.1.b"
+    ],
+    "scenario": "SW1 and SW2 are new Catalyst 2960 switches, joined by a cable between their Gi0/1 ports. VLANs 10 and 20 exist on both. Nobody has configured Gi0/1 on either switch. PC-A on SW1 and PC-B on SW2 are both in VLAN 10, in one subnet, and cannot ping each other. The two switches can ping each other's VLAN 1 address.",
+    "exhibits": [
+      {
+        "title": "SW1",
+        "text": "SW1# show interfaces trunk\nSW1#\nSW1# show interfaces gigabitethernet0/1 switchport\nName: Gi0/1\nSwitchport: Enabled\nAdministrative Mode: dynamic auto\nOperational Mode: static access\nAdministrative Trunking Encapsulation: dot1q\nOperational Trunking Encapsulation: native\nNegotiation of Trunking: On\nAccess Mode VLAN: 1 (default)"
+      },
+      {
+        "title": "SW2",
+        "text": "SW2# show interfaces trunk\nSW2#\nSW2# show interfaces gigabitethernet0/1 switchport\nName: Gi0/1\nSwitchport: Enabled\nAdministrative Mode: dynamic auto\nOperational Mode: static access\nAdministrative Trunking Encapsulation: dot1q\nOperational Trunking Encapsulation: native\nNegotiation of Trunking: On\nAccess Mode VLAN: 1 (default)"
+      }
+    ],
+    "question": "Why does VLAN 10 not cross the link?",
+    "options": [
+      "DTP is switched off on both ports, so no trunk can be negotiated.",
+      "Both ports only answer DTP. Neither asked for a trunk, so the link is an access link in VLAN 1.",
+      "The native VLAN is 1 at both ends, and a trunk cannot carry VLAN 10 until it is changed.",
+      "VLAN 10 is missing from the allowed list on the trunk."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "`dynamic auto` is the 2960 default. It forms a trunk only when the neighbor asks, and here both ends wait. The operational mode is `static access` on both switches and `show interfaces trunk` is empty, so the link carries one VLAN, the access VLAN 1. Frames from VLAN 10 are never sent across it. `Negotiation of Trunking: On` shows that DTP is running; it is the request that is missing.",
+    "fix": "```ios SW1\nSW1# configure terminal\nSW1(config)# interface gigabitethernet0/1\nSW1(config-if)# switchport mode trunk\nSW1(config-if)# end\nSW1# show interfaces trunk\n```\nEnter the same on SW2. One end set to `trunk` would be enough for the `dynamic auto` neighbor to follow, but a link between switches should not depend on negotiation. Gi0/1 must now appear in `show interfaces trunk` on both switches with VLAN 10 in the forwarding list."
   }
 ]

@@ -60,5 +60,32 @@
     ],
     "explanation": "ASW3 runs classic PVST+, and ASW1 shows a Peer(STP) neighbor on that link. The link uses classic behavior. P2p means point-to-point, not shared.",
     "fix": "Set the intended mode on ASW3 and check the peer.\n\n```ios ASW3\nASW3# configure terminal\nASW3(config)# spanning-tree mode rapid-pvst\nASW3(config)# end\nASW3# show spanning-tree summary\nASW3# show spanning-tree vlan 10\n```\n\nIf ASW1 still shows a legacy peer, check for another legacy bridge and follow that platform's migration steps. Do not enable PortFast on the transit link as a workaround."
+  },
+  {
+    "id": "spanning-tree-t03",
+    "title": "The old access switch is root after a replacement",
+    "objectives": [
+      "v1:2.5.a",
+      "v2:2.5.a"
+    ],
+    "scenario": "SW1 is an old access switch. SW2 is the distribution switch and the intended root for VLAN 10. SW3 is a second access switch. SW1 and SW2 share a FastEthernet link; SW1 to SW3 and SW2 to SW3 are Gigabit links. SW2 failed and was replaced last week with a factory-default unit, and only its VLANs and trunks were configured again. The address 0001.0001.0001 belongs to SW1.",
+    "exhibits": [
+      {
+        "title": "SW2",
+        "text": "SW2# show spanning-tree vlan 10\nVLAN0010\n  Spanning tree enabled protocol rstp\n  Root ID    Priority    32778\n             Address     0001.0001.0001\n             Cost        8\n             Port        25 (GigabitEthernet0/1)\n\n  Bridge ID  Priority    32778  (priority 32768 sys-id-ext 10)\n             Address     0002.0002.0002"
+      }
+    ],
+    "question": "Why is SW1 the root, and what restores the design?",
+    "options": [
+      "SW1 has the highest priority value. Raise SW2's priority for VLAN 10 above 32778.",
+      "SW1 has the lowest root path cost. Lower the cost of SW2's Gigabit port.",
+      "All priorities are equal, so the lowest MAC address won. Give SW2 a lower priority for VLAN 10.",
+      "SW1 has been running longest. Reload SW1 so that the election runs again."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The root is the switch with the lowest bridge ID, which is the priority followed by the MAC address. The Root ID and SW2's own Bridge ID both show `32778`, the default 32768 plus VLAN 10, so nobody has set a priority and the MAC addresses decide. SW1's `0001.0001.0001` is lower than SW2's `0002.0002.0002`. The replacement SW2 never received its priority command. Port cost chooses each switch's path to the root; it has no part in choosing the root. Uptime has none either, so a reload would elect SW1 again.",
+    "fix": "```ios SW2\nSW2# configure terminal\nSW2(config)# spanning-tree vlan 10 root primary\nSW2(config)# end\nSW2# show spanning-tree vlan 10\n```\nExpect `This bridge is the root` and priority `24586`, which is 24576 plus VLAN 10. Repeat the command for every other VLAN that SW2 should be root for: the priority is set for each VLAN separately."
   }
 ]

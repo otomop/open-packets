@@ -60,5 +60,36 @@
     ],
     "explanation": "R1 has the EUI-64 address on Gi0/1 but not ::1. Clearing the cache or widening the prefix cannot add the missing address.",
     "fix": "Either add ::1 on R1 or change the PC gateway to match. To keep ::1:\n```ios R1\nR1# configure terminal\nR1(config)# interface gigabitethernet0/1\nR1(config-if)# ipv6 address 2001:db8:acad:2::1/64\nR1(config-if)# end\nR1# show ipv6 interface gigabitethernet0/1\n```\nThis adds ::1 beside the derived address. Check that no duplicate is reported, then ping the gateway. Alternatively, set the PC gateway to R1's link-local address fe80::1."
+  },
+  {
+    "id": "ipv6-addressing-t03",
+    "title": "A second router cannot use its address",
+    "objectives": [
+      "v1:1.8",
+      "v2:1.4"
+    ],
+    "scenario": "R1 Gi0/0 is the gateway for LAN 2001:db8:acad:1::/64, with the addresses 2001:db8:acad:1::1 and FE80::1. R2 was added to the same LAN today. Its interface configuration was copied from R1, and only the link-local address was changed. Hosts on the LAN can ping FE80::2 and cannot ping R2 at a global address.",
+    "exhibits": [
+      {
+        "title": "R2",
+        "text": "R2# show ipv6 interface gigabitethernet0/0\nGigabitEthernet0/0 is up, line protocol is up\n  IPv6 is enabled, link-local address is FE80::2\n  Global unicast address(es):\n    2001:DB8:ACAD:1::1, subnet is 2001:DB8:ACAD:1::/64 [DUP]"
+      },
+      {
+        "title": "R2 log",
+        "text": "%IPV6_ND-4-DUPLICATE: Duplicate address 2001:DB8:ACAD:1::1 on GigabitEthernet0/0"
+      }
+    ],
+    "question": "What is wrong on R2?",
+    "options": [
+      "Its global address is already in use on the link, so R2 will not use it.",
+      "`ipv6 unicast-routing` is missing, so R2 cannot hold a global address.",
+      "Its link-local address must be FE80::1, the same as R1's, on a shared LAN.",
+      "A /64 has room for one router, so R2 needs a prefix of its own."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Before an interface uses an address, it runs Duplicate Address Detection: it sends a Neighbor Solicitation for that address and waits. R1 owns `2001:db8:acad:1::1` and answered, so IOS tagged the address `[DUP]` on R2 and will not use it. R2's link-local address is unique, which is why FE80::2 answers. An interface can hold a global address without `ipv6 unicast-routing`, and two routers on one link share its /64.",
+    "fix": "```ios R2\nR2# configure terminal\nR2(config)# interface gigabitethernet0/0\nR2(config-if)# no ipv6 address 2001:db8:acad:1::1/64\nR2(config-if)# ipv6 address 2001:db8:acad:1::2/64\nR2(config-if)# end\nR2# show ipv6 interface gigabitethernet0/0\n```\nThe `[DUP]` tag must be gone. Ping `2001:db8:acad:1::2` from a host, and ping R1's `::1` to confirm that R1 was not disturbed."
   }
 ]
