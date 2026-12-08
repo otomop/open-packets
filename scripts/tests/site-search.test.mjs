@@ -63,6 +63,12 @@ test("key facts answer the queries no title names, and open the Key facts page o
   assert.deepEqual(hits.map((h) => h.label), ["SSH uses TCP 22; Telnet uses TCP 23.", "Ansible reaches IOS devices over SSH, TCP 22 by default.", "SSH port 22 again."]);
   assert.equal(hits[0].sub, "Key fact · Secure device access");
   assert.equal(hits[0].to, "#/reference?q=ssh%2022");
+  // A fact where the query words stand as words of their own comes before one that only contains their letters.
+  const loose = { ...source, facts: [
+    { chapterTitle: "OSPFv3", items: ["Chapter 22 directly supports v2.0."] },
+    { chapterTitle: "Secure device access", items: ["SSH listens on port 22."] },
+  ] };
+  assert.deepEqual(Array.from(searchSite("port 22", "v2", loose), (h) => h.sub), ["Key fact · Secure device access", "Key fact · OSPFv3"]);
   // Before the facts have loaded, search simply has none.
   assert.deepEqual(labels("ssh 22"), []);
   // Titles and commands still come before facts.
