@@ -32,6 +32,19 @@ export function inScope<T extends Scoped>(pool: T[], track: Track, scope: string
   return pool;
 }
 
+const MODE_NAMES: Record<string, string> = { quick: "Quick 10", focus: "Focused 20", exam: "Exam simulation", mistakes: "Mistakes", placement: "Placement test" };
+
+/** A session in the reader's words: "Focused 20 · exam topic 1.4", not the stored "focus · obj:1.4". */
+export function sessionLabel(mode: string, scope: string): string {
+  const name = MODE_NAMES[mode] ?? mode;
+  const id = scope.slice(scope.indexOf(":") + 1);
+  const what = scope.startsWith("obj:") ? `exam topic ${id}`
+    : scope.startsWith("chapter:") ? chapterById.get(id)?.title ?? id
+    : scope.startsWith("domain:") ? [...domainsFor("v2"), ...domainsFor("v1")].find((d) => d.id === id)?.title ?? id
+    : scope;
+  return what ? `${name} · ${what}` : name;
+}
+
 /** The practice page with a focused session on this scope already chosen. */
 export function practiceHref(scope: string): string {
   return "#/practice?scope=" + encodeURIComponent(scope);

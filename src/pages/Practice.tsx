@@ -7,7 +7,7 @@ import { mistakeIds } from "@/lib/mastery";
 import { pickExamMix } from "@/lib/exam-mix";
 import { hasAnswer, isComplete, isCorrect, matchChoice, seriesOrder, withMatchChoice } from "@/lib/question";
 import { clearSavedSession, readSavedSession, writeSavedSession } from "@/lib/practice-session";
-import { inScope, trackPool, validScope } from "@/lib/practice-scope";
+import { inScope, sessionLabel, trackPool, validScope } from "@/lib/practice-scope";
 import { inlineHtml } from "@/lib/markdown";
 import { ExhibitView, LETTERS, Reveal, fmtDate, shuffle } from "@/components/ui";
 import { JumpGrid, TabLayout, jumpToId } from "@/components/ChapterLayout";
@@ -301,11 +301,11 @@ export default function Practice() {
         {p.attempts.length > 0 && (
           <section className="part-block">
             <div className="part-head"><h2>Previous sessions</h2></div>
-            <div className="review-list panel-list">
+            <div className="review-list sessions panel-list">
               {p.attempts.slice(-12).reverse().map((a) => (
                 <a key={a.id} href="#/practice" onClick={(e) => { e.preventDefault(); const qs = a.questionIds.map((id) => questionById.get(id)).filter(Boolean) as BankQuestion[]; if (!qs.length) return; setSession(qs); setStates(qs.map((q) => ({ order: q.options.map((_, i) => i), picked: a.answers[q.id] ?? [], revealed: true }))); setMode(a.mode as Mode); setScope(a.scope); finishing.current = true; setCur(0); setFinished(true); setDeadline(0); }}>
                   <span className={`mark ${a.score / a.total >= 0.8 ? "ok" : "bad"}`}>{Math.round((a.score / a.total) * 100)}%</span>
-                  <span>{fmtDate(a.date)} · {a.mode}{a.scope ? ` · ${a.scope.split(":")[1]}` : ""}</span>
+                  <span>{fmtDate(a.date)} · {sessionLabel(a.mode, a.mode === "focus" ? a.scope : "")}</span>
                   <span className="dim num">{a.score} / {a.total}</span>
                 </a>
               ))}
@@ -337,7 +337,7 @@ export default function Practice() {
       {resumed && <p className="muted small" role="status">Picked up where you left off: {answered} of {session.length} answered.{deadline > 0 ? " The exam clock kept running while you were away." : ""}</p>}
       {finished && cur === 0 && (
         <Reveal className="results-grid" stagger>
-          <div><span className="eyebrow">Session result</span><div className="score num">{score}<span>/{session.length}</span></div><p className="muted">{pct}% · {mode}{scope ? ` · ${scope}` : ""}</p>{mode === "exam" && <p className="small" style={{ marginTop: 10 }}>{pct >= 85 ? "Above this course's readiness bar of 85% on questions you had not seen before." : pct >= 70 ? "Close. This course's readiness bar is 85% on questions you had not seen before; work through the chapters listed below, then sit another simulation." : "Not ready yet. Study the chapters listed below before another simulation."}{seenBefore.current > 0 ? ` You had answered ${seenBefore.current} of these ${session.length} questions before, so part of this score is memory.` : ""} Cisco does not publish its passing score.</p>}{mode === "placement" && <p className="small" style={{ marginTop: 10 }}>One question per chapter is a first sort, not a verdict. Study every chapter you missed. For a chapter you got right, pass its checkpoint before you skim it.</p>}</div>
+          <div><span className="eyebrow">Session result</span><div className="score num">{score}<span>/{session.length}</span></div><p className="muted">{pct}% · {sessionLabel(mode, mode === "focus" ? scope : "")}</p>{mode === "exam" && <p className="small" style={{ marginTop: 10 }}>{pct >= 85 ? "Above this course's readiness bar of 85% on questions you had not seen before." : pct >= 70 ? "Close. This course's readiness bar is 85% on questions you had not seen before; work through the chapters listed below, then sit another simulation." : "Not ready yet. Study the chapters listed below before another simulation."}{seenBefore.current > 0 ? ` You had answered ${seenBefore.current} of these ${session.length} questions before, so part of this score is memory.` : ""} Cisco does not publish its passing score.</p>}{mode === "placement" && <p className="small" style={{ marginTop: 10 }}>One question per chapter is a first sort, not a verdict. Study every chapter you missed. For a chapter you got right, pass its checkpoint before you skim it.</p>}</div>
           <div className="mastery-rows">{byDomain.map(({ d, total, ok }) => <Fragment key={d.id}><span>{d.title}</span><span className="val">{ok}/{total}</span><span className="bar"><i className={`tone-${d.id}`} style={{ width: `${(ok / total) * 100}%` }} /></span></Fragment>)}</div>
         </Reveal>
       )}

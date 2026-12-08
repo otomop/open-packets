@@ -170,7 +170,7 @@ export default function Subnetting() {
 
   return <div className="page subnet-page">
     <div className="page-head">
-      <div className="eyebrow tone-accent">Subnetting trainer · {totals.correct} / {totals.attempts} first checks correct</div>
+      <div className="eyebrow tone-accent">Subnetting trainer{totals.attempts ? ` · ${totals.correct} of ${totals.attempts} right on the first check` : ""}</div>
       <h1 className="display wipe">One bit at a time.</h1>
       <p className="lead">Calculate the range, explain the decision, then check the configuration. Work through ten skills with guided methods, new problems and feedback on each answer.</p>
     </div>

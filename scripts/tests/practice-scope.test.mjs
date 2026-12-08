@@ -4,7 +4,7 @@ import { runtime } from "./runtime.mjs";
 
 const chapters = new Map([
   ["cabling", { id: "cabling", objectives: { v1: ["1.3"], v2: ["1.1"] } }],
-  ["ospf", { id: "ospf", objectives: { v1: ["3.4"], v2: ["3.2"] } }],
+  ["ospf", { id: "ospf", title: "OSPFv2", objectives: { v1: ["3.4"], v2: ["3.2"] } }],
   ["legacy", { id: "legacy", objectives: { v1: ["1.13"], v2: [] } }],
 ]);
 const bank = [
@@ -19,7 +19,7 @@ function load() {
   return runtime({
     "./course": {
       chapterById: chapters,
-      domainsFor: (track) => (track === "v1" ? [{ id: "fundamentals" }, { id: "ip" }] : [{ id: "infra" }, { id: "routing" }]),
+      domainsFor: (track) => (track === "v1" ? [{ id: "fundamentals" }, { id: "ip", title: "IP Connectivity" }] : [{ id: "infra" }, { id: "routing", title: "IP Routing" }]),
       // Required on v2: everything but the v1-only chapter.
       isRequired: (c, track) => track === "v1" || c.id !== "legacy",
       objectiveText: new Map([["v2:1.1", "cables"], ["v2:1.10", "tools"], ["v2:3.2", "ospf"], ["v2:3.2.a", "neighbours"], ["v1:1.3", "cables"], ["v1:3.4", "ospf"]]),
@@ -63,4 +63,16 @@ test("only a scope the practice page offers is accepted from a link", () => {
   assert.equal(validScope("v2", ""), false);
   assert.equal(validScope("v2", "bogus"), false);
   assert.equal(practiceHref("obj:1.1"), "#/practice?scope=obj%3A1.1");
+});
+
+test("a past session is named in the reader's words", () => {
+  const { sessionLabel } = load();
+  assert.equal(sessionLabel("quick", ""), "Quick 10");
+  assert.equal(sessionLabel("placement", ""), "Placement test");
+  assert.equal(sessionLabel("focus", "obj:1.1"), "Focused 20 · exam topic 1.1");
+  assert.equal(sessionLabel("focus", "chapter:ospf"), "Focused 20 · OSPFv2");
+  assert.equal(sessionLabel("focus", "domain:routing"), "Focused 20 · IP Routing");
+  assert.equal(sessionLabel("focus", "domain:ip"), "Focused 20 · IP Connectivity", "a session saved under the other exam version keeps its name");
+  assert.equal(sessionLabel("focus", "chapter:removed"), "Focused 20 · removed");
+  assert.equal(sessionLabel("later-mode", ""), "later-mode");
 });

@@ -496,6 +496,8 @@ details.callout-expected td code { white-space: nowrap; }
 .score { font-family: var(--font-display); font-weight: 900; font-size: 96px; line-height: .86; letter-spacing: -.02em; animation: rise var(--t-xslow) var(--ease-enter) both; }
 .score span { color: var(--ink-4); font-size: .5em; }
 .review-list a { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; text-decoration: none; }
+/* The list of past sessions shows a score ("100%") where the question list shows a tick. */
+.review-list.sessions a { grid-template-columns: 42px 1fr auto; }
 .review-list .mark { font-family: var(--font-mono); } .review-list .mark.ok { color: var(--ok); } .review-list .mark.bad { color: var(--bad); }
 
 /* ---- flashcards ---- */
