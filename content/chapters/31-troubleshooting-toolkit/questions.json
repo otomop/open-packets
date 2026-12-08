@@ -653,7 +653,7 @@
     "explanation": "The server received the request, so check the server's route and neighbor entry for the reply to the client.",
     "whyWrong": {
       "0": "R2 already has a return route, and the server's next hop is the open question.",
-      "2": "A ping to R2 uses a different destination than the client reply.",
+      "2": "The server's reply to R2 goes to a different destination than its reply to the client, so it does not test the client's return path.",
       "3": "The request arrived, so the client gateway's ARP is not the issue."
     },
     "exhibit": {
@@ -900,7 +900,7 @@
     ],
     "difficulty": 2,
     "exhibit": null,
-    "prompt": "PC-A cannot ping its gateway on R1. On SW1, the MAC table lists PC-A in VLAN 20 on Fa0/1 and R1 in VLAN 10 on Fa0/24. `show arp` on R1 still lists PC-A with the right MAC address. Which reading is correct?",
+    "prompt": "PC-A and R1's LAN interface both belong in VLAN 10. PC-A cannot ping its gateway on R1. On SW1, the MAC table lists PC-A in VLAN 20 on Fa0/1 and R1 in VLAN 10 on Fa0/24. `show arp` on R1 still lists PC-A with the right MAC address. Which reading is correct?",
     "options": [
       "The ARP entry proves the two can exchange frames, so the fault is on PC-A",
       "The ARP entry is left over from before; Fa0/1 is in the wrong access VLAN",
