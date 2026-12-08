@@ -69,7 +69,7 @@
     "exhibits": [
       {
         "title": "terraform state list",
-        "text": "(no output)"
+        "text": "No state file was found!\n\nState management commands require a state file."
       },
       {
         "title": "terraform plan — action lines and summary",
@@ -86,7 +86,7 @@
     "answer": [
       2
     ],
-    "explanation": "State is what links each resource address to a real object. With the file gone, `terraform state list` is empty and Terraform sees three resources in the configuration that it believes do not exist, so it plans three additions. Nothing was removed from the controller: deleting state is not a rollback. Applying this plan would try to create VLANs that are already there.",
-    "fix": "Do not apply this plan. Put back the state that describes what exists: restore terraform.tfstate from its backup copy, then run `terraform state list` and expect three addresses, and `terraform plan` and expect no changes. To undo the unwanted VLAN, change the configuration: remove the `guest` resource, run `terraform plan`, read that it proposes `0 to add, 0 to change, 1 to destroy`, and apply that. Keep state somewhere that is backed up and access-controlled, such as a remote backend with locking."
+    "explanation": "State is what links each resource address to a real object. With the file gone, `terraform state list` finds no state and Terraform sees three resources in the configuration that it believes do not exist, so it plans three additions. Nothing was removed from the controller: deleting state is not a rollback. Applying this plan would try to create VLANs that are already there.",
+    "fix": "Do not apply this plan. Put back the state that describes what exists: restore a copy of terraform.tfstate taken after yesterday's apply, from the file backups or the backend's version history. Then run `terraform state list` and expect three addresses, and `terraform plan` and expect no changes. Terraform's own terraform.tfstate.backup will not do: it holds the state from before the last apply, so it knows two VLANs, and a plan from it would try to create the third again. To undo the unwanted VLAN, change the configuration: remove the `guest` resource, run `terraform plan`, read that it proposes `0 to add, 0 to change, 1 to destroy`, and apply that. Keep state somewhere that is backed up and access-controlled, such as a remote backend with locking."
   }
 ]
