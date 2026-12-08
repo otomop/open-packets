@@ -252,6 +252,15 @@ export default function Shell({ children }: { children: ReactNode }) {
   const navRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  // Following a link inside the page removes that link, which would leave keyboard focus on
+  // nothing and send the next Tab back to the top. Put it on the new page's content instead.
+  const pageKey = route.path + "/" + route.parts.join("/");
+  const lastPage = useRef(pageKey);
+  useEffect(() => {
+    if (lastPage.current === pageKey) return;
+    lastPage.current = pageKey;
+    if (document.activeElement === document.body || !document.activeElement) mainRef.current?.focus({ preventScroll: true });
+  }, [pageKey]);
   const menuCloseTimer = useRef<number | null>(null);
   const pointerInMenu = useRef(false);
   const focusMenuOnOpen = useRef(false);

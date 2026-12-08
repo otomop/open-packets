@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ticketBank } from "@/lib/banks/tickets";
 import { chapterHref, href } from "@/lib/router";
 import { logActivity, update, useProgress } from "@/lib/store";
@@ -11,6 +11,7 @@ export default function Tickets({ id }: { id?: string }) {
   const [order, setOrder] = useState<number[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
   useEffect(() => { if (t) { setOrder(shuffle(t.options.map((_, i) => i))); setPicked(null); setRevealed(false); } }, [t?.id]);
   if (!t) {
     return (
@@ -29,6 +30,8 @@ export default function Tickets({ id }: { id?: string }) {
     if (picked === null) return;
     const ok = t.answer.includes(picked);
     setRevealed(true);
+    // The Diagnose button disappears with the answer; keep focus beside the worked answer.
+    card.current?.focus({ preventScroll: true });
     update((d) => { d.tickets = { ...d.tickets, [t.id]: { correct: ok, date: new Date().toISOString() } }; });
     logActivity(4);
   };
@@ -41,13 +44,14 @@ export default function Tickets({ id }: { id?: string }) {
         <div><div className="eyebrow tone-accent">Ticket {idx + 1} · {t.chapterTitle}</div><h1 className="display as-written wipe" style={{ fontSize: "clamp(36px,5vw,64px)", marginTop: 6 }}>{t.title}</h1></div>
         <div className="md"><Markdown text={t.scenario} /></div>
         <div className="exhibits">{t.exhibits.map((e, i) => <CodeBlock key={i} lang="output" title={e.title} text={e.text} />)}</div>
-        <div className="q-card">
+        <div className="q-card" ref={card} tabIndex={-1}>
+          <span role="status" style={{ position: "absolute", left: -9999 }}>{!revealed ? "" : t.answer.includes(picked!) ? "Root cause identified." : "That is not the root cause."}</span>
           <p className="q-prompt"><Inline text={t.question} /></p>
           <div className="q-options">
             {order.map((oi, pos) => {
               const isAns = t.answer.includes(oi);
               const cls = revealed ? (picked === oi && isAns ? "right" : picked === oi ? "wrong" : isAns ? "missed" : "") : picked === oi ? "sel" : "";
-              return <button key={oi} type="button" className={`opt ${cls}`} disabled={revealed} onClick={() => setPicked(oi)}><span className="letter">{LETTERS[pos]}</span><Inline text={t.options[oi]} /></button>;
+              return <button key={oi} type="button" className={`opt ${cls}`} disabled={revealed} aria-pressed={picked === oi} onClick={() => setPicked(oi)}><span className="letter">{LETTERS[pos]}</span><Inline text={t.options[oi]} /></button>;
             })}
           </div>
           {!revealed ? <div><button type="button" className="btn" disabled={picked === null} onClick={solve}>Diagnose</button></div> : (

@@ -24,6 +24,9 @@ export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, to
   const match = q.type === "match";
   const checked = useRef(state.revealed);
   useEffect(() => { checked.current = state.revealed; }, [q.id, state.revealed]);
+  const card = useRef<HTMLDivElement>(null);
+  // The question whose result was just checked here, so only a fresh result is read out.
+  const [announced, setAnnounced] = useState<string | null>(null);
   const pick = (i: number) => {
     if (state.revealed || match) return;
     onPick(multi ? (state.picked.includes(i) ? state.picked.filter((x) => x !== i) : [...state.picked, i]) : [i]);
@@ -32,6 +35,10 @@ export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, to
     if (!onCheck || checked.current || !isComplete(q, state.picked)) return;
     checked.current = true;
     onCheck();
+    // The Check button disappears with the result. Focus goes to the card, where the keys still
+    // work, instead of dropping to the top of the page.
+    card.current?.focus({ preventScroll: true });
+    setAnnounced(q.id);
   };
   const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector("dialog[open]")) return;
@@ -42,8 +49,11 @@ export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, to
     if (e.key === "Enter" && !target.closest("button, a, [role=button]") && onCheck && !state.revealed) { e.preventDefault(); check(); }
   };
   const correct = state.revealed && isCorrect(q, state.picked);
+  const answerLetters = q.answer.map((a) => LETTERS[state.order.indexOf(a)]).sort().join(", ");
+  const verdict = !state.revealed || announced !== q.id ? "" : correct ? "Correct." : match ? "Not quite." : `Not quite. The answer is ${answerLetters}.`;
   return (
-    <div className="q-card" id={anchorId} tabIndex={0} onKeyDown={onKey}>
+    <div className="q-card" id={anchorId} ref={card} tabIndex={0} onKeyDown={onKey}>
+      <span role="status" style={{ position: "absolute", left: -9999 }}>{verdict}</span>
       <div className="q-bar">
         <span className="eyebrow">{index !== undefined && total ? `Question ${index + 1} of ${total} · ` : ""}{match ? "match each item" : multi ? `choose ${q.answer.length}` : "choose one"}{q.objectives[0] ? ` · ${q.objectives[0].replace(":", " ")}` : ""}</span>
         <span className="eyebrow">{"◆".repeat(q.difficulty || 1)}<span className="dim">{"◆".repeat(3 - (q.difficulty || 1))}</span></span>
@@ -84,7 +94,7 @@ export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, to
       {!state.revealed && onCheck && <div><button type="button" className="btn" disabled={!isComplete(q, state.picked)} onClick={check}>Check answer</button></div>}
       {state.revealed && (
         <div className="explain">
-          <b style={{ color: correct ? "var(--ok)" : "var(--bad)" }}>{correct ? "Correct." : state.picked.length ? "Not quite." : "Not answered."}{!match && <> <span className="dim" style={{ fontWeight: 400 }}>Answer: {q.answer.map((a) => LETTERS[state.order.indexOf(a)]).sort().join(", ")}</span></>}</b>
+          <b style={{ color: correct ? "var(--ok)" : "var(--bad)" }}>{correct ? "Correct." : state.picked.length ? "Not quite." : "Not answered."}{!match && <> <span className="dim" style={{ fontWeight: 400 }}>Answer: {answerLetters}</span></>}</b>
           <div className="md" dangerouslySetInnerHTML={{ __html: inlineHtml(q.explanation) }} />
           {q.whyWrong && !match && (
             <div className="why">
