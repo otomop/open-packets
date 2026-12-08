@@ -10,7 +10,7 @@ Use a new Packet Tracer file and devices with default configurations. You will e
 
 The core lab, Steps 1–5, takes about 55 minutes: you work out wildcard masks, build the baseline, apply a numbered standard ACL, plan the same policy as a numbered extended list and build it as a named extended ACL, insert an exception by sequence number, and diagnose a list attached in the wrong direction, verifying each with `show access-lists` and `show ip interface`. The optional extension, Steps 6–9, adds about 40 minutes: a return-traffic filter and the limit of `established`, an `access-class` on the VTY lines, and a missing-return-rule fault with its repair.
 
-The output quoted in Steps 1–4 and 6–9 is what the 2911, the PCs and the servers print in Packet Tracer 9.0.1; other versions may word it differently, and your counters depend on how many tests you run. Packet Tracer accepts sequence numbers in named ACLs, so you can insert and delete numbered entries as shown. Step 5 was added in December 2026 and has not yet been run in Packet Tracer. The paper wildcard and numbered-list exercises added to Steps 2 and 3 in December 2026 need no simulator.
+The output quoted in Steps 1–9 is what the 2911, the PCs and the servers print in Packet Tracer 9.0.1; other versions may word it differently, and your counters depend on how many tests you run. Packet Tracer accepts sequence numbers in named ACLs, so you can insert and delete numbered entries as shown. The paper wildcard and numbered-list exercises added to Steps 2 and 3 in December 2026 need no simulator.
 
 ## Topology
 
@@ -208,7 +208,7 @@ R1# show ip interface gigabitethernet0/0
 ```
 
 :::expected
-PC-B's ping to WEB now succeeds, so the policy is no longer enforced. Outbound on G0/0 the list sees only packets leaving toward the clients, such as WEB's replies with source `10.100.20.20`. Their source is not in `10.100.10.0/24`, so they miss entries 10, 15 and 20 and match `permit ip any any`. Only entry 30's counter rises. `show ip interface gigabitethernet0/0` shows CLIENTS-IN as the outgoing access list and the inbound access list as not set. A list whose specific entries never count while traffic flows is the sign of a wrong interface or direction.
+PC-B's ping to WEB now succeeds, so the policy is no longer enforced. Outbound on G0/0 the list sees only packets leaving toward the clients, such as WEB's replies with source `10.100.20.20`. Their source is not in `10.100.10.0/24`, so they miss entries 10, 15 and 20 and match `permit ip any any`. Only entry 30's counter rises: after one ping and one page load it read `30 permit ip any any (6 match(es))`, with nothing beside entries 10, 15 and 20. The first echo of that ping may time out while ARP resolves. `show ip interface gigabitethernet0/0` prints `Outgoing access list is CLIENTS-IN` and `Inbound  access list is not set`. A list whose specific entries never count while traffic flows is the sign of a wrong interface or direction.
 :::
 
 Repair it by putting the list back on the direction in which the client requests arrive, then repeat PC-B's ping to WEB:
@@ -223,10 +223,10 @@ R1# show ip interface gigabitethernet0/0
 ```
 
 :::expected
-The inbound access list is CLIENTS-IN again and the outgoing list is not set. PC-B's ping to WEB is denied by entry 20 again, and that counter rises.
+The inbound access list is CLIENTS-IN again and the outgoing list is not set. PC-B's ping to WEB is denied by entry 20 again: the PC prints `Reply from 10.100.10.1: Destination host unreachable.` four times, and entry 20 gains four matches.
 :::
 
-This ends the core lab. Save with `copy running-config startup-config` and save the project as `acl-core.pkt` if you stop here.
+This ends the core lab. Save with `copy running-config startup-config` and save the project as `acl-core.pkt` if you stop here. When you reopen a saved project, `show access-lists` numbers CLIENTS-IN 10, 20, 30 and 40: the list is renumbered in tens when the saved configuration loads, as it is after a reload on a real router. The order of the entries and the policy are unchanged.
 
 ```state
 {"status":"Wrong direction found and fixed","tone":"ok","focus":["R"],"flows":[{"event":["R"],"wait":1.2,"tags":{"R":"CLIENTS-IN out on G0/0 · fault"}},{"path":["B","S1","R","S2","W"],"back":true,"label":"PC-B pings WEB during the fault","backTags":{"R":"Reply out G0/0 · permit 30"}},{"event":["R"],"wait":1.2,"tags":{"R":"CLIENTS-IN back in on G0/0"}},{"path":["B","S1","R"],"label":"PC-B pings WEB after the fix","stop":"R","stopText":"Deny 20 again"}],"roles":[{"node":"R","peer":"S1","text":"CLIENTS-IN in","tone":"ok"}],"chips":[{"node":"W","text":"HTTP On","tone":"ok"}],"rows":[["CLIENTS-IN out on G0/0","Policy not enforced","bad"],["Counters during fault","Only permit 30 rises","warn"],["Fix","ip access-group CLIENTS-IN in","ok"],["PC-B ping WEB","Denied again","ok"]]}
