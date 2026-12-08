@@ -43,9 +43,19 @@ export function Deck({ chapterId }: { chapterId?: string }) {
   useEffect(() => { if (card?.id !== key) { setKey(card?.id ?? null); setFlipped(false); } }, [card?.id]);
   useEffect(() => { grading.current = false; }, [card?.id, flipped]);
 
+  // Grading swaps the card for a new element and disables the grade buttons, so focus that was on
+  // either would be lost. It follows to the next card instead. Focus elsewhere is left alone.
+  const followFocus = useRef(false);
+  useEffect(() => {
+    if (!followFocus.current) return;
+    followFocus.current = false;
+    document.querySelector<HTMLElement>(".card3d")?.focus({ preventScroll: true });
+  }, [enter, card?.id]);
+
   const grade = (g: Grade) => {
     if (!card || !flipped || grading.current) return;
     grading.current = true;
+    followFocus.current = !!document.activeElement?.closest(".card3d, .grades");
     const next = schedule(p.cards[card.id], g);
     update((d) => {
       d.cards = { ...d.cards, [card.id]: next };
@@ -103,19 +113,23 @@ export function Deck({ chapterId }: { chapterId?: string }) {
       {card ? (
         <>
           <div className="deck">
-            <div key={enter} className={`card3d enter${flipped ? " flipped" : ""}`} role="button" tabIndex={0} aria-label={flipped ? "Answer shown. Press space to see the question." : "Question. Press space to reveal the answer."} onClick={() => setFlipped((f) => !f)} onKeyDown={(e) => { if (e.key === "Enter") setFlipped((f) => !f); }}>
+            <div key={enter} className={`card3d enter${flipped ? " flipped" : ""}`} role="button" tabIndex={0} aria-labelledby={flipped ? "card-side card-back-text" : "card-side card-front-text"} aria-describedby="card-hint" onClick={() => setFlipped((f) => !f)} onKeyDown={(e) => { if (e.key === "Enter") setFlipped((f) => !f); }}>
               <div className="face" aria-hidden={flipped}>
                 <div className="meta"><span>{ch ? `${String(ch.number).padStart(2, "0")} · ${ch.title}` : ""}</span><span>{p.cards[card.id] ? `rep ${p.cards[card.id].reps}` : "new"}</span></div>
-                <div className="q" dangerouslySetInnerHTML={{ __html: inlineHtml(card.front) }} />
+                <div className="q" id="card-front-text" dangerouslySetInnerHTML={{ __html: inlineHtml(card.front) }} />
                 <div className="meta"><span>space · flip</span><span>{queue.findIndex((k) => k.id === card.id) + 1} / {queue.length}</span></div>
               </div>
               <div className="face back" aria-hidden={!flipped}>
                 <div className="meta"><span>Answer</span><span>{(card.tags ?? []).join(" · ")}</span></div>
-                <div className="a" dangerouslySetInnerHTML={{ __html: inlineHtml(card.back) }} />
+                <div className="a" id="card-back-text" dangerouslySetInnerHTML={{ __html: inlineHtml(card.back) }} />
                 <div className="meta"><span>1 again · 2 hard · 3 good · 4 easy</span></div>
               </div>
             </div>
+            {/* The card's spoken name is the side that is showing, so a screen reader reads the card itself. */}
+            <span id="card-side" hidden>{flipped ? "Answer." : "Question."}</span>
+            <span id="card-hint" hidden>{flipped ? "Press space to see the question, or 1 to 4 to grade." : "Press space to reveal the answer."}</span>
           </div>
+          <span role="status" style={{ position: "absolute", left: -9999 }}>{flipped ? "Answer. " + card.back.replace(/[`*_]/g, "") : ""}</span>
           <div className="grades">
             <button type="button" disabled={!flipped} onClick={() => grade(1)}><b>Again</b><small>{iv[1]}</small></button>
             <button type="button" disabled={!flipped} onClick={() => grade(2)}><b>Hard</b><small>{iv[2]}</small></button>
