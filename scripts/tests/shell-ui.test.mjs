@@ -72,6 +72,7 @@ function harness({ navMode = "click", navCollapsed = false, mobile = false, fine
     "@/lib/store": { getProgress: () => progress, updateSettings, useProgress: selector => selector(progress) },
     "@/lib/plan": { continueChapter: () => null, daysToExam: () => null, streak: () => 0, trackLabel: () => "CCNA v2.0" },
     "@/lib/mastery": { domainMastery: () => [] },
+    "@/lib/site-search": { searchSite: () => [] },
     "@/lib/useMedia": { MOBILE_QUERY, useMedia: query => matchMedia(query).matches },
     "./ui": { Kbd: () => null },
     "./ExamDate": { ExamDateDialog: () => null },

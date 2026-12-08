@@ -9,6 +9,7 @@ import { ExamDateDialog } from "./ExamDate";
 import { MOBILE_QUERY, useMedia } from "@/lib/useMedia";
 import type { Progress } from "@/lib/types";
 import type { GlossaryEntry } from "@/lib/glossary";
+import { searchSite, type SearchHit } from "@/lib/site-search";
 
 const NAV: [string, string, string][] = [
   ["", "Today", "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"],
@@ -34,32 +35,10 @@ function Icon({ d, size = 17 }: { d: string; size?: number }) {
   return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 }
 
-interface Hit { label: string; sub: string; to: string; chapterId?: string }
+type Hit = SearchHit;
 
 function useSearch(query: string, terms: GlossaryEntry[], track: string): Hit[] {
-  return useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    const hits: Hit[] = [];
-    const topics: Hit[] = [];
-    // Definitions answer "what is X?" fastest, so up to three glossary terms lead the list: those starting with the query first.
-    const named = terms.filter((g) => g.term.toLowerCase().includes(q)).sort((a, b) => Number(b.term.toLowerCase().startsWith(q)) - Number(a.term.toLowerCase().startsWith(q))).slice(0, 3);
-    for (const g of named) hits.push({ label: g.term, sub: `Glossary · ${g.def.length > 120 ? g.def.slice(0, 117) + "…" : g.def}`, to: href("glossary", encodeURIComponent(g.term)) });
-    for (const c of chapters) {
-      if (c.title.toLowerCase().includes(q) || c.subtitle.toLowerCase().includes(q) || c.id.includes(q)) hits.push({ label: `${String(c.number).padStart(2, "0")} · ${c.title}`, sub: c.subtitle, to: href("chapter", c.id) });
-      for (const s of c.sections) if (s.id !== "intro" && s.title.toLowerCase().includes(q)) hits.push({ label: s.title, sub: `Section · ${c.title}`, to: href("chapter", c.id) + "#" + s.id, chapterId: c.id });
-      for (const d of c.commands) if (d.answer.toLowerCase().includes(q)) hits.push({ label: d.answer, sub: `Command at ${d.mode} · ${c.title}`, to: href("chapter", c.id, "drill") });
-    }
-    // Exam topics from the learner's own exam version: the other version numbers the same topics differently.
-    for (const [tag, text] of objectiveText) {
-      if (!tag.startsWith(track + ":")) continue;
-      const id = tag.slice(track.length + 1);
-      if (id.startsWith(q) || text.toLowerCase().includes(q)) topics.push({ label: `${id} — ${text}`, sub: "Exam topic · Blueprint map", to: href("blueprint") + "?topic=" + encodeURIComponent(id) });
-    }
-    // A query that is a topic number ("1.4") is asking for the topic, not for commands that happen to contain those digits.
-    const numbered = q.length > 1 && q[0] >= "0" && q[0] <= "9" && q[1] === ".";
-    return (numbered ? [...topics.slice(0, 4), ...hits] : [...hits, ...topics]).slice(0, 12);
-  }, [query, terms, track]);
+  return useMemo(() => searchSite(query, track, { terms, chapters, objectiveText, href }), [query, terms, track]);
 }
 
 function Palette({ onClose }: { onClose: () => void }) {
@@ -106,7 +85,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         <p role="status" style={{ position: "absolute", left: -9999 }}>{!q ? "" : hits.length ? `${hits.length} result${hits.length === 1 ? "" : "s"}` : "No matches"}</p>
         <ul id="palette-results" role={hits.length ? "listbox" : undefined} aria-label={hits.length ? "Results" : undefined}>
           {hits.map((h, i) => <li key={h.to + h.label} id={"palette-hit-" + i} role="option" aria-selected={i === sel} className={i === sel ? "sel" : ""} onMouseEnter={() => setSel(i)} onClick={() => go(h)}><b>{h.label}</b><small>{h.sub}</small></li>)}
-          {q && !hits.length && <li className="empty" aria-hidden="true">No matches.</li>}
+          {q && !hits.length && <li className="empty" aria-hidden="true">No matches. Try one or two words. Ports, timers and other numbers are on the Key facts page.</li>}
         </ul>
         {/* The close hint is a real button: a touch screen has no Esc key. Esc covers the keyboard, so it is not a Tab stop. */}
         <div className="palette-foot"><span className="palette-keys"><Kbd>↑↓</Kbd> move <Kbd>↵</Kbd> open</span> <button type="button" tabIndex={-1} className="palette-close" aria-label="Close search" onClick={onClose}><Kbd>esc</Kbd> close</button></div>
