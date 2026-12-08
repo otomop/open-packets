@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["2 × Catalyst 2960 (S1; S2 is needed only for the extension)", "3 × PC-PT (PC-A, PC-B, PC-C)"]
 minutes: 45
 ---
-You will watch the lesson's learn, forward and flood rules happen one frame at a time. The core lab, Steps 1–8, takes about 45 minutes: a single switch learns three hosts, floods an unknown unicast, and you work out aging, count collision and broadcast domains, and save the result. The optional extension, Steps 9–12, adds about 40 minutes: two hosts move behind a second switch, so one port learns several addresses, and then a wrong static entry breaks one host and you find and remove it. Your MAC addresses will differ from the output below, so record and use your own. Steps 1–6 and 8–12 were run in Packet Tracer 9.0.1, including the two Simulation-mode traces in Steps 3 and 5. The Simulation view in Step 11 and the Challenge were not run. Step 7 was added in December 2026 and has not yet been run in Packet Tracer.
+You will watch the lesson's learn, forward and flood rules happen one frame at a time. The core lab, Steps 1–8, takes about 45 minutes: a single switch learns three hosts, floods an unknown unicast, and you work out aging, count collision and broadcast domains, and save the result. The optional extension, Steps 9–12, adds about 40 minutes: two hosts move behind a second switch, so one port learns several addresses, and then a wrong static entry breaks one host and you find and remove it. Your MAC addresses will differ from the output below, so record and use your own. Steps 1–6 and 8–12 and the Challenge were run in Packet Tracer 9.0.1, including the Simulation-mode traces in Steps 3, 5 and 11 and in the Challenge. The Challenge's final restore was not repeated. Step 7 is answered on paper.
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -378,6 +378,8 @@ ping 192.168.90.30
 S1 now believes B is on Fa0/1. A frame from A to B arrives on Fa0/1 with a destination mapped to that same port, so S1 filters it instead of forwarding it toward S2. The ping from A to B fails while the ping from A to C still works. Clearing dynamic entries does not help because the entry is static.
 
 In Packet Tracer, the first `show mac address-table` lists B's MAC as `STATIC` on `Fa0/1`, and B's dynamic row on Fa0/24 has already gone. After the clear, the static row is the only row left. The ping to B prints `Request timed out.` four times, and the ping to C gets four replies.
+
+In Simulation mode, A's ARP request still reaches B and B's ARP reply still reaches A, because neither frame is addressed to B's MAC. The echo request then stops at S1. Click its envelope on S1 and step through the layers: the PDU information reads `The Switch drops the frame because outgoing port and incoming port are the same.` No event follows until A sends its next echo request about six seconds later.
 :::
 
 ```state
@@ -459,6 +461,8 @@ S2# clear mac address-table dynamic
 B's first unicast request teaches B on S2 Fa0/2. C is unknown there, so its copy leaves the only other connected forwarding host path, Fa0/24. S1 learns B on Fa0/24 and floods the still-unknown C destination toward A on Fa0/1 and C on Fa0/5. The Ethernet destination remains C's unicast MAC.
 
 C's reply teaches C on S1 Fa0/5 and follows the known B path through Fa0/24. S2 now receives C's source frame on its Fa0/24 and learns C there before forwarding to B on Fa0/2. Unlike the earlier same-switch B/C exchange, this reply crosses the inter-switch link, so both switches can learn C.
+
+In the Packet Tracer run the Simulation view showed exactly this: one copy from S2 to S1, two copies from S1 to A and C, then C's reply to S1, to S2 and to B, with no copy to A. Afterwards `show mac address-table` on S1 listed B on Fa0/24 and C on Fa0/5, and S2 listed B on Fa0/2 and C on Fa0/24.
 
 To restore the baseline, move C back to S2 Fa0/3, wait for forwarding, generate traffic from C toward A, and verify the learned path and both client pings. Save the challenge separately or save only after restoring the original layout.
 :::
