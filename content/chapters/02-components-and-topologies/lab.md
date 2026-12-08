@@ -8,7 +8,7 @@ Practice revised December 2026. If you completed an earlier version, repeat the 
 
 Build an office LAN and prove that its switch and server do different jobs. Then investigate a web-service failure while the same network still carries ping traffic. Finish with design worksheets: choose devices for an expansion, trace and count paths in campus, data-center and WAN plans, place services on premises or in the cloud, and diagnose a PoE switch from its output.
 
-Chapter 01 already followed traffic through a router. Here the practical setup stays on one LAN so you can concentrate on device roles. The design worksheets extend those roles to a campus, WAN and wireless expansion without requiring their later configuration commands. All nine steps are the core and take about 45 minutes: about 20 in Packet Tracer (Steps 1–4 and 9) and 25 on paper (Steps 5–8). There is no extension.
+Chapter 01 already followed traffic through a router. Here the practical setup stays on one LAN so you can concentrate on device roles. The design worksheets extend those roles to a campus, WAN and wireless expansion without requiring their later configuration commands. All nine steps are the core and take about 45 minutes: about 20 in Packet Tracer (Steps 1–4 and 9) and 25 on paper (Steps 5–8). There is no extension. The Packet Tracer steps and the Challenge were run in Packet Tracer 9.0.1, and the messages quoted are what it showed.
 
 ## Topology
 
@@ -28,13 +28,13 @@ Start a new Packet Tracer file. Use a 2960, PC-PT and Server-PT. The switches in
 | PC-A | 192.0.2.10 | 255.255.255.0 | Leave blank |
 | Server-A | 192.0.2.20 | 255.255.255.0 | Leave blank |
 
-Both endpoints share the supplied local subnet. There is no router, Internet path, DNS service or DHCP requirement. Use the numeric server address in each test.
+Both endpoints share the supplied local subnet. There is no router, Internet path, DNS service or DHCP requirement. Use the numeric server address in each test. Packet Tracer shows `0.0.0.0` in an unused Default Gateway or DNS Server field; leave it.
 
 ## Step 1: Build and document the office LAN
 
 Place, label and cable the three devices. On each endpoint, use **Desktop → IP Configuration → Static** and enter its row from the table. Read it back before continuing.
 
-Open SW1's CLI, decline the initial configuration dialog if offered, and name the switch. `description` attaches a label to an interface so that anyone reading the configuration can see what should be plugged in there. It changes nothing about how the port forwards. `show interfaces status`, from this chapter's "Reading the output" section, then lists every port with its description and link state.
+Open SW1's CLI, decline the initial configuration dialog if offered (the 2960 in Packet Tracer 9.0.1 does not offer it), and name the switch. If the prompt already reads `Switch(config)#`, the Config tab entered the first two commands for you when you set the display name; continue from `hostname SW1`. `description` attaches a label to an interface so that anyone reading the configuration can see what should be plugged in there. It changes nothing about how the port forwards. `show interfaces status`, from this chapter's "Reading the output" section, then lists every port with its description and link state.
 
 ```ios SW1
 Switch> enable
@@ -50,7 +50,7 @@ SW1# show interfaces status
 ```
 
 :::expected
-The two ports reach `connected` after initialization. If the compact command is unavailable, use `show interfaces fastethernet0/1` and `show interfaces fastethernet0/2`. Match the real cable endpoints to the descriptions rather than treating a description as proof.
+The two ports reach `connected` after initialization: the row for `Fa0/1` shows Name `PC-A` and the row for `Fa0/2` shows `Server-A`, each with `connected`, VLAN `1`, `a-full` and `a-100`. Every other port reads `notconnect`. The list is longer than one screen: press Space for the rest or `q` to stop. If the compact command is unavailable in your version, use `show interfaces fastethernet0/1` and `show interfaces fastethernet0/2`. Match the real cable endpoints to the descriptions rather than treating a description as proof.
 :::
 
 ```state
@@ -59,7 +59,7 @@ The two ports reach `connected` after initialization. If the compact command is 
 
 ## Step 2: Establish two different baseline tests
 
-On Server-A, open **Services → HTTP** and set **HTTP On**. In the same window, edit **index.html**, change one short line of text to **Office service baseline**, and save the page. Seeing your own text in the browser later proves the reply came from this server.
+On Server-A, open **Services → HTTP** and check that **HTTP** is **On**; it is by default. In the file list, click **(edit)** beside **index.html**. Replace the line that begins `<hr>Welcome to Cisco Packet Tracer` with `<hr>Office service baseline`, click **Save**, and answer **Yes** when asked whether to overwrite the file. Seeing your own text in the browser later proves the reply came from this server.
 
 On PC-A's **Desktop → Command Prompt**, run:
 
@@ -70,7 +70,7 @@ ping 192.0.2.20
 Repeat once if the first attempt loses an initial request while the topology becomes ready. Then use **Desktop → Web Browser** and visit **http://192.0.2.20**. Record the visible page text. Save the project as **02-office-baseline.pkt**.
 
 :::expected
-The repeated ping receives replies and the browser obtains the page. Ping tests this ICMP exchange; the browser tests the HTTP service. The path for both is PC-A → SW1 → Server-A. Server-A is an endpoint supplying a service, while SW1 forwards the local frames.
+The repeated ping receives four replies with `TTL=128`, and the browser obtains the page: the heading Cisco Packet Tracer with your line, Office service baseline, under it. Ping tests this ICMP exchange; the browser tests the HTTP service. The path for both is PC-A → SW1 → Server-A. Server-A is an endpoint supplying a service, while SW1 forwards the local frames.
 :::
 
 ```state
@@ -79,12 +79,14 @@ The repeated ping receives replies and the browser obtains the page. Ping tests 
 
 ## Step 3: Stop the service and collect evidence
 
-On Server-A, change **Services → HTTP → Off**. Keep its power, Ethernet connection and address unchanged. On PC-A, repeat the same ping. Close and reopen the Web Browser and request **http://192.0.2.20** again.
+On Server-A, change **Services → HTTP → Off**. Leave **HTTPS**, beside it, as it is. Keep its power, Ethernet connection and address unchanged. On PC-A, repeat the same ping. Close and reopen the Web Browser and request **http://192.0.2.20** again.
 
-Leave HTTP off while you record the results. If the browser still shows the old page, that is a page it kept, not a new response: request the address again, or watch the new request in Simulation mode.
+Leave HTTP off while you record the results. In Packet Tracer 9.0.1 a browser window left open keeps showing the page it already loaded, and a reopened one starts empty. If the browser still shows the old page, that is a page it kept, not a new response: request the address again, or watch the new request in Simulation mode.
 
 :::expected
-New pings still receive replies, while a fresh HTTP request gets an error or a timeout; the exact message depends on the simulator version. The network path is the same for both tests, so the path is not the fault. The evidence that identifies the cause is the server's own HTTP setting: Off.
+New pings still receive replies, while a fresh HTTP request fails: Packet Tracer 9.0.1's browser shows `Server Reset Connection`. Other versions may word the error differently or time out. The network path is the same for both tests, so the path is not the fault. The evidence that identifies the cause is the server's own HTTP setting: Off.
+
+HTTPS is a separate service with its own switch. While it stays On, `https://192.0.2.20` still returns the page although `http://192.0.2.20` fails: one server, one path, two services in different states.
 
 If your version does not show a clear failure, use these supplied observations for the written record: ICMP replies arrive; a new HTTP request gets no response; the server's HTTP setting is Off.
 :::
@@ -98,7 +100,7 @@ If your version does not show a clear failure, use these supplied observations f
 On Server-A, return HTTP to **On**. Close and reopen PC-A’s browser, request **http://192.0.2.20**, and compare the page with your baseline. Repeat the ping.
 
 :::expected
-Both tests work again. Your explanation identifies the stopped HTTP service and the evidence for it. Changing the switch's address, replacing the cable or introducing a router would not have restored the service setting.
+Both tests work again, and the page shows Office service baseline as before. Your explanation identifies the stopped HTTP service and the evidence for it. Changing the switch's address, replacing the cable or introducing a router would not have restored the service setting.
 :::
 
 ```state
@@ -244,7 +246,7 @@ Save the switch's configuration:
 SW1# copy running-config startup-config
 ```
 
-Accept the destination filename with Enter and wait for completion. Save **02-components-complete.pkt** with HTTP enabled. Keep your baseline, failure and recovery observations together.
+Accept the destination filename with Enter and wait for `[OK]`. Save **02-components-complete.pkt** with HTTP enabled. Keep your baseline, failure and recovery observations together.
 
 :::expected
 The final file contains the restored service, and the notes distinguish three kinds of evidence: port state, an ICMP exchange and an HTTP response. The architecture worksheet names the roles and shows where each remaining or missing path goes.
@@ -260,7 +262,7 @@ The final file contains the restored service, and the notes distinguish three ki
 |---|---|
 | Neither ping nor HTTP works | Inspect endpoint address/mask entries, cable endpoints, power and port states before focusing on HTTP. |
 | Ping works but a fresh page request fails | Read the actual HTTP setting and numeric URL; a ping result does not prove application availability. |
-| An old page remains after HTTP is off | Request a fresh URL and inspect events if supported; record the simulator limitation if no new response can be distinguished. |
+| An old page remains after HTTP is off | Close and reopen the Web Browser and request the URL again; a window left open keeps the page it already loaded. |
 | A diagram looks redundant | Trace the actual surviving connections and identify shared dependencies. Do not infer redundancy from two lines alone. |
 | An AP allocation does not fit | Check per-port capability and remaining total budget separately, using the same source-side units. |
 
@@ -273,5 +275,7 @@ Without changing the configuration, predict which tests would fail for both clie
 :::solution
 PC-B reaches the server locally through SW1. With HTTP stopped but the host/network otherwise working, both clients can still receive ping replies but cannot obtain new HTTP responses. With Server-A powered off, neither client receives ping replies or new HTTP responses from it.
 
-A complete answer gives the two predictions and checks the server's actual service/power state. An unknown host's failed ping alone would not prove that it was powered off. Leave the server powered on with HTTP On, verify both clients, and save a separate challenge file.
+A complete answer gives the two predictions and checks the server's actual service/power state. An unknown host's failed ping alone would not prove that it was powered off.
+
+In the Packet Tracer run the two cases looked different on every test. With only HTTP stopped, the ping was answered and the browser showed `Server Reset Connection`. With Server-A powered off (the power button is on its **Physical** tab), the link to SW1 turned red, the ping printed `Request timed out.` four times and the browser showed `Request Timeout`. Powered on again, the server kept its address, its HTTP setting and the edited page, and answered within a minute, once the switch port had finished initializing. Leave the server powered on with HTTP On, verify both clients, and save a separate challenge file.
 :::
