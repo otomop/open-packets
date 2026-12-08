@@ -69,5 +69,41 @@
     ],
     "explanation": "Security completed, but the controller uplink does not allow the client VLAN. DHCP requests and replies for VLAN 10 cannot cross that link, and the wired test shows the VLAN 10 service itself works.",
     "fix": "Add the client VLAN to the lab switch trunk without removing management:\n\n```ios\nSW1# configure terminal\nSW1(config)# interface fastethernet0/24\nSW1(config-if)# switchport trunk allowed vlan add 10\nSW1(config-if)# end\nSW1# show interfaces trunk\n```\n\nConfirm 10,99 are allowed, active and forwarding. Have the client request a fresh lease, then verify a 10.0.10.x/24 address, gateway and server access. Retest controller management."
+  },
+  {
+    "id": "wireless-security-config-t03",
+    "title": "One tablet cannot rejoin after the passphrase was changed",
+    "objectives": [
+      "v1:2.9",
+      "v1:5.10",
+      "v2:1.5.c"
+    ],
+    "scenario": "The passphrase of the WPA2-Personal WLAN CCNA-Lab was changed yesterday. Every other client joined with the new passphrase and works. One tablet sees the SSID and tries to join, then drops back to its list of networks. Its status screen still shows the address 10.0.20.57 from an earlier lease, so its owner reports a network fault, not a Wi-Fi one. The controller's record for the tablet is below.",
+    "exhibits": [
+      {
+        "title": "AireOS client record for the tablet (abbreviated)",
+        "text": "Client State                 Associated\nWireless LAN ID              2\nPolicy Manager State         8021X_REQD\nIP Address                   Unknown\nInterface / VLAN             users / 20"
+      },
+      {
+        "title": "WLAN 2, Security → Layer 2",
+        "text": "WPA2 Policy: enabled, AES\nAuthentication Key Management: PSK enabled, 802.1X disabled"
+      },
+      {
+        "title": "Tablet: saved network CCNA-Lab",
+        "text": "Security: WPA2-Personal\nProfile saved: 14 days ago"
+      }
+    ],
+    "question": "At which stage is the tablet failing, and why?",
+    "options": [
+      "At addressing: the DHCP scope for VLAN 20 has no free address for it.",
+      "At the four-way handshake: its saved profile still holds the old passphrase.",
+      "At the uplink: VLAN 20 is missing from the trunk to the controller.",
+      "At key management: the WLAN expects an 802.1X login that the tablet cannot give."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "`8021X_REQD` on a PSK WLAN means the four-way handshake has not finished, which is the stage before any address is requested. The tablet's profile was saved before the change, so it proves knowledge of the old passphrase and the handshake fails. Other clients join, which clears the WLAN's settings, its VLAN and DHCP. The address on the tablet's screen is left over from an earlier lease; the controller lists none.",
+    "fix": "On the tablet, forget the saved CCNA-Lab network, join again and enter the current passphrase. On the controller, expect the client's Policy Manager State to pass through `DHCP_REQD` to `RUN`, with an address in VLAN 20. Then renew the lease on the tablet and ping its gateway and a known server: an address shown on the screen proves nothing until today's join has succeeded."
   }
 ]

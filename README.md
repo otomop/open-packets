@@ -50,7 +50,7 @@ There is no account and no server. Your progress is saved in your browser, and y
 | **Placement test** | One question per chapter for people who already work with networks. It ends with two lists: chapters to study, and chapters to check and skim | One per chapter |
 | **Flashcards** | Spaced repetition: grade each card and it returns when you are about to forget it | 1,252 cards |
 | **Command drill** | Type the IOS command for a task, with the prompt and mode shown | 278 drills |
-| **Tickets** | Troubleshooting scenarios: read the evidence, then name the cause | 121 tickets |
+| **Tickets** | Troubleshooting scenarios: read the evidence, then name the cause | 125 tickets |
 | **Subnetting trainer** | Generated IPv4 and IPv6 problems with a worked walkthrough for each | Unlimited |
 | **Key facts** | The must-know timers, ports, defaults and commands from every lesson on one printable page | One page |
 | **Glossary** | Every term in a sentence or two, linked to the chapter that teaches it, and included in the site search | 703 terms |

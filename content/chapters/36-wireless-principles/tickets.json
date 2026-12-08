@@ -60,5 +60,32 @@
     ],
     "explanation": "WPA3-Personal authenticates with SAE, and this laptop's driver does not support SAE. CCMP and PMF support do not help, and 802.11ac is unrelated.",
     "fix": "Update the laptop's OS or wireless driver to one with WPA3 support, or replace the adapter. If it must stay, let the WLAN accept WPA2-Personal on 2.4 or 5 GHz, with WPA2-level protection. WPA2 cannot be used on 6 GHz."
+  },
+  {
+    "id": "wireless-principles-t03",
+    "title": "More AP power did not cure the scanners at the end of the aisle",
+    "objectives": [
+      "v1:1.11.c",
+      "v2:1.5.b"
+    ],
+    "scenario": "Handheld scanners at the far end of a warehouse aisle show a usable signal from the AP, yet their uploads fail and are sent again. Last week a technician raised the AP's 5 GHz transmit power to cure it, and nothing improved. No other AP and no non-Wi-Fi device uses the channel, channel utilization is low, and the noise floor is -95 dBm at both ends. The readings were taken at the same spot before and after the change.",
+    "exhibits": [
+      {
+        "title": "Readings at the aisle end",
+        "text": "                                 Before      After\nAP transmit power                14 dBm      20 dBm\nScanner transmit power           12 dBm      12 dBm\nAP signal measured at scanner    -72 dBm     -66 dBm\nScanner signal measured at AP    -86 dBm     -86 dBm\nUplink retry rate                41%         40%"
+      }
+    ],
+    "question": "Why did the power increase change nothing?",
+    "options": [
+      "Only the AP-to-scanner direction gained signal; the AP hears the scanner no better than before.",
+      "The louder AP now interferes with itself on the same channel and fills the airtime.",
+      "A stronger signal forces the scanners to a slower data rate, which cancels the gain.",
+      "The extra power moved the AP onto a channel that overlaps its old one."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Transmit power helps only what the AP sends. The scanner now hears the AP 6 dB better, but the scanner's own transmitter is unchanged, so its signal still reaches the AP at -86 dBm: an SNR of 9 dB over a -95 dBm noise floor, far too little. Uploads travel in that direction, so the retries stay. Transmit power does not change the channel, and low utilization rules out a lack of airtime.",
+    "fix": "Return the AP to its planned power, then close the gap in the direction that fails: move the AP, or add one, nearer the aisle end, so that an AP hears the scanners well. Measure both directions again from the same spot, the AP's signal at the scanner and the scanner's signal at the AP, and expect the uplink retry rate to fall. A site survey measures coverage in both directions for this reason."
   }
 ]

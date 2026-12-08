@@ -60,5 +60,40 @@
     ],
     "explanation": "The subnet spans .192–.223, so .192 is the network address and R1 owns .193. PC-B’s own .194 address and /27 mask are valid. Local pings do not test the gateway field, so the working ping to .193 proves nothing about it.",
     "fix": "Set PC-B’s default gateway to `192.168.44.193`. Keep address `192.168.44.194` and mask `255.255.255.224`. Retest PC-C and `192.168.44.130`. Do not widen the mask or duplicate R1’s address."
+  },
+  {
+    "id": "ipv4-addressing-t03",
+    "title": "The new LAN interface comes up without an address",
+    "objectives": [
+      "v1:1.6",
+      "v2:1.3"
+    ],
+    "scenario": "R1 already serves LAN-A on Gi0/0 and LAN-B on Gi0/1. An engineer adds LAN-C on Gi0/2 from a handwritten plan, enters the commands below and moves on. Hosts on LAN-C, set to gateway 192.168.44.161, cannot ping that gateway. The cabling is correct and Gi0/2 is up/up.",
+    "exhibits": [
+      {
+        "title": "Console history",
+        "text": "R1(config)# interface gigabitethernet0/2\nR1(config-if)# ip address 192.168.44.161 255.255.255.224\n% 192.168.44.160 overlaps with GigabitEthernet0/0\nR1(config-if)# no shutdown\nR1(config-if)# end"
+      },
+      {
+        "title": "R1# show ip interface brief",
+        "text": "Interface              IP-Address      OK? Method Status                Protocol\nGigabitEthernet0/0     192.168.44.129  YES manual up                    up\nGigabitEthernet0/1     192.168.44.193  YES manual up                    up\nGigabitEthernet0/2     unassigned      YES unset  up                    up"
+      },
+      {
+        "title": "R1# show ip route connected — C lines",
+        "text": "C        192.168.44.128/26 is directly connected, GigabitEthernet0/0\nC        192.168.44.192/27 is directly connected, GigabitEthernet0/1"
+      }
+    ],
+    "question": "Why does Gi0/2 have no address?",
+    "options": [
+      "The address was entered before no shutdown, and IOS discards an address given to a port that is down.",
+      "192.168.44.161 is the network address of its /27, which a router interface cannot use.",
+      "The planned /27, .160 to .191, lies inside LAN-A’s /26, so IOS rejected the command.",
+      "R1 already has two connected subnets of 192.168.44.0, the most that one /24 can be divided into."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "LAN-A is 192.168.44.128/26, which runs from .128 to .191. The planned /27 for LAN-C, .160 to .191, sits wholly inside it. IOS refuses to give two interfaces ranges that share addresses, prints the overlap message and leaves the interface as it was, here with no address. The order of `ip address` and `no shutdown` does not matter, and .161 is an ordinary host address of that /27.",
+    "fix": "Choose a block that no interface uses. With .128/26 and .192/27 taken, 192.168.44.224/27 is free:\n\n```ios R1\nR1# configure terminal\nR1(config)# interface gigabitethernet0/2\nR1(config-if)# ip address 192.168.44.225 255.255.255.224\nR1(config-if)# end\nR1# show ip interface brief\nR1# show ip route connected\n```\nExpect Gi0/2 to list 192.168.44.225 and a new `C` line for 192.168.44.224/27. Readdress the LAN-C hosts into .226 to .254 with gateway .225, correct the written plan, and save. Read an error line before typing the next command: the prompt returns either way."
   }
 ]

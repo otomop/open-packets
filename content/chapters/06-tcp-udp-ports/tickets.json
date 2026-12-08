@@ -58,5 +58,35 @@
     ],
     "explanation": "PC-A sends DNS queries to an address with no DNS server, while HTTP by IP address already works. Point PC-A at the real resolver. The A record and HTTP port are separate services, and a gateway cannot create a missing on-link resolver.",
     "fix": "Open PC-A Desktop → IP Configuration, set DNS Server to 192.168.40.20, and run nslookup www.lab.test. Confirm the returned address, open http://www.lab.test and save the topology. Leave the server IP, mask and HTTP service unchanged."
+  },
+  {
+    "id": "tcp-udp-ports-t03",
+    "title": "An upload stops partway while the connection stays open",
+    "objectives": [
+      "v1:1.5"
+    ],
+    "scenario": "PC-A 192.168.40.10 uploads a large file to a web application on SRV1 192.168.40.20. The upload begins quickly and then stops making progress. Pings between the two hosts succeed throughout with no loss, and the switch port counters are clean. A capture on PC-A shows the segments SRV1 sent just before and during the stall.",
+    "exhibits": [
+      {
+        "title": "PC-A: netstat -an — excerpt",
+        "text": "Proto  Local Address          Foreign Address        State\nTCP    192.168.40.10:51620    192.168.40.20:80       ESTABLISHED"
+      },
+      {
+        "title": "Segments from SRV1 in the capture",
+        "text": "192.168.40.20:80 -> 192.168.40.10:51620  ACK  Ack=48001  Win=8192\n192.168.40.20:80 -> 192.168.40.10:51620  ACK  Ack=56193  Win=0\n192.168.40.20:80 -> 192.168.40.10:51620  ACK  Ack=56193  Win=0\n192.168.40.20:80 -> 192.168.40.10:51620  ACK  Ack=56193  Win=0"
+      }
+    ],
+    "question": "What is holding the upload?",
+    "options": [
+      "Segments are being lost on the path, so PC-A is waiting to retransmit them.",
+      "SRV1 has closed the connection, and PC-A has not yet noticed.",
+      "The sender’s congestion limit has dropped to zero because of heavy loss on the LAN.",
+      "SRV1 advertises a zero window, so PC-A must wait until the server can accept more data."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "SRV1 acknowledged every byte up to 56192: the last window of 8,192 bytes from byte 48001 was filled exactly, so nothing was lost. Its acknowledgments then advertise a window of 0, which is flow control: the receiver’s buffer is full because the application on SRV1 is not reading it. PC-A stops sending and probes the window from time to time, and the connection stays ESTABLISHED.",
+    "fix": "Nothing on the network needs changing. Look at SRV1: the application that should be reading the upload, and the resources it depends on, such as a full or slow disk. When the application reads again, SRV1 advertises a window above zero and PC-A resumes without a new connection. Confirm with a fresh capture that the window opens and the acknowledgment number moves on from 56193."
   }
 ]
