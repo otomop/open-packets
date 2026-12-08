@@ -60,7 +60,20 @@ function Palette({ onClose }: { onClose: () => void }) {
   const [terms, setTerms] = useState<GlossaryEntry[]>([]);
   const hits = useSearch(q, terms);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), []);
+  // Whatever had focus when search opened gets it back on close, so a keyboard user is not dropped at the top of the page.
+  const opener = useRef<Element | null>(document.activeElement);
+  const movedByKey = useRef(false);
+  useEffect(() => {
+    input.current?.focus();
+    const from = opener.current;
+    return () => { if (from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true }); };
+  }, []);
+  // Keep the highlighted result in view when the arrow keys move past the visible part of the list.
+  useEffect(() => {
+    if (!movedByKey.current) return;
+    movedByKey.current = false;
+    document.getElementById("palette-hit-" + sel)?.scrollIntoView({ block: "nearest" });
+  }, [sel]);
   // The glossary loads when search first opens, so it stays out of the first page load.
   useEffect(() => { let live = true; import("@/lib/glossary").then((m) => { if (live) setTerms(m.default); }, () => {}); return () => { live = false; }; }, []);
   const go = (h: Hit) => {
@@ -71,17 +84,21 @@ function Palette({ onClose }: { onClose: () => void }) {
   };
   return (
     <div className="palette-backdrop" onMouseDown={onClose}>
-      <div className="palette" role="dialog" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
-        <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} placeholder="Search terms, chapters, sections, commands, objectives…"
+      <div className="palette" role="dialog" aria-modal="true" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
+        <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); document.getElementById("palette-results")?.scrollTo({ top: 0 }); }} placeholder="Search terms, chapters, sections, commands, objectives…"
+          role="combobox" aria-label="Search the course" aria-autocomplete="list" aria-expanded={hits.length > 0} aria-controls="palette-results" aria-activedescendant={hits[sel] ? "palette-hit-" + sel : undefined}
           onKeyDown={(e) => {
-            if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(hits.length - 1, s + 1)); }
-            if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
+            if (e.key === "ArrowDown") { e.preventDefault(); movedByKey.current = true; setSel((s) => Math.min(hits.length - 1, s + 1)); }
+            if (e.key === "ArrowUp") { e.preventDefault(); movedByKey.current = true; setSel((s) => Math.max(0, s - 1)); }
+            // The field is the only stop inside the dialog, so Tab stays here instead of reaching the page behind.
+            if (e.key === "Tab") e.preventDefault();
             if (e.key === "Enter" && hits[sel]) go(hits[sel]);
             if (e.key === "Escape") onClose();
           }} />
-        <ul>
-          {hits.map((h, i) => <li key={h.to + h.label} className={i === sel ? "sel" : ""} onMouseEnter={() => setSel(i)} onClick={() => go(h)}><b>{h.label}</b><small>{h.sub}</small></li>)}
-          {q && !hits.length && <li className="empty">No matches.</li>}
+        <p role="status" style={{ position: "absolute", left: -9999 }}>{!q ? "" : hits.length ? `${hits.length} result${hits.length === 1 ? "" : "s"}` : "No matches"}</p>
+        <ul id="palette-results" role={hits.length ? "listbox" : undefined} aria-label={hits.length ? "Results" : undefined}>
+          {hits.map((h, i) => <li key={h.to + h.label} id={"palette-hit-" + i} role="option" aria-selected={i === sel} className={i === sel ? "sel" : ""} onMouseEnter={() => setSel(i)} onClick={() => go(h)}><b>{h.label}</b><small>{h.sub}</small></li>)}
+          {q && !hits.length && <li className="empty" aria-hidden="true">No matches.</li>}
         </ul>
         <div className="palette-foot"><Kbd>↑↓</Kbd> move <Kbd>↵</Kbd> open <Kbd>esc</Kbd> close</div>
       </div>
@@ -424,8 +441,8 @@ export default function Shell({ children }: { children: ReactNode }) {
       {palette && <Palette onClose={() => setPalette(false)} />}
       {help && (
         <div className="palette-backdrop" onMouseDown={() => setHelp(false)}>
-          <div className="palette help" onMouseDown={(e) => e.stopPropagation()}>
-            <h3>Keyboard</h3>
+          <div className="palette help" role="dialog" aria-modal="true" aria-labelledby="keyboard-help-title" onMouseDown={(e) => e.stopPropagation()}>
+            <h3 id="keyboard-help-title">Keyboard</h3>
             <dl>
               <dt><Kbd>/</Kbd></dt><dd>Search</dd>
               <dt><Kbd>m</Kbd></dt><dd>Show or hide the side menu</dd>
