@@ -66,7 +66,7 @@ The independent challenge at the end is a separate exercise outside the 345 minu
 | SW1 / SW2 VLAN 99 | `10.10.99.11/24` / `10.10.99.12/24` | `ip default-gateway 10.10.99.1` |
 | PC-STAFF / PC-GUEST | DHCP from R1 | candidate leases `.50–.254`; DNS `198.51.100.10` |
 
-These are isolated teaching addresses, not Internet endpoints. The simulated ISP has no route to private branch networks. Use the actual DHCP leases in all client tests. Device outputs below show what to expect. Steps 1–19 were run in Packet Tracer 9.0.1; the few places where its command set differs from real IOS are pointed out where they occur. Steps 20, 21 and 22 were added in December 2026 and have not yet been run in Packet Tracer.
+These are isolated teaching addresses, not Internet endpoints. The simulated ISP has no route to private branch networks. Use the actual DHCP leases in all client tests. Device outputs below show what to expect. Steps 1–22 were run in Packet Tracer 9.0.1; the few places where it differs from real IOS are pointed out where they occur.
 
 
 ## Step 1 — Inventory, cable and prepare the external service
@@ -828,7 +828,7 @@ SW2(config)# end
 Work the chapter's method in your notebook: state the failed requirement as a test, find the closest test that behaves as designed, split the path, check one layer at a time from the bottom, change one thing, then repeat the Step 7 guest tests.
 
 :::solution Diagnosis for ticket 1
-The failed requirement is "a new guest ping to staff is denied". Start at the guest PC: `ipconfig /all` shows a lease in `10.10.10.50–254` with gateway `10.10.10.1`, a staff address. R1's `show ip dhcp binding` lists PC-GUEST's MAC address in the staff range. So the guest is no longer a guest at Layer 3, and GUEST-IN on G0/0.20 never sees its packets.
+The failed requirement is "a new guest ping to staff is denied". Start at the guest PC: `ipconfig /all` shows a lease in `10.10.10.50–254` with gateway `10.10.10.1`, a staff address (`10.10.10.51` in the Packet Tracer run). Its ping to PC-STAFF is answered with `TTL=128`: no router lowered the TTL, so the two PCs are now in one subnet. R1's `show ip dhcp binding` lists PC-GUEST's MAC address in the staff range. So the guest is no longer a guest at Layer 3, and GUEST-IN on G0/0.20 never sees its packets.
 
 Go down one layer to the guest's switch port. On SW2, `show vlan brief` lists Fa0/2 in VLAN 10, not 20, and `show running-config` shows `switchport access vlan 10` under `interface FastEthernet0/2`. The cause is the wrong access VLAN on the guest port. The descriptions, the banner and password encryption are harmless.
 
@@ -842,7 +842,7 @@ SW2(config-if)# end
 SW2# show vlan brief
 ```
 
-PC-GUEST gets a lease in `10.10.20.50–254` again. Its ping to staff fails and line 40's counter rises, staff's ping to the guest succeeds, and the guest's external page loads. A requirement that "works too well" is a failure too: the external page loading hid the fault from the user.
+After `ipconfig /renew`, PC-GUEST gets a lease in `10.10.20.50–254` again. Its ping to staff prints `Reply from 10.10.20.1: Destination host unreachable.` four times and line 40's counter rises, staff's ping to the guest succeeds, and the guest's external page loads. A requirement that "works too well" is a failure too: the external page loading hid the fault from the user.
 :::
 
 ```state
@@ -860,8 +860,8 @@ R2(config)# service password-encryption
 R2(config)# interface gigabitethernet0/2
 R2(config-if)# description HQ server LAN
 R2(config-if)# exit
-R2(config)# no ip route 0.0.0.0 0.0.0.0 203.0.113.2
 R2(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.20
+R2(config)# no ip route 0.0.0.0 0.0.0.0 203.0.113.2
 R2(config)# interface gigabitethernet0/1
 R2(config-if)# description ISP uplink
 R2(config-if)# end
@@ -873,21 +873,23 @@ R2(config-if)# end
 Work the same method and record each command and what it rules out.
 
 :::solution Diagnosis for ticket 2
-The failed test is "staff to SRV-REMOTE over HTTP". The closest working test is "staff to SRV-HQ", which proves Layer 2, the gateway, OSPF and R2's inside interface. Look beyond R2's inside.
+The failed test is "staff to SRV-REMOTE over HTTP": the browser shows `Request Timeout`, and a ping to `198.51.100.10` prints `Request timed out.` four times. No router is refusing the packets; they leave and nothing comes back. The closest working test is "staff to SRV-HQ", which proves Layer 2, the gateway, OSPF and R2's inside interface. Look beyond R2's inside.
 
-R1 still has `O*E2 0.0.0.0/0` via `10.255.12.2`, because R2 still has a default route to originate. On R2, `show ip route` shows `S* 0.0.0.0/0 [1/0] via 203.0.113.20`. That address is on R2's connected `203.0.113.0/24`, so IOS installs the route, but no device owns it. `ping 203.0.113.2` from R2 succeeds and `ping 203.0.113.20` fails, and `show ip arp` has no MAC address for `.20` (real IOS may list it briefly as `Incomplete`). Translations can still appear in `show ip nat translations`, because R2 translates a packet after the routing decision; an entry proves translation, not delivery. DNS fails for the same reason, because the DNS server is also `198.51.100.10`.
+R1 still has `O*E2 0.0.0.0/0` via `10.255.12.2`, because R2 still has a default route to originate. On R2, `show ip route` shows `S* 0.0.0.0/0 [1/0] via 203.0.113.20`. That address is on R2's connected `203.0.113.0/24`, so IOS installs the route, but no device owns it. `ping 203.0.113.2` from R2 succeeds and `ping 203.0.113.20` fails, and `show ip arp` has no line for `.20` (real IOS may list it briefly as `Incomplete`). Translations still appear in `show ip nat translations`, such as `tcp 203.0.113.1:1025 10.10.10.50:1025 198.51.100.10:80 198.51.100.10:80`, because R2 translates a packet after the routing decision; an entry proves translation, not delivery. DNS fails for the same reason, because the DNS server is also `198.51.100.10`.
 
 The cause is the wrong next hop on R2's static default route. Repair it:
 
 ```ios R2
 R2# configure terminal
-R2(config)# no ip route 0.0.0.0 0.0.0.0 203.0.113.20
 R2(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.2
+R2(config)# no ip route 0.0.0.0 0.0.0.0 203.0.113.20
 R2(config)# end
 R2# show ip route static
 ```
 
-Both PCs load the page by address and by name, new translations appear, and staff still reaches SRV-HQ.
+`show ip route static` shows `S* 0.0.0.0/0 [1/0] via 203.0.113.2`. Both PCs load the page by address and by name, new translations appear, and staff still reaches SRV-HQ. If the first request after the repair still shows `Request Timeout`, select Go again.
+
+Add the correct route before you remove the wrong one, so that R2 always has a default route to originate into OSPF. The break script was written the same way. Packet Tracer 9.0.1 mishandles the other order: when the old route is removed and the new one is added straight after it, R1 drops its `O*E2` route and does not learn it again, even once R2's route is correct. The staff ping then prints `Reply from 10.10.10.1: Destination host unreachable.`, and `show ip route ospf` on R1 has no default route although the neighbor is FULL. If that happens, enter `clear ip ospf process` on R1 and answer `yes`; the adjacency re-forms in a few seconds and the route returns. A real router relearns the default route without that reset.
 :::
 
 ```state
@@ -921,9 +923,9 @@ Work the same method. Then answer: is the guest policy still protecting staff, m
 :::solution Diagnosis for ticket 3
 The failed test is "guest to SRV-REMOTE over HTTP". Staff browsing works, so R2, PAT and the ISP are fine. The guest's lease and gateway ping work, so SW2, Po1, VLAN 20 and R1's G0/0.20 are fine. What differs between staff and guest at R1 is the guest policy.
 
-`show ip interface gigabitethernet0/0.20` shows `Outgoing access list is GUEST-IN` and `Inbound access list is not set`. The list is applied in the wrong direction. Line 10 matches only client-to-server DHCP and every other GUEST-IN entry matches a guest source address, but packets leaving R1 toward the guest carry other sources, such as `198.51.100.10`. None matches, so the implicit deny drops every reply, and `show access-lists GUEST-IN` counters do not rise for them. The lease and the gateway ping still work, because an outbound ACL does not filter packets the router itself sends.
+`show ip interface gigabitethernet0/0.20` shows `Outgoing access list is GUEST-IN` and `Inbound  access list is not set`. The list is applied in the wrong direction. Line 10 matches only client-to-server DHCP and every other GUEST-IN entry matches a guest source address, but packets leaving R1 toward the guest carry other sources, such as `198.51.100.10`. None matches, so the implicit deny drops every reply, and `show access-lists GUEST-IN` counters do not rise for them. The lease and the gateway ping still work, because an outbound ACL does not filter packets the router itself sends.
 
-And no, the policy is not protecting anything. Nothing filters the guest's requests on the way in, so a guest ping reaches staff, management and HQ hosts; only their replies are dropped on the way back. The descriptions and banner are harmless.
+And no, the policy is not protecting anything. Nothing filters the guest's requests on the way in, so a guest ping reaches staff, management and HQ hosts; only their replies are dropped on the way back. The guest's ping to PC-STAFF shows the difference: it prints `Request timed out.`, not the `Reply from 10.10.20.1: Destination host unreachable.` that the working policy returns. The descriptions and banner are harmless.
 
 Repair the direction:
 
@@ -936,7 +938,7 @@ R1(config-subif)# end
 R1# show ip interface gigabitethernet0/0.20
 ```
 
-Repeat the Step 7 tests: the guest loads the external page (line 70), its pings to staff, management and HQ fail with lines 40, 50 and 60 rising, and staff's ping to the guest succeeds (line 20).
+The interface now shows `Outgoing access list is not set` and `Inbound  access list is GUEST-IN`. Repeat the Step 7 tests: the guest loads the external page (line 70), its pings to staff, management and HQ are answered with `Destination host unreachable` from `10.10.20.1` with lines 40, 50 and 60 rising, and staff's ping to the guest succeeds (line 20). In the Packet Tracer run, one ping of each kind left `(4 match(es))` beside each of those four lines.
 :::
 
 ```state
