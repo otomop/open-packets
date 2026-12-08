@@ -43,7 +43,7 @@ There is no account and no server. Your progress is saved in your browser, and y
 
 | | What you get | How much |
 |---|---|---|
-| **Lessons** | Chapters in nine parts, from network models to automation. Each builds the mechanism first, then worked examples, annotated command output, "Try it" problems with hidden answers and a table of common faults | 46 chapters, about 250,000 words |
+| **Lessons** | Chapters in nine parts, from network models to automation. Each builds the mechanism first, then worked examples, annotated command output, "Try it" problems with hidden answers and a table of common faults | 46 chapters, about 265,000 words |
 | **Guided labs** | A step-by-step Packet Tracer lab in every chapter, with a topology, the commands to type and what you should see. Each has a core of about 45 minutes and optional extension steps | 46 labs |
 | **Practice** | Exam-style questions, including diagram exhibits and matching items, with an explanation for every option. Questions you miss come back until you get them right | 1,597 questions |
 | **Exam simulation** | 60 questions in 120 minutes, weighted by exam domain, with no feedback until the end, then the chapters to revisit | Both exam versions |
@@ -83,7 +83,7 @@ Open <http://localhost:5173> once the server is ready. Keep the terminal open wh
 
 | Key | Action |
 |---|---|
-| <kbd>/</kbd> | Search glossary terms, chapters, sections, commands and objectives |
+| <kbd>/</kbd> | Search glossary terms, chapters, sections, commands, key facts and exam topics |
 | <kbd>m</kbd> | Show or hide the side menu |
 | <kbd>Space</kbd> | Flip a flashcard |
 | <kbd>1</kbd> to <kbd>4</kbd> | Grade a flashcard, or pick an answer |
