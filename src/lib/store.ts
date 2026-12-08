@@ -72,8 +72,8 @@ function validSettings(v: unknown) {
     && optional(v.name, x => text(x, 10000)) && ["gateCards", "onboarded", "showTicker", "navCollapsed", "toolsCollapsed"].every(k => optional(v[k], bool));
 }
 function validChapter(v: unknown) {
-  if (!record(v) || !keys(v, ["opened", "sectionsDone", "stepsDone", "labDone", "completed", "notes", "checkpoint"])) return false;
-  return optional(v.opened, date) && strings(v.sectionsDone) && strings(v.stepsDone) && optional(v.labDone, bool) && optional(v.completed, bool)
+  if (!record(v) || !keys(v, ["opened", "sectionsDone", "stepsDone", "labDone", "labAt", "completed", "notes", "checkpoint"])) return false;
+  return optional(v.opened, date) && strings(v.sectionsDone) && strings(v.stepsDone) && optional(v.labDone, bool) && optional(v.labAt, date) && optional(v.completed, bool)
     && optional(v.notes, x => text(x, 1_000_000)) && optional(v.checkpoint, x => record(x) && keys(x, ["date", "score", "total"]) && date(x.date) && integer(x.score) && integer(x.total) && x.score <= x.total);
 }
 function validQuestion(v: unknown) {
@@ -206,7 +206,8 @@ export function toggleInList(id: string, field: "sectionsDone" | "stepsDone", it
     const prev = d.chapters[id] ?? { sectionsDone: [], stepsDone: [] };
     const list = prev[field] ?? [];
     const next = list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
-    d.chapters = { ...d.chapters, [id]: { ...prev, [field]: next } };
+    // A lab checkmark carries its date, so a later rewrite of the lab can tell which learners it concerns.
+    d.chapters = { ...d.chapters, [id]: { ...prev, [field]: next, ...(field === "stepsDone" ? { labAt: new Date().toISOString() } : {}) } };
   });
 }
 

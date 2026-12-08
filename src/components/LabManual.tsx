@@ -3,6 +3,7 @@ import { parseBlocks, type Block } from "@/lib/markdown";
 import { chapterHref } from "@/lib/router";
 import { logActivity, toggleInList, updateChapter, useProgress } from "@/lib/store";
 import { itemProgress } from "@/lib/section-progress";
+import { revisionApplies, splitRevisionNotice, type RevisionNotice } from "@/lib/lab-notice";
 import { Blocks, CodeBlock } from "./Markdown";
 import NetFigure from "./NetFigure";
 import { traceFromStep } from "@/lib/netfig";
@@ -90,6 +91,22 @@ export default function LabManual({ c, lab }: { c: ReadingChapter; lab: Lab }) {
   const topos = useMemo(() => [parsed.topo, ...parsed.steps.map((s) => s.blocks)].flat()
     .filter((b): b is Extract<Block, { type: "diagram" }> => b.type === "diagram" && b.spec.type === "topology").map((b) => b.spec as TopologySpec), [parsed]);
   const current = useCurrentStep(lab.steps);
+  // The "practice revised" sentence is for a learner whose checkmarks are older than the rewrite. It is
+  // decided once per visit, so ticking a step does not move the page under the reader.
+  const intro = useMemo(() => {
+    let revision: RevisionNotice | null = null;
+    const blocks = parsed.intro.map((b) => {
+      const found = !revision && b.type === "md" ? splitRevisionNotice(b.html) : null;
+      if (!found) return b;
+      revision = found;
+      return { ...b, html: found.rest };
+    });
+    return { blocks, revision: revision as RevisionNotice | null };
+  }, [parsed]);
+  const [revised] = useState(() => !!intro.revision && revisionApplies(cp, intro.revision.month));
+  // The notice sits in the first paragraph block, so it keeps a paragraph's space below it.
+  const notice = revised && intro.revision ? `<p class="lab-m-notice">${intro.revision.notice}</p>` : "";
+  const lead = intro.blocks.findIndex((b) => b.type === "md" && !!b.html);
   const minutes = lab.minutes ?? c.minutes.lab;
 
   const download = () => {
@@ -112,8 +129,9 @@ export default function LabManual({ c, lab }: { c: ReadingChapter; lab: Lab }) {
         <h2 className="display as-written lab-m-title">{lab.title}</h2>
         <div className="lab-m-hero-grid">
           <div className="lab-m-intro">
-            {parsed.intro.map((b, i) => b.type === "md"
-              ? <div key={i} className="md" dangerouslySetInnerHTML={{ __html: enhance(i === 0 ? b.html.replace(/^<p>(Practice revised)/, '<p class="lab-m-notice">$1') : b.html) }} />
+            {notice && lead < 0 && <div className="md" dangerouslySetInnerHTML={{ __html: notice }} />}
+            {intro.blocks.map((b, i) => b.type === "md"
+              ? (b.html ? <div key={i} className="md" dangerouslySetInnerHTML={{ __html: (i === lead ? notice : "") + enhance(b.html) }} /> : null)
               : <Blocks key={i} blocks={[b]} />)}
           </div>
           <aside className="lab-m-kit" aria-label="This lab at a glance">
@@ -165,7 +183,7 @@ export default function LabManual({ c, lab }: { c: ReadingChapter; lab: Lab }) {
 
       <footer className="lab-m-panel lab-m-foot">
         <span className="lab-m-foot-count">{progress.done} / {progress.total} steps verified</span>
-        <button type="button" className={`btn ${cp.labDone ? "ghost" : ""}`} onClick={() => { updateChapter(c.id, { labDone: !cp.labDone }); if (!cp.labDone) logActivity(c.minutes.lab); }}>{cp.labDone ? "Lab complete · undo" : "Mark lab complete"}</button>
+        <button type="button" className={`btn ${cp.labDone ? "ghost" : ""}`} onClick={() => { updateChapter(c.id, { labDone: !cp.labDone, labAt: new Date().toISOString() }); if (!cp.labDone) logActivity(c.minutes.lab); }}>{cp.labDone ? "Lab complete · undo" : "Mark lab complete"}</button>
         <a className="btn accent" href={chapterHref(c.id, "check")}>Next: Checkpoint →</a>
       </footer>
     </div>

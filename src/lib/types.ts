@@ -332,6 +332,8 @@ export interface ChapterProgress {
   sectionsDone: string[];
   stepsDone: string[];
   labDone?: boolean;
+  /** When the lab's checkmarks last changed. Absent on progress saved before this was recorded. */
+  labAt?: string;
   completed?: boolean;
   notes?: string;
   checkpoint?: { date: string; score: number; total: number };
