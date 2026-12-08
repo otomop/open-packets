@@ -223,6 +223,21 @@ test("selected snapshots stay stable on unrelated edits and timed attempts publi
   assert.equal(store.getProgress().questions.q59.seen, 1);
 });
 
+test("the card count promised is the size of the session: reviews that are due plus the new cards still allowed", () => {
+  const { schedule, reviewQueue, queueCounts } = runtime().load("src/lib/srs.ts");
+  const now = new Date(2026, 8, 19, 12, 0);
+  const all = Array.from({ length: 60 }, (_, i) => ({ id: "card" + i }));
+  // Two cards studied a while ago and due again, one studied just now, 57 never studied.
+  const old = new Date(+now - 5 * 86_400_000);
+  const cards = { card0: schedule(undefined, 3, old), card1: schedule(undefined, 3, old), card2: schedule(undefined, 3, now) };
+  for (const allowed of [20, 3, 0, -4, 500]) {
+    const counts = queueCounts(all, cards, allowed, +now);
+    assert.equal(counts.review, 2, "a card never studied is new, not due");
+    assert.equal(counts.fresh, Math.min(Math.max(0, allowed), 57));
+    assert.equal(counts.review + counts.fresh, reviewQueue(all, cards, true, Math.max(0, allowed), +now).length);
+  }
+});
+
 test("due cards leave the queue and Again returns only after ten minutes", () => {
   const { schedule, reviewQueue, introducedToday } = runtime().load("src/lib/srs.ts");
   const now = new Date(2026, 8, 19, 23, 30);

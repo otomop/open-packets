@@ -6,7 +6,8 @@ import { sectionProgress } from "@/lib/section-progress";
 import { continueChapter, daysToExam, examDate, formatExamDate, minutesThisWeek, planSummary, requiredChapters, streak, trackLabel } from "@/lib/plan";
 import { openExamDateDialog } from "@/components/ExamDate";
 import { domainMastery } from "@/lib/mastery";
-import { isDue } from "@/lib/srs";
+import { introducedToday, queueCounts } from "@/lib/srs";
+import { studyDeckChapters } from "@/lib/study-deck";
 import { Bar, Reveal, Ring, caps, fmtMinutes } from "@/components/ui";
 
 export default function Today() {
@@ -20,8 +21,10 @@ export default function Today() {
   const pct = required.length ? Math.round((done / required.length) * 100) : 0;
   const date = examDate(p);
   const days = daysToExam(p);
-  const openedIds = new Set(Object.keys(p.chapters).filter((id) => p.chapters[id]?.opened));
-  const due = cardBank.filter((k) => (!p.settings.gateCards || openedIds.has(k.chapterId)) && isDue(p.cards[k.id])).length;
+  // The same deck and the same daily limit as the flashcard page, so this line promises what that page serves.
+  const inStudyDeck = studyDeckChapters(p);
+  const cards = queueCounts(cardBank.filter((k) => inStudyDeck(k.chapterId)), p.cards, p.settings.newCardsPerDay - introducedToday(p.cards));
+  const cardsNow = cards.review + cards.fresh;
   const mastery = domainMastery(p, track);
   const weakest = mastery.filter((d) => d.weakest).sort((a, b) => a.score - b.score)[0];
   const plan = planSummary(p);
@@ -96,7 +99,7 @@ export default function Today() {
           <span className="eyebrow">02 · Today</span>
           <div className="plan-list">
             {c && <a href={chapterHref(c.id)}><i className="dot" />Read {c.title}, §{sectionsDone + 1}+<span className="time">{fmtMinutes(Math.max(15, c.minutes.lesson - (sectionsDone / Math.max(1, sectionsTotal)) * c.minutes.lesson))}</span></a>}
-            <a href={href("cards")}><i className="dot" style={{ background: "var(--d-infra)" }} />{due ? `Review ${due} due cards` : "Learn new flashcards"}<span className="time">{fmtMinutes(Math.max(5, Math.min(25, due * 0.5)))}</span></a>
+            <a href={href("cards")}><i className="dot" style={{ background: "var(--d-infra)" }} />{cards.review && cards.fresh ? `Flashcards · ${cards.review} due, ${cards.fresh} new` : cards.review ? `Review ${cards.review} due card${cards.review === 1 ? "" : "s"}` : cards.fresh ? `Learn ${cards.fresh} new flashcard${cards.fresh === 1 ? "" : "s"}` : "Flashcards are done for today"}<span className="time">{cardsNow ? fmtMinutes(Math.max(5, Math.min(25, Math.round(cardsNow * 0.5)))) : "done"}</span></a>
             <a href={href("practice")}><i className="dot" style={{ background: "var(--d-routing)" }} />{weakest?.weakest ? `10 questions · ${weakest.weakest.id}` : "10 mixed questions"}<span className="time">15 min</span></a>
             {c?.lab && cp?.opened && !cp.labDone && <a href={chapterHref(c.id, "lab")}><i className="dot" style={{ background: "var(--d-switching)" }} />Lab · {c.lab.title}<span className="time">{fmtMinutes(c.minutes.lab)}</span></a>}
           </div>

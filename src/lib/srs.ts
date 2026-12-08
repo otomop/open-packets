@@ -70,6 +70,20 @@ export function introducedToday(cards: Record<string, CardState>, now = new Date
   }).length;
 }
 
+/**
+ * What a review session of this deck holds right now: reviews that have come due, and the new cards
+ * the daily limit still allows. A card never studied is new, not due, however many there are.
+ */
+export function queueCounts<T extends { id: string }>(all: T[], cards: Record<string, CardState>, newAllowed: number, now = Date.now()): { review: number; fresh: number } {
+  let review = 0, unseen = 0;
+  for (const card of all) {
+    const state = cards[card.id];
+    if (!state) unseen++;
+    else if (isDue(state, now)) review++;
+  }
+  return { review, fresh: Math.min(Math.max(0, newAllowed), unseen) };
+}
+
 /** Reviewed cards leave the due queue until their scheduled time, including Again's ten-minute delay. */
 export function reviewQueue<T extends { id: string }>(all: T[], cards: Record<string, CardState>, dueOnly: boolean, newAllowed: number, now = Date.now()): T[] {
   const list = dueOnly ? all.filter(card => isDue(cards[card.id], now)) : all;

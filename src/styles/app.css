@@ -242,7 +242,7 @@ button.link { min-height: 24px; }
 .plan-list { display: flex; flex-direction: column; }
 .plan-list a, .plan-list div.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; text-decoration: none; }
 .plan-list .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-text); flex: none; }
-.plan-list .time { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+.plan-list .time { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); white-space: nowrap; }
 .mastery-rows { display: grid; grid-template-columns: 1fr 44px; gap: 6px 12px; align-items: center; font-size: 13px; }
 .mastery-rows .bar { grid-column: 1 / -1; }
 .mastery-rows .val { text-align: right; font-family: var(--font-mono); font-size: 12px; }

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { chapterById, chapters, domainsFor } from "@/lib/course";
 import { cardBank } from "@/lib/banks/cards";
 import { localDateKey, update, useProgress } from "@/lib/store";
-import { introducedToday, isDue, previewIntervals, reviewQueue, schedule, type Grade } from "@/lib/srs";
+import { introducedToday, previewIntervals, queueCounts, reviewQueue, schedule, type Grade } from "@/lib/srs";
+import { studyDeckChapters } from "@/lib/study-deck";
 import { inlineHtml } from "@/lib/markdown";
 import { chapterHref } from "@/lib/router";
 import { JumpGrid, TabLayout } from "@/components/ChapterLayout";
@@ -25,19 +26,17 @@ export function Deck({ chapterId }: { chapterId?: string }) {
     document.addEventListener("visibilitychange", refresh);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
   }, []);
-  const openedIds = useMemo(() => new Set(Object.keys(p.chapters).filter((id) => p.chapters[id]?.opened)), [p.chapters]);
+  const inStudyDeck = useMemo(() => studyDeckChapters(p), [p.settings.gateCards, p.chapters, track]);
   const newToday = useMemo(() => introducedToday(p.cards, new Date(now)), [p.cards, now]);
 
   const all = useMemo(() => cardBank.filter((k) => {
     if (filter.startsWith("chapter:")) return k.chapterId === filter.slice(8);
     if (filter.startsWith("domain:")) return chapterById.get(k.chapterId)?.domain === filter.slice(7);
     if (filter === "every") return true;
-    const c = chapterById.get(k.chapterId)!;
-    if (p.settings.gateCards && !openedIds.has(k.chapterId)) return false;
-    return c.objectives[track].length > 0 || c.part === "start" || c.part === "capstone";
-  }), [filter, p.settings.gateCards, openedIds, track]);
-  const due = all.filter((k) => isDue(p.cards[k.id], now));
+    return inStudyDeck(k.chapterId);
+  }), [filter, inStudyDeck]);
   const newAllowed = Math.max(0, p.settings.newCardsPerDay - newToday);
+  const counts = queueCounts(all, p.cards, newAllowed, now);
   const queue = useMemo(() => reviewQueue(all, p.cards, dueOnly, newAllowed, now), [all, dueOnly, newAllowed, p.cards, now]);
   const card = queue.find((k) => k.id === key) ?? queue[0];
   useEffect(() => { if (card?.id !== key) { setKey(card?.id ?? null); setFlipped(false); } }, [card?.id]);
@@ -108,7 +107,7 @@ export function Deck({ chapterId }: { chapterId?: string }) {
           </label>
         )}
         <label className="check"><input type="checkbox" checked={dueOnly} onChange={(e) => { setDueOnly(e.target.checked); setKey(null); }} /> Due cards only</label>
-        <span className="muted num">{due.length} due · {all.length} in deck{dueOnly ? ` · ${Math.min(newAllowed, all.filter((k) => !p.cards[k.id]).length)} new today` : ""}</span>
+        <span className="muted num">{counts.review} due · {all.length} in deck{dueOnly ? ` · ${counts.fresh} new today` : ""}</span>
       </div>
       {card ? (
         <>
