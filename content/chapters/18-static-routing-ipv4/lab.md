@@ -9,7 +9,7 @@ The core lab, Steps 1–10, takes about 60 minutes: you build the network, watch
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Build a new Packet Tracer project. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently. Step 5 was added in December 2026 and has not yet been run in Packet Tracer. The extended pings added to Steps 3 and 4 in December 2026 have not yet been run in Packet Tracer either.
+Build a new Packet Tracer project. The output quoted in this lab is what the 2911 and 2960 print in Packet Tracer 9.0.1; other versions may word it differently.
 
 ## Topology
 
@@ -134,7 +134,7 @@ R1# ping
 ```
 
 :::expected
-The extended ping fails: five dots and `Success rate is 0 percent (0/5)`. Its source is `192.168.10.1`, so R2 needs the same missing return route as PC-A's ping. An extended ping lets you test the user's return path from the router, without going to the user's PC.
+The dialog asks, in order, for the protocol, target, repeat count, datagram size, timeout, extended commands, source, type of service, DF bit, reply validation, data pattern, header options and sweep. The extended ping then prints `Packet sent with a source address of 192.168.10.1` and fails: five dots and `Success rate is 0 percent (0/5)`. Its source is `192.168.10.1`, so R2 needs the same missing return route as PC-A's ping. An extended ping lets you test the user's return path from the router, without going to the user's PC.
 :::
 
 ```state
@@ -154,7 +154,7 @@ R2# show ip route static
 R2 now has the return /24 at distance 1: `S 192.168.10.0/24 [1/0] via 10.0.12.1`. Repeat PC-A's ping to PC-B, then ping `192.168.10.11` from PC-B. Both succeed; the first ping may lose one reply while ARP resolves. Optionally run `tracert 192.168.20.12` from PC-A: the hops are `192.168.10.1`, then R2's primary address `10.0.12.2`, then PC-B.
 :::
 
-Repeat R1's extended ping to `192.168.20.12` with source `192.168.10.1`. It now succeeds with `!!!!!`, because R2 can route the replies back to R1's LAN.
+Repeat R1's extended ping to `192.168.20.12` with source `192.168.10.1`. It now succeeds with `!!!!!` and `Success rate is 100 percent (5/5)`, because R2 can route the replies back to R1's LAN.
 
 ```state
 {"status":"Return path restored","tone":"ok","focus":["R2"],"flows":[{"path":["A","SW1","R1","R2","SW2","B"],"via":[null,null,2,null,null],"back":true,"label":"PC-A pings 192.168.20.12","tags":{"R1":"S 192.168.20.0/24 via 10.0.12.2"},"backTags":{"R2":"S 192.168.10.0/24 via 10.0.12.1"}},{"path":["B","SW2","R2","R1","SW1","A"],"via":[null,null,2,null,null],"back":true,"label":"PC-B pings 192.168.10.11","tags":{"R2":"S 192.168.10.0/24 via 10.0.12.1"}}],"chips":[{"node":"R1","text":"S 192.168.20.0/24 · AD 1"},{"node":"R2","text":"S 192.168.10.0/24 · AD 1"}],"rows":[["R2 static","192.168.10.0/24 via 10.0.12.1 · AD 1","ok"],["PC-A to PC-B","Replies","ok"],["PC-B to PC-A","Replies","ok"]]}
@@ -172,7 +172,7 @@ R1# show running-config | include ip route
 R1# show ip route static
 ```
 
-IOS accepted the command without an error. Before you read the output, predict whether the new route is in the routing table. Then compare the two commands and explain the difference. Finally, remove the line by repeating it exactly with `no` in front, and check both views again.
+IOS accepted the command without an error or a warning. Before you read the output, predict whether the new route is in the routing table. Then compare the two commands and explain the difference. Finally, remove the line by repeating it exactly with `no` in front, and check both views again.
 
 ```ios R1
 R1# configure terminal

@@ -8,7 +8,7 @@ Practice revised December 2026. If you completed an earlier version, repeat the 
 
 For each control you watch it block something, read the evidence on the switch, and repair the result. Keep everything on an isolated lab network.
 
-Steps 1–3, 5 and 7–9 and the Challenge were run in Packet Tracer 9.0.1, and the output quoted for them is what its 2960, 2911 and PCs print. Steps 4 and 6 were added in December 2026 and have not yet been run in Packet Tracer. One difference matters: Packet Tracer accepts the DAI commands in Steps 8–9 and shows their state, but it does not enforce them, so the printer's ARP is never dropped there. Those steps describe what a real switch does and tell you what to check in Packet Tracer instead. The Simulation-mode trace suggested in Step 7 is the one part of the run steps that was not run. The DHCP server commands on R1 are supplied and explained briefly; Chapter 24 teaches them in full.
+Steps 1–9 and the Challenge were run in Packet Tracer 9.0.1, and the output quoted for them is what its 2960, 2911 and PCs print. One difference matters: Packet Tracer accepts the DAI commands in Steps 8–9 and shows their state, but it does not enforce them, so the printer's ARP is never dropped there. Those steps describe what a real switch does and tell you what to check in Packet Tracer instead. The Simulation-mode trace suggested in Step 7 is the one part of the run steps that was not run. The DHCP server commands on R1 are supplied and explained briefly; Chapter 24 teaches them in full.
 
 ## Topology
 
@@ -167,11 +167,11 @@ SW1# show port-security interface fastethernet0/1
 ```
 
 :::expected
-In restrict mode the port stays up. `show port-security interface` reads `Port Status : Secure-up` and `Violation Mode : Restrict`, and `show interfaces status` lists Fa0/1 as connected, not err-disabled. PC-B's ping fails, because every frame from its MAC is dropped. The `Security Violation Count` rises with each dropped frame, and SW1 logs a `%PORT_SECURITY-2-PSECURE_VIOLATION` message naming PC-B's MAC. The sticky entry for PC-A is untouched.
+In restrict mode the port stays up. `show port-security interface` reads `Port Status : Secure-up` and `Violation Mode : Restrict`, and `show interfaces status` lists Fa0/1 as connected, not err-disabled. PC-B's ping prints `Request timed out.` four times, because every frame from its MAC is dropped. That includes its DHCP requests, so `ipconfig` on PC-B shows `0.0.0.0`. The `Security Violation Count` rises with each dropped frame, and SW1 logs a `%PORT_SECURITY-2-PSECURE_VIOLATION` message naming PC-B's MAC for each one. In the Packet Tracer run the count read 7 after the cable move and one ping, with seven console lines; your count can differ. The sticky entry for PC-A is untouched.
 
-In protect mode PC-B's ping still fails and the port still reads `Secure-up`, but the violation count stops rising and SW1 logs nothing. That is why protect is rarely the right choice: an intruder leaves no evidence.
+In protect mode PC-B's ping still fails and the port still reads `Secure-up`, but the violation count stops rising (it stayed at 7 in the run) and SW1 logs nothing. That is why protect is rarely the right choice: an intruder leaves no evidence.
 
-After the restore, Fa0/1 reads `Violation Mode : Shutdown` and PC-A reaches the gateway. Changing the mode changed only the response; the maximum and the sticky address stayed as they were.
+After the restore, Fa0/1 reads `Violation Mode : Shutdown` and `Secure-up`, and PC-A reaches the gateway once the port forwards again and PC-A has its lease back, about 30 seconds. In Packet Tracer the violation count reads 0 again after the cable move. Changing the mode changed only the response; the maximum and the sticky address stayed as they were.
 :::
 
 ```state
@@ -223,12 +223,12 @@ SW1(config-if)# end
 SW1# show ip dhcp snooping
 ```
 
-Predict which server's Offer PC-B will accept, and why. Then renew PC-B's lease three times (Static, then DHCP each time) and run `ipconfig` after each renewal. Finally compare the two servers' records: `show ip dhcp binding` on R1 and the DHCP pool on ROGUE.
+Predict which server's Offer PC-B will accept, and why. Then renew PC-B's lease three times and read the result each time: select Static and then DHCP in IP Configuration and run `ipconfig`, or type `ipconfig /release` and then `ipconfig /renew` in its Command Prompt, which prints the new address and gateway. Finally compare the two servers' records: `show ip dhcp binding` on R1 and the DHCP pool on ROGUE.
 
 :::expected
-`show ip dhcp snooping` lists only Gi0/1 as trusted; Fa0/6 is untrusted by default and needs no configuration to be protected. Every renewal gives PC-B an address in R1's range, `10.1.10.50` upward, with gateway `10.1.10.1`. It never receives a `.200` address or gateway `.254`. PC-B's Discover is a client message, so it is allowed in on untrusted Fa0/2. Cisco documents that SW1 forwards it only out trusted ports, so ROGUE may never hear it; if ROGUE does answer, its Offer enters SW1 on untrusted Fa0/6, so SW1 drops it. The only Offer PC-B hears comes from R1 through trusted Gi0/1.
+`show ip dhcp snooping` lists only Gi0/1 as trusted; Fa0/6 is untrusted by default and needs no configuration to be protected. Every renewal gives PC-B an address in R1's range, `10.1.10.50` upward, with gateway `10.1.10.1`. It never receives gateway `.254`. In the Packet Tracer run all three renewals returned gateway `10.1.10.1`. With snooping switched off for comparison, the same renewals returned gateway `10.1.10.254` and addresses such as `10.1.10.203`, so ROGUE does answer, and snooping is what keeps its Offer from PC-B. PC-B's Discover is a client message, so it is allowed in on untrusted Fa0/2. Cisco documents that SW1 forwards it only out trusted ports, so ROGUE may never hear it; if ROGUE does answer, its Offer enters SW1 on untrusted Fa0/6, so SW1 drops it. The only Offer PC-B hears comes from R1 through trusted Gi0/1.
 
-Notice that nothing in the PC's output reveals the rogue. Snooping protects the clients; you still have to find and remove the device. Do that now: turn ROGUE's DHCP service Off, then delete ROGUE and its cable, so the rest of the lab has the original four endpoints.
+R1's `show ip dhcp binding` lists PC-B's MAC beside the address PC-B holds, which confirms R1 issued the lease. Notice that nothing in the PC's output reveals the rogue. Snooping protects the clients; you still have to find and remove the device. Do that now: turn ROGUE's DHCP service Off, then delete ROGUE and its cable, so the rest of the lab has the original four endpoints.
 :::
 
 ```state
