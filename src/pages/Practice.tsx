@@ -130,7 +130,11 @@ function CheckpointContent({ chapter }: { chapter: ChapterSummary }) {
     updateChapter(chapter.id, { checkpoint: { date: new Date().toISOString(), score, total: questions.length } });
     logActivity(questions.length * 0.75);
   };
+  // The score is recorded when the last answer is checked. It used to need a separate Save button,
+  // so a learner who answered everything and moved on left no checkpoint behind.
+  useEffect(() => { if (questions.length && answered === questions.length && !done) finish(); }, [answered]);
   if (!questions.length) return <div className="empty">No checkpoint questions yet.</div>;
+  const passed = score / questions.length >= 0.8;
   return (
     <TabLayout
       nav={<JumpGrid label="Questions" count={questions.length} current={-1}
@@ -150,7 +154,9 @@ function CheckpointContent({ chapter }: { chapter: ChapterSummary }) {
           onCheck={() => { const ok = isCorrect(q, states[i].picked); recordQuestionResult(q.id, ok); setStates((s) => s.map((x, j) => (j === i ? { ...x, revealed: true } : x))); }} />
       ))}
       <div className="q-bar">
-        <button type="button" className="btn" disabled={answered < questions.length || done} onClick={finish}>{done ? `Saved · ${score} / ${questions.length}` : "Save checkpoint result"}</button>
+        <span role="status" className={done ? "" : "muted"}>{done
+          ? <><b style={{ color: passed ? "var(--ok)" : "var(--bad)" }}>{score} of {questions.length} correct.</b> {passed ? "Saved. That is past the 80% this course asks for before you move on." : "Saved. This course asks for 80% before you move on: re-read what you missed, then try again."}</>
+          : `${questions.length - answered} left to answer. The score is saved when all ${questions.length} are checked.`}</span>
         <button type="button" className="btn ghost" onClick={() => { setStates(questions.map(newQState)); setDone(false); }}>Try again</button>
       </div>
     </div>
