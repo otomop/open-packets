@@ -17,3 +17,18 @@ export function nextTicketId(ids: readonly string[], current: string, solved: (i
   const open = (id: string) => !solved(id);
   return ids.slice(i + 1).find(open) ?? ids.slice(0, i).find(open) ?? ids[i + 1];
 }
+
+/**
+ * The ticket for today's list: the first one still to solve, in course order, from a chapter the
+ * learner has already studied. A fault in material not yet read teaches guessing, so those wait.
+ */
+export function ticketForToday<C extends { id: string; tickets: readonly { id: string; title: string }[] }>(
+  chapters: readonly C[], studied: (chapterId: string) => boolean, solved: (id: string) => boolean,
+): { id: string; title: string; chapter: C } | undefined {
+  for (const chapter of chapters) {
+    if (!studied(chapter.id)) continue;
+    const open = chapter.tickets.find((t) => !solved(t.id));
+    if (open) return { id: open.id, title: open.title, chapter };
+  }
+  return undefined;
+}

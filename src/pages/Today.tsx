@@ -9,6 +9,7 @@ import { openExamDateDialog } from "@/components/ExamDate";
 import { domainMastery } from "@/lib/mastery";
 import { introducedToday, queueCounts } from "@/lib/srs";
 import { studyDeckChapters } from "@/lib/study-deck";
+import { ticketForToday } from "@/lib/ticket-list";
 import { Bar, Reveal, Ring, caps, fmtMinutes } from "@/components/ui";
 
 export default function Today() {
@@ -32,6 +33,8 @@ export default function Today() {
   const weakTopic = weakest?.weakest ? topicOf(weakest.weakest.id) : "";
   // A focused session is twenty questions, or every question on the topic when there are fewer.
   const weakCount = weakTopic ? Math.min(20, inScope(trackPool(questionBank, track), track, "obj:" + weakTopic).length) : 0;
+  // One fault to diagnose from a chapter whose checkpoint is taken or which is marked complete.
+  const ticket = ticketForToday(chapters, (id) => !!(p.chapters[id]?.completed || p.chapters[id]?.checkpoint), (id) => !!p.tickets[id]?.correct);
   const plan = planSummary(p);
   const week = minutesThisWeek(p);
   const st = streak(p);
@@ -111,6 +114,7 @@ export default function Today() {
               ? <a href={practiceHref("obj:" + weakTopic)}><i className="dot" style={{ background: "var(--d-routing)" }} />{weakCount} question{weakCount === 1 ? "" : "s"} on exam topic {weakTopic}<span className="time">{fmtMinutes(Math.max(5, Math.round(weakCount * 1.5 / 5) * 5))}</span></a>
               : <a href={href("practice")}><i className="dot" style={{ background: "var(--d-routing)" }} />10 mixed questions<span className="time">15 min</span></a>}
             {c?.lab && cp?.opened && !cp.labDone && <a href={chapterHref(c.id, "lab")}><i className="dot" style={{ background: "var(--d-switching)" }} />Lab · {c.lab.title}<span className="time">{fmtMinutes(c.minutes.lab)}</span></a>}
+            {ticket && <a href={href("tickets", ticket.id)}><i className="dot" style={{ background: "var(--d-security)" }} />Ticket · {ticket.title}<span className="time">10 min</span></a>}
           </div>
           <a className="link" href={href("plan")} style={{ marginTop: "auto" }}>Full study plan →</a>
         </div>

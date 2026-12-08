@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { runtime } from "./runtime.mjs";
 
-const { nextTicketId, ticketShown } = runtime().load("src/lib/ticket-list.ts");
+const { nextTicketId, ticketForToday, ticketShown } = runtime().load("src/lib/ticket-list.ts");
 const ids = ["a", "b", "c", "d"];
 const solvedIn = (...done) => (id) => done.includes(id);
 
@@ -26,4 +26,23 @@ test("a wrong attempt leaves a ticket to do", () => {
   assert.equal(ticketShown("todo", true), false);
   assert.equal(ticketShown("solved", true), true);
   assert.equal(ticketShown("solved", false), false);
+});
+
+test("today's ticket comes from a chapter already studied", () => {
+  const chapters = [
+    { id: "one", tickets: [{ id: "one-t01", title: "A" }, { id: "one-t02", title: "B" }] },
+    { id: "two", tickets: [{ id: "two-t01", title: "C" }] },
+    { id: "three", tickets: [] },
+  ];
+  const studiedIn = (...done) => (id) => done.includes(id);
+  // Nothing studied yet: no ticket is offered.
+  assert.equal(ticketForToday(chapters, studiedIn(), solvedIn()), undefined);
+  // A chapter not yet studied is passed over, however early it comes in the course.
+  assert.equal(ticketForToday(chapters, studiedIn("two"), solvedIn()).id, "two-t01");
+  // Course order, and the first one still open in that chapter.
+  assert.equal(ticketForToday(chapters, studiedIn("one", "two"), solvedIn()).id, "one-t01");
+  assert.equal(ticketForToday(chapters, studiedIn("one", "two"), solvedIn("one-t01")).title, "B");
+  assert.equal(ticketForToday(chapters, studiedIn("one", "two"), solvedIn("one-t01", "one-t02")).chapter.id, "two");
+  // Everything studied is solved, and a chapter without tickets offers none.
+  assert.equal(ticketForToday(chapters, studiedIn("one", "two", "three"), solvedIn("one-t01", "one-t02", "two-t01")), undefined);
 });
