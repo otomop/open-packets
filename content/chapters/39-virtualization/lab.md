@@ -13,6 +13,8 @@ The core lab, Steps 1–6, takes about 55 minutes. Steps 1–5 (about 40 minutes
 
 The optional extension, Steps 7–10, adds about 30 minutes: it builds two VRFs on one router. Packet Tracer cannot run these steps, because its routers have no VRF commands; they need a full IOS image, such as IOSv in Cisco Modeling Labs (CML). Without one, read those steps as a worked example and work from the outputs shown.
 
+Steps 1–5 and the Challenge's switch work were run in Packet Tracer 9.0.1 on two 2960-24TT switches, and the messages quoted are what it printed; your MAC addresses will differ. The same run typed the VRF commands into a 2911 and an ISR4331, and both rejected every one of them.
+
 ## Topology
 
 ```diagram
@@ -26,7 +28,7 @@ The optional extension, Steps 7–10, adds about 30 minutes: it builds two VRFs 
 | PEER-A | SW1 Fa0/1, VLAN 10 | 10.39.10.20 / 255.255.255.0 | Leave blank |
 | PEER-B | SW1 Fa0/2, VLAN 20 | 10.39.20.20 / 255.255.255.0 | Leave blank |
 
-Use straight-through cables from the PCs to the switches, and a crossover cable or auto-connect between the two Gi0/1 ports. There is no router, so nothing routes between VLAN 10 and VLAN 20.
+Use straight-through cables from the PCs to the switches, and a crossover cable or auto-connect between the two Gi0/1 ports. When you click a switch with a cable, Packet Tracer lists only its free ports, so the list shifts after each cable: read the port name before you click it. There is no router, so nothing routes between VLAN 10 and VLAN 20.
 
 ## Step 1: Build and label the model
 
@@ -74,6 +76,15 @@ VSW(config-if)# no shutdown
 VSW(config-if)# end
 ```
 
+Each `spanning-tree portfast` line prints a warning that PortFast belongs only on a port with a single host, which is the case here. Once VSW's Gi0/1 is a trunk and SW1's is not yet, both consoles also print mismatch warnings, for example:
+
+```output VSW console, before SW1 is configured
+%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0/1 (999), with Switch GigabitEthernet0/1 (1).
+%SPANTREE-2-BLOCK_PVID_LOCAL: Blocking GigabitEthernet0/1 on VLAN0999. Inconsistent local vlan.
+```
+
+They are accurate: one end is a trunk with native VLAN 999, and the other is still an access port in VLAN 1. They stop when SW1's Gi0/1 matches, and SW1 then prints `%SPANTREE-2-UNBLOCK_CONSIST_PORT: Unblocking GigabitEthernet0/1 on VLAN0999. Port consistency restored.`
+
 ```ios SW1
 Switch> enable
 Switch# configure terminal
@@ -104,8 +115,22 @@ SW1(config-if)# end
 
 On both switches run `show vlan brief` and `show interfaces trunk`.
 
+```output SW1# show interfaces trunk
+Port        Mode         Encapsulation  Status        Native vlan
+Gig0/1      on           802.1q         trunking      999
+
+Port        Vlans allowed on trunk
+Gig0/1      10,20,999
+
+Port        Vlans allowed and active in management domain
+Gig0/1      10,20,999
+
+Port        Vlans in spanning tree forwarding state and not pruned
+Gig0/1      10,20,999
+```
+
 :::expected
-Fa0/1 is in VLAN 10 and Fa0/2 in VLAN 20. Gi0/1 is trunking with native VLAN 999 and VLANs 10,20,999 allowed at both ends. Give spanning tree up to 30 seconds to move Gi0/1 to forwarding. VLAN 999 has no endpoints.
+Fa0/1 is in VLAN 10 and Fa0/2 in VLAN 20. Gi0/1 is trunking with native VLAN 999 and VLANs 10,20,999 allowed at both ends. For about 30 seconds after you configure the port, the last section reads `none` while spanning tree moves Gi0/1 to forwarding. No ping crosses the trunk until that section lists the VLANs. VLAN 999 has no endpoints.
 :::
 
 ```state
@@ -121,10 +146,12 @@ SW1# show mac address-table
 SW1# show interfaces trunk
 ```
 
-To see the tags themselves, switch to Simulation mode, filter on ARP and ICMP, and open a frame as it crosses the Gi0/1 link. Its details show the 802.1Q header with the VLAN number.
+Run `show mac address-table` straight after the pings: in the run, a guest's entry had gone from the table a couple of minutes after its last ping.
+
+To see the tag itself, click Simulation at the bottom right. In the Simulation Panel click Show All/None to clear the filters, then Edit Filters, and tick ARP and ICMP. Start `ping 10.39.10.20` on VM-A and click the step-forward button under Play Controls until the envelope sits on SW1. Click the envelope. On the OSI Model tab, In Layers reads `Layer 2: Dot1q Header` and Out Layers reads `Layer 2: Ethernet II Header`: the frame arrived tagged on Gi0/1, and SW1 removes the tag before it sends the frame out access port Fa0/1. The Inbound PDU Details tab is headed `Ethernet 802.1q`. Its TCI field holds the VLAN number in hexadecimal, `0x000a` for VLAN 10; a frame from VM-B would carry `0x0014`. The field is narrow, so use its small arrows to read the whole value. Click Realtime when you have finished.
 
 :::expected
-Each same-VLAN pair replies. SW1 learns VM-A's MAC on Gi0/1 in VLAN 10 and VM-B's MAC on Gi0/1 in VLAN 20; the MAC values depend on your file. A ping from VM-A to 10.39.20.20 fails, because the PCs have no gateway and nothing routes between the VLANs. A shared uplink is not inter-VLAN routing.
+Each same-VLAN pair replies. SW1 learns VM-A's MAC on Gi0/1 in VLAN 10 and VM-B's MAC on Gi0/1 in VLAN 20; the MAC values depend on your file, and `ipconfig /all` on each PC shows its own. Packet Tracer's table also lists one more address on Gig0/1 in every VLAN on the trunk. That one is VSW's own Gi0/1 port, not a guest. A ping from VM-A to 10.39.20.20 prints `Request timed out.` four times, because the PCs have no gateway and nothing routes between the VLANs. A shared uplink is not inter-VLAN routing.
 :::
 
 ```state
@@ -143,14 +170,16 @@ SW1(config-if)# end
 SW1# show interfaces trunk
 ```
 
-Repeat both same-VLAN pings and note the difference before you repair anything.
+Read the last section of that output before you ping. Straight after the change it reads `none`: Packet Tracer runs spanning tree on the port again, and for about 30 seconds neither VLAN crosses the trunk. Repeat the command until the section reads `10,999`. If you ping sooner, VLAN 10 fails as well and the test tells you nothing.
+
+Then repeat both same-VLAN pings and note the difference before you repair anything.
 
 :::expected
-VLAN 10 still passes. VLAN 20 is no longer allowed on SW1's end of the trunk, so VM-B's pings fail even though VSW still tags and sends them. If SW1 still lists VM-B's MAC for a while, it is an old entry: the MAC table records what was learned, not what is reachable now.
+VLAN 10 still passes. VLAN 20 is no longer allowed on SW1's end of the trunk, so VM-B's pings print `Request timed out.` even though VSW still tags and sends them. VSW's own `show interfaces trunk` still lists 10,20,999, so the fault shows only when you compare both ends. In the run SW1 still listed VM-B's MAC on Gig0/1 in VLAN 20 two minutes later, and `arp -a` on VM-B still held PEER-B's address. Both are old entries: these tables record what was learned, not what is reachable now.
 :::
 
 ```state
-{"status":"VLAN 20 removed on SW1","tone":"bad","focus":["S"],"flows":[{"event":["S"],"wait":1.6,"tags":{"S":"allowed 10,20,999 → 10,999"}},{"path":["A","V","S","C"],"back":true,"label":"VM-A pings 10.39.10.20"},{"path":["B","V","S"],"with":true,"tone":"alt","label":"VM-B pings 10.39.20.20","tags":{"V":"Tagged VLAN 20 onto Gi0/1"},"stop":"S","stopText":"VLAN 20 not allowed on Gi0/1"}],"chips":[{"node":"V","text":"allowed 10,20,999"},{"node":"S","text":"allowed 10,20,999","until":0},{"node":"S","text":"allowed 10,999","tone":"bad","from":0}],"rows":[["VM-A ↔ PEER-A","Still replies · VLAN 10","ok"],["VM-B ↔ PEER-B","Fails at SW1's trunk end","bad"],["Old MAC entries","May remain · not reachability","dim"]]}
+{"status":"VLAN 20 removed on SW1","tone":"bad","focus":["S"],"flows":[{"event":["S"],"wait":1.6,"tags":{"S":"allowed 10,20,999 → 10,999"}},{"path":["A","V","S","C"],"back":true,"label":"VM-A pings 10.39.10.20"},{"path":["B","V","S"],"with":true,"tone":"alt","label":"VM-B pings 10.39.20.20","tags":{"V":"Tagged VLAN 20 onto Gi0/1"},"stop":"S","stopText":"VLAN 20 not allowed on Gi0/1"}],"chips":[{"node":"V","text":"allowed 10,20,999"},{"node":"S","text":"allowed 10,20,999","until":0},{"node":"S","text":"allowed 10,999","tone":"bad","from":0}],"rows":[["VM-A ↔ PEER-A","Still replies · VLAN 10","ok"],["VM-B ↔ PEER-B","Fails at SW1's trunk end","bad"],["Old MAC and ARP entries","Remain · not reachability","dim"],["First 30 seconds","Forwarding reads none · wait","dim"]]}
 ```
 
 ## Step 5: Restore and save
@@ -170,10 +199,12 @@ Press Enter at the `Destination filename` prompt. Then save VSW as well:
 VSW# copy running-config startup-config
 ```
 
-Press Enter at the prompt, repeat both pings and save the file as `host-uplink-baseline.pkt`.
+Press Enter at the prompt. Wait until SW1's `show interfaces trunk` lists 10,20,999 in its last section again, repeat both pings and save the file as `host-uplink-baseline.pkt`.
+
+To check the save, type `reload` on SW1 and press Enter at `Proceed with reload? [confirm]`. When it has started again, run `show vlan brief` and `show interfaces trunk` once more.
 
 :::expected
-Both VLANs pass again. Each switch's startup-config now holds the trunk and access settings, so they survive a reload.
+Both VLANs pass again. Each switch's startup-config now holds the trunk and access settings, so they survive a reload: in the run SW1 came back with its name, VLANs 10, 20 and 999, both access ports and the same trunk.
 :::
 
 ```state
@@ -276,7 +307,7 @@ C        192.0.2.0/29 is directly connected, GigabitEthernet0/3
 
 ## Step 7: Extension: Set up two VRFs on a supported image
 
-Packet Tracer cannot run Steps 7 to 10: its routers reject `vrf definition`, `show vrf` and the other VRF commands. Run them on an IOSv router in CML, or read them and their expected output as a worked example. The exam asks you to explain VRFs, and these steps let you see the behavior for yourself. Start a new CML lab with one IOSv router and open its console. It needs no cables, PCs or external connector. If you have no CML, or your image rejects `vrf definition`, read on and work from the outputs shown.
+Packet Tracer cannot run Steps 7 to 10. In Packet Tracer 9.0.1 the 2911 and the ISR4331 both answer `% Invalid input detected` to `vrf definition`, to the older `ip vrf` form, and to `show vrf` and `show ip vrf`. Run them on an IOSv router in CML, or read them and their expected output as a worked example. The exam asks you to explain VRFs, and these steps let you see the behavior for yourself. Start a new CML lab with one IOSv router and open its console. It needs no cables, PCs or external connector. If you have no CML, or your image rejects `vrf definition`, read on and work from the outputs shown.
 
 The configuration creates VRFs BLUE and RED, then gives a loopback in each of them the same address. Loopback0 stays in the global table for comparison. Each `vrf forwarding` line comes before its `ip address` line, because assigning a VRF removes an address that is already there.
 
@@ -377,6 +408,8 @@ Loopback10 is back in BLUE with its /32, and both VRF pings succeed. Press Enter
 - A same-VLAN ping fails: check the PC's address and mask, the access VLAN at each end, and `show interfaces trunk` on both switches.
 - Only one VLAN works: compare the allowed list at both ends of the trunk.
 - Gi0/1 is not trunking: confirm `switchport mode trunk` at both ends and wait for spanning tree.
+- Both VLANs fail straight after a trunk change: the last section of `show interfaces trunk` reads `none` for about 30 seconds. Wait until it lists the VLANs, then test again.
+- A PC is on the wrong port: hold the pointer over the switch to see which ports are up, and recable the PC to the listed port.
 - A plain ping fails but `ping vrf` works: the address is in a VRF and the plain ping used the global table. No route needs changing.
 - The router rejects `vrf definition`: Packet Tracer has no VRF support, so move to CML or continue on paper. On another image, note the platform and version.
 
@@ -428,7 +461,7 @@ SW1# show interfaces trunk
 SW1# show mac address-table
 ```
 
-Enter the addresses and masks on the new PCs. VM-C pings `10.39.30.20`, VM-A still pings `10.39.10.20` and VM-B still pings `10.39.20.20`. After fresh traffic, SW1 learns VM-C's MAC on Gi0/1 in VLAN 30. VM-C cannot reach VLAN 10 because nothing routes between the VLANs; a shared trunk carries them side by side without joining them.
+Enter the addresses and masks on the new PCs. VM-C pings `10.39.30.20`, VM-A still pings `10.39.10.20` and VM-B still pings `10.39.20.20`. In the run, `add 30` did not interrupt the working VLANs: the last section of `show interfaces trunk` kept 10,20,999 and gained 30 about half a minute later, where replacing the whole list in Step 4 had emptied it. After fresh traffic, SW1 learns VM-C's MAC on Gi0/1 in VLAN 30. VM-C cannot reach VLAN 10 because nothing routes between the VLANs; a shared trunk carries them side by side without joining them.
 
 For the real host, the management NIC's port is an access port in VLAN 99. The application NIC's port is a trunk that allows VLANs 10, 20 and 30, with a native VLAN that matches how the host treats untagged frames.
 
