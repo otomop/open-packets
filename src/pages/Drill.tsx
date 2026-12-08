@@ -3,7 +3,8 @@ import { chapters, chapterById, isRequired } from "@/lib/course";
 import { drillBank } from "@/lib/banks/commands";
 import { commandPlans } from "@/lib/command-curriculum";
 import { gradeCommand } from "@/lib/commands";
-import { logActivity, update, useProgress } from "@/lib/store";
+import { getProgress, logActivity, update, useProgress } from "@/lib/store";
+import { continueChapter } from "@/lib/plan";
 import { chapterHref } from "@/lib/router";
 import { JumpGrid, TabLayout } from "@/components/ChapterLayout";
 import type { BankDrill, Progress, Track } from "@/lib/types";
@@ -124,10 +125,18 @@ export function CommandSession({ list, chapterId, onRestart, onNextChapter }: {
   </TabLayout>;
 }
 
+/** Where the drill page opens: the chapter being studied, or the nearest one before it that has commands to practise. */
+function startChapter(p: Progress): string {
+  const at = continueChapter(p)?.number ?? 0;
+  const track = p.settings.track;
+  const withCommands = chapters.filter(c => c.number <= at && drillBank.some(d => d.chapterId === c.id && commandFocus(d, track) === "core"));
+  return withCommands[withCommands.length - 1]?.id ?? chapters[0]?.id ?? "";
+}
+
 export function DrillRunner({ chapterId }: { chapterId?: string }) {
   const stats = useProgress(p => p.drills);
   const track = useProgress(p => p.settings.track);
-  const [filter, setFilter] = useState(chapterId ?? chapters[0]?.id ?? "");
+  const [filter, setFilter] = useState(() => chapterId ?? startChapter(getProgress()));
   const [extras, setExtras] = useState(false);
   const [reviewIds, setReviewIds] = useState<string[] | null>(null);
   const [round, setRound] = useState(0);

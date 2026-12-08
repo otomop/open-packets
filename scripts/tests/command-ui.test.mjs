@@ -22,13 +22,15 @@ function harness() {
   const plans = new Map(chapters.map(ch => [ch.id, { chapterId: ch.id, goal: ch.id === "intro" ? "Learn the first CLI skills." : "Interpret protocol behavior.", demand: "foundation", emptyReason: "Use the supplied output to follow encapsulation; command recall belongs to later chapters.", reviewLinks: [{ chapterId: "intro", reason: "Review modes here." }] }]));
   const progress = { drills: {}, settings: { track: "v1" } };
   const calls = { grades: 0, updates: 0, activity: 0, restart: [] };
+  const studying = { id: "" }; // the chapter the learner is on; none for someone who has not started
   const rt = runtime({
     "@/styles/command-drill.css": {},
     "@/lib/course": { chapters, chapterById: new Map(chapters.map(ch => [ch.id, ch])), isRequired: () => true },
     "@/lib/command-curriculum": { commandPlans: plans },
     "@/lib/banks/commands": { drillBank: list },
     "@/lib/commands": { gradeCommand: (given, drill) => { calls.grades++; return { correct: given === drill.answer, feedback: "Check the requested hostname." }; } },
-    "@/lib/store": { useProgress: selector => selector(progress), update: fn => { calls.updates++; fn(progress); }, logActivity: n => { calls.activity += n; } },
+    "@/lib/store": { useProgress: selector => selector(progress), getProgress: () => progress, update: fn => { calls.updates++; fn(progress); }, logActivity: n => { calls.activity += n; } },
+    "@/lib/plan": { continueChapter: () => chapters.find(ch => ch.id === studying.id) },
     "@/lib/router": { chapterHref: (id, tab) => `#/chapter/${id}/${tab}` },
     "@/components/ChapterLayout": { TabLayout: props => props.children, JumpGrid: () => null },
   });
@@ -39,7 +41,7 @@ function harness() {
   const submit = () => { find(tree, node => node.type === "form").props.onSubmit({ preventDefault() {} }); return render(); };
   const click = label => { button(tree, label).props.onClick(); return render(); };
   render();
-  return { rt, components, list, progress, calls, render, fill, submit, click, get tree() { return tree; } };
+  return { rt, components, list, progress, calls, studying, render, fill, submit, click, get tree() { return tree; } };
 }
 
 test("blank and duplicate checks cannot record extra attempts", () => {
@@ -170,6 +172,19 @@ test("core practice is the default and optional depth follows the exam track", (
   h.progress.settings.track = "v2"; render();
   assert.doesNotMatch(text(tree), /Include 1 extra lab command/);
   assert.equal(h.calls.updates, 0);
+});
+
+test("the drill page opens on the chapter being studied, or the nearest earlier one with commands", () => {
+  const opened = (id, extra) => {
+    const h = harness(); h.studying.id = id; h.rt.resetHooks();
+    if (extra) h.list.push({ ...h.list[0], id: "d", chapterId: "models" });
+    return child(h.rt.render(() => h.components.DrillRunner({})), "CommandSession").props.list[0].chapterId;
+  };
+  assert.equal(opened(""), "intro", "a new learner starts at the first chapter");
+  assert.equal(opened("models", true), "models");
+  // Routing has no commands of its own: the page falls back to the last chapter before it that does.
+  assert.equal(opened("routing", true), "models");
+  assert.equal(opened("routing"), "intro");
 });
 
 test("chapters without command recall remain discoverable with a reason and learning links", () => {
