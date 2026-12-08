@@ -174,7 +174,7 @@ export type ChapterSummary = Omit<Chapter, "sections" | "lab" | "questions" | "c
   questions: Pick<Question, "id" | "objectives">[];
   cards: Pick<Card, "id">[];
   commands: Pick<Drill, "id" | "answer" | "mode">[];
-  tickets: Pick<Ticket, "id">[];
+  tickets: Pick<Ticket, "id" | "title">[];
 };
 export type CourseCatalog = Omit<Course, "chapters"> & { chapters: ChapterSummary[] };
 export type ChapterContent = Pick<Chapter, "sections" | "lab">;

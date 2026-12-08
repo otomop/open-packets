@@ -159,8 +159,27 @@ function CheckpointContent({ chapter }: { chapter: ChapterSummary }) {
           : `${questions.length - answered} left to answer. The score is saved when all ${questions.length} are checked.`}</span>
         <button type="button" className="btn ghost" onClick={() => { setStates(questions.map(newQState)); setDone(false); }}>Try again</button>
       </div>
+      <ChapterTickets chapter={chapter} />
     </div>
     </TabLayout>
+  );
+}
+
+/** After the checkpoint: the chapter's own faults to diagnose, so the tickets are part of the chapter and not a separate page to remember. */
+function ChapterTickets({ chapter }: { chapter: ChapterSummary }) {
+  const solved = useProgress(p => p.tickets);
+  if (!chapter.tickets.length) return null;
+  const left = chapter.tickets.filter((t) => !solved[t.id]?.correct).length;
+  return (
+    <section className="part-block chapter-tickets" aria-labelledby="chapter-tickets-title">
+      <div className="part-head"><h2 id="chapter-tickets-title">Then find the fault</h2><small>{left ? `${left} of ${chapter.tickets.length} still to solve` : `all ${chapter.tickets.length} solved`}</small></div>
+      <p className="muted">A troubleshooting ticket gives you a fault report and the command output you would collect. These come from this chapter.</p>
+      <div className="panel-list">
+        {chapter.tickets.map((t) => { const s = solved[t.id]; return (
+          <a key={t.id} href={href("tickets", t.id)} className="ticket-row pair"><span><b>{t.title}</b></span><span className={`pill ${s ? (s.correct ? "ok" : "") : "dim"}`}>{s ? (s.correct ? "solved" : "retry") : "new"}</span></a>
+        ); })}
+      </div>
+    </section>
   );
 }
 

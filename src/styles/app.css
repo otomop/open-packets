@@ -611,12 +611,15 @@ details.callout-expected td code { white-space: nowrap; }
 
 /* ---- tickets ---- */
 .ticket-row { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center; padding: 14px 8px; border-bottom: 1px solid var(--line); text-decoration: none; transition: background var(--t-fast); }
+.ticket-row.pair { grid-template-columns: 1fr auto; }
+.chapter-tickets { margin-top: 48px; }
 .ticket-row:hover { background: var(--bg-3); }
 .ticket-row small { color: var(--ink-3); display: block; }
 /* On a phone the title takes the full width; the exhibit count and state sit on a line under it. */
 @media (max-width: 560px) {
   .ticket-row { grid-template-columns: 1fr auto; gap: 8px 12px; }
   .ticket-row > :first-child { grid-column: 1 / -1; }
+  .ticket-row.pair > :first-child { grid-column: auto; }
 }
 .ticket { display: flex; flex-direction: column; gap: 20px; max-width: 860px; }
 .exhibits { display: flex; flex-direction: column; gap: 12px; }

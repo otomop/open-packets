@@ -28,7 +28,7 @@ export function partitionCourse(course) {
       questions: c.questions.map(({ id, objectives }) => ({ id, objectives })),
       cards: c.cards.map(({ id }) => ({ id })),
       commands: c.commands.map(({ id, answer, mode }) => ({ id, answer, mode })),
-      tickets: c.tickets.map(({ id }) => ({ id })),
+      tickets: c.tickets.map(({ id, title }) => ({ id, title })),
     };
   });
   return { catalog: { ...course, chapters }, details, banks };

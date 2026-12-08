@@ -31,6 +31,7 @@ test('catalog preserves every chapter, source and progress identity without teac
     assert.ok(summary.sections.every(s => !('body' in s)));
     assert.ok(summary.questions.every(q => !('explanation' in q)));
     assert.ok(summary.cards.every(k => !('back' in k)));
+    assert.deepEqual(summary.tickets, c.tickets.map(({id, title}) => ({id, title})));
     assert.deepEqual(details[c.id], {sections: c.sections, lab: c.lab});
     assert.deepEqual(summary.lab?.steps.map(s => s.id), c.lab?.steps.map(s => s.id));
   }
