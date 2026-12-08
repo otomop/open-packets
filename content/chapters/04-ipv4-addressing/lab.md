@@ -6,7 +6,7 @@ minutes: 60
 ---
 Calculate two directly connected LANs, compare your predictions with the configured devices, and isolate a gateway fault without changing unrelated settings. Finish by adding a third LAN from a fresh prefix. The IOS commands are supplied as guided setup; address calculations and verification are your work. No VLAN, static-route, routing-protocol or DNS configuration is needed.
 
-All nine steps are the core and take about 60 minutes; there is no extension. In Steps 1–5 you calculate the plan, address R1 and the three PCs, verify the masks, and prove local and remote communication, ending with a saved baseline. In Steps 6–9 you watch IOS reject an overlapping subnet and a network address, introduce and repair a gateway fault, and save the final file. The challenge builds on the saved baseline.
+All nine steps are the core and take about 60 minutes; there is no extension. In Steps 1–5 you calculate the plan, address R1 and the three PCs, verify the masks, and prove local and remote communication, ending with a saved baseline. In Steps 6–9 you watch IOS reject an overlapping subnet and a network address, introduce and repair a gateway fault, and save the final file. The challenge builds on the saved baseline. All nine steps and the Challenge were run in Packet Tracer 9.0.1, and the messages quoted are what it printed.
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -50,7 +50,7 @@ First work from these requirements without looking at the completed table below.
 
 Compare both complete ranges to establish that they do not overlap. From PC-A, classify `.150` and `.194` as local or remote. Assuming an empty ARP cache and no extra host routes, write which IP address PC-A would resolve for each destination. Using a gateway does not change the packet's destination IP.
 
-After recording your answers, compare with the answer table. Then start a new Packet Tracer file and place the specified models. Rename the workspace labels so the devices match the diagram. Connect each listed port. On the router's CLI tab, decline the initial configuration dialog if it appears, then press Enter to obtain `Router>`.
+After recording your answers, compare with the answer table. Then start a new Packet Tracer file and place the specified models. Rename the workspace labels so the devices match the diagram. Connect each listed port. On the router's CLI tab, the 2911 asks `Would you like to enter the initial configuration dialog? [yes/no]:`; answer `no`, then press Enter to obtain `Router>`. If the prompt already ends in `(config)#`, the Config tab entered `enable` and `configure terminal` for you when you set the display name: type the `hostname` line and `end` from there.
 
 ```ios R1
 Router> enable
@@ -103,7 +103,7 @@ R1# show ip interface brief
 ```
 
 :::expected
-Gi0/0 displays .129 and Gi0/1 displays .193. With the cables and switch ports ready, both interfaces become up/up. If either remains administratively down, return to that interface and check `no shutdown`. An enabled interface that remains down needs a link check.
+Each `no shutdown` logs `%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up` (or `0/1`) and a matching `%LINEPROTO-5-UPDOWN` line. Gi0/0 displays .129 and Gi0/1 displays .193, each with Method `manual`. With the cables and switch ports ready, both interfaces become up/up. Gi0/2 stays `unassigned` and `administratively down`. If either remains administratively down, return to that interface and check `no shutdown`. An enabled interface that remains down needs a link check.
 :::
 
 ```state
@@ -121,7 +121,7 @@ ipconfig
 ```
 
 :::expected
-PC-A and PC-C show mask 255.255.255.192 and gateway 192.168.44.129. PC-B shows mask 255.255.255.224 and gateway 192.168.44.193. All three host addresses are unique and lie within the appropriate usable range.
+PC-A and PC-C show mask 255.255.255.192 and gateway 192.168.44.129. PC-B shows mask 255.255.255.224 and gateway 192.168.44.193. All three host addresses are unique and lie within the appropriate usable range. Packet Tracer prints the gateway on the line under `Default Gateway`, after a `::` placeholder, and also lists an unused Bluetooth connection whose values are all `0.0.0.0`; ignore that second block.
 :::
 
 ```state
@@ -140,12 +140,12 @@ R1# show ip route
 ```
 
 :::expected
-The detailed interface output identifies .129/26 and .193/27. Its `Broadcast address is 255.255.255.255` line is the address IOS uses for its own broadcasts, whatever the mask; it is not the subnet broadcast .191 or .223, which you calculate from the prefix. In the full running configuration, find each interface heading and its `ip address` line. The connected-route lines look like this:
+The detailed interface output identifies .129/26 and .193/27 on its second line, for example `Internet address is 192.168.44.129/26`. It runs past one screen: press Space at `--More--`. Its `Broadcast address is 255.255.255.255` line is the address IOS uses for its own broadcasts, whatever the mask; it is not the subnet broadcast .191 or .223, which you calculate from the prefix. In the full running configuration, find each interface heading and its `ip address` line. The connected-route lines look like this:
 ```output R1# show ip route
 C        192.168.44.128/26 is directly connected, GigabitEthernet0/0  ← LAN-A
 C        192.168.44.192/27 is directly connected, GigabitEthernet0/1  ← LAN-B
 ```
-Additional local /32 routes may appear.
+Packet Tracer 9.0.1 prints these under the heading `192.168.44.0/24 is variably subnetted, 4 subnets, 3 masks` and adds a local route for each of R1's own addresses, `L 192.168.44.129/32` and `L 192.168.44.193/32`.
 :::
 
 ```state
@@ -180,7 +180,7 @@ ping 192.168.44.130
 ```
 
 :::expected
-After links settle, repeated tests receive replies. Initial ARP resolution can delay an early reply; repeat once before diagnosing persistent loss. PC-A reaches PC-C directly on LAN-A, while traffic between PC-A and PC-B crosses R1. A successful echo request and reply tests both forward and return paths for that exchange. Read both PC masks and gateways as well: ping alone does not verify every setting.
+After links settle, repeated tests receive replies. Initial ARP resolution can cost an early reply; repeat once before diagnosing persistent loss. In Packet Tracer 9.0.1 the first ping from PC-A to `.194` printed `Request timed out.` once and then three replies (25% loss), and the repeat received all four: R1 drops the first packet while it resolves PC-B's MAC address, as the chapter 01 lab showed in Simulation mode. Replies from the other LAN carry `TTL=127`, one less than the `TTL=128` of a reply from PC-C, because R1 forwarded them. PC-A reaches PC-C directly on LAN-A, while traffic between PC-A and PC-B crosses R1. A successful echo request and reply tests both forward and return paths for that exchange. Read both PC masks and gateways as well: ping alone does not verify every setting.
 
 Stop here if repeated tests fail. Use the troubleshooting checks before introducing a deliberate fault. Once the baseline works, save a checkpoint with Packet Tracer's Save As, named `ipv4-two-lans-baseline.pkt`. Also run `copy running-config startup-config` on R1. Steps 6–9 now test how IOS and the hosts react to bad addressing.
 :::
@@ -206,11 +206,13 @@ R1# show ip interface brief
 ```
 
 :::expected
-`192.168.44.200/24` lies in `192.168.44.0/24`, which covers .0–.255 and therefore contains both LAN-A (.128/26) and LAN-B (.192/27). IOS rejects it with a message such as `% 192.168.44.0 overlaps with GigabitEthernet0/0`, naming an interface whose subnet falls inside the proposed one.
+`192.168.44.200/24` lies in `192.168.44.0/24`, which covers .0–.255 and therefore contains both LAN-A (.128/26) and LAN-B (.192/27). IOS rejects it with `% 192.168.44.0 overlaps with GigabitEthernet0/0`, naming an interface whose subnet falls inside the proposed one.
 
-`192.168.44.224/27` has all host bits zero: it is the network address of `.224/27`, whose broadcast is .255. IOS rejects it with a message such as `Bad mask /27 for address 192.168.44.224`.
+`192.168.44.224/27` has all host bits zero: it is the network address of `.224/27`, whose broadcast is .255. IOS rejects it with `Bad mask /27 for address 192.168.44.224`.
 
-Gi0/2 remains `unassigned` and is `administratively down` again, and Gi0/0 and Gi0/1 keep their working addresses. Do not interpret a prompt returning as proof that a command succeeded.
+With no cable attached, the `no shutdown` logs `%LINK-3-UPDOWN: Interface GigabitEthernet0/2, changed state to down`: the interface is enabled but has no link, which is expected here. After the final `shutdown`, Gi0/2 remains `unassigned` and is `administratively down` again, its section of the running configuration shows `no ip address` and `shutdown`, and Gi0/0 and Gi0/1 keep their working addresses.
+
+If you type the overlapping address before `no shutdown`, Packet Tracer 9.0.1 prints the same overlap message but keeps the address on the shut-down interface: `show ip interface brief` lists `192.168.44.200` on Gi0/2. The `no shutdown` is then refused with the overlap message and `GigabitEthernet0/2: incorrect IP address assignment`. Remove the address with `no ip address` and repeat the step in the order shown. Do not interpret a prompt returning as proof that a command succeeded.
 :::
 
 ```state
@@ -231,7 +233,7 @@ ping 192.168.44.194
 ```
 
 :::expected
-The local peer .150 and the router's actual local address .129 should still respond. The remote PC .194 should fail because the configured next hop .190 is unused. This shows why merely pinging the actual router address does not prove that the default-gateway field is correct. Record your results before proceeding.
+The local peer .150 and the router's actual local address .129 should still respond. The remote PC .194 should fail because the configured next hop .190 is unused: Packet Tracer prints `Request timed out.` four times, which takes about half a minute. `arp -a` on PC-A then lists `.129` and `.150` and no entry for `.190`. This shows why merely pinging the actual router address does not prove that the default-gateway field is correct. Record your results before proceeding.
 :::
 
 ```state
@@ -252,7 +254,9 @@ ping 192.168.44.194
 On paper, now consider a /24 mask on PC-A without applying it: would .194 be local or remote? Which address would PC-A try to resolve with ARP?
 
 :::expected
-Remote communication works again after the gateway correction. Complete the after-repair column and compare all three states; the two local tests should not need a router or peer address change. Under the hypothetical /24, .194 would appear local, so PC-A would ARP for .194 rather than its gateway. Whether that incorrect configuration happens to work can depend on proxy ARP. The required lab does not rely on Packet Tracer implementing that optional behavior.
+Remote communication works again after the gateway correction. Complete the after-repair column and compare all three states; the two local tests should not need a router or peer address change. Under the hypothetical /24, .194 would appear local, so PC-A would ARP for .194 rather than its gateway. Whether that wrong mask happens to work depends on proxy ARP, which Step 4's output reported as `Proxy ARP is enabled`.
+
+The required lab stops at the paper answer, but Packet Tracer 9.0.1 does model this, so you can watch it. With PC-A's mask changed to `255.255.255.0`, `arp -d` and then `ping 192.168.44.194` still received four replies, and `arp -a` showed `192.168.44.194` with R1's Gi0/0 MAC address, the same physical address PC-A holds for `.129`. R1 answered the ARP request on PC-B's behalf and routed the packets. After `no ip proxy-arp` under `interface gigabitethernet0/0` on R1, the same `arp -d` and ping timed out four times and `arp -a` reported `No ARP Entries Found`. A wrong mask that works by accident is still wrong. If you try this, restore the /26 mask on PC-A and enter `ip proxy-arp` on Gi0/0 before Step 9.
 :::
 
 ```state
@@ -268,7 +272,7 @@ R1# copy running-config startup-config
 ```
 
 :::expected
-Accept the default destination filename when prompted. Save as `ipv4-two-lans.pkt`. Run the local and remote PC-A tests once more. The saved file is your known working baseline for later exercises.
+Accept the default destination filename when prompted and wait for `[OK]`. Save as `ipv4-two-lans.pkt`. Run the local and remote PC-A tests once more. The saved file is your known working baseline for later exercises.
 :::
 
 ```state
@@ -281,7 +285,7 @@ Accept the default destination filename when prompted. Save as `ipv4-two-lans.pk
 - Local hosts respond but a remote host fails: inspect both gateway fields and both masks. Read the fields even if they look familiar.
 - A connected route is absent: verify the address and mask, then confirm that its interface and line protocol are up.
 - A command is rejected: record the message and check the retained configuration; do not continue on the assumption that it took effect.
-- One initial echo is lost: allow links to settle and repeat. Persistent failure needs investigation.
+- One initial echo is lost: allow links to settle and repeat. The first ping through R1 to a host it has not yet resolved loses one reply in Packet Tracer. Persistent failure needs investigation.
 - A device model has different interface names: use the specified 2911 and 2960 models or adapt the port table before configuring anything.
 
 ## Challenge
@@ -293,5 +297,7 @@ Before configuring, write the complete router command and PC settings from your 
 Your exit evidence must include the new connected prefix on Gi0/2, the new PC's recorded settings, a successful new-PC-to-gateway test, and pings between the new PC and PC-A in both directions. Recheck PC-A to PC-B to show that the existing LANs still work. Use the solution only after you have written your own configuration.
 
 :::solution
-Mask: `255.255.248.0`. Network: `10.7.16.0/21`. Broadcast: `10.7.23.255`. Usable range: `10.7.16.1–10.7.23.254`, or 2,046 addresses. Configure Gi0/2 with `ip address 10.7.16.1 255.255.248.0` and `no shutdown`. The PC uses `10.7.19.77`, the same mask, and gateway `10.7.16.1`. Address .23.250 is inside; `10.7.24.1` is the first usable address of the next /21. With links up and the correct host settings, R1 has `10.7.16.0/21` connected on Gi0/2 and routes between the three LANs. On the new PC, ping `10.7.16.1` and `192.168.44.130`; on PC-A, ping `10.7.19.77` and `192.168.44.194`. The supplied gateway command goes under `interface gigabitethernet0/2` after `configure terminal`; use `end` before show commands. Save R1's startup configuration and the challenge file only after these checks.
+Mask: `255.255.248.0`. Network: `10.7.16.0/21`. Broadcast: `10.7.23.255`. Usable range: `10.7.16.1–10.7.23.254`, or 2,046 addresses. Configure Gi0/2 with `ip address 10.7.16.1 255.255.248.0` and `no shutdown`. The PC uses `10.7.19.77`, the same mask, and gateway `10.7.16.1`. Packet Tracer fills in `255.0.0.0` when you type a `10.` address, so replace the mask. Address .23.250 is inside; `10.7.24.1` is the first usable address of the next /21. With links up and the correct host settings, R1 has `10.7.16.0/21` connected on Gi0/2 and routes between the three LANs. On the new PC, ping `10.7.16.1` and `192.168.44.130`; on PC-A, ping `10.7.19.77` and `192.168.44.194`. The supplied gateway command goes under `interface gigabitethernet0/2` after `configure terminal`; use `end` before show commands. Save R1's startup configuration and the challenge file only after these checks.
+
+In the Packet Tracer run, `show ip route` gained `C 10.7.16.0/21 is directly connected, GigabitEthernet0/2` and `L 10.7.16.1/32` under a new heading, `10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks`. The new PC's first ping to `10.7.16.1` lost one reply and then received three with `TTL=255`. Its ping to `192.168.44.130`, PC-A's ping to `10.7.19.77`, and PC-A's ping to `192.168.44.194` each received four replies with `TTL=127`.
 :::
