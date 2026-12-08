@@ -8,7 +8,7 @@ Practice revised December 2026. If you completed an earlier version, repeat the 
 
 Build one small management LAN, collect neighbor evidence from both switches, and correct a deliberately inaccurate connection record. Then create one-way LLDP visibility and restore it without changing IP addressing.
 
-Packet Tracer runs both CDP and LLDP on these models. Where it lacks a single show command, the step gives the alternative; do not treat a missing simulator command as a cabling fault. The output quoted in this lab is what the 2960, the 2911 and the PC print in Packet Tracer 9.0.1; other versions may word it differently. Step 3's inherited record was replaced in December 2026; it is answered from your own Step 2 tables. Step 4's management-address fault was added in December 2026 and has not yet been run in Packet Tracer.
+Packet Tracer runs both CDP and LLDP on these models. Where it lacks a single show command, the step gives the alternative; do not treat a missing simulator command as a cabling fault. The output quoted in this lab is what the 2960, the 2911 and the PC print in Packet Tracer 9.0.1; other versions may word it differently. Step 3's inherited record was replaced in December 2026; it is answered from your own Step 2 tables.
 
 ## Topology
 
@@ -146,7 +146,7 @@ SW1# show cdp neighbors detail
 SW1# ping 192.168.12.12
 ```
 
-From PC-A, ping `192.168.12.11`, `.12`, and `.1` using the full addresses. Record whether the detailed record advertises the address you configured; optional fields and address selection may vary.
+From PC-A, ping `192.168.12.11`, `.12`, and `.1` using the full addresses. Record the address each detailed record advertises.
 
 :::expected
 The detailed record for SW2 reads `Device ID: SW2`, `IP address : 192.168.12.12`, `Platform: cisco 2960, Capabilities: Switch` and `Interface: GigabitEthernet0/1, Port ID (outgoing port): GigabitEthernet0/2`, followed by the holdtime, the IOS version, `advertisement version: 2` and `Duplex: full`. R1's record shows `IP address : 192.168.12.1` and `Platform: cisco C2900, Capabilities: Router`. The output pauses at `--More--`.
@@ -163,7 +163,7 @@ SW2(config-if)# ip address 192.168.21.12 255.255.255.0
 SW2(config-if)# end
 ```
 
-Wait one CDP interval, 60 seconds, so SW2's next advertisement reaches SW1. Then on SW1:
+Wait one CDP interval, 60 seconds, so SW2's next advertisement reaches SW1; until it arrives, SW1's record still shows the old address. Then on SW1:
 
 ```ios SW1
 SW1# show cdp neighbors
@@ -173,7 +173,7 @@ SW1# ping 192.168.21.12
 ```
 
 :::expected
-SW1 still lists SW2 on local Gi0/1, port ID Gi0/2: the cable and CDP are untouched. The detail record now advertises `192.168.21.12`, the address SW2 actually has. Both pings fail. Nothing owns 192.168.12.12 any more, and 192.168.21.12 is outside SW1's subnet, so SW1 sends it to its gateway R1, which has no route to that network. A fresh neighbor entry proves adjacency, not IP reachability. The detail record is still useful here: it shows the wrong address without a login to SW2.
+SW1 still lists SW2 on local Gi0/1, port ID Gi0/2: the cable and CDP are untouched. The detail record now advertises `192.168.21.12`, the address SW2 actually has. `show cdp entry SW2` prints that one record without R1's. Both pings fail. `ping 192.168.12.12` prints `.....`: nothing owns that address any more. `ping 192.168.21.12` prints `.U.U.`: the address is outside SW1's subnet, so SW1 sends the echoes to its gateway R1, which has no route to that network and answers with an unreachable message, shown as `U`. A fresh neighbor entry proves adjacency, not IP reachability. The detail record is still useful here: it shows the wrong address without a login to SW2.
 
 Restore SW2's address, then repeat SW1's ping to 192.168.12.12; it succeeds again, though the first echo can be lost while ARP resolves.
 

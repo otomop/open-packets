@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["3 × Catalyst 2960-24TT (SW1, SW2, SW3)", "2 × PC-PT (PC-A, PC-B)"]
 minutes: 60
 ---
-The core lab, Steps 1–8, takes about 60 minutes: you build the triangle and predict its default election, place the primary and secondary root, predict and verify every port role, move the blocked port with a cost change, break a cost tie by sender bridge ID, fail the root path and watch Rapid PVST+ reconverge, then restore and save the baseline. The optional extension, Steps 9–10, adds about 20 minutes: you let a lower-priority switch take over the root, then restore and save again. The Challenge adds a second VLAN instance. Step 6 and the prediction table in Step 1 were added in December 2026; the Step 1 table is answered on paper, and Step 6 has not yet been run in Packet Tracer.
+The core lab, Steps 1–8, takes about 60 minutes: you build the triangle and predict its default election, place the primary and secondary root, predict and verify every port role, move the blocked port with a cost change, break a cost tie by sender bridge ID, fail the root path and watch Rapid PVST+ reconverge, then restore and save the baseline. The optional extension, Steps 9–10, adds about 20 minutes: you let a lower-priority switch take over the root, then restore and save again. The Challenge adds a second VLAN instance. The prediction table in Step 1 is answered on paper.
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -318,7 +318,7 @@ SW3# show spanning-tree vlan 10
 ```
 
 :::expected
-Both paths cost 8: Fa0/24 is 0 + 8, and Gi0/1 is 4 + 4 through SW3. The lowest-cost rung ties, so the switch compares the sender bridge IDs. Fa0/24 hears SW2 (priority 24586) and Gi0/1 hears SW3 (28682). SW2 is lower, so SW1 Fa0/24 becomes the root port at cost 8, and SW1 Gi0/1 becomes the alternate port. The port numbers are not compared, because the sender BIDs already differ. SW3 still advertises 4 against SW1's 8 on their link, so SW3 Gi0/1 stays designated, and SW3 keeps Gi0/2 as its root port at cost 4.
+Both paths cost 8: Fa0/24 is 0 + 8, and Gi0/1 is 4 + 4 through SW3. The lowest-cost rung ties, so the switch compares the sender bridge IDs. Fa0/24 hears SW2 (priority 24586) and Gi0/1 hears SW3 (28682). SW2 is lower, so SW1 Fa0/24 becomes the root port at cost 8, and SW1 Gi0/1 becomes the alternate port: SW1's Root ID section reads `Cost 8` and `Port 24(FastEthernet0/24)`, and the port lines read `Fa0/24 Root FWD 8` and `Gi0/1 Altn BLK 4`. The port numbers are not compared, because the sender BIDs already differ. SW3 still advertises 4 against SW1's 8 on their link, so SW3 Gi0/1 stays designated, and SW3 keeps Gi0/2 as its root port at cost 4 (`Gi0/1 Desg FWD 4`, `Gi0/2 Root FWD 4`). PC-A's ping still succeeds.
 
 Now restore the baseline cost:
 
@@ -330,7 +330,7 @@ SW1(config-if)# end
 SW1# show spanning-tree vlan 10
 ```
 
-SW1 returns to Gi0/1 as its root port at cost 8, with Fa0/24 alternate. If SW1 still shows Fa0/24 as its root port, restart Gi0/1 with `shutdown` and `no shutdown`, as in Step 5. Repeat PC-A's ping before you go on.
+SW1 returns to Gi0/1 as its root port at cost 8, with Fa0/24 alternate (`Fa0/24 Altn BLK 19`, `Gi0/1 Root FWD 4`). In the Packet Tracer run the roles were back within five seconds, with no port restart. If SW1 still shows Fa0/24 as its root port, restart Gi0/1 with `shutdown` and `no shutdown`, as in Step 5. Repeat PC-A's ping before you go on.
 :::
 
 ```state

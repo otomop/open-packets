@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["2 × Catalyst 2960-24TT (SW1, SW2)", "2 × PC-PT (PC-A, PC-B)", "2 × Catalyst 3560-24PS (D1, D2), for the separate Layer 3 topology in Step 5"]
 minutes: 55
 ---
-The core lab, Steps 1–5, takes about 55 minutes: you build a two-member Layer 2 LACP trunk, verify each member, diagnose and repair a suspended member, save, and then build a routed Layer 3 port channel in a second file. The optional extension, Steps 6–10, adds about 35 minutes: you fail one member and restore it, create and repair a static/LACP mismatch, and diagnose a passive/passive pairing on paper. Step 4 was added in December 2026 and has not yet been run in Packet Tracer.
+The core lab, Steps 1–5, takes about 55 minutes: you build a two-member Layer 2 LACP trunk, verify each member, diagnose and repair a suspended member, save, and then build a routed Layer 3 port channel in a second file. The optional extension, Steps 6–10, adds about 35 minutes: you fail one member and restore it, create and repair a static/LACP mismatch, and diagnose a passive/passive pairing on paper.
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -198,27 +198,29 @@ SW2# show etherchannel summary
 Repeat PC-A's ping to PC-B.
 
 :::expected
-SW1 logs `%EC-5-CANNOT_BUNDLE2: Fa0/24 is not compatible with Fa0/23 and will be suspended (vlan mask is different)`. The message names the odd port, the port it was compared with, and the reason. The summary reads `Po1(SU)` with `Fa0/23(P) Fa0/24(s)`: lowercase `s`, suspended, because Fa0/24's settings no longer match the bundle. SW2's Fa0/24 has lost its bundling partner, so it does not show `(P)` either. The ping succeeds through Fa0/23. Po1 is in use on half its capacity, and only the member flags show it.
+SW1 logs `%EC-5-CANNOT_BUNDLE2: Fa0/24 is not compatible with Fa0/23 and will be suspended (vlan mask is different)`. The message names the odd port, the port it was compared with, and the reason. The summary reads `Po1(SU)` with `Fa0/23(P) Fa0/24(s)`: lowercase `s`, suspended, because Fa0/24's settings no longer match the bundle. A second log line reports the line protocol on FastEthernet0/24 going down. SW2's Fa0/24 has lost its bundling partner, so it does not show `(P)` either: SW2's summary reads `Fa0/23(P) Fa0/24(I)`. The ping succeeds through Fa0/23, four replies out of four. Po1 is in use on half its capacity, and only the member flags show it.
 
-Compare this with the uppercase `S` in `Po1(SU)`, which means Layer 2, and with `I`, stand-alone, which you would see if negotiation failed. `s` points to a settings mismatch on this switch, so compare the members' configurations.
+Compare this with the uppercase `S` in `Po1(SU)`, which means Layer 2, and with `I`, stand-alone, which SW2 shows because its partner port has stopped negotiating. `s` points to a settings mismatch on the switch that prints it, so compare the members' configurations there. In SW1's running configuration, Fa0/23 reads `switchport trunk allowed vlan 10,99` and Fa0/24 reads `switchport trunk allowed vlan 10`.
 
-Fix the trunk on the logical interface, which IOS copies to every member:
+Fix the member that was changed, so that its list matches Po1 again:
 
 ```ios SW1
 SW1# configure terminal
-SW1(config)# interface port-channel 1
+SW1(config)# interface fastethernet0/24
 SW1(config-if)# switchport trunk allowed vlan 10,99
 SW1(config-if)# end
 SW1# show etherchannel summary
 ```
 
-Both ends again show `Po1(SU)` with `Fa0/23(P) Fa0/24(P)`. Make later trunk changes on `interface port-channel 1`, not on a member.
+The line protocol on Fa0/24 comes back up, and within about ten seconds both ends again show `Po1(SU)` with `Fa0/23(P) Fa0/24(P)`. The port does not need `shutdown` and `no shutdown`. Wait about 30 seconds for spanning tree, then repeat the ping.
+
+Cisco documents that a change made on the port-channel interface applies to every physical port assigned to it, so on a real switch you can also repair this from `interface port-channel 1`. Packet Tracer 9.0.1 does not push the command to a suspended member: after `switchport trunk allowed vlan 10,99` on Po1, Fa0/24 still read `switchport trunk allowed vlan 10` and stayed `(s)`. Make later trunk changes on `interface port-channel 1`, not on a member, so the members never differ in the first place.
 :::
 
 Save each switch with `copy running-config startup-config`, completing one device's prompt before starting the other, and save the Packet Tracer file as `13-lacp-l2-working.pkt`. Step 5 uses a separate file.
 
 ```state
-{"status":"Fa0/24 suspended, then rejoined","tone":"ok","focus":["S1"],"flows":[{"event":["S1"],"wait":1.2,"tags":{"S1":"Fa0/24 allowed 10 only · suspended"}},{"path":["A","S1","S2","B"],"back":true,"label":"PC-A pings 10.13.10.12","tags":{"S1":"Po1 through Fa0/23 only"}},{"event":["S1"],"wait":1.2,"tags":{"S1":"Allowed list fixed on Po1 · Fa0/24 rejoins"}}],"chips":[{"node":"S1","text":"Po1(SU) · Fa0/23(P) Fa0/24(s)","tone":"bad","until":2},{"node":"S1","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","from":2}],"rows":[["Fa0/24 alone changed","CANNOT_BUNDLE2 · (s)","bad"],["Ping","Still works · half capacity","warn"],["Fix","Allowed list set on Po1","ok"],["Saved","13-lacp-l2-working.pkt","ok"]]}
+{"status":"Fa0/24 suspended, then rejoined","tone":"ok","focus":["S1"],"flows":[{"event":["S1"],"wait":1.2,"tags":{"S1":"Fa0/24 allowed 10 only · suspended"}},{"path":["A","S1","S2","B"],"back":true,"label":"PC-A pings 10.13.10.12","tags":{"S1":"Po1 through Fa0/23 only"}},{"event":["S1"],"wait":1.2,"tags":{"S1":"Fa0/24's list matches Po1 again · it rejoins"}}],"chips":[{"node":"S1","text":"Po1(SU) · Fa0/23(P) Fa0/24(s)","tone":"bad","until":2},{"node":"S1","text":"Po1(SU) · Fa0/23(P) Fa0/24(P)","tone":"ok","from":2}],"rows":[["Fa0/24 alone changed","CANNOT_BUNDLE2 · (s)","bad"],["Ping","Still works · half capacity","warn"],["Fix","Fa0/24's list matched to Po1","ok"],["Saved","13-lacp-l2-working.pkt","ok"]]}
 ```
 
 ## Step 5: Build and verify a routed port channel in a separate file
