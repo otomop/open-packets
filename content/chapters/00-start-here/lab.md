@@ -8,7 +8,7 @@ Practice revised December 2026. If you completed an earlier version, repeat the 
 
 Build a small working network, give the switch its intended name, and save your work. Then prove the save matters by restarting the switch, clear the most common CLI trap, and read the state of every port. The goal is to become comfortable finding the right device window and checking a result. All nine steps are the core and take about 45 minutes; there is no extension. Allow extra time for the initial Packet Tracer download and sign-in.
 
-Use the chapter's official installation guide before starting. The addresses below are supplied settings; you do not need to calculate a subnet yet. Output and interface timing vary by simulator version.
+Use the chapter's official installation guide before starting. The addresses below are supplied settings; you do not need to calculate a subnet yet. All nine steps and the Challenge were run in Packet Tracer 9.0.1, and the output quoted is what its 2960 and PCs print. Output and interface timing vary by simulator version.
 
 ## Topology
 
@@ -32,7 +32,7 @@ Start with a blank project and the listed device models.
 
 Place the 2960 and two PC-PT devices. Open each device and change its workspace display name to match the drawing. Find the switch's **CLI** tab and each PC's **Desktop** tab, then return to the workspace.
 
-Create a lab folder and use **File → Save As** to save **00-first-lan.pkt** there. A workspace display name is a label; it does not necessarily set the IOS hostname.
+Create a lab folder and use **File → Save As** to save **00-first-lan.pkt** there. A workspace display name is a label; it does not set the IOS hostname.
 
 :::expected
 You can find all three devices and the saved project file. No communication has been tested yet.
@@ -44,9 +44,9 @@ You can find all three devices and the saved project file. No communication has 
 
 ## Step 2: Cable and address the PCs
 
-Select **Copper Straight-Through**, then click the exact ports from the connection table. On each PC, open **Desktop → IP Configuration**, choose **Static**, and enter its address and mask. Packet Tracer fills in a mask when you leave the address field; check that it reads 255.255.255.0. Leave Default Gateway and DNS Server as they are. Packet Tracer shows `0.0.0.0` in both, which means "not set", and that is what this course means when it says to leave a field blank.
+Select **Copper Straight-Through**, then click the exact ports from the connection table. On each PC, open **Desktop → IP Configuration**, check that **Static** is selected, and enter its address and mask. Packet Tracer fills in a mask when you leave the address field; check that it reads 255.255.255.0. Leave Default Gateway and DNS Server as they are. Packet Tracer shows `0.0.0.0` in both, which means "not set", and that is what this course means when it says to leave a field blank.
 
-Read each entry back against the table. Allow the links to initialize in Realtime mode. A brief amber indication while a switch port becomes ready is not a reason to change the addressing.
+Read each entry back against the table. Allow the links to initialize in Realtime mode. The switch end of each cable shows amber for about 30 seconds while the port becomes ready, then turns green. Amber during that wait is not a reason to change the addressing.
 
 :::expected
 Both cables use the intended switch ports, and the PCs have different addresses with the same supplied mask. These separate PCs need distinct host addresses; reusing the same address on both creates an address conflict. The switch needs no management address for this exchange.
@@ -71,7 +71,7 @@ ping 192.168.10.10
 ```
 
 :::expected
-Both PCs receive replies on the repeated tests. Record the source, destination and result, for example: “PC-A to 192.168.10.20: replies received.” These tests establish this communication at this time; they do not test an Internet connection.
+Both PCs receive replies on the repeated tests. A successful ping prints four `Reply from` lines and ends with `Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)`. Record the source, destination and result, for example: “PC-A to 192.168.10.20: replies received.” These tests establish this communication at this time; they do not test an Internet connection.
 :::
 
 ```state
@@ -80,7 +80,7 @@ Both PCs receive replies on the repeated tests. Record the source, destination a
 
 ## Step 4: Read the prompt and inspect a naming mistake
 
-Open S1's CLI. If the initial configuration dialog appears, answer **no**. Press Enter to reach the prompt. Type the commands after the displayed prompts, one line at a time. The temporary name below is a deliberate, harmless mistake: the required name is **S1**.
+Open S1's CLI. If the initial configuration dialog appears, answer **no**; the 2960 in Packet Tracer 9.0.1 does not show it. Press Enter to reach the prompt. If the prompt reads `Switch(config)#` instead of `Switch>`, the Config tab entered `enable` and `configure terminal` for you when you set the display name: type `end`, then `disable`, and start from `Switch>`. Type the commands after the displayed prompts, one line at a time. The temporary name below is a deliberate, harmless mistake: the required name is **S1**.
 
 ```ios S1
 Switch> enable
@@ -90,7 +90,7 @@ TEMP(config)# end
 TEMP# show running-config
 ```
 
-If the display pauses at **--More--**, Space advances a page and **q** stops the remaining display. Find the hostname line. At the returned `TEMP#` prompt, try `show ?` to see the available next keywords; clear the unfinished input with Backspace. Help does not execute the command.
+If the display pauses at **--More--**, Space advances a page and **q** stops the remaining display. Find the hostname line. At the returned `TEMP#` prompt, try `show ?` to see the available next keywords. The list is longer than one screen, so page through it with Space. IOS then reprints `TEMP#show ` for you to continue; clear the unfinished input with Backspace. Help does not execute the command.
 
 Now meet two of the parser messages from the lesson. Predict each message before you press Enter:
 
@@ -102,13 +102,13 @@ TEMP# s
 ```
 
 :::expected
-The CLI now says TEMP, and running configuration contains `hostname TEMP`. This is the active device setting. The workspace label may still say S1, so the label alone did not prove that configuration was correct. Leave the mistake in place until the next step.
+The CLI now says TEMP, and running configuration contains `hostname TEMP`. This is the active device setting. The workspace label still says S1, and the Config tab shows Display Name `S1` above Hostname `TEMP`, so the label alone did not prove that configuration was correct. Leave the mistake in place until the next step.
 
 `hostname` with no name returns `% Incomplete command.`: the command needs another argument. `s` returns `% Ambiguous command: "s"`: several EXEC commands start with s, so IOS needs more letters. Neither command changed the configuration.
 :::
 
 ```state
-{"status":"Deliberate mistake","tone":"warn","cabled":true,"addressed":true,"focus":["S"],"prompt":{"node":"S","text":"TEMP#","tone":"warn"},"rows":[["CLI prompt","TEMP#","warn"],["Running configuration","hostname TEMP","warn"],["Workspace label","May still say S1"]]}
+{"status":"Deliberate mistake","tone":"warn","cabled":true,"addressed":true,"focus":["S"],"prompt":{"node":"S","text":"TEMP#","tone":"warn"},"rows":[["CLI prompt","TEMP#","warn"],["Running configuration","hostname TEMP","warn"],["Workspace label","Still says S1"]]}
 ```
 
 ## Step 5: Correct the name and check it
@@ -143,7 +143,7 @@ S1# show startup-config
 ```
 
 :::expected
-The saved configuration contains `hostname S1`. A copy-completed message is useful, but inspecting the required setting establishes what was saved. The wording of the completion message can vary.
+The saved configuration contains `hostname S1`. The copy prints `Building configuration...` and then `[OK]`. That message is useful, but inspecting the required setting establishes what was saved.
 :::
 
 ```state
@@ -161,7 +161,7 @@ TEMP(config)# end
 TEMP# reload
 ```
 
-IOS asks `System configuration has been modified. Save? [yes/no]:`. Type **no** and press Enter. At `Proceed with reload? [confirm]`, press Enter. Wait for the switch to finish starting, press Enter to get a prompt, and look at it.
+IOS asks `System configuration has been modified. Save? [yes/no]:`. Type **no** and press Enter. At `Proceed with reload? [confirm]`, press Enter. Wait for the switch to finish starting: in Packet Tracer that takes about 15 seconds and ends with `Press RETURN to get started!`. Press Enter to get a prompt, and look at it.
 
 ```ios S1
 S1> enable
@@ -184,7 +184,7 @@ At the `S1#` prompt, mistype a command on purpose and wait:
 S1# shwo
 ```
 
-IOS treats an unknown word at an EXEC prompt as the name of a host to connect to and tries to look it up with DNS. The prompt does not return until the lookup times out. If it does not respond to Ctrl+Shift+6, wait for it. Then turn the lookup off and check every port without leaving configuration mode:
+IOS treats an unknown word at an EXEC prompt as the name of a host to connect to and tries to look it up with DNS. The prompt does not return until the lookup times out, which takes more than a minute in Packet Tracer 9.0.1. Wait for it this once, to see how much one typing mistake costs. Ctrl+Shift+6 ends a lookup at once with `% Name lookup aborted`. Then turn the lookup off and check every port without leaving configuration mode:
 
 ```ios S1
 S1# configure terminal
@@ -198,7 +198,7 @@ S1# copy running-config startup-config
 Before you read the `show ip interface brief` output, predict the Status and Protocol of Fa0/1, Fa0/2, Fa0/3 and Vlan1.
 
 :::expected
-The first `shwo` prints `Translating "shwo"...domain server (255.255.255.255)` and the prompt hangs until the lookup fails. After `no ip domain-lookup`, the same mistake is answered at once with `% Unknown command or computer name, or unable to find computer address`; a short `Translating "shwo"` line may still come first.
+The first `shwo` prints `Translating "shwo"...domain server (255.255.255.255)` and the prompt hangs until the lookup fails with `% Unknown command or computer name, or unable to find computer address`. After `no ip domain-lookup`, the same mistake gets that answer at once; Packet Tracer still prints a short `Translating "shwo"` line first.
 
 `show ip interface brief` lists Fa0/1 and Fa0/2 as `up` `up`, because PC-A and PC-B are attached. Fa0/3 and the other unused ports show `down` `down`: nothing is connected. Vlan1 shows `administratively down` `down`: it is the switch's management interface and is shut down by default. Every port shows `unassigned`, because a switch forwards frames without an IP address. The `do` form ran an EXEC command from configuration mode. The save keeps `no ip domain-lookup` for the next restart.
 :::
@@ -229,7 +229,7 @@ Your checkpoint contains a working two-PC network and the saved switch hostname 
 | The CLI still says TEMP | Correct the IOS hostname in configuration mode; the workspace label is separate. |
 | Startup configuration is absent or has the wrong name | Check the active name, copy in the running-to-startup direction, then inspect startup configuration again. |
 | The switch comes back from a reload with the wrong name | You answered **yes** at the Save prompt, or skipped the Step 6 save. Read `show startup-config`. |
-| The prompt hangs after a typing mistake | A DNS lookup of the mistyped word. Wait for it to time out, then use `no ip domain-lookup` (Step 8). |
+| The prompt hangs after a typing mistake | A DNS lookup of the mistyped word. Press Ctrl+Shift+6 or wait for it to time out, then use `no ip domain-lookup` (Step 8). |
 
 ## Challenge
 
@@ -238,5 +238,5 @@ With the instructions closed, add PC-C on S1 FastEthernet0/3 using copper straig
 Keep three pieces of evidence: the new cable endpoints, PC-C's address settings, and the results of its two tests.
 
 :::solution
-Fa0/3 changes from `down` `down` to `up` `up` once the link is ready. PC-C receives replies from 192.168.10.10 and 192.168.10.20. Its address is distinct from the other PCs. No router or switch management address is needed. Completion means the settings and tests agree with the requirements, not just that three device icons appear.
+Fa0/3 changes from `down` `down` to `up` `up` once the link is ready, about 30 seconds after you connect the cable. S1 logs `%LINK-5-CHANGED: Interface FastEthernet0/3, changed state to up` and a matching `%LINEPROTO-5-UPDOWN` line when that happens. PC-C receives replies from 192.168.10.10 and 192.168.10.20. Its address is distinct from the other PCs. No router or switch management address is needed. Completion means the settings and tests agree with the requirements, not just that three device icons appear.
 :::
