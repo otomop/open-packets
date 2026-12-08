@@ -44,6 +44,8 @@ export function CommandSession({ list, chapterId, onRestart, onNextChapter }: {
   const [finished, setFinished] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
+  // "Review answer" is replaced by the answer it reveals, so focus moves to the answer with it.
+  const focusAnswer = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const d = list[i];
   const entry = entries[d?.id] ?? emptyEntry();
@@ -112,8 +114,8 @@ export function CommandSession({ list, chapterId, onRestart, onNextChapter }: {
             {!showAnswer && <button key="hint" type="button" className="link" aria-expanded={!!entry.hintOpen} aria-controls={`hint-${d.id}`} onClick={() => setEntry(d.id, value => ({ ...value, hintOpen: !value.hintOpen, assisted: value.first ? value.assisted : true }))}>{entry.hintOpen ? "Hide hint" : "Hint"}</button>}
           </div>
           {entry.hintOpen && !showAnswer && <p className="command-hint" id={`hint-${d.id}`}>{d.teaching.hint}</p>}
-          {!showAnswer && <button type="button" className="link command-answer-toggle" onClick={() => setEntry(d.id, value => ({ ...value, revealed: true, assisted: value.first ? value.assisted : true }))}>Review answer</button>}
-          {showAnswer && <div className="command-answer" aria-label="Answer and explanation"><pre className="command-code"><code>{d.answer}</code></pre><p>{d.teaching.takeaway}</p>{!!d.accept?.length && <details><summary>Accepted alternatives</summary>{d.accept.map(variant => <pre className="command-code" key={variant}><code>{variant}</code></pre>)}</details>}{!entry.first && <span className="small muted">Answer shown · this check will count as practice with help.</span>}</div>}
+          {!showAnswer && <button type="button" className="link command-answer-toggle" onClick={() => { focusAnswer.current = true; setEntry(d.id, value => ({ ...value, revealed: true, assisted: value.first ? value.assisted : true })); }}>Review answer</button>}
+          {showAnswer && <div className="command-answer" role="group" aria-label="Answer and explanation" tabIndex={-1} ref={(el) => { if (el && focusAnswer.current) { focusAnswer.current = false; el.focus({ preventScroll: true }); } }}><pre className="command-code"><code>{d.answer}</code></pre><p>{d.teaching.takeaway}</p>{!!d.accept?.length && <details><summary>Accepted alternatives</summary>{d.accept.map(variant => <pre className="command-code" key={variant}><code>{variant}</code></pre>)}</details>}{!entry.first && <span className="small muted">Answer shown · this check will count as practice with help.</span>}</div>}
           <div className="command-resources"><a className="link" href={`${chapterHref(d.chapterId, "learn")}?section=${encodeURIComponent(d.teaching.sectionId)}`} target="_blank" rel="noopener" onClick={help} onAuxClick={help}>Related lesson ↗</a>{ch?.lab && <a className="link" href={chapterHref(d.chapterId, "lab")} target="_blank" rel="noopener" onClick={help} onAuxClick={help}>Chapter lab ↗</a>}{entry.assisted && !entry.first && !entry.revealed && <span className="small muted">Help used</span>}</div>
         </form>
         <div className="command-session-actions"><button type="button" className="btn ghost sm" disabled={i === 0} onClick={() => pick(i - 1)}>← Previous</button>{!entry.grade && <button type="button" className="link" onClick={() => { setEntry(d.id, value => ({ ...value, skipped: !value.first })); next(); }}>Skip for now</button>}<button type="button" className="link" onClick={() => setFinished(true)}>End round</button></div>
