@@ -68,5 +68,40 @@
     ],
     "explanation": "One peer offers only AES-CBC-256 and the other only AES-CBC-128, so the proposals share no encryption algorithm. Proposal names need not match, and reversed addresses are normal.",
     "fix": "Set the HQ proposal to the agreed algorithm. A new `encryption` line replaces the old one.\n\n```ios\nR-HQ# configure terminal\nR-HQ(config)# crypto ikev2 proposal HQ-PROP\nR-HQ(config-ikev2-proposal)# encryption aes-cbc-256\nR-HQ(config-ikev2-proposal)# end\nR-HQ# show crypto ikev2 proposal HQ-PROP\n```\nGenerate matching host traffic, then check the IKEv2 SA, the IPsec SAs and the host result. A matching proposal does not prove the selectors and routes are right."
+  },
+  {
+    "id": "vpns-ipsec-t03",
+    "title": "The router’s own test says the VPN is down while users work normally",
+    "objectives": [
+      "v1:5.5",
+      "v2:4.5"
+    ],
+    "scenario": "R-BR 198.51.100.1 and R-HQ 203.0.113.1 run a policy-based IPsec VPN between the LANs 10.1.1.0/24 and 10.2.2.0/24. R-BR’s LAN address is 10.1.1.1. A new script on R-BR runs the ping shown below every minute and has reported the VPN down since the day it was installed. Branch users reach the HQ server 10.2.2.20 without complaint. Nothing else has changed, and the Internet has no route to either private LAN.",
+    "exhibits": [
+      {
+        "title": "R-BR crypto ACL",
+        "text": "ip access-list extended VPN-TRAFFIC\n permit ip 10.1.1.0 0.0.0.255 10.2.2.0 0.0.0.255"
+      },
+      {
+        "title": "The script’s test on R-BR",
+        "text": "R-BR# ping 10.2.2.20\nSending 5, 100-byte ICMP Echos to 10.2.2.20, timeout is 2 seconds:\n.....\nSuccess rate is 0 percent (0/5)"
+      },
+      {
+        "title": "R-BR IPsec counter changes",
+        "text": "During the script’s ping:       encaps +0, decaps +0\nDuring four pings from PC-BR:   encaps +4, decaps +4"
+      }
+    ],
+    "question": "What explains the script’s result?",
+    "options": [
+      "ICMP cannot be carried inside ESP, so only TCP and UDP tests can pass",
+      "R-HQ’s crypto ACL is not a mirror image, so replies to the branch are dropped",
+      "The IPsec SAs expire between tests, and each ping ends before they are rebuilt",
+      "The ping leaves from R-BR’s WAN address, which the crypto ACL does not match"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A router sources its own ping from the interface the packet leaves by, here the WAN address 198.51.100.1. The crypto ACL selects only 10.1.1.0/24 to 10.2.2.0/24, so the script’s packets are sent unencrypted toward a private address the Internet cannot route, and encaps does not move. PC-BR’s pings match the ACL and both counters rise, which shows the tunnel working in both directions.",
+    "fix": "Change the test, not the VPN:\n\n```ios R-BR\nR-BR# ping 10.2.2.20 source 10.1.1.1\nR-BR# show crypto ipsec sa\n```\nThe ping should succeed, and encaps and decaps should both rise. Have the script use the sourced ping. Do not widen the crypto ACL for the sake of a test: R-HQ’s list would have to change in mirror image as well."
   }
 ]

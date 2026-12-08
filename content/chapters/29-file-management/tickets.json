@@ -60,5 +60,40 @@
     ],
     "explanation": "Copying an image to flash changes nothing about what the device boots. Nothing sits between the boot markers, so R1 has no `boot system` command and loaded the first image it found in flash, the old one. The matching hash rules out a damaged file, and `0x2102` is the normal register value.",
     "fix": "Name the image to load, save, and check what loads next before the reload:\n\n```ios R1\nR1# configure terminal\nR1(config)# boot system flash:c2900-universalk9-mz.SPA.157-3.M8.bin\nR1(config)# end\nR1# copy running-config startup-config\nR1# show bootvar\n```\nReload in an agreed window, then confirm the release with `show version`. Keep the old image in flash until the new one has booted and been tested: removing the `boot system` line is then the way back."
+  },
+  {
+    "id": "file-management-t03",
+    "title": "After a power cut R1 starts as if it were new",
+    "objectives": [
+      "v1:4.9",
+      "v2:4.2"
+    ],
+    "scenario": "A week ago a forgotten enable secret on R1 was reset with the password-recovery procedure, and R1 has run normally since. Last night a power cut restarted it. This morning the console offered the initial configuration dialog. The technician answered no, reached the prompt Router> and collected the output below without changing or saving anything.",
+    "exhibits": [
+      {
+        "title": "Router# show version | include register",
+        "text": "Configuration register is 0x2142"
+      },
+      {
+        "title": "Router# show startup-config | include hostname|ip address",
+        "text": "hostname R1\n ip address 10.29.0.1 255.255.255.0"
+      },
+      {
+        "title": "Router# show ip interface brief",
+        "text": "Interface              IP-Address      OK? Method Status                Protocol\nGigabitEthernet0/0     unassigned      YES unset  administratively down down\nGigabitEthernet0/1     unassigned      YES unset  administratively down down"
+      }
+    ],
+    "question": "What explains the state R1 started in?",
+    "options": [
+      "NVRAM was emptied by the power cut, so the configuration has to come from a backup",
+      "The register still tells R1 to ignore startup-config each time it boots",
+      "No boot system command names an image, so R1 loaded one that carries no configuration",
+      "The new enable secret was never saved, so the restart discarded the whole configuration"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "`show startup-config` still lists the saved settings, so nothing was lost. The register reads `0x2142`, which makes a router skip startup-config at boot. Password recovery sets that value, and its last step, `config-register 0x2102`, was missed; the fault stayed hidden until the first restart. An image never carries a configuration, and an unsaved secret would have cost only the secret.",
+    "fix": "Load the saved settings first, and save last:\n\n```ios R1\nRouter# copy startup-config running-config\nR1# configure terminal\nR1(config)# interface gigabitethernet0/0\nR1(config-if)# no shutdown\nR1(config-if)# exit\nR1(config)# config-register 0x2102\nR1(config)# end\nR1# show version | include register\nR1# copy running-config startup-config\n```\nDo not save before the first command: the running configuration is still empty, and a save would write it over the good file. Copying into running-config merges, so every interface that should be up needs `no shutdown`. `show version` should now end with `0x2142 (will be 0x2102 at next reload)`."
   }
 ]

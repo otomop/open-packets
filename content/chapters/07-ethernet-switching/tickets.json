@@ -66,5 +66,41 @@
     ],
     "explanation": "A already knows B’s MAC, so it sends an ordinary unicast frame. S1 has no entry for B, so it floods the frame while learning A. B’s reply then teaches S1 that B is on Fa0/2.",
     "fix": "No repair is needed; this is normal clear and relearn behavior. Confirm the destination MAC stays unicast, that B’s reply creates the Fa0/2 entry, and that later requests use that port. If flooding continues, find out why learning is not retained. Remember the host ARP table and the switch MAC table are different."
+  },
+  {
+    "id": "ethernet-switching-t03",
+    "title": "A monitoring PC keeps receiving another host’s syslog messages",
+    "objectives": [
+      "v1:1.13.a",
+      "v1:1.13.c",
+      "v1:1.13.d"
+    ],
+    "scenario": "Everything is in VLAN 1 on S1. R1 on Fa0/24 sends syslog messages over UDP to LOG1, MAC 00cc.cccc.cccc, on Fa0/5. LOG1 stores the messages and never answers them. A capture on PC-M, on Fa0/7, keeps showing those messages. The copies stop whenever LOG1 itself sends a frame, such as an ARP reply, and return about five minutes after its last one. All ports are up and forwarding, no port mirroring or static entry is configured, and the table below is complete.",
+    "exhibits": [
+      {
+        "title": "S1# show mac address-table",
+        "text": "Vlan    Mac Address       Type        Ports\n   1    0011.1111.1111    DYNAMIC     Fa0/24\n   1    00dd.dddd.dddd    DYNAMIC     Fa0/7"
+      },
+      {
+        "title": "S1# show mac address-table aging-time",
+        "text": "Global Aging Time:  300"
+      },
+      {
+        "title": "One captured frame on PC-M",
+        "text": "Source MAC: 0011.1111.1111 (R1)\nDestination MAC: 00cc.cccc.cccc (LOG1)\nUDP destination port: 514"
+      }
+    ],
+    "question": "What explains the copies arriving at PC-M?",
+    "options": [
+      "R1 addresses syslog messages to the Ethernet broadcast address because UDP has no connection.",
+      "S1 learned LOG1’s address on Fa0/7 from the frames that PC-M received.",
+      "LOG1’s entry ages out because LOG1 only receives, so S1 floods the frames addressed to it.",
+      "S1’s table is full, so it can no longer keep an entry for LOG1."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A switch refreshes an entry only when that host is the source of a frame. Frames sent to LOG1 do not count, so 300 seconds after LOG1 last spoke its entry is removed, and every frame for it is flooded as unknown unicast, to PC-M’s port among others. The captured frame is still addressed to LOG1’s own MAC, so it is not a broadcast, and a switch never learns from a destination address.",
+    "fix": "Give the one-way receiver an entry that does not age:\n\n```ios S1\nS1# configure terminal\nS1(config)# mac address-table static 00cc.cccc.cccc vlan 1 interface fastethernet0/5\nS1(config)# end\nS1# show mac address-table\n```\nThe row for LOG1 should read STATIC on Fa0/5, and the capture on PC-M should go quiet. A static entry does not follow the host: if LOG1 is ever moved to another port, move the entry with it. The other cure is to have LOG1 send a frame more often than every 300 seconds, for example a scheduled ping to its gateway."
   }
 ]

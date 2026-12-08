@@ -59,5 +59,39 @@
     ],
     "explanation": "`login local` uses the local username database, and it has no entries. Create the account at the console. Telnet, the enable secret or a save will not supply a missing login.",
     "fix": "```ios R1\nR1# configure terminal\nR1(config)# username admin privilege 15 secret AdminLabSecret8\nR1(config)# end\n```\nUse this example secret only in the isolated lab. Verify a new SSH login, check `show privilege`, and save."
+  },
+  {
+    "id": "ios-essentials-t04",
+    "title": "A replacement router refuses every SSH connection",
+    "objectives": [
+      "v1:4.8"
+    ],
+    "scenario": "R2 replaces a failed router and was configured at the console from a checklist. The management PC on the same subnet can ping 10.8.0.2, but every SSH attempt is refused at once, before any username prompt. The console session is still open, and the output below was collected from it.",
+    "exhibits": [
+      {
+        "title": "R2# show ip ssh — excerpt",
+        "text": "SSH Disabled - version 1.99"
+      },
+      {
+        "title": "Console history from the checklist",
+        "text": "R2(config)# crypto key generate rsa general-keys modulus 2048\n% Please define a domain-name first.\nR2(config)# line vty 0 4\nR2(config-line)# login local\nR2(config-line)# transport input ssh"
+      },
+      {
+        "title": "R2 configuration check",
+        "text": "R2# show running-config | include hostname|domain|username\nhostname R2\nusername admin privilege 15 secret [omitted]"
+      }
+    ],
+    "question": "Which missing piece keeps the SSH server off?",
+    "options": [
+      "No domain name is set, so the key pair was never generated and the server stays off.",
+      "The VTY lines must accept Telnet as well before the SSH server will start.",
+      "The server was never limited to version 2, and version 1.99 accepts no clients.",
+      "The admin account needs a line password in addition to its own secret."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "IOS names the RSA key pair from the hostname and the domain name. R2 has a hostname and no domain name, so the key command was rejected, and with no key pair the SSH server stays disabled, as `show ip ssh` reports. The lines and the account are ready but are never reached. Version 1.99 only means that both SSH versions would be accepted once the server runs.",
+    "fix": "```ios R2\nR2# configure terminal\nR2(config)# ip domain-name lab.test\nR2(config)# crypto key generate rsa general-keys modulus 2048\nR2(config)# ip ssh version 2\nR2(config)# end\nR2# show ip ssh\n```\nExpect `SSH Enabled - version 2.0`. Open a new SSH session from the management PC, check `show privilege`, and save once access works."
   }
 ]

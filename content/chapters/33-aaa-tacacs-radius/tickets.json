@@ -64,5 +64,40 @@
     ],
     "explanation": "The VTY lines use the default local-only list, so the central VTY-AUTH list is never used. Bind VTY-AUTH to the VTY lines. Changing the default list would affect other users of it.",
     "fix": "Keep the console session open:\n```ios\nR2# configure terminal\nR2(config)# line vty 0 4\nR2(config-line)# login authentication VTY-AUTH\nR2(config-line)# end\n```\nApply the binding to any other VTY ranges. Test a central success, a rejection and an ERROR fallback while keeping the console open, then save."
+  },
+  {
+    "id": "aaa-tacacs-radius-t03",
+    "title": "The recovery account is refused over SSH with the right password",
+    "objectives": [
+      "v1:5.8",
+      "v2:4.1"
+    ],
+    "scenario": "R1 sends VTY logins to the TACACS+ server TAC1 first, with a local fallback. During an audit an engineer signs in over SSH as the local account recovery, with its correct password, to prove that the fallback works. The login is refused. In the same minute netadmin, an account that exists only on TAC1, signs in over SSH normally.",
+    "exhibits": [
+      {
+        "title": "Methods, bindings and local accounts",
+        "text": "aaa authentication login CONSOLE local\naaa authentication login VTY-AUTH group MGMT-TAC local\nusername recovery privilege 15 secret [omitted]\nline con 0\n login authentication CONSOLE\nline vty 0 4\n login authentication VTY-AUTH\n transport input ssh"
+      },
+      {
+        "title": "R1# show tacacs, before and after the refused login",
+        "text": "Socket Timeouts:            0 -> 0\nFailed Connect Attempts:    0 -> 0\nTotal Packets Sent:        18 -> 21\nTotal Packets Recv:        18 -> 21"
+      },
+      {
+        "title": "TAC1 log for the attempt",
+        "text": "user recovery: unknown user, authentication failed"
+      }
+    ],
+    "question": "What explains the refused login?",
+    "options": [
+      "The shared key differs, so R1 cannot read the replies that TAC1 sends.",
+      "A local account is accepted on the console only and never on a VTY line.",
+      "The VTY lines use the default list, so VTY-AUTH and its fallback are never consulted.",
+      "TAC1 answered and rejected the user, which ends the list; local is tried only when no server answers."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The counters show a request sent and a reply received, and TAC1’s log shows the reply was a rejection. A rejection (FAIL) ends the method list. `local` is reached only on ERROR, when no server answers at all. The netadmin login rules out a key mismatch, and the line is bound to VTY-AUTH. This is the design working, not a broken fallback.",
+    "fix": "Nothing on R1 needs repair. While TAC1 answers, use the console for `recovery`: it is bound to `CONSOLE local`. To prove the fallback, test the case it exists for. In a lab or an agreed window, make TAC1 unreachable, open a new SSH session as `recovery`, and expect a pause for the timeout before the login is accepted. Then read the counters:\n\n```ios R1\nR1# show tacacs\n```\nSocket Timeouts or Failed Connect Attempts should have risen. Restore the path to TAC1 and confirm that `netadmin` signs in again."
   }
 ]
