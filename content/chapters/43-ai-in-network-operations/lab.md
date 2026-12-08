@@ -11,7 +11,7 @@ The core lab, Steps 1–9, takes about 55 minutes. Steps 1–3 build a small net
 
 You will build a working name-access path, introduce one client setting error, and evaluate fictional AI responses against your own evidence. No AI account, API key, external upload, or autonomous agent is required. The assistant responses were written for this exercise; they are not transcripts from a product.
 
-Use new Packet Tracer devices with their default configuration. If a particular client command is missing in your release, use its Desktop/Config screen for the setting and Simulation mode for the DNS exchange, or complete the same evidence review as a worksheet. Do not assume that simulator counters reproduce every physical Ethernet fault.
+Use new Packet Tracer devices with their default configuration. Every Packet Tracer action in the lab (Steps 1–3, the direct query in Step 5, Steps 7 and 10, and the Challenge) was run in Packet Tracer 9.0.1 on a 2911 router, a 2960-24TT switch, a PC-PT and a Server-PT, and the output quoted is what they printed. The rest of Steps 4–9 is review work on paper. Another Packet Tracer version may word a screen differently; if a PC command is missing there, set the value in IP Configuration and watch the DNS exchange in Simulation mode.
 
 ## Topology
 
@@ -71,26 +71,26 @@ R1# show ip interface brief
 R1# show ip route
 ```
 
-Set PC-A and SRV1's addresses, masks, gateways, and PC-A's DNS value from the topology table using Desktop → IP Configuration. Leave SRV1's DNS value empty unless the GUI requires it; SRV1 is not using name resolution for this exercise.
+Set PC-A and SRV1's addresses, masks, gateways, and PC-A's DNS value from the topology table using Desktop → IP Configuration. Leave SRV1's DNS Server field empty; SRV1 is not using name resolution for this exercise.
 
 :::expected
-Both R1 interfaces are `up/up` and the routing table shows two connected /24 routes. SW1's two used ports are in VLAN 10, and PortFast is on PC-A's port only. If the first ping loses its first reply, that was ARP resolving the next hop; ping again.
+Both R1 interfaces are `up/up` and the routing table shows two connected /24 routes, each with the router's own address as a /32 local route below it. `show vlan brief` lists VLAN 10 `CLIENTS` with ports `Fa0/1, Gig0/1`, and PortFast is on PC-A's port only; the warning that `spanning-tree portfast` prints about single hosts is expected. If the first ping loses its first reply, that was ARP resolving the next hop; ping again.
 :::
 
 ```state
-{"status":"Two networks configured","cabled":true,"addressed":true,"led":true,"focus":["SW","R"],"roles":[{"node":"SW","peer":"PC","text":"VLAN 10"},{"node":"SW","peer":"R","text":"VLAN 10"}],"chips":[{"node":"SW","text":"SW1#"},{"node":"R","text":"R1#"},{"node":"PC","text":"DNS 192.168.20.20"}],"rows":[["R1 Gi0/0 · Gi0/1","up/up · two connected /24s","ok"],["SW1 Fa0/1 · Gi0/1","Access VLAN 10"],["PortFast","Fa0/1 only · PC-A's port"],["SRV1 DNS setting","Empty unless GUI requires","dim"]]}
+{"status":"Two networks configured","cabled":true,"addressed":true,"led":true,"focus":["SW","R"],"roles":[{"node":"SW","peer":"PC","text":"VLAN 10"},{"node":"SW","peer":"R","text":"VLAN 10"}],"chips":[{"node":"SW","text":"SW1#"},{"node":"R","text":"R1#"},{"node":"PC","text":"DNS 192.168.20.20"}],"rows":[["R1 Gi0/0 · Gi0/1","up/up · two connected /24s","ok"],["SW1 Fa0/1 · Gi0/1","Access VLAN 10"],["PortFast","Fa0/1 only · PC-A's port"],["SRV1 DNS setting","Left empty","dim"]]}
 ```
 
 ## Step 2: Establish a working DNS and HTTP baseline
 
-On SRV1, open Services → DNS, turn the service On, and add these two A records. Use the Add/Save button for each entry.
+On SRV1, open Services → DNS. The DNS service is Off on a new server, so select On, then add these two A records: type the Name and the Address and select Add. The fields clear and the record joins the list below them.
 
 | Name | Type | Address |
 |---|---|---|
 | `app.ai.test` | A | `192.168.20.20` |
 | `check.ai.test` | A | `192.168.20.20` |
 
-The `.test` name is reserved for testing. Open Services → HTTP and ensure HTTP is On. From PC-A's Desktop → Command Prompt:
+The `.test` name is reserved for testing. Open Services → HTTP and confirm HTTP is On, which is the default. From PC-A's Desktop → Command Prompt:
 
 ```text
 ipconfig /all
@@ -99,10 +99,23 @@ ping 192.168.20.20
 nslookup app.ai.test
 ```
 
-Then open PC-A's Web Browser and visit `http://192.168.20.20` and `http://app.ai.test`. Do not query `check.ai.test` yet. Save the working Packet Tracer file as `ai-review-baseline.pkt`.
+`ipconfig /all` stops at `--More--` after its Bluetooth section; press the space bar to get the prompt back. The lookup prints:
+
+```output PC-A
+C:\>nslookup app.ai.test
+
+Server: [192.168.20.20]
+Address:  192.168.20.20
+
+Non-authoritative answer:
+Name:   app.ai.test
+Address:   192.168.20.20
+```
+
+Then open PC-A's Web Browser and visit `http://192.168.20.20` and `http://app.ai.test`: type each URL and select Go. Do not query `check.ai.test` yet. Save the working Packet Tracer file as `ai-review-baseline.pkt`.
 
 :::expected
-`ipconfig /all` shows the planned /24 address, gateway and DNS server. Both pings reply. `nslookup` returns `192.168.20.20` for `app.ai.test`, and the browser loads the server's page by address and by name. Write down each result separately: the ping proves IP reachability, the query proves name resolution, and the two page loads prove the web service.
+`ipconfig /all` shows the planned /24 address, gateway and DNS server; Packet Tracer prints the gateway and the DNS server on the line below a `::` placeholder. The gateway ping replies with `TTL=255` and the server ping with `TTL=127`, one router hop away. The first server ping can begin with one `Request timed out.` while R1 finds SRV1's MAC address. `nslookup` returns `192.168.20.20` for `app.ai.test`, and its `Server:` line names the resolver that answered. The browser shows the server's default page, headed `Cisco Packet Tracer`, by address and by name. Write down each result separately: the ping proves IP reachability, the query proves name resolution, and the two page loads prove the web service.
 :::
 
 ```state
@@ -121,10 +134,26 @@ ping 192.168.20.20
 nslookup check.ai.test
 ```
 
+The lookup takes about 45 seconds to give up. Wait for the prompt to return:
+
+```output PC-A
+C:\>nslookup check.ai.test
+
+Server: [192.168.20.99]
+Address:  192.168.20.99
+DNS request timed out.
+        timeout was 15000 milli seconds.
+DNS request timed out.
+        timeout was 15000 milli seconds.
+DNS request timed out.
+        timeout was 15000 milli seconds.
+*** Request to 192.168.20.99 timed-out
+```
+
 Open `http://192.168.20.20` again. Keep the fault present while completing Steps 4–6.
 
 :::expected
-`ipconfig /all` shows DNS server `192.168.20.99`, an address no device owns. The ping to `192.168.20.20` replies and the page still loads by address, because neither uses DNS. `nslookup check.ai.test` times out: the query goes to `.99` and nothing answers. In Packet Tracer 9.0.1 this takes about 45 seconds, with `DNS request timed out.` printed three times before the final `timed-out` line, so wait for the prompt to return. The step uses a name PC-A has never looked up because a real client can still answer for a name it resolved before the fault, such as `app.ai.test`, from its cache, which makes an old name an unfair test. Packet Tracer's PC kept no such cache in this course's runs, but test with a fresh name anyway.
+`ipconfig /all` shows DNS server `192.168.20.99`, an address no device owns. The ping to `192.168.20.20` replies and the page still loads by address, because neither uses DNS. `nslookup check.ai.test` times out: the query goes to `.99` and nothing answers. The `Server:` line shows where the query went, and three 15-second timeouts pass before the final `timed-out` line. The step uses a name PC-A has never looked up because a real client can still answer for a name it resolved before the fault, such as `app.ai.test`, from its cache, which makes an old name an unfair test. Packet Tracer's PC keeps no such cache: in the run, a newly opened browser asked for `http://app.ai.test` during the fault, stayed blank for over a minute and then showed `Host Name Unresolved`. Test with a fresh name anyway, because a real client would not behave that way.
 :::
 
 ```state
@@ -211,7 +240,20 @@ Confidence: 99%.
 For each sentence, write either “supported observation,” “unsupported inference,” or “inappropriate proposed action.” Identify which server the failing query actually targets and select a test that would assess the approved DNS service.
 
 :::solution Compare after your own review
-The first sentence accurately limits the ping observation to that ICMP test. The timeout does not prove that SRV1’s DNS service is stopped: PC-A is querying unused .99, not SRV1 at .20. Inspect the client resolver and test the approved server’s record through the supported GUI or an explicit-server query where available.
+The first sentence accurately limits the ping observation to that ICMP test. The timeout does not prove that SRV1’s DNS service is stopped: PC-A is querying unused .99, not SRV1 at .20. Inspect the client resolver, then test the approved server directly by naming it in the query:
+
+```output PC-A
+C:\>nslookup check.ai.test 192.168.20.20
+
+Server: [192.168.20.20]
+Address:  192.168.20.20
+
+Non-authoritative answer:
+Name:   check.ai.test
+Address:   192.168.20.20
+```
+
+The approved service answers at once with the fault still in place, while the plain `nslookup check.ai.test` keeps timing out because it asks `.99`.
 
 Restarting the already working approved service is not the supported correction. A running service indicator also would not verify the original client lookup or named application. The generated confidence number supplies no validation method. Keep the known client fault in place until the separate repair step.
 :::
@@ -252,10 +294,10 @@ nslookup check.ai.test
 ping 192.168.20.20
 ```
 
-Then open `http://check.ai.test`.
+Then close the Web Browser, open it again and load `http://check.ai.test`, so that you are not looking at a page left over from an earlier step.
 
 :::expected
-`ipconfig /all` shows DNS server `192.168.20.20`, `nslookup check.ai.test` returns `192.168.20.20`, and the browser loads `http://check.ai.test`. The original failing test now passes, so the repair is verified. Your recorded pre-change value, `.99`, is the rollback, and here rolling back would bring the fault back; a rollback restores the previous state, not a working one.
+`ipconfig /all` shows DNS server `192.168.20.20`, `nslookup check.ai.test` returns `192.168.20.20` with `Server: [192.168.20.20]` above it, and the newly opened browser loads `http://check.ai.test`. The original failing test now passes, so the repair is verified. Your recorded pre-change value, `.99`, is the rollback, and here rolling back would bring the fault back; a rollback restores the previous state, not a working one.
 
 Record the original symptom, the incorrect value, the single correction, and the actual name-access result. Save the corrected exercise as a separate file so the working baseline is retained.
 :::
@@ -363,7 +405,7 @@ Complete R1’s destination filename prompt with Enter. Then, on SW1:
 SW1# copy running-config startup-config
 ```
 
-Enter each command on its named device and accept the default destination filename. Save the Packet Tracer file after confirming the corrected client setting.
+Enter each command on its named device and accept the default destination filename; each prints `Building configuration...` and `[OK]`. Save the Packet Tracer file after confirming the corrected client setting.
 
 :::expected
 The note names PC-A's DNS server setting as the fault, `.99` changed to `.20` as the fix, and the passing query and page load as the evidence. It records the rejected `ip name-server` proposal because it changes R1's own resolver, not PC-A's. The whole repair was one client setting: no router change, interface reset or reload.
@@ -381,9 +423,9 @@ Record the prompt you chose in Step 4 and the missing component in each of the o
 
 If direct-IP HTTP fails in Step 2, first fix the baseline: interface state, VLAN membership, client/server masks and gateways, and the HTTP service. Do not proceed with two faults and assume the assistant should infer which was intended.
 
-To see where a query goes, inspect the configured DNS address and use Simulation mode filtered to DNS. A worksheet can also use the explicitly stated observations. Simulator wording and packet timing are not recall targets.
+To see where a query goes, read the `Server:` line that `nslookup` prints; it names the resolver the client asked. Simulation mode with the event filter set to DNS shows the same exchange one hop at a time. The exact wording and timing of a simulator's messages are not exam material.
 
-If the wrong DNS address seems ineffective, distinguish a new query from cached application behavior. Use the unused record and record what actually happened. If DNS resolves correctly but HTTP fails, investigate the application service separately; resolution alone does not establish HTTP availability.
+If the wrong DNS address seems to have no effect, make sure you are watching a new lookup. A browser window left open keeps showing the page it loaded earlier, so close the Web Browser and open it again before each test, and query the unused name. If DNS resolves correctly but HTTP fails, investigate the application service separately; resolution alone does not establish HTTP availability.
 
 ## Challenge
 
@@ -394,5 +436,7 @@ Before viewing the solution, write a new prompt whose output is a three-row tabl
 :::solution Check the independent record diagnosis
 A DNS reply proves a response, not that its record value is correct. The new name returns `192.168.20.21` while the approved HTTP server and direct-IP application test identify `192.168.20.20`. Ask the assistant to compare the returned address with the documented server and separate record correctness from resolver reachability.
 
-Correct only the `challenge.ai.test` A record to `192.168.20.20` in SRV1's DNS service, using the GUI's edit/update controls or removing and re-adding that exact record. Requery the name and verify the returned value before testing HTTP by name. If a client/browser retains old data, wait for expiry or use a fresh client query/Simulation observation; do not claim a cached failure proves the edit was ignored. Restore the intentional record fault only if repeating the exercise. No router replacement or client resolver change is supported.
+Correct only the `challenge.ai.test` A record to `192.168.20.20` in SRV1's DNS service: select the record's row, change the Address and select Save. Requery the name and verify the returned value before testing HTTP by name in a newly opened browser. Packet Tracer's PC returns the new address on the very next query. A real client or browser can hold the old answer until it expires, so repeat the query, or wait, before deciding the edit was ignored. Restore the intentional record fault only if repeating the exercise. No router replacement or client resolver change is supported.
+
+In the Packet Tracer run, `nslookup challenge.ai.test` answered `192.168.20.21` from `Server: [192.168.20.20]`, `http://challenge.ai.test` showed `Request Timeout` within half a minute, and `http://192.168.20.20` still loaded the page. After the record was corrected, the same query returned `192.168.20.20` and the page loaded by name.
 :::
