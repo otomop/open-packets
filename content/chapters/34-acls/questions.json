@@ -845,7 +845,7 @@
     "explanation": "`show ip interface` lists the inbound and outbound ACLs on an interface. `show access-lists` shows the entries and match counts.",
     "whyWrong": {
       "1": "`show access-lists` shows entries and counters, not where they are applied.",
-      "2": "That output does not show the applied ACL or its direction clearly.",
+      "2": "The filtered lines include each `ip access-group` entry but drop the interface headings, so you cannot tell which interface an ACL is applied to.",
       "3": "The routing table shows routes, not ACLs."
     }
   },
