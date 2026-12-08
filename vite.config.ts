@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { loadCourse } from "./scripts/load-course.mjs";
 import { partitionCourse } from "./scripts/course-assets.mjs";
+import { offlineWorker } from "./scripts/offline-worker.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const contentDir = path.join(root, "content");
@@ -49,7 +50,7 @@ function courseContent(): Plugin {
 
 export default defineConfig({
   base: "./",
-  plugins: [courseContent(), react()],
+  plugins: [courseContent(), react(), offlineWorker()],
   resolve: {
     alias: { "@": path.join(root, "src") },
   },

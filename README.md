@@ -37,7 +37,7 @@
 
 OpenPackets is a self-study course for the CCNA 200-301 exam that runs as a static web page. It covers both exam versions: v1.1, which can be taken until 2 February 2027, and v2.0, which starts on 3 February 2027. Pick a version and an exam date, and the app marks which chapters you need and paces a weekly plan.
 
-There is no account and no server. Your progress is saved in your browser, and you can export it to a file.
+There is no account and no server. Your progress is saved in your browser, and you can export it to a file. After the first visit the hosted app keeps a copy of the course in your browser, so it also opens without a connection.
 
 ## What's inside
 
