@@ -10,7 +10,7 @@ The core lab, Steps 1–6, takes about 55 minutes: you allocate the block, build
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-Every command here was introduced in Chapter 04 or earlier. The router's directly connected routes are enough: you need no static routes, DHCP or VLAN changes. Your version may differ from the output below in spacing, extra routes and messages.
+Every command here was introduced in Chapter 04 or earlier. The router's directly connected routes are enough: you need no static routes, DHCP or VLAN changes. The Packet Tracer steps (2–5 and 7–9) and the Challenge were run in Packet Tracer 9.0.1, and the messages quoted are what it printed; another version may differ in spacing and wording.
 
 ## Topology
 
@@ -78,7 +78,7 @@ Compare your subnet calculation before using these supplied test-host selections
 
 ## Step 2: Cable the topology and address the router
 
-Place and connect the devices. Decline the initial setup dialog on R1 if it appears. Configure the three interfaces from the solution table, returning to global configuration between interfaces.
+Place and connect the devices. On R1, answer `no` to `Would you like to enter the initial configuration dialog? [yes/no]:`. If the prompt already ends in `(config)#`, the Config tab entered `enable` and `configure terminal` for you when you set the display name: continue from `hostname R1`. Configure the three interfaces from the solution table, returning to global configuration between interfaces.
 
 ```ios R1
 Router> enable
@@ -103,7 +103,7 @@ R1# show ip interface brief
 ```
 
 :::expected
-Gi0/0, Gi0/1, and Gi0/2 are up/up and show the three gateway addresses. A newly connected switch port takes about 30 seconds to start forwarding. The brief table does not show masks, so you check those in Step 4.
+Gi0/0, Gi0/1, and Gi0/2 are up/up and show the three gateway addresses. Each `no shutdown` logs a `%LINK-5-CHANGED` line and a `%LINEPROTO-5-UPDOWN` line for its interface. A newly connected switch port takes about 30 seconds to start forwarding. The brief table does not show masks, so you check those in Step 4.
 :::
 
 ```state
@@ -130,7 +130,7 @@ ping 10.44.8.193
 ```
 
 :::expected
-Each PC reports the table's values and reaches its own gateway; the first echo may time out while ARP resolves. The masks are /25, /26, and /27 respectively. Packet Tracer fills in 255.0.0.0 for any address that begins with 10, which is wrong here.
+Each PC reports the table's values and reaches its own gateway; the first echo may time out while ARP resolves. In the run, all three gateway pings received four replies with `TTL=255`. The masks are /25, /26, and /27 respectively. Packet Tracer fills in 255.0.0.0 for any address that begins with 10, which is wrong here.
 :::
 
 ```state
@@ -154,7 +154,7 @@ C        10.44.8.0/25 is directly connected, GigabitEthernet0/0  ← Users
 C        10.44.8.128/26 is directly connected, GigabitEthernet0/1  ← Operations
 C        10.44.8.192/27 is directly connected, GigabitEthernet0/2  ← Devices
 ```
-The detailed Gi0/1 output identifies `10.44.8.129/26`. Additional local /32 routes may be present. If a detailed command is unavailable in your simulator image, read the interface's dotted mask in `show running-config` and compare its calculated subnet with the connected route.
+Packet Tracer 9.0.1 prints them under the heading `10.0.0.0/8 is variably subnetted, 6 subnets, 4 masks` and adds a local route for each of R1's own addresses: `L 10.44.8.1/32`, `L 10.44.8.129/32` and `L 10.44.8.193/32`. That is where the six subnets and four masks come from: /25, /26, /27 and /32. The detailed Gi0/1 output identifies the Operations prefix on its second line, `Internet address is 10.44.8.129/26`; press Space at `--More--` or `q` to stop. `show running-config` shows the same plan as a dotted mask under each interface.
 :::
 
 ```state
@@ -190,7 +190,7 @@ ping 10.44.8.140
 ```
 
 :::expected
-All six tests succeed; repeat any whose first echo times out while ARP resolves. R1 needs no static routes because all three LANs are directly connected. The gateways are Users `.1`, Operations `.129`, and Devices `.193`, all under `10.44.8`. Fix any failure before continuing. Run `copy running-config startup-config` on R1 and save the file as `vlsm-original-baseline.pkt`. Step 6 finishes the core on paper. If you continue with the optional Steps 7–9, work in a copy for the growth steps.
+All six tests succeed; repeat any whose first echo times out while ARP resolves. In the run, PC-USERS's first ping to each of the other two PCs printed `Request timed out.` once and then three replies, while R1 resolved the destination's MAC address; the other four tests received all four replies. Every reply from another LAN carries `TTL=127`. R1 needs no static routes because all three LANs are directly connected. The gateways are Users `.1`, Operations `.129`, and Devices `.193`, all under `10.44.8`. Fix any failure before continuing. Run `copy running-config startup-config` on R1 and save the file as `vlsm-original-baseline.pkt`. Step 6 finishes the core on paper. If you continue with the optional Steps 7–9, work in a copy for the growth steps.
 :::
 
 ```state
@@ -221,6 +221,8 @@ Then summarize, using the shared-bits method from the lesson. For each set, give
 :::solution
 `10.255.0.1` is private (`10.0.0.0/8`). `172.15.4.4` is public: only 172.16–172.31 is private. `172.24.10.1` is private (`172.16.0.0/12`). `192.168.255.254` is private (`192.168.0.0/16`). `100.100.1.1` is shared address space (`100.64.0.0/10`, second octet 64–127), not RFC 1918. `169.254.20.7` is IPv4 link-local: the PC asked for a DHCP lease, got no answer and assigned itself an address, so check its link and the DHCP server. `198.51.100.25` is documentation space. `127.0.0.5` is loopback. `224.0.0.10` is multicast.
 
+You can watch the link-local case in Packet Tracer 9.0.1. On PC-DEV, set **IP Configuration** to **DHCP**. No DHCP server exists on this LAN, so the window shows `Requesting IP Address` and then `DHCP request failed.`; `ipconfig` first reports `0.0.0.0`, and within about a minute and a half it reports an `Autoconfiguration IPv4 Address` such as `169.254.180.74` with mask `255.255.0.0` and no gateway. Switching back to **Static** leaves the fields empty, so re-enter PC-DEV's address, mask and gateway from the table.
+
 1. In binary the third octets are 12 = `00001100` and 15 = `00001111`; they share six leading bits, so the summary is `10.60.12.0/22` (8 + 8 + 6 = 22). It covers `10.60.12.0–10.60.15.255`, exactly the four /24s: 4 × 256 = 1,024 addresses, and 12 is a multiple of the /22 block size of 4.
 2. 13 = `00001101` and 16 = `00010000` share only three leading bits, so the smallest single cover is `10.60.0.0/19`, covering `10.60.0.0–10.60.31.255`: 32 /24s, not exact. The exact cover is `10.60.13.0/24`, `10.60.14.0/23` (14 and 15) and `10.60.16.0/24`.
 :::
@@ -245,7 +247,7 @@ R1# show ip route
 ```
 
 :::expected
-A /26 has only 62 usable addresses, so 70 requires a /25. However, `10.44.8.128/25` covers .128–.255 and overlaps the Devices subnet .192–.223. IOS rejects the command with a message such as `% 10.44.8.128 overlaps with GigabitEthernet0/2`, and Gi0/1 keeps its /26. Users /25 plus Operations /25 would already consume the entire /24. With Devices and the reserved link the plan needs `128 + 128 + 32 + 4 = 292` addresses, and no ordering fits 292 into 256. The PCs still reach each other because the rejected command changed nothing.
+A /26 has only 62 usable addresses, so 70 requires a /25. However, `10.44.8.128/25` covers .128–.255 and overlaps the Devices subnet .192–.223. IOS rejects the command with `% 10.44.8.128 overlaps with GigabitEthernet0/2`, and Gi0/1 keeps its /26. Users /25 plus Operations /25 would already consume the entire /24. With Devices and the reserved link the plan needs `128 + 128 + 32 + 4 = 292` addresses, and no ordering fits 292 into 256. The PCs still reach each other because the rejected command changed nothing.
 :::
 
 The block is full, so the next step uses new address space instead.
@@ -280,7 +282,7 @@ ping 10.44.8.200
 ```
 
 :::expected
-The new network is `10.44.9.0/25`, usable range `.9.1–.9.126`, broadcast `.9.127`. R1's Operations connected route changes from `10.44.8.128/26` to `10.44.9.0/25`. The other two connected routes are unchanged. PC-OPS reaches its new gateway and both other LANs. From PC-USERS and PC-DEV, test the new Operations address `10.44.9.10`, not the retired .8.140 address.
+The new network is `10.44.9.0/25`, usable range `.9.1–.9.126`, broadcast `.9.127`. R1's Operations connected route changes from `10.44.8.128/26` to `10.44.9.0/25`. The other two connected routes are unchanged, and the heading now reads `6 subnets, 3 masks` because no /26 is left. `show ip interface gigabitethernet0/1` reads `Internet address is 10.44.9.1/25`. When you retype PC-OPS's address, Packet Tracer leaves the old mask `255.255.255.192` in the field; replace it. PC-OPS reaches its new gateway and both other LANs. From PC-USERS and PC-DEV, test the new Operations address `10.44.9.10`, not the retired .8.140 address.
 :::
 
 ```state
@@ -313,7 +315,7 @@ R1# copy running-config startup-config
 ```
 
 :::expected
-All three LANs work under the updated plan. Accept the default startup-config filename and save the Packet Tracer file as `vlsm-branch.pkt`. You resolved the overlap by moving Operations into new space, which is the only fix when a block is full.
+All three LANs work under the updated plan: in the run, all six directions received four replies. The copy ends with `[OK]`. Accept the default startup-config filename and save the Packet Tracer file as `vlsm-branch.pkt`. You resolved the overlap by moving Operations into new space, which is the only fix when a block is full.
 :::
 
 ```state
@@ -349,6 +351,8 @@ Keep your calculated table, the two C entries, both PC configurations and both p
 The allocations use 256 + 128 + 64 + 32 + 4 = 484 of the parent's 512 addresses. The free range `172.20.7.228–172.20.7.255` holds 28 addresses, recorded as `172.20.7.228/30`, `172.20.7.232/29` and `172.20.7.240/28`.
 
 Configure Gi0/0 with `ip address 172.20.6.1 255.255.255.0`, and Gi0/1 with `ip address 172.20.7.1 255.255.255.128`; keep both enabled. Give PC-USERS `172.20.6.2`, mask `255.255.255.0`, gateway `172.20.6.1`, and PC-OPS `172.20.7.2`, mask `255.255.255.128`, gateway `172.20.7.1`. Under Gi0/2, enter `shutdown`. The active connected routes should be `172.20.6.0/24` and `172.20.7.0/25`; the two PCs should reach each other. Gi0/2 can retain its old address in the configuration while shut, but it does not supply an active connected LAN.
+
+In the Packet Tracer run, both address replacements were accepted without an overlap message, and the `shutdown` logged `%LINK-5-CHANGED: Interface GigabitEthernet0/2, changed state to administratively down`. `show ip route` then listed only `C 172.20.6.0/24` on Gi0/0 and `C 172.20.7.0/25` on Gi0/1, each with its `L` route, under `172.20.0.0/16 is variably subnetted, 4 subnets, 3 masks`. `show ip interface brief` still showed `10.44.8.193` on Gi0/2, `administratively down`. The two PCs reached each other in both directions; the first ping lost one reply to ARP.
 
 The extra 25-address LAN needs a /27, 32 aligned addresses. The only free /27-sized boundary, `172.20.7.224/27`, contains the router link, and the free space is only 28 addresses, so it does not fit. The 12-address LAN needs a /28, and the free `172.20.7.240/28` supplies 14 usable addresses without overlapping anything, so it fits. This is a paper growth check; do not add more devices or change the implemented two-LAN challenge.
 :::
