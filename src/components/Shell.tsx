@@ -36,29 +36,37 @@ function Icon({ d, size = 17 }: { d: string; size?: number }) {
 
 interface Hit { label: string; sub: string; to: string; chapterId?: string }
 
-function useSearch(query: string, terms: GlossaryEntry[]): Hit[] {
+function useSearch(query: string, terms: GlossaryEntry[], track: string): Hit[] {
   return useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
     const hits: Hit[] = [];
+    const topics: Hit[] = [];
     // Definitions answer "what is X?" fastest, so up to three glossary terms lead the list: those starting with the query first.
     const named = terms.filter((g) => g.term.toLowerCase().includes(q)).sort((a, b) => Number(b.term.toLowerCase().startsWith(q)) - Number(a.term.toLowerCase().startsWith(q))).slice(0, 3);
     for (const g of named) hits.push({ label: g.term, sub: `Glossary · ${g.def.length > 120 ? g.def.slice(0, 117) + "…" : g.def}`, to: href("glossary", encodeURIComponent(g.term)) });
     for (const c of chapters) {
       if (c.title.toLowerCase().includes(q) || c.subtitle.toLowerCase().includes(q) || c.id.includes(q)) hits.push({ label: `${String(c.number).padStart(2, "0")} · ${c.title}`, sub: c.subtitle, to: href("chapter", c.id) });
       for (const s of c.sections) if (s.id !== "intro" && s.title.toLowerCase().includes(q)) hits.push({ label: s.title, sub: `Section · ${c.title}`, to: href("chapter", c.id) + "#" + s.id, chapterId: c.id });
-      for (const d of c.commands) if (d.answer.toLowerCase().includes(q)) hits.push({ label: d.answer, sub: `${d.mode} · ${c.title}`, to: href("chapter", c.id, "drill") });
+      for (const d of c.commands) if (d.answer.toLowerCase().includes(q)) hits.push({ label: d.answer, sub: `Command at ${d.mode} · ${c.title}`, to: href("chapter", c.id, "drill") });
     }
-    for (const [tag, text] of objectiveText) if (tag.includes(q) || text.toLowerCase().includes(q)) hits.push({ label: `${tag.replace(":", " ")} — ${text}`, sub: "Blueprint objective", to: href("blueprint") });
-    return hits.slice(0, 12);
-  }, [query, terms]);
+    // Exam topics from the learner's own exam version: the other version numbers the same topics differently.
+    for (const [tag, text] of objectiveText) {
+      if (!tag.startsWith(track + ":")) continue;
+      const id = tag.slice(track.length + 1);
+      if (id.startsWith(q) || text.toLowerCase().includes(q)) topics.push({ label: `${id} — ${text}`, sub: "Exam topic · Blueprint map", to: href("blueprint") });
+    }
+    // A query that is a topic number ("1.4") is asking for the topic, not for commands that happen to contain those digits.
+    const numbered = q.length > 1 && q[0] >= "0" && q[0] <= "9" && q[1] === ".";
+    return (numbered ? [...topics.slice(0, 4), ...hits] : [...hits, ...topics]).slice(0, 12);
+  }, [query, terms, track]);
 }
 
 function Palette({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const [terms, setTerms] = useState<GlossaryEntry[]>([]);
-  const hits = useSearch(q, terms);
+  const hits = useSearch(q, terms, useProgress((p) => p.settings.track));
   const input = useRef<HTMLInputElement>(null);
   // Whatever had focus when search opened gets it back on close, so a keyboard user is not dropped at the top of the page.
   const opener = useRef<Element | null>(document.activeElement);
