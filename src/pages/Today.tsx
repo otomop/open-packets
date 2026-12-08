@@ -23,7 +23,8 @@ export default function Today() {
   const days = daysToExam(p);
   // The same deck and the same daily limit as the flashcard page, so this line promises what that page serves.
   const inStudyDeck = studyDeckChapters(p);
-  const cards = queueCounts(cardBank.filter((k) => inStudyDeck(k.chapterId)), p.cards, p.settings.newCardsPerDay - introducedToday(p.cards));
+  const deck = cardBank.filter((k) => inStudyDeck(k.chapterId));
+  const cards = queueCounts(deck, p.cards, p.settings.newCardsPerDay - introducedToday(p.cards));
   const cardsNow = cards.review + cards.fresh;
   const mastery = domainMastery(p, track);
   const weakest = mastery.filter((d) => d.weakest).sort((a, b) => a.score - b.score)[0];
@@ -99,7 +100,8 @@ export default function Today() {
           <span className="eyebrow">02 · Today</span>
           <div className="plan-list">
             {c && <a href={chapterHref(c.id)}><i className="dot" />Read {c.title}, §{sectionsDone + 1}+<span className="time">{fmtMinutes(Math.max(15, c.minutes.lesson - (sectionsDone / Math.max(1, sectionsTotal)) * c.minutes.lesson))}</span></a>}
-            <a href={href("cards")}><i className="dot" style={{ background: "var(--d-infra)" }} />{cards.review && cards.fresh ? `Flashcards · ${cards.review} due, ${cards.fresh} new` : cards.review ? `Review ${cards.review} due card${cards.review === 1 ? "" : "s"}` : cards.fresh ? `Learn ${cards.fresh} new flashcard${cards.fresh === 1 ? "" : "s"}` : "Flashcards are done for today"}<span className="time">{cardsNow ? fmtMinutes(Math.max(5, Math.min(25, Math.round(cardsNow * 0.5)))) : "done"}</span></a>
+            {/* Before the first chapter is opened the deck is empty: there is nothing to review and nothing "done". */}
+            {deck.length > 0 && <a href={href("cards")}><i className="dot" style={{ background: "var(--d-infra)" }} />{cards.review && cards.fresh ? `Flashcards · ${cards.review} due, ${cards.fresh} new` : cards.review ? `Review ${cards.review} due card${cards.review === 1 ? "" : "s"}` : cards.fresh ? `Learn ${cards.fresh} new flashcard${cards.fresh === 1 ? "" : "s"}` : "Flashcards are done for today"}<span className="time">{cardsNow ? fmtMinutes(Math.max(5, Math.min(25, Math.round(cardsNow * 0.5)))) : "done"}</span></a>}
             <a href={href("practice")}><i className="dot" style={{ background: "var(--d-routing)" }} />{weakest?.weakest ? `10 questions · ${weakest.weakest.id}` : "10 mixed questions"}<span className="time">15 min</span></a>
             {c?.lab && cp?.opened && !cp.labDone && <a href={chapterHref(c.id, "lab")}><i className="dot" style={{ background: "var(--d-switching)" }} />Lab · {c.lab.title}<span className="time">{fmtMinutes(c.minutes.lab)}</span></a>}
           </div>
