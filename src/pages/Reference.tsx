@@ -4,6 +4,7 @@ import { course, isRequired, chapterById } from "@/lib/course";
 import { chapterHref } from "@/lib/router";
 import { useProgress } from "@/lib/store";
 import { inlineHtml } from "@/lib/markdown";
+import { hasAllWords, queryWords } from "@/lib/text-search";
 import { caps } from "@/components/ui";
 
 /** The key-facts box of every lesson on one page: a revision sheet for the last week, and a fast first pass
@@ -13,6 +14,7 @@ export default function Reference() {
   const [q, setQ] = useState("");
   const [onlyRequired, setOnlyRequired] = useState(true);
   const needle = q.trim().toLowerCase();
+  const words = queryWords(needle);
   const chapters = useMemo(() => {
     const by = new Map<string, { id: string; title: string; number: number; part: string; items: string[] }>();
     for (const f of factsBank) {
@@ -24,7 +26,7 @@ export default function Reference() {
   }, []);
   const visible = chapters
     .filter((c) => { const full = chapterById.get(c.id); return !onlyRequired || !full || isRequired(full, track); })
-    .map((c) => ({ ...c, items: needle && !c.title.toLowerCase().includes(needle) ? c.items.filter((i) => i.toLowerCase().includes(needle)) : c.items }))
+    .map((c) => ({ ...c, items: needle && !c.title.toLowerCase().includes(needle) ? c.items.filter((i) => hasAllWords(i, words)) : c.items }))
     .filter((c) => c.items.length);
   const total = visible.reduce((n, c) => n + c.items.length, 0);
   return (

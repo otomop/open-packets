@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import glossary from "@/lib/glossary";
 import { chapterById } from "@/lib/course";
 import { chapterHref } from "@/lib/router";
+import { searchGlossary } from "@/lib/text-search";
 
 const letterOf = (term: string) => { const c = term.trim()[0]?.toUpperCase() ?? "#"; return c >= "A" && c <= "Z" ? c : "#"; };
 
@@ -9,10 +10,8 @@ export default function Glossary() {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const groups = useMemo(() => {
-    const list = needle ? glossary.filter((g) => g.term.toLowerCase().includes(needle) || g.def.toLowerCase().includes(needle)) : glossary;
-    // The term the reader typed comes first, then terms that start with it, then terms that contain it, then definitions.
-    const rank = (term: string) => { const t = term.toLowerCase(); return t === needle ? 0 : t.startsWith(needle) ? 1 : t.includes(needle) ? 2 : 3; };
-    const ordered = needle ? [...list].sort((a, b) => rank(a.term) - rank(b.term)) : list;
+    // The term the reader typed comes first (or the term it abbreviates), then terms that start with it, terms that contain it, then definitions.
+    const ordered = needle ? searchGlossary(glossary, needle) : glossary;
     const by = new Map<string, typeof glossary>();
     for (const g of ordered) { const k = needle ? "Matches" : letterOf(g.term); by.set(k, [...(by.get(k) ?? []), g]); }
     return [...by.entries()];
