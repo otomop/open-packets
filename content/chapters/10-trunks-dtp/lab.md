@@ -6,7 +6,7 @@ minutes: 60
 ---
 Build two working VLANs across one trunk. Then remove one allowed VLAN and introduce a native mismatch, recording each fault before restoring it. The core lab, Steps 1–10, takes about 60 minutes: you watch DTP negotiate (or fail to), build the static trunk, prove the baseline, break and repair the allowed list twice and the native VLAN once, and save the working configuration at the end of Step 10. The optional extension, Steps 11–12, adds about 15 minutes: you apply trunk settings to a disconnected AP port and save the final configuration.
 
-Use a fresh Packet Tracer file and the devices' CLI tabs, which provide console access independent of the trunk. A 2960 does not ask the initial-configuration question. These instructions use the Packet Tracer 2960 model's `FastEthernet0/1`, `FastEthernet0/2` and `GigabitEthernet0/1` interfaces. Inspect the selected model before wiring. The output quoted in this lab is what the 2960 and the PCs print in Packet Tracer 9.0.1; other versions may word it differently. If your display differs, rely on the stated configuration and connectivity checks. Step 3 was added in December 2026 and has not yet been run in Packet Tracer. Step 8 was added in December 2026 and has not yet been run in Packet Tracer.
+Use a fresh Packet Tracer file and the devices' CLI tabs, which provide console access independent of the trunk. A 2960 does not ask the initial-configuration question. These instructions use the Packet Tracer 2960 model's `FastEthernet0/1`, `FastEthernet0/2` and `GigabitEthernet0/1` interfaces. Inspect the selected model before wiring. The output quoted in this lab is what the 2960 and the PCs print in Packet Tracer 9.0.1; other versions may word it differently. If your display differs, rely on the stated configuration and connectivity checks.
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -153,7 +153,7 @@ SW2# show interfaces gigabitethernet0/1 switchport
 Repeat PC-A's ping to PC-C after about 30 seconds.
 
 :::expected
-SW1 asks, SW2 answers, and the link trunks. `show interfaces trunk` lists Gi0/1 as `trunking` with native VLAN 1 on both switches; the Mode column reads `desirable` on SW1 and `auto` on SW2, where a static trunk reads `on`. SW2's switchport output reads `Administrative Mode: dynamic auto` with `Operational Mode: trunk`. PC-A now reaches PC-C, because VLAN 10 is carried tagged across the negotiated trunk.
+SW1 asks, SW2 answers, and the link trunks. `show interfaces trunk` lists Gi0/1 as `trunking` with native VLAN 1 on both switches; the Mode column reads `desirable` on SW1 and `auto` on SW2, where a static trunk reads `on`. The Encapsulation column reads `n-802.1q`; the `n-` marks an encapsulation that was negotiated. The allowed list is the default `1-1005`, and the forwarding list reads `none` until spanning tree finishes. SW2's switchport output reads `Administrative Mode: dynamic auto` with `Operational Mode: trunk`. PC-A now reaches PC-C, because VLAN 10 is carried tagged across the negotiated trunk.
 
 A negotiated trunk depends on the neighbor's DTP messages, and a user port left in a dynamic mode can be asked to trunk by any device. Return SW1 to the default so Step 4 starts from two untouched ports:
 
@@ -308,7 +308,7 @@ SW1# show interfaces trunk
 Repeat both same-VLAN pings.
 
 :::expected
-The command replaced the list. Section 2 of `show interfaces trunk` now reads `30`, and section 3, the VLANs allowed and active, reads `none`: VLAN 30 is allowed but does not exist on SW1. Both pairs fail with `Request timed out.`, because VLANs 10 and 20 may no longer cross the link. The link itself is still up and trunking. On a live network this is the slip that drops every VLAN at once, including the one your remote session uses.
+The command replaced the list. Section 2 of `show interfaces trunk` now reads `30`, and section 3, the VLANs allowed and active, reads `none`: VLAN 30 is allowed but does not exist on SW1. The forwarding list below it reads `none` as well. Both pairs fail with `Request timed out.`, because VLANs 10 and 20 may no longer cross the link. The link itself is still up and trunking. On a live network this is the slip that drops every VLAN at once, including the one your remote session uses.
 
 Restore the full list in one command, then check all three VLAN sections again:
 
@@ -320,7 +320,7 @@ SW1(config-if)# end
 SW1# show interfaces trunk
 ```
 
-All three lists read 10,20,99 once spanning tree has finished, and both pairs reply. If a VLAN stays out of the forwarding list, compare both ends of the trunk before changing anything. To add a VLAN later, use `switchport trunk allowed vlan add 30` after creating VLAN 30 at both ends.
+The allowed list and the allowed-and-active list read 10,20,99 at once. The forwarding list reads `none` at first and 10,20,99 about 30 seconds later, without restarting the port, and both pairs reply. If a VLAN stays out of the forwarding list, compare both ends of the trunk before changing anything. To add a VLAN later, use `switchport trunk allowed vlan add 30` after creating VLAN 30 at both ends.
 :::
 
 ```state

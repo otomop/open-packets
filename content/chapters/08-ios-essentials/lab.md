@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["1 × ISR 2911 (R1)", "1 × Catalyst 2960-24TT (SW1)", "1 × PC-PT (ADMIN)", "1 × Laptop-PT (CONSOLE)"]
 minutes: 50
 ---
-You will take a new router from "no password, console only" to the policy the lesson described: named users, a protected console, and SSH-only remote access. The core lab, Steps 1–9, takes about 50 minutes: you build and test that policy, see a stored password turn into type 7, verify both access paths and save. The optional extension, Steps 10–13, adds about 40 minutes: you change the remote idle timeout, break remote access on purpose and repair it from the console, then give SW1 a management address and find the switch's extra VTY lines still accepting Telnet. Keep the console session open throughout; it is your way back in. Build this as a new Packet Tracer project. The credentials shown are for this lab only. Steps 1–3 and 5–12 were run in Packet Tracer 9.0.1, and the output quoted in them is what its 2911 router, PC and laptop print. Your release may word some of it differently. Step 4 was added in December 2026 and has not yet been run in Packet Tracer. Step 13 was added in December 2026 and has not yet been run in Packet Tracer.
+You will take a new router from "no password, console only" to the policy the lesson described: named users, a protected console, and SSH-only remote access. The core lab, Steps 1–9, takes about 50 minutes: you build and test that policy, see a stored password turn into type 7, verify both access paths and save. The optional extension, Steps 10–13, adds about 40 minutes: you change the remote idle timeout, break remote access on purpose and repair it from the console, then give SW1 a management address and find the switch's extra VTY lines still accepting Telnet. Keep the console session open throughout; it is your way back in. Build this as a new Packet Tracer project. The credentials shown are for this lab only. Steps 1–13 were run in Packet Tracer 9.0.1, and the output quoted in them is what its 2911 router, 2960 switch, PC and laptop print. Your release may word some of it differently.
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -123,7 +123,7 @@ R1# show running-config | include secret
 Your current session stays open. If it ends before Step 5, the console asks only for `Password:`; enter `ConsoleLabPass8`.
 
 :::expected
-The first section output shows `password ConsoleLabPass8` and `login` under `line con 0`: a type 0 password, readable by anyone who sees the configuration. After `service password-encryption` the same line reads `password 7` followed by a string of hex digits. Your digits can differ from the lesson's, because the first two digits choose a starting point in a fixed, published table. That string is scrambled, not hashed, and free tools reverse it. The `secret 5` lines for `enable` and both users are unchanged: the service converts type 0 passwords only.
+The first section output shows `password ConsoleLabPass8` and `login` under `line con 0`: a type 0 password, readable by anyone who sees the configuration. After `service password-encryption` the same line reads `password 7` followed by a string of hex digits (`password 7 080243401A1609123E0A0E342B383770` in the Packet Tracer run). Your digits can differ from the lesson's, because the first two digits choose a starting point in a fixed, published table. That string is scrambled, not hashed, and free tools reverse it. The `secret 5` lines for `enable` and both users are unchanged: the service converts type 0 passwords only.
 
 Now remove the shared password and its `login` line, so the console line holds only the settings Step 5 adds. `login local` in Step 5 would otherwise leave the password in place unused, as the lesson's running configuration shows. Go straight on to Step 5: until then the console asks for nothing.
 
@@ -420,7 +420,7 @@ SW1# show ip interface brief
 SW1# show running-config
 ```
 
-If the switch rejects the full key command, enter `crypto key generate rsa` and type `2048` when it asks for the modulus. Before testing, predict what `telnet 10.8.0.2` from ADMIN will do. Then, on ADMIN:
+The Packet Tracer 2960 accepts the one-line key command and answers as R1 did, starting with `The name for the keys will be: SW1.lab.test`. If another switch rejects it, enter `crypto key generate rsa` and type `2048` when it asks for the modulus. Before testing, predict what `telnet 10.8.0.2` from ADMIN will do. Then, on ADMIN:
 
 ```text
 ssh -l admin 10.8.0.2
@@ -430,7 +430,7 @@ telnet 10.8.0.2
 :::expected
 `show ip interface brief` lists Vlan1 with `10.8.0.2` as `up` and `up`. The running configuration shows `banner motd ^CAuthorized lab users only^C`, with `^C` in place of the `#` you typed, and two VTY sections: `line vty 0 4` with `login local` and `transport input ssh`, and `line vty 5 15` with `login local` only.
 
-The SSH login as `admin` succeeds and lands at `SW1#`. Telnet also succeeds: a connection that lines 0–4 refuse is given a free line in 5–15, which still accepts every transport, and it asks for a username. Log in as `admin`, run `show users` to see your Telnet session on a VTY line, then `exit`. The password you typed crossed the network in clear text. This is the lesson's most common SSH-only mistake.
+The SSH login as `admin` succeeds: after the password, the banner `Authorized lab users only` prints and the prompt is `SW1#`. `show users` there marks your session `vty 0`. Type `exit`. Telnet also succeeds: a connection that lines 0–4 refuse is given a free line in 5–15, which still accepts every transport. It prints `Trying 10.8.0.2 ...Open`, the banner, `User Access Verification` and `Username:`. Log in as `admin` and run `show users`: your session is on `vty 5`, with ADMIN's address `10.8.0.10` under Location. Then `exit`. The password you typed crossed the network in clear text. This is the lesson's most common SSH-only mistake.
 
 Fix it by applying the transport to every line the switch has:
 
@@ -442,7 +442,7 @@ SW1(config-line)# end
 SW1# copy running-config startup-config
 ```
 
-Repeat both tests from ADMIN. SSH still works; Telnet gets no `Username:` prompt. On the SW1 console, enter `exit` and press Enter: the MOTD banner prints before the prompt, because a banner is a notice and asks for nothing. Save the Packet Tracer project again.
+Repeat both tests from ADMIN. SSH still works. Telnet prints `Trying 10.8.0.2 ...Open` and then `[Connection to 10.8.0.2 closed by foreign host]`, with no banner and no `Username:` prompt. On the SW1 console, enter `exit` and press Enter: the MOTD banner prints before the `SW1>` prompt, because a banner is a notice and asks for nothing. Save the Packet Tracer project again.
 :::
 
 ```state
