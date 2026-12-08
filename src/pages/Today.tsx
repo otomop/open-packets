@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import { cardBank, chapterMinutes, chapters, course, totals } from "@/lib/course";
+import { cardBank, chapterMinutes, chapters, course, questionBank, totals } from "@/lib/course";
+import { inScope, practiceHref, topicOf, trackPool } from "@/lib/practice-scope";
 import { chapterHref, href } from "@/lib/router";
 import { useProgress } from "@/lib/store";
 import { sectionProgress } from "@/lib/section-progress";
@@ -28,6 +29,9 @@ export default function Today() {
   const cardsNow = cards.review + cards.fresh;
   const mastery = domainMastery(p, track);
   const weakest = mastery.filter((d) => d.weakest).sort((a, b) => a.score - b.score)[0];
+  const weakTopic = weakest?.weakest ? topicOf(weakest.weakest.id) : "";
+  // A focused session is twenty questions, or every question on the topic when there are fewer.
+  const weakCount = weakTopic ? Math.min(20, inScope(trackPool(questionBank, track), track, "obj:" + weakTopic).length) : 0;
   const plan = planSummary(p);
   const week = minutesThisWeek(p);
   const st = streak(p);
@@ -102,7 +106,10 @@ export default function Today() {
             {c && <a href={chapterHref(c.id)}><i className="dot" />Read {c.title}, §{sectionsDone + 1}+<span className="time">{fmtMinutes(Math.max(15, c.minutes.lesson - (sectionsDone / Math.max(1, sectionsTotal)) * c.minutes.lesson))}</span></a>}
             {/* Before the first chapter is opened the deck is empty: there is nothing to review and nothing "done". */}
             {deck.length > 0 && <a href={href("cards")}><i className="dot" style={{ background: "var(--d-infra)" }} />{cards.review && cards.fresh ? `Flashcards · ${cards.review} due, ${cards.fresh} new` : cards.review ? `Review ${cards.review} due card${cards.review === 1 ? "" : "s"}` : cards.fresh ? `Learn ${cards.fresh} new flashcard${cards.fresh === 1 ? "" : "s"}` : "Flashcards are done for today"}<span className="time">{cardsNow ? fmtMinutes(Math.max(5, Math.min(25, Math.round(cardsNow * 0.5)))) : "done"}</span></a>}
-            <a href={href("practice")}><i className="dot" style={{ background: "var(--d-routing)" }} />{weakest?.weakest ? `10 questions · ${weakest.weakest.id}` : "10 mixed questions"}<span className="time">15 min</span></a>
+            {/* The weak topic's item opens practice on that topic, and says how many questions that is. */}
+            {weakCount > 0
+              ? <a href={practiceHref("obj:" + weakTopic)}><i className="dot" style={{ background: "var(--d-routing)" }} />{weakCount} question{weakCount === 1 ? "" : "s"} on exam topic {weakTopic}<span className="time">{fmtMinutes(Math.max(5, Math.round(weakCount * 1.5 / 5) * 5))}</span></a>
+              : <a href={href("practice")}><i className="dot" style={{ background: "var(--d-routing)" }} />10 mixed questions<span className="time">15 min</span></a>}
             {c?.lab && cp?.opened && !cp.labDone && <a href={chapterHref(c.id, "lab")}><i className="dot" style={{ background: "var(--d-switching)" }} />Lab · {c.lab.title}<span className="time">{fmtMinutes(c.minutes.lab)}</span></a>}
           </div>
           <a className="link" href={href("plan")} style={{ marginTop: "auto" }}>Full study plan →</a>

@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { runtime } from "./runtime.mjs";
+
+const chapters = new Map([
+  ["cabling", { id: "cabling", objectives: { v1: ["1.3"], v2: ["1.1"] } }],
+  ["ospf", { id: "ospf", objectives: { v1: ["3.4"], v2: ["3.2"] } }],
+  ["legacy", { id: "legacy", objectives: { v1: ["1.13"], v2: [] } }],
+]);
+const bank = [
+  { id: "a", chapterId: "cabling", objectives: ["v1:1.3.a", "v2:1.1"], domainV1: "fundamentals", domainV2: "infra" },
+  { id: "b", chapterId: "cabling", objectives: ["v2:1.10"], domainV1: "fundamentals", domainV2: "infra" },
+  { id: "c", chapterId: "ospf", objectives: ["v1:3.4.b", "v2:3.2.a"], domainV1: "ip", domainV2: "routing" },
+  { id: "d", chapterId: "legacy", objectives: ["v1:1.13.c"], domainV1: "fundamentals", domainV2: "none" },
+  { id: "e", chapterId: "gone", objectives: ["v2:1.1"], domainV1: "fundamentals", domainV2: "infra" },
+];
+
+function load() {
+  return runtime({
+    "./course": {
+      chapterById: chapters,
+      domainsFor: (track) => (track === "v1" ? [{ id: "fundamentals" }, { id: "ip" }] : [{ id: "infra" }, { id: "routing" }]),
+      // Required on v2: everything but the v1-only chapter.
+      isRequired: (c, track) => track === "v1" || c.id !== "legacy",
+      objectiveText: new Map([["v2:1.1", "cables"], ["v2:1.10", "tools"], ["v2:3.2", "ospf"], ["v2:3.2.a", "neighbours"], ["v1:1.3", "cables"], ["v1:3.4", "ospf"]]),
+    },
+  }).load("src/lib/practice-scope.ts");
+}
+const ids = (list) => Array.from(list, (q) => q.id);
+
+test("a track's pool leaves out the other version's chapters and questions with no chapter", () => {
+  const { trackPool } = load();
+  assert.deepEqual(ids(trackPool(bank, "v2")), ["a", "b", "c"]);
+  assert.deepEqual(ids(trackPool(bank, "v1")), ["a", "b", "c", "d"]);
+});
+
+test("a topic scope takes the topic and its sub-topics, and nothing that only starts with the same digits", () => {
+  const { inScope, trackPool } = load();
+  const pool = trackPool(bank, "v2");
+  // 1.1 must not swallow 1.10.
+  assert.deepEqual(ids(inScope(pool, "v2", "obj:1.1")), ["a"]);
+  assert.deepEqual(ids(inScope(pool, "v2", "obj:3.2")), ["c"]);
+  assert.deepEqual(ids(inScope(pool, "v2", "domain:infra")), ["a", "b"]);
+  assert.deepEqual(ids(inScope(pool, "v2", "chapter:ospf")), ["c"]);
+  assert.deepEqual(ids(inScope(pool, "v2", "")), ["a", "b", "c"]);
+  // The same number means a different topic on the other blueprint.
+  assert.deepEqual(ids(inScope(trackPool(bank, "v1"), "v1", "obj:1.3")), ["a"]);
+});
+
+test("only a scope the practice page offers is accepted from a link", () => {
+  const { validScope, topicOf, practiceHref } = load();
+  assert.equal(validScope("v2", "obj:1.1"), true);
+  assert.equal(validScope("v2", "domain:routing"), true);
+  assert.equal(validScope("v2", "chapter:ospf"), true);
+  // Sub-topics are practised through their topic; the page's list has no entry for them.
+  assert.equal(validScope("v2", "obj:3.2.a"), false);
+  assert.equal(topicOf("3.2.a"), "3.2");
+  assert.equal(topicOf("3.2"), "3.2");
+  assert.equal(validScope("v2", "obj:9.9"), false);
+  assert.equal(validScope("v2", "obj:1.3"), false, "a v1.1 topic number is not a v2.0 topic");
+  assert.equal(validScope("v2", "domain:ip"), false);
+  assert.equal(validScope("v2", "chapter:nowhere"), false);
+  assert.equal(validScope("v2", ""), false);
+  assert.equal(validScope("v2", "bogus"), false);
+  assert.equal(practiceHref("obj:1.1"), "#/practice?scope=obj%3A1.1");
+});

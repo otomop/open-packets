@@ -622,6 +622,10 @@ details.callout-expected td code { white-space: nowrap; }
 /* ---- blueprint ---- */
 .obj-row { display: grid; grid-template-columns: 70px 1fr 160px 90px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .obj-row code { font-family: var(--font-mono); color: var(--ink-3); }
+/* A topic number that opens practice on that topic. */
+.obj-row .obj-practice { text-decoration: none; justify-self: start; }
+.obj-row .obj-practice code { color: var(--accent-text); }
+.obj-row .obj-practice:hover code { text-decoration: underline; text-underline-offset: 3px; }
 .obj-row .chaps { display: flex; gap: 6px; flex-wrap: wrap; }
 .obj-row .chaps a { font-family: var(--font-mono); font-size: 12px; text-decoration: none; border: 1px solid var(--line-2); padding: 2px 6px; color: var(--ink-2); }
 .obj-row .chaps a:hover { border-color: var(--accent-text); color: var(--accent-text); }

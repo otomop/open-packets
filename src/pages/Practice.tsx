@@ -7,6 +7,7 @@ import { mistakeIds } from "@/lib/mastery";
 import { pickExamMix } from "@/lib/exam-mix";
 import { hasAnswer, isComplete, isCorrect, matchChoice, seriesOrder, withMatchChoice } from "@/lib/question";
 import { clearSavedSession, readSavedSession, writeSavedSession } from "@/lib/practice-session";
+import { inScope, trackPool, validScope } from "@/lib/practice-scope";
 import { inlineHtml } from "@/lib/markdown";
 import { ExhibitView, LETTERS, Reveal, fmtDate, shuffle } from "@/components/ui";
 import { JumpGrid, TabLayout, jumpToId } from "@/components/ChapterLayout";
@@ -164,14 +165,12 @@ const UNGRADED_UNTIL_END: Mode[] = ["exam", "placement"];
 
 function selectQuestions(p: Progress, mode: Mode, scope: string, n: number): BankQuestion[] {
   const track = p.settings.track;
-  let pool = questionBank.filter((q) => { const c = chapterById.get(q.chapterId)!; return isRequired(c, track) || c.objectives[track].length > 0; });
+  let pool = trackPool(questionBank, track);
   if (mode === "mistakes") {
     const m = mistakeIds(p);
     pool = pool.filter((q) => m.has(q.id));
   } else if (mode === "focus" && scope) {
-    if (scope.startsWith("chapter:")) pool = pool.filter((q) => q.chapterId === scope.slice(8));
-    else if (scope.startsWith("domain:")) pool = pool.filter((q) => (track === "v1" ? q.domainV1 : q.domainV2) === scope.slice(7));
-    else if (scope.startsWith("obj:")) pool = pool.filter((q) => q.objectives.some((o) => o === `${track}:${scope.slice(4)}` || o.startsWith(`${track}:${scope.slice(4)}.`)));
+    pool = inScope(pool, track, scope);
   }
   const rank = (q: BankQuestion) => {
     const st = p.questions[q.id];
@@ -210,11 +209,15 @@ function selectQuestions(p: Progress, mode: Mode, scope: string, n: number): Ban
 export default function Practice() {
   const p = useProgress(p => p, (a, b) => a.settings.track === b.settings.track && a.questions === b.questions && a.attempts === b.attempts);
   const track = p.settings.track;
-  const asked = useRoute().query.get("mode");
+  const route = useRoute();
+  const asked = route.query.get("mode");
+  // A link can name what to practise (?scope=obj:1.4): the focused session opens with it chosen.
+  const askedScope = route.query.get("scope") ?? "";
+  const wanted = validScope(track, askedScope) ? askedScope : "";
   // A session left unfinished (a reload, a closed tab, a look at a lesson) is picked up where it stopped.
   const [saved] = useState(() => readSavedSession(Date.now(), (id) => questionById.get(id)?.options.length));
-  const [mode, setMode] = useState<Mode>(saved ? saved.mode : asked === "placement" || asked === "exam" ? asked : "quick");
-  const [scope, setScope] = useState<string>(saved?.scope ?? "");
+  const [mode, setMode] = useState<Mode>(saved ? saved.mode : wanted ? "focus" : asked === "placement" || asked === "exam" ? asked : "quick");
+  const [scope, setScope] = useState<string>(saved?.scope ?? wanted);
   const [session, setSession] = useState<BankQuestion[] | null>(() => (saved ? saved.questionIds.map((id) => questionById.get(id)!) : null));
   const [states, setStates] = useState<QState[]>(saved?.states ?? []);
   const [cur, setCur] = useState(saved?.cur ?? 0);
