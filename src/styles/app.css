@@ -711,6 +711,14 @@ html:has(dialog[open]:modal) { overflow: hidden; scrollbar-gutter: stable; }
   .glossary-letter { position: static; font-size: 40px; margin-bottom: 4px; }
 }
 .palette-foot { display: flex; gap: 12px; padding: 8px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-4); }
+.palette-keys { display: contents; }
+.palette-close { display: inline-flex; gap: 12px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.palette-close:hover { color: var(--ink-2); }
+/* Touch screens have no arrow or Esc keys: the key hints go, and the button reads "Close". */
+@media (hover: none) and (pointer: coarse) {
+  .palette-keys, .palette-close .kbd { display: none; }
+  .palette-close { margin-left: auto; padding: 6px 0; color: var(--ink-2); text-transform: capitalize; }
+}
 .palette.help { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
 .palette.help dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0; font-size: 14px; }
 .palette.help dt { display: flex; gap: 4px; } .palette.help dd { margin: 0; color: var(--ink-2); }

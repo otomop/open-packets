@@ -100,7 +100,8 @@ function Palette({ onClose }: { onClose: () => void }) {
           {hits.map((h, i) => <li key={h.to + h.label} id={"palette-hit-" + i} role="option" aria-selected={i === sel} className={i === sel ? "sel" : ""} onMouseEnter={() => setSel(i)} onClick={() => go(h)}><b>{h.label}</b><small>{h.sub}</small></li>)}
           {q && !hits.length && <li className="empty" aria-hidden="true">No matches.</li>}
         </ul>
-        <div className="palette-foot"><Kbd>↑↓</Kbd> move <Kbd>↵</Kbd> open <Kbd>esc</Kbd> close</div>
+        {/* The close hint is a real button: a touch screen has no Esc key. Esc covers the keyboard, so it is not a Tab stop. */}
+        <div className="palette-foot"><span className="palette-keys"><Kbd>↑↓</Kbd> move <Kbd>↵</Kbd> open</span> <button type="button" tabIndex={-1} className="palette-close" aria-label="Close search" onClick={onClose}><Kbd>esc</Kbd> close</button></div>
       </div>
     </div>
   );
