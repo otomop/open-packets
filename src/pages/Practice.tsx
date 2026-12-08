@@ -9,7 +9,7 @@ import { hasAnswer, isComplete, isCorrect, matchChoice, seriesOrder, withMatchCh
 import { clearSavedSession, readSavedSession, writeSavedSession } from "@/lib/practice-session";
 import { inScope, sessionLabel, trackPool, validScope } from "@/lib/practice-scope";
 import { inlineHtml } from "@/lib/markdown";
-import { ExhibitView, LETTERS, Reveal, fmtDate, shuffle } from "@/components/ui";
+import { ExhibitView, LETTERS, Reveal, fmtDate, fmtMinutes, shuffle } from "@/components/ui";
 import { JumpGrid, TabLayout, jumpToId } from "@/components/ChapterLayout";
 import type { BankQuestion, ChapterSummary, Progress, Question } from "@/lib/types";
 
@@ -21,7 +21,7 @@ export function newQState(q: Question): QState {
   return { order: seriesOrder(q.options) ?? shuffle(q.options.map((_, i) => i)), picked: [], revealed: false };
 }
 
-export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, total, anchorId }: { q: Question; state: QState; onPick: (picked: number[]) => void; onCheck?: () => void; anchorId?: string; chapterLink?: { id: string; title: string }; index?: number; total?: number }) {
+export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, total, anchorId, blind }: { q: Question; state: QState; onPick: (picked: number[]) => void; onCheck?: () => void; anchorId?: string; chapterLink?: { id: string; title: string }; index?: number; total?: number; /** An exam or placement question: its topic number would be a hint, so it shows only with the answer. */ blind?: boolean }) {
   const multi = q.type === "multi";
   const match = q.type === "match";
   // The exam topic shown is the one from the learner's own blueprint; a question tagged only for the other version shows none.
@@ -60,7 +60,7 @@ export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, to
     <div className="q-card" id={anchorId} ref={card} tabIndex={0} onKeyDown={onKey}>
       <span role="status" style={{ position: "absolute", left: -9999 }}>{verdict}</span>
       <div className="q-bar">
-        <span className="eyebrow">{index !== undefined && total ? `Question ${index + 1} of ${total} · ` : ""}{match ? "match each item" : multi ? `choose ${q.answer.length}` : "choose one"}{objective ? ` · exam topic ${objective.slice(objective.indexOf(":") + 1)}` : ""}</span>
+        <span className="eyebrow">{index !== undefined && total ? `Question ${index + 1} of ${total} · ` : ""}{match ? "match each item" : multi ? `choose ${q.answer.length}` : "choose one"}{objective && (!blind || state.revealed) ? ` · exam topic ${objective.slice(objective.indexOf(":") + 1)}` : ""}</span>
         <span className="eyebrow">{"◆".repeat(q.difficulty || 1)}<span className="dim">{"◆".repeat(3 - (q.difficulty || 1))}</span></span>
       </div>
       <ExhibitView exhibit={q.exhibit} />
@@ -222,6 +222,7 @@ export default function Practice() {
   const [states, setStates] = useState<QState[]>(saved?.states ?? []);
   const [cur, setCur] = useState(saved?.cur ?? 0);
   const [finished, setFinished] = useState(false);
+  const [took, setTook] = useState(0); // seconds the finished session lasted
   const [deadline, setDeadline] = useState(saved?.deadline ?? 0);
   const [left, setLeft] = useState(() => (saved?.deadline ? Math.max(0, Math.round((saved.deadline - Date.now()) / 1000)) : 0));
   const startedAt = useRef(saved?.startedAt ?? 0);
@@ -246,6 +247,7 @@ export default function Practice() {
     setStates(list.map(newQState));
     setCur(0);
     setFinished(false);
+    setTook(0);
     setMode(sessionMode);
     finishing.current = false;
     attemptId.current = crypto.randomUUID();
@@ -275,6 +277,7 @@ export default function Practice() {
     const results: { questionId: string; correct: boolean }[] = [];
     session.forEach((q, i) => { const ok = isCorrect(q, revealed[i].picked); if (ok) score++; if (!states[i].revealed) results.push({ questionId: q.id, correct: ok }); });
     const durationSec = Math.round((Date.now() - startedAt.current) / 1000);
+    setTook(durationSec);
     recordPracticeAttempt({ id: attemptId.current, date: new Date().toISOString(), mode, scope, score, total: session.length, questionIds: session.map((q) => q.id), answers: Object.fromEntries(session.map((q, i) => [q.id, revealed[i].picked])), durationSec }, results);
   };
 
@@ -303,7 +306,7 @@ export default function Practice() {
             <div className="part-head"><h2>Previous sessions</h2></div>
             <div className="review-list sessions panel-list">
               {p.attempts.slice(-12).reverse().map((a) => (
-                <a key={a.id} href="#/practice" onClick={(e) => { e.preventDefault(); const qs = a.questionIds.map((id) => questionById.get(id)).filter(Boolean) as BankQuestion[]; if (!qs.length) return; setSession(qs); setStates(qs.map((q) => ({ order: q.options.map((_, i) => i), picked: a.answers[q.id] ?? [], revealed: true }))); setMode(a.mode as Mode); setScope(a.scope); finishing.current = true; setCur(0); setFinished(true); setDeadline(0); }}>
+                <a key={a.id} href="#/practice" onClick={(e) => { e.preventDefault(); const qs = a.questionIds.map((id) => questionById.get(id)).filter(Boolean) as BankQuestion[]; if (!qs.length) return; setSession(qs); setStates(qs.map((q) => ({ order: q.options.map((_, i) => i), picked: a.answers[q.id] ?? [], revealed: true }))); setMode(a.mode as Mode); setScope(a.scope); finishing.current = true; setCur(0); setFinished(true); setDeadline(0); setTook(a.durationSec); }}>
                   <span className={`mark ${a.score / a.total >= 0.8 ? "ok" : "bad"}`}>{Math.round((a.score / a.total) * 100)}%</span>
                   <span>{fmtDate(a.date)} · {sessionLabel(a.mode, a.mode === "focus" ? a.scope : "")}</span>
                   <span className="dim num">{a.score} / {a.total}</span>
@@ -337,7 +340,7 @@ export default function Practice() {
       {resumed && <p className="muted small" role="status">Picked up where you left off: {answered} of {session.length} answered.{deadline > 0 ? " The exam clock kept running while you were away." : ""}</p>}
       {finished && cur === 0 && (
         <Reveal className="results-grid" stagger>
-          <div><span className="eyebrow">Session result</span><div className="score num">{score}<span>/{session.length}</span></div><p className="muted">{pct}% · {sessionLabel(mode, mode === "focus" ? scope : "")}</p>{mode === "exam" && <p className="small" style={{ marginTop: 10 }}>{pct >= 85 ? "Above this course's readiness bar of 85% on questions you had not seen before." : pct >= 70 ? "Close. This course's readiness bar is 85% on questions you had not seen before; work through the chapters listed below, then sit another simulation." : "Not ready yet. Study the chapters listed below before another simulation."}{seenBefore.current > 0 ? ` You had answered ${seenBefore.current} of these ${session.length} questions before, so part of this score is memory.` : ""} Cisco does not publish its passing score.</p>}{mode === "placement" && <p className="small" style={{ marginTop: 10 }}>One question per chapter is a first sort, not a verdict. Study every chapter you missed. For a chapter you got right, pass its checkpoint before you skim it.</p>}</div>
+          <div><span className="eyebrow">Session result</span><div className="score num">{score}<span>/{session.length}</span></div><p className="muted">{pct}% · {sessionLabel(mode, mode === "focus" ? scope : "")}{took > 0 ? ` · ${took < 60 ? "under a minute" : fmtMinutes(Math.round(took / 60))}${mode === "exam" ? " of 2 h" : ""}` : ""}</p>{mode === "exam" && <p className="small" style={{ marginTop: 10 }}>{pct >= 85 ? "Above this course's readiness bar of 85% on questions you had not seen before." : pct >= 70 ? "Close. This course's readiness bar is 85% on questions you had not seen before; work through the chapters listed below, then sit another simulation." : "Not ready yet. Study the chapters listed below before another simulation."}{seenBefore.current > 0 ? ` You had answered ${seenBefore.current} of these ${session.length} questions before, so part of this score is memory.` : ""} Cisco does not publish its passing score.</p>}{mode === "placement" && <p className="small" style={{ marginTop: 10 }}>One question per chapter is a first sort, not a verdict. Study every chapter you missed. For a chapter you got right, pass its checkpoint before you skim it.</p>}</div>
           <div className="mastery-rows">{byDomain.map(({ d, total, ok }) => <Fragment key={d.id}><span>{d.title}</span><span className="val">{ok}/{total}</span><span className="bar"><i className={`tone-${d.id}`} style={{ width: `${(ok / total) * 100}%` }} /></span></Fragment>)}</div>
         </Reveal>
       )}
@@ -347,13 +350,13 @@ export default function Practice() {
           {solid.length > 0 && <div><span className="eyebrow">{mode === "placement" ? "Check, then skim" : "All correct"}</span><ul>{solid.map((r) => <li key={r.id}><a href={chapterHref(r.id, mode === "placement" ? "check" : undefined)}>{r.title}</a><span className="num dim">{r.ok} / {r.total}</span></li>)}</ul></div>}
         </div>
       )}
-      <QuestionView q={q} state={st} index={cur} total={session.length} chapterLink={{ id: q.chapterId, title: q.chapterTitle }}
+      <QuestionView q={q} state={st} index={cur} total={session.length} blind={UNGRADED_UNTIL_END.includes(mode)} chapterLink={{ id: q.chapterId, title: q.chapterTitle }}
         onPick={(picked) => setStates((s) => s.map((x, i) => (i === cur ? { ...x, picked } : x)))}
         onCheck={UNGRADED_UNTIL_END.includes(mode) ? undefined : () => { recordQuestionResult(q.id, isCorrect(q, st.picked)); setStates((s) => s.map((x, i) => (i === cur ? { ...x, revealed: true } : x))); }} />
       <div className="q-bar toolbar">
         <button type="button" className="btn ghost" disabled={cur === 0} onClick={() => setCur(cur - 1)}>← Previous</button>
         <span className="muted num">{answered} / {session.length} answered{!finished && !UNGRADED_UNTIL_END.includes(mode) ? ` · ${score} correct` : ""}</span>
-        {cur < session.length - 1 ? <button type="button" className="btn" onClick={() => setCur(cur + 1)}>Next →</button> : !finished ? <button type="button" className="btn accent" onClick={finish}>Finish &amp; review</button> : <button type="button" className="btn" onClick={() => setSession(null)}>New session</button>}
+        {cur < session.length - 1 ? <button type="button" className="btn" onClick={() => setCur(cur + 1)}>Next →</button> : !finished ? <button type="button" className="btn accent" onClick={() => { const open = session.length - answered; if (!open || confirm(`${open} question${open === 1 ? " is" : "s are"} unanswered and will count as wrong. Finish anyway?`)) finish(); }}>Finish &amp; review</button> : <button type="button" className="btn" onClick={() => setSession(null)}>New session</button>}
       </div>
       {finished && (
         <div className="review-list panel-list">
