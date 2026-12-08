@@ -729,5 +729,60 @@
       3
     ],
     "explanation": "A vulnerability is a weakness that exists now, whether or not anyone uses it: here, the forgotten account. A threat is the harm that could happen, unauthorized access. An exploit is the act of using the weakness, the login itself. A mitigation reduces the risk, here by removing the account and fixing the process that left it behind."
+  },
+  {
+    "id": "security-concepts-q31",
+    "type": "multi",
+    "objectives": [
+      "v1:5.4"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Which two logins are multifactor authentication? (Choose two.)",
+    "options": [
+      "A hardware security key and a fingerprint",
+      "A smart card and a PIN",
+      "A PIN and the answer to a security question",
+      "A fingerprint and a face scan",
+      "A username and a password"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "MFA needs proof from two different factor categories. A security key is something you have and a fingerprint is something you are. A smart card is something you have and a PIN is something you know.",
+    "whyWrong": {
+      "2": "A PIN and a security answer are both something you know, so this is one category used twice.",
+      "3": "Both are something you are. Two proofs from one category are not MFA.",
+      "4": "A username is not a factor. It only says who you claim to be, which leaves the password as the single factor."
+    }
+  },
+  {
+    "id": "security-concepts-q32",
+    "type": "multi",
+    "objectives": [
+      "v1:5.1",
+      "v1:5.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "A caller tells a new receptionist that he is an auditor who is locked out before a deadline, and asks her to read out the Wi-Fi password. Which two terms describe this attack? (Choose two.)",
+    "options": [
+      "Vishing",
+      "Pretexting",
+      "Smishing",
+      "Whaling",
+      "Tailgating"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "The attack arrives as a voice call, which makes it vishing, and it rests on a fabricated situation, the locked-out auditor, which is pretexting. The labels overlap, so one attack can carry more than one. The defense is to verify the caller through a contact you already know.",
+    "whyWrong": {
+      "2": "Smishing uses a text message. This is a phone call.",
+      "3": "Whaling targets senior personnel. The target here is a new receptionist.",
+      "4": "Tailgating is physical: following someone through a controlled door."
+    }
   }
 ]

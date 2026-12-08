@@ -695,5 +695,59 @@
       "1": "Precedence 3 is 011, the top bits of CS3 or AF3x.",
       "3": "Precedence 6 is 110, the top bits of CS6."
     }
+  },
+  {
+    "id": "qos-q32",
+    "type": "multi",
+    "objectives": [
+      "v1:4.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Which two things can a policer do that a shaper cannot? (Choose two.)",
+    "options": [
+      "Re-mark excess traffic and send it on",
+      "Act on traffic as it arrives on an interface",
+      "Hold excess traffic in a queue until it may be sent",
+      "Allow a short burst above the configured rate",
+      "Discard packets"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "A policer measures traffic and applies an action at once: transmit, drop or re-mark, for example to a higher AF drop precedence. It works on input or on output. A shaper delays excess traffic in a queue, so it works on output only, and it has no re-mark action.",
+    "whyWrong": {
+      "2": "This is what a shaper does. A policer has no queue for excess traffic.",
+      "3": "Both tools allow bursts, according to their rate and burst accounting.",
+      "4": "Both can discard: a policer when its action says so, and a shaper when its buffer fills."
+    }
+  },
+  {
+    "id": "qos-q33",
+    "type": "multi",
+    "objectives": [
+      "v1:4.7"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Packets marked AF31 and AF33 wait in the same congested queue. Which two statements are correct? (Choose two.)",
+    "options": [
+      "Both markings belong to AF class 3.",
+      "AF33 packets are discarded sooner than AF31 packets.",
+      "AF33 has the decimal DSCP value 33.",
+      "The two markings differ in the first three DSCP bits.",
+      "AF33 packets are sent before AF31 packets."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "In AFxy, x is the class and y is the drop precedence. AF31 and AF33 are both class 3, and the higher drop precedence, 3, means that AF33 is discarded sooner when the class is congested. The decimal value is `8x + 2y`, so AF31 is `26` and AF33 is `30`.",
+    "whyWrong": {
+      "2": "The value is `8 × 3 + 2 × 3 = 30`. The name is not the number.",
+      "3": "The first three bits give the class, which is 3 for both. They differ in the next two bits, the drop precedence.",
+      "4": "Drop precedence decides which packet is discarded first under congestion. It does not put one marking ahead of the other."
+    }
   }
 ]

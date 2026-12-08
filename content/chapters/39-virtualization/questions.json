@@ -991,5 +991,33 @@
       1
     ],
     "explanation": "The models differ in how far up the provider's responsibility reaches. With IaaS the provider stops at the hypervisor, and the guest operating system is yours. With PaaS the provider also runs the operating system and runtime, and you bring the application. With SaaS the provider runs the whole application, and you manage only users, settings and data."
+  },
+  {
+    "id": "virtualization-q43",
+    "type": "multi",
+    "objectives": [
+      "v1:1.12",
+      "v2:1.2"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Which two statements about containers are correct? (Choose two.)",
+    "options": [
+      "A container shares the kernel of its host.",
+      "The host that runs a container can itself be a VM.",
+      "Each container boots its own guest operating-system kernel.",
+      "A container needs a Type 2 hypervisor underneath it.",
+      "Each container is given its own virtual hardware."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "A container packages an application with its dependencies and uses the kernel of its host. That host can be a physical server or a VM, which is why containers often run inside VMs.",
+    "whyWrong": {
+      "2": "That describes a VM. A VM boots its own kernel, and a container uses the host's.",
+      "3": "A container needs a host kernel, not any particular hypervisor. The host can be bare metal.",
+      "4": "Virtual hardware is what a hypervisor gives a VM."
+    }
   }
 ]

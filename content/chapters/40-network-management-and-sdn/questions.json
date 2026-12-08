@@ -1142,5 +1142,32 @@
       "2": "A change typed on one switch does not become the approved intent by being newer. If it is wanted, it goes into Git through review.",
       "3": "A successful job proves that the configuration was accepted. Reach `0` shows that `10.200.0.11` is not answering its polls."
     }
+  },
+  {
+    "id": "network-management-and-sdn-q49",
+    "type": "multi",
+    "objectives": [
+      "v1:6.3.b"
+    ],
+    "difficulty": 2,
+    "exhibit": null,
+    "prompt": "Which two interactions are northbound? (Choose two.)",
+    "options": [
+      "A script requests the device inventory from the controller's REST API.",
+      "An engineer sets a site's NTP servers in the controller's GUI.",
+      "The controller sends configuration to 40 switches with NETCONF.",
+      "The controller collects interface state from its switches with SNMP.",
+      "The controller programs a switch's flow table with OpenFlow."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "The participants decide the direction. Northbound is between an application or a person and the controller: the script that calls the REST API and the engineer in the GUI. Southbound is between the controller and the devices it manages, in either direction of data flow.",
+    "whyWrong": {
+      "2": "The controller is talking to managed devices, so this is southbound.",
+      "3": "Collecting state from devices is still southbound. The direction is named by the participants, not by which way the data moves.",
+      "4": "OpenFlow is a southbound protocol: a controller programs a switch directly."
+    }
   }
 ]
