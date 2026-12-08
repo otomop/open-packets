@@ -105,7 +105,7 @@
     "whyWrong": {
       "0": "SCP runs over SSH, not Telnet.",
       "1": "`ip ftp username` sets credentials for the router's own FTP client.",
-      "2": "Classic SCP does not use an SFTP server, and this device supports only an SFTP client."
+      "2": "Classic SCP does not use an SFTP server."
     }
   },
   {

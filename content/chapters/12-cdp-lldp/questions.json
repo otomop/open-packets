@@ -287,14 +287,14 @@
     "prompt": "show lldp says LLDP is not enabled. You want it only on uplink Gi0/1. What do you configure?",
     "options": [
       "Enter cdp run; LLDP automatically shares CDP’s state.",
-      "Enable lldp run, Gi0/1 transmit/receive, and verify port policy.",
+      "Enter lldp run, then no lldp transmit and no lldp receive on every port except Gi0/1.",
       "Add a default route; the LLDP process starts when a gateway is reachable.",
       "Only enter lldp receive on Gi0/1; the global process can remain disabled."
     ],
     "answer": [
       1
     ],
-    "explanation": "LLDP needs the global lldp run and the interface lldp transmit and lldp receive. CDP and LLDP are configured separately.",
+    "explanation": "The global lldp run starts LLDP on every interface, because transmit and receive are both on by default. To keep it to Gi0/1, turn both directions off on the other ports with no lldp transmit and no lldp receive. CDP and LLDP are configured separately.",
     "whyWrong": {
       "0": "CDP and LLDP are configured independently.",
       "2": "LLDP is Layer 2 and does not need a route.",
