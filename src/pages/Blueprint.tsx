@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { chapterById, chapters, course, domainsFor, questionBank } from "@/lib/course";
 import { inScope, practiceHref, topicOf, trackPool } from "@/lib/practice-scope";
-import { chapterHref, href } from "@/lib/router";
+import { chapterHref, href, useRoute } from "@/lib/router";
 import { useProgress } from "@/lib/store";
 import { objectiveMastery } from "@/lib/mastery";
 import type { Track } from "@/lib/types";
@@ -14,6 +14,14 @@ export default function Blueprint() {
   const exam = track === "v1" ? course.exam.v1 : course.exam.v2;
   const sources = [...new Map(chapters.flatMap((c) => c.sources).map((s) => [s.url, s])).values()];
   const mapped = om.filter((o) => o.chapters.length).length;
+  // Search links to one topic (#/blueprint?topic=1.4): the page opens at that row and marks it.
+  const target = useRoute().query.get("topic") ?? "";
+  useEffect(() => {
+    if (!target) return;
+    // After the router has put the new page at its top.
+    const frame = requestAnimationFrame(() => document.getElementById("topic-" + target)?.scrollIntoView({ block: "center" }));
+    return () => cancelAnimationFrame(frame);
+  }, [target, track]);
   // Practice follows the learner's own exam version, so the other version's topic numbers are not links.
   const own = track === p.settings.track;
   // How many questions a focused session on each topic can draw from; a topic with none is not a link.
@@ -33,7 +41,7 @@ export default function Blueprint() {
             <summary><h2>{d.n} {d.title}</h2><span className="w">{d.weight}% of the exam · {seen.length}/{objs.length} objectives attempted</span></summary>
             <div className="panel-list">
               {objs.map((o) => (
-                <div key={o.id} className={`obj-row${o.id.split(".").length > 2 ? " sub" : ""}`}>
+                <div key={o.id} id={"topic-" + o.id} className={`obj-row${o.id.split(".").length > 2 ? " sub" : ""}${own && o.id === target ? " is-target" : ""}`}>
                   {own && o.id === topicOf(o.id) && counts.get(o.id)
                     ? <a className="obj-practice" href={practiceHref("obj:" + o.id)} title={`Practise ${o.id}: ${counts.get(o.id)} question${counts.get(o.id) === 1 ? "" : "s"}`} aria-label={`Practise exam topic ${o.id}`}><code>{o.id}</code></a>
                     : <code>{o.id}</code>}

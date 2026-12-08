@@ -54,7 +54,7 @@ function useSearch(query: string, terms: GlossaryEntry[], track: string): Hit[] 
     for (const [tag, text] of objectiveText) {
       if (!tag.startsWith(track + ":")) continue;
       const id = tag.slice(track.length + 1);
-      if (id.startsWith(q) || text.toLowerCase().includes(q)) topics.push({ label: `${id} — ${text}`, sub: "Exam topic · Blueprint map", to: href("blueprint") });
+      if (id.startsWith(q) || text.toLowerCase().includes(q)) topics.push({ label: `${id} — ${text}`, sub: "Exam topic · Blueprint map", to: href("blueprint") + "?topic=" + encodeURIComponent(id) });
     }
     // A query that is a topic number ("1.4") is asking for the topic, not for commands that happen to contain those digits.
     const numbered = q.length > 1 && q[0] >= "0" && q[0] <= "9" && q[1] === ".";
