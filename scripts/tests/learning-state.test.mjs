@@ -248,7 +248,7 @@ test("due cards leave the queue and Again returns only after ten minutes", () =>
   assert.deepEqual(plain(reviewQueue(all, cards, true, 0, +now)), []);
   assert.deepEqual(plain(reviewQueue(all, cards, true, 0, +now + 600_000)).map(c => c.id), ["again"]);
   assert.deepEqual(plain(reviewQueue(all, cards, true, 1, +now)).map(c => c.id), ["fresh"]);
-  assert.equal(reviewQueue(all, cards, false, 0, +now).length, 3, "browse mode still includes all cards");
+  assert.deepEqual(plain(reviewQueue(all, cards, false, 0, +now)).map(c => c.id), plain(all).map(c => c.id), "browse mode keeps every card, in the deck's own order");
   assert.equal(introducedToday(cards, now), 2, "Again also counts against new-card limit");
   const tomorrow = new Date(+now + 86_400_000);
   const repeated = schedule(again, 3, tomorrow);

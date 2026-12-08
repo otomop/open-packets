@@ -135,7 +135,8 @@ export function Deck({ chapterId }: { chapterId?: string }) {
             <button type="button" className="good" disabled={!flipped} onClick={() => grade(3)}><b>Good</b><small>{iv[3]}</small></button>
             <button type="button" disabled={!flipped} onClick={() => grade(4)}><b>Easy</b><small>{iv[4]}</small></button>
           </div>
-          <div className="q-bar toolbar"><span className="muted small" role="status">{status}</span>{ch && <a className="link" href={chapterHref(ch.id)}>Open chapter →</a>}</div>
+          {/* Inside a chapter the reader is already there, so the bar is only the last grade's result. */}
+          <div className="q-bar toolbar" style={chapterId && !status ? { position: "absolute", left: -9999 } : undefined}><span className="muted small" role="status">{status}</span>{ch && !chapterId && <a className="link" href={chapterHref(ch.id)}>Open chapter →</a>}</div>
         </>
       ) : (
         <div className="empty">{dueOnly ? "Nothing due right now. Untick “Due cards only” to browse, or open a new chapter to unlock its cards." : "No cards in this deck yet."}</div>

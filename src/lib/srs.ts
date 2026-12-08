@@ -84,10 +84,15 @@ export function queueCounts<T extends { id: string }>(all: T[], cards: Record<st
   return { review, fresh: Math.min(Math.max(0, newAllowed), unseen) };
 }
 
-/** Reviewed cards leave the due queue until their scheduled time, including Again's ten-minute delay. */
+/**
+ * Reviewed cards leave the due queue until their scheduled time, including Again's ten-minute delay.
+ * Browsing (not due-only) keeps the deck's own order, so "card 3 of 11" is the same card before and
+ * after it is graded.
+ */
 export function reviewQueue<T extends { id: string }>(all: T[], cards: Record<string, CardState>, dueOnly: boolean, newAllowed: number, now = Date.now()): T[] {
-  const list = dueOnly ? all.filter(card => isDue(cards[card.id], now)) : all;
+  if (!dueOnly) return all;
+  const list = all.filter(card => isDue(cards[card.id], now));
   const seen = list.filter(card => cards[card.id]);
-  const fresh = list.filter(card => !cards[card.id]).slice(0, dueOnly ? Math.max(0, newAllowed) : undefined);
+  const fresh = list.filter(card => !cards[card.id]).slice(0, Math.max(0, newAllowed));
   return [...seen.sort((a, b) => Date.parse(cards[a.id].due) - Date.parse(cards[b.id].due)), ...fresh];
 }
