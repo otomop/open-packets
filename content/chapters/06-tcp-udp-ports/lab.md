@@ -4,7 +4,7 @@ environment: packet-tracer
 devices: ["1 × Catalyst 2960 (SW1)", "1 × PC-PT (PC-A)", "1 × Server-PT (SRV1)"]
 minutes: 60
 ---
-The lesson described a TCP handshake and a UDP query; here you watch both, one PDU at a time, and check the sequence and acknowledgment numbers against the lesson's two rules. You build a one-switch LAN, turn on HTTP and DNS, and compare the two exchanges in Simulation mode. Then you switch the DNS service off and see that ping and a page requested by address keep working while a page requested by name fails. Client ports and sequence numbers differ on every run, so read them from your own PDUs. The lab was not run against every Packet Tracer release; where your version cannot show a field, use the worksheet alternative given in the step. All eight steps are the core and take about 60 minutes; there is no extension.
+The lesson described a TCP handshake and a UDP query; here you watch both, one PDU at a time, and check the sequence and acknowledgment numbers against the lesson's two rules. You build a one-switch LAN, turn on HTTP and DNS, and compare the two exchanges in Simulation mode. Then you switch the DNS service off and see that ping and a page requested by address keep working while a page requested by name fails. Client ports and sequence numbers differ on every run, so read them from your own PDUs. All eight steps and the Challenge were run in Packet Tracer 9.0.1, and the output quoted is what it showed. Where another version cannot show a field, use the worksheet alternative given in the step. All eight steps are the core and take about 60 minutes; there is no extension.
 
 Practice revised December 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
@@ -42,10 +42,10 @@ ipconfig /all
 ping 192.168.40.20
 ```
 
-Record the address, mask and DNS server. Wait for the links to forward and repeat an initial ping if necessary.
+Record the address, mask and DNS server. `ipconfig /all` prints the DNS server on the line below `DNS Servers`, after `::` (the empty IPv6 entry). Wait for the links to forward and repeat an initial ping if necessary.
 
 :::expected
-The settings match the table and the ping receives replies. That proves an ICMP round trip and nothing about HTTP, which is not switched on yet. If pings keep failing, check the cable ports, link lights and both host addresses before going further.
+The settings match the table and the ping receives four replies with `TTL=128`. That proves an ICMP round trip and nothing about HTTP or DNS, which you have not tested yet. If pings keep failing, check the cable ports, link lights and both host addresses before going further.
 :::
 
 ```state
@@ -54,7 +54,7 @@ The settings match the table and the ping receives replies. That proves an ICMP 
 
 ## Step 2: Establish services and make predictions
 
-On SRV1, open **Services → HTTP** and set **HTTP On**. Under **Services → DNS**, set **On** and add an A record named `www.lab.test` with address `192.168.40.20`. Click **Add** and confirm the record appears.
+On SRV1, open **Services → HTTP** and check that **HTTP** is **On**; a new Server-PT starts with it on. Under **Services → DNS**, set **DNS Service** to **On** (it starts Off). Type `www.lab.test` in **Name** and `192.168.40.20` in **Address**, leave **Type** at `A Record`, and click **Add**. Confirm the record appears in the list below.
 
 On PC-A, request `http://192.168.40.20` in **Desktop → Web Browser**. Then run `nslookup`, which asks the PC's configured DNS server to resolve a name and prints the answer:
 
@@ -67,7 +67,7 @@ Finally browse to `http://www.lab.test`. Type `http://` explicitly; this lab doe
 Before reading the expected result, write the transport and server port for (a) this HTTP exchange and (b) the DNS lookup. Predict which source and destination ports the server's reply will carry.
 
 :::expected
-Both pages load and the name returns `192.168.40.20`. HTTP uses TCP destination port 80. The DNS lookup uses UDP destination port 53. Each reply reverses the request's endpoints, so it returns to whichever source port the client chose.
+Both pages load, showing the server's default Cisco Packet Tracer page, and the name returns `192.168.40.20`: `nslookup` first prints the server it asked, `Server: [192.168.40.20]`, and then `Name: www.lab.test` with `Address: 192.168.40.20`. HTTP uses TCP destination port 80. The DNS lookup uses UDP destination port 53. Each reply reverses the request's endpoints, so it returns to whichever source port the client chose.
 :::
 
 ```state
@@ -76,9 +76,11 @@ Both pages load and the name returns `192.168.40.20`. HTTP uses TCP destination 
 
 ## Step 3: Inspect one TCP opening
 
-Enter **Simulation** mode. Click **Show All/None** to clear the filters. In **Edit Filters**, select ARP, TCP, HTTP and DNS; also select UDP if your release lists it separately. ARP and DNS are on the IPv4 tab and HTTP is on the Misc tab; tick TCP and UDP on whichever of the tabs lists them. Clear old events with **Reset Simulation**. This clears the event list; ARP and DNS caches on the devices may remain.
+Enter **Simulation** mode. Click **Show All/None** to clear the filters. In **Edit Filters**, select ARP, DNS, HTTP, TCP and UDP. In Packet Tracer 9.0.1, ARP and DNS are on the IPv4 tab, and HTTP, TCP and UDP are on the Misc tab; the line under **Event List Filters** then reads `ARP, DNS, HTTP, TCP, UDP`. Clear old events with **Reset Simulation**. This clears the event list; ARP and DNS caches on the devices may remain.
 
 Close and reopen PC-A's browser and request `http://192.168.40.20`. Advance using **Capture/Forward** and inspect the TCP PDUs. Read source/destination IP, source/destination port, flags, and the sequence and acknowledgment numbers in the TCP header.
+
+Click an envelope to open its PDU Information window. On the **OSI Model** tab, click **Layer 4** on the In or Out side: the text below names the segment, for example `The device sends a TCP SYN+ACK segment`, and gives its sequence and ACK numbers. The **Outbound PDU Details** tab draws the TCP header with `SOURCE PORT`, `DESTINATION PORT`, `SEQUENCE NUMBER` and `ACKNOWLEDGEMENT NUMBER`; scroll down for `FLAGS`, which are shown as bits. `0b00000010` is SYN, `0b00010010` is SYN+ACK and `0b00011000` is PSH+ACK, the flags on a segment that carries data.
 
 Use this worked row only as a format:
 
@@ -95,9 +97,13 @@ Replace `51000` with the client port in your own exchange. Before you read rows 
 :::expected
 An ordinary opening shows client SYN, server SYN/ACK and client ACK. The server reply has source `192.168.40.20:80` and destination `192.168.40.10:<observed-client-port>`. The third segment returns to the server port. Sequence numbers identify positions in each direction's byte stream; ports identify transport endpoints.
 
-The numbers follow the two rules. The SYN/ACK's Ack is the client's SYN Seq + 1. The client's third segment has Seq = its SYN Seq + 1 and Ack = the server's SYN Seq + 1. The HTTP request starts at that same client Seq, because an ACK with no data consumes no sequence number. The server's reply segment acknowledges the request: its Ack is the request's Seq plus the request's data length. If your display shows small numbers starting at 0, they are relative sequence numbers; the rules hold either way.
+The numbers follow the two rules. The SYN/ACK's Ack is the client's SYN Seq + 1. The client's third segment has Seq = its SYN Seq + 1 and Ack = the server's SYN Seq + 1. The HTTP request starts at that same client Seq, because an ACK with no data consumes no sequence number. The server's reply segment acknowledges the request: its Ack is the request's Seq plus the request's data length. Packet Tracer 9.0.1 shows relative sequence numbers, which start at 0 in each direction; the rules hold either way.
 
-If you see HTTP data with no SYN before it, the browser reused an existing connection: close the browser, reset the simulation and request the page again.
+In the course's run the client port was 1027. The SYN had Seq 0. The SYN/ACK had Seq 0 and Ack 1. The client's ACK had Seq 1 and Ack 1. The HTTP request had Seq 1, Ack 1 and 102 bytes of data, and the server's reply had Seq 1 and Ack 103, which is 1 + 102, with 471 bytes of data. One wording trap: for the three opening segments, the OSI Model tab reports a `data length` of 24 or 20. That is the size of the TCP header. Those segments carry no data, as the Ack values show.
+
+Keep stepping and you see the close as well. As soon as the page arrives, PC-A sends FIN+ACK with Seq 103 and Ack 472 (1 + 471), and the server answers with its own FIN+ACK, Seq 472 and Ack 104. A FIN consumes one sequence number, as a SYN does.
+
+If you see HTTP data with no SYN before it, the browser reused an existing connection: close the browser, reset the simulation and request the page again. In Packet Tracer 9.0.1 this did not happen: the browser closed its connection after each page, so every request began with a new SYN. No ARP appears either if your Step 1 ping already resolved SRV1's MAC address.
 :::
 
 ```state
@@ -112,6 +118,8 @@ Complete two rows: the query's source and destination endpoints, and the reply's
 
 :::expected
 The query goes to server UDP port 53 and the reply comes from port 53 back to the client's source port. Nothing precedes the query: UDP has no handshake, so there is no SYN, SYN/ACK or ACK. The DNS reply is application data, not a UDP acknowledgment.
+
+In the run the whole lookup was four events: the query from `192.168.40.10:1027` to `192.168.40.20:53` crossing SW1, and the reply from port 53 back to port 1027. The UDP header in the PDU details has only a source port, a destination port, a length and a checksum: no sequence number, no acknowledgment number and no flags. The client port had the same number, 1027, as the TCP client port in Step 3. That is a coincidence of two separate counters. TCP port 1027 and UDP port 1027 are different endpoints.
 
 If the port fields are not shown, work this on paper: PC-A sends UDP from `192.168.40.10:53000` to `192.168.40.20:53`. The reply is from `192.168.40.20:53` to `192.168.40.10:53000`, with no opening.
 :::
@@ -133,7 +141,7 @@ TCP    10.6.0.10:52101       10.6.0.20:80           TIME_WAIT
 
 The documented services are SSH on 22 and HTTP on 80. Identify the PC's server role, its client role and the number of currently established HTTP connections. State the reply endpoints for the established HTTP connection.
 
-Optionally run `netstat` on PC-A if your release supports it, or `netstat -an` on your own Windows computer. A short HTTP connection may already have closed by the time you look.
+Optionally run `netstat` on PC-A, or `netstat -an` on your own Windows computer. Packet Tracer 9.0.1 accepts plain `netstat` and answers `netstat -an` with `Invalid Command.` In Realtime mode the browser's connection has closed before you can look, so the list under `Proto  Local Address  Foreign Address  State` is empty. To catch a row, use Simulation mode: request the page, step until the SYN/ACK reaches PC-A, close the Web Browser and run `netstat`. In the run it showed `TCP 192.168.40.10:1028 192.168.40.20:80 FIN_WAIT_1`: the local endpoint, the server's port 80, and a connection PC-A had begun to close when the browser shut.
 
 :::expected
 The PC accepts SSH from `10.6.0.30:52000` at local port 22. It has one established HTTP connection from `10.6.0.10:52100` to `10.6.0.20:80`. The other HTTP row is closing, not established. The reply endpoints are source `10.6.0.20:80` to destination `10.6.0.10:52100`.
@@ -166,10 +174,10 @@ ping 192.168.40.20
 nslookup faultcheck.lab.test
 ```
 
-In the Web Browser, request `http://192.168.40.20`, then `http://faultcheck.lab.test`. Record what each shows.
+In the Web Browser, request `http://192.168.40.20`. Then close the Web Browser, open it again and request `http://faultcheck.lab.test`. A window that already shows a page keeps showing it while the new request waits, which looks like success. Record what each shows. Be patient with the two failures: the lookup takes about 45 seconds to give up, and the browser can take up to a minute and a half.
 
 :::expected
-Ping succeeds and the page loads by address: the path and the HTTP service on TCP port 80 both work. The lookup gets no answer, and the request by name fails, because the browser cannot turn the name into an address before it can open a TCP connection. DNS (UDP 53) and HTTP (TCP 80) share one server address but are separate services, and ping tests neither. Here you know the cause because you switched DNS off. On a real network, "the address loads but the name does not" tells you to check the PC's DNS server field and the DNS server next.
+Ping succeeds and the page loads by address: the path and the HTTP service on TCP port 80 both work. The lookup gets no answer: Packet Tracer 9.0.1 prints `DNS request timed out.` and `timeout was 15000 milli seconds.` three times, then `*** Request to 192.168.40.20 timed-out`. The request by name fails with `Host Name Unresolved`, because the browser cannot turn the name into an address before it can open a TCP connection. A name you resolved earlier fails too: in the run, `nslookup www.lab.test` timed out the same way, so PC-A was not answering from a cache. DNS (UDP 53) and HTTP (TCP 80) share one server address but are separate services, and ping tests neither. Here you know the cause because you switched DNS off. On a real network, "the address loads but the name does not" tells you to check the PC's DNS server field and the DNS server next.
 :::
 
 ```state
@@ -213,6 +221,7 @@ Your notes separate four things that can each fail on their own: reachability of
 
 - Repeated ping failure: inspect the two addresses/masks, cable ports and link state first.
 - Address-based HTTP works but a fresh lookup fails: inspect the selected DNS server and record, then use the name again.
+- The browser still shows the page after DNS is switched off: close and reopen the Web Browser, then request the name again.
 - No new TCP opening in the event list: check whether a previous connection is reused; clear events and initiate a new session.
 - No DNS event for an old name: use a newly added name and inspect the query, rather than assuming Reset Simulation clears caches.
 - A connection disappears before `netstat`: use the previously captured PDU evidence; the snapshot is not a traffic-history log.
@@ -228,4 +237,8 @@ Before generating traffic, predict the destination IP/port for the name lookup a
 The DNS query goes to the configured DNS server `192.168.40.20` on UDP port 53. Its answer identifies SRV2. The later HTTP connection goes to `192.168.40.30` TCP port 80, using a separately observed client port. The DNS server and requested application server need not be the same device.
 
 If the address works but the name does not, verify SRV1's record and a fresh lookup; if the new server is unreachable by address, check its cable, address and HTTP setting independently. The data covers bytes `8001–9200`, so the next expected byte is `9201`. Save the variation separately, or remove SRV2 and its exact DNS record to return to the original baseline.
+
+In the Packet Tracer 9.0.1 run, the lookup left PC-A as UDP from port 1036 to `192.168.40.20:53`. When the answer arrived, PC-A first sent an ARP broadcast for `192.168.40.30`, which it had never contacted, and then a SYN from TCP port 1032 to `192.168.40.30:80`. `nslookup second.lab.test` was answered by `Server: [192.168.40.20]` with `Address: 192.168.40.30`, and the page loaded.
+
+One more test ties this to the lesson's troubleshooting table. With **HTTP Off** on SRV2, the server answered PC-A's SYN with RST+ACK (`The requesting port or connection does not exist on this device`) and the browser showed `Server Reset Connection`. A closed port refuses at once. The missing DNS answer in Step 6 took most of a minute to time out.
 :::
