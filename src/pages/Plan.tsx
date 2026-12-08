@@ -34,11 +34,11 @@ export default function Plan() {
         <div className="cell stat"><b className="num" style={{ color: plan.onTrack === false ? "var(--bad)" : plan.onTrack ? "var(--ok)" : "var(--ink)" }}>{plan.hoursPerWeekNeeded === null ? "—" : plan.hoursPerWeekNeeded === Infinity ? "∞" : plan.hoursPerWeekNeeded}</b><small>h/week needed to finish {plan.reviewWeeks} week{plan.reviewWeeks === 1 ? "" : "s"} before the exam{plan.onTrack === false ? " — behind at your current pace" : plan.onTrack ? " — on track" : ""}</small></div>
       </div>
       <section className="part-block">
-        <div className="part-head"><h2>Week by week</h2><small>{s.hoursPerWeek} h/week · {plan.weeksAtPace} weeks for a first pass{plan.weeksAvailable !== null ? ` · ${plan.weeksAvailable} weeks available` : ""}</small></div>
+        <div className="part-head"><h2>Week by week</h2><small>{s.hoursPerWeek} h/week · {plan.weeksAtPace} week{plan.weeksAtPace === 1 ? "" : "s"} for a first pass{plan.weeksAvailable !== null ? ` · ${plan.weeksAvailable} weeks available` : ""}</small></div>
         {plan.schedule.length > 0 && <div className="panel-list">{plan.schedule.map((w) => (
           <div key={w.week} className="week">
             <span className="wk">Wk {w.week}</span>
-            <div>{w.chapters.map((c) => <a key={c.id} href={chapterHref(c.id)}><span>{String(c.number).padStart(2, "0")} {c.title}</span><span>{fmtMinutes(chapterMinutes(c))}</span></a>)}<span className="muted small">{fmtMinutes(w.minutes)} this week</span></div>
+            <div>{w.chapters.map((c) => <a key={c.id} href={chapterHref(c.id)}><span>{String(c.number).padStart(2, "0")} {c.title}{w.spans[c.id] ? ` · part ${w.spans[c.id].part} of ${w.spans[c.id].of}` : ""}</span><span>{fmtMinutes(w.spans[c.id] ? Math.round(w.spans[c.id].minutes / 5) * 5 : chapterMinutes(c))}</span></a>)}<span className="muted small">About {fmtMinutes(Math.round(w.minutes / 5) * 5)} this week</span></div>
           </div>
         ))}</div>}
         {!plan.schedule.length && <div className="empty">Every required chapter is complete — spend the remaining weeks on practice, tickets and the blueprint map.</div>}

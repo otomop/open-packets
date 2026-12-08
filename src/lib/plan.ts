@@ -59,7 +59,40 @@ export interface PlanSummary {
   hoursPerWeekNeeded: number | null;
   onTrack: boolean | null;
   reviewWeeks: number;
-  schedule: { week: number; chapters: ChapterSummary[]; minutes: number }[];
+  /** One entry per week. `minutes` is the study time that falls in the week; `spans` marks a chapter that continues into another week. */
+  schedule: { week: number; chapters: ChapterSummary[]; minutes: number; spans: Record<string, { part: number; of: number; minutes: number }> }[];
+}
+
+/**
+ * Lay chapters out along a time line at `perWeek` minutes a week. Each week lists the chapters
+ * studied in it, and a chapter that crosses into the next week is listed in both as a part.
+ *
+ * The weeks then add up to the pace: the list is never longer than total time divided by weekly
+ * time, rounded up. Filling each week with whole chapters up to the limit left every week short,
+ * so the list ran several weeks past the count the plan promised.
+ */
+export function weekSchedule(chapters: ChapterSummary[], perWeek: number, minutesOf: (c: ChapterSummary) => number = chapterMinutes): PlanSummary["schedule"] {
+  const weeks: PlanSummary["schedule"] = [];
+  let start = 0;
+  for (const c of chapters) {
+    const m = Math.max(1, minutesOf(c));
+    const end = start + m;
+    let parts: { w: number; minutes: number }[] = [];
+    for (let w = Math.floor(start / perWeek); w * perWeek < end; w++) parts.push({ w, minutes: Math.min(end, (w + 1) * perWeek) - Math.max(start, w * perWeek) });
+    // A few minutes left over at either end are not worth a line of their own: they join the neighbouring part.
+    const worthALine = Math.max(30, Math.min(m, perWeek) / 4);
+    while (parts.length > 1 && parts[0].minutes < worthALine && parts[0].minutes <= parts[parts.length - 1].minutes) { parts[1].minutes += parts[0].minutes; parts = parts.slice(1); }
+    while (parts.length > 1 && parts[parts.length - 1].minutes < worthALine) { parts[parts.length - 2].minutes += parts[parts.length - 1].minutes; parts = parts.slice(0, -1); }
+    while (parts.length > 1 && parts[0].minutes < worthALine) { parts[1].minutes += parts[0].minutes; parts = parts.slice(1); }
+    parts.forEach((part, i) => {
+      const week = (weeks[part.w] ??= { week: part.w + 1, chapters: [], minutes: 0, spans: {} });
+      week.chapters.push(c);
+      week.minutes += part.minutes;
+      if (parts.length > 1) week.spans[c.id] = { part: i + 1, of: parts.length, minutes: part.minutes };
+    });
+    start = end;
+  }
+  return weeks;
 }
 
 /** Study plan: schedule remaining chapters into weeks at the configured pace, reserving review time before the exam. */
@@ -67,7 +100,6 @@ export function planSummary(p: Progress, now = new Date()): PlanSummary {
   const remaining = remainingChapters(p);
   const remainingMinutes = remaining.reduce((n, c) => n + chapterMinutes(c), 0);
   const perWeek = Math.max(1, p.settings.hoursPerWeek) * 60;
-  const weeksAtPace = Math.ceil(remainingMinutes / perWeek);
   const days = daysToExam(p, now);
   const weeksAvailable = days === null ? null : Math.max(0, Math.floor(days / 7));
   const reviewWeeks = weeksAvailable === null ? 2 : Math.min(3, Math.max(1, Math.round(weeksAvailable * 0.2)));
@@ -75,20 +107,9 @@ export function planSummary(p: Progress, now = new Date()): PlanSummary {
   const hoursPerWeekNeeded =
     studyWeeks === null || (days !== null && days < 0) ? null : remainingMinutes === 0 ? 0 : studyWeeks === 0 ? Infinity : Math.round((remainingMinutes / 60 / studyWeeks) * 10) / 10;
   const onTrack = hoursPerWeekNeeded === null ? null : hoursPerWeekNeeded <= p.settings.hoursPerWeek;
-  const schedule: PlanSummary["schedule"] = [];
-  let week = 1, bucket: ChapterSummary[] = [], minutes = 0;
-  for (const c of remaining) {
-    const m = chapterMinutes(c);
-    if (minutes + m > perWeek && bucket.length) {
-      schedule.push({ week, chapters: bucket, minutes });
-      week++;
-      bucket = [];
-      minutes = 0;
-    }
-    bucket.push(c);
-    minutes += m;
-  }
-  if (bucket.length) schedule.push({ week, chapters: bucket, minutes });
+  const schedule = weekSchedule(remaining, perWeek);
+  // The count shown is the length of the list below it. It is at most the total time divided by the weekly time, rounded up.
+  const weeksAtPace = schedule.length;
   return { remaining, remainingMinutes, weeksAtPace, weeksAvailable, hoursPerWeekNeeded, onTrack, reviewWeeks, schedule };
 }
 
