@@ -6,7 +6,9 @@ minutes: 60
 ---
 Practice revised September 2026. If you completed an earlier version, repeat the revised exercise and update its checkmarks.
 
-You build one small WLAN in a new Packet Tracer project: a wireless router, a laptop and a wired server. You then use it to see the lesson's terms in a working network: the SSID, the channel, the security setting, and the difference between joining a WLAN and reaching a service. Packet Tracer does not simulate signal levels, noise or interference, so Step 11 is a paper worksheet that gives you readings to work with.
+You build one small WLAN in a new Packet Tracer project: a wireless router, a laptop and a wired server. You then use it to see the lesson's terms in a working network: the SSID, the channel, the security setting, and the difference between joining a WLAN and reaching a service. Packet Tracer shows a signal percentage for each cell, but no noise, interference or SNR, and in the Packet Tracer 9.0.1 run that percentage did not change when the laptop was moved. Step 11 is therefore a paper worksheet that gives you readings to work with.
+
+Steps 1–10 were built and run in Packet Tracer 9.0.1, including the optional wrong key and second AP, and the menu names and messages quoted are what it showed; another version may differ a little.
 
 Steps 7–8 (a wrong passphrase), the second AP in Step 10 and the Windows commands in Step 12 are optional. The worksheet in Step 11 and the challenge are not. At each step, write down what you expect before you look, then what you saw.
 
@@ -25,16 +27,16 @@ Steps 7–8 (a wrong passphrase), the second AP in Step 10 and the Windows comma
 | WLAN | 2.4 GHz, 20 MHz, channel 1, WPA2-Personal/AES |
 | Fictional lab passphrase | Cedar-Lab-2026! |
 
-The WRT300N is a home wireless router: a router, a small switch, an AP and a DHCP server in one box. Its menu names vary a little between Packet Tracer versions, so follow your own device's dialog where it differs, and do not fall back to WEP or an open network.
+The WRT300N is a home wireless router: a router, a small switch, an AP and a DHCP server in one box. If a menu name differs in your version, follow your own device's dialog, and do not fall back to WEP or an open network.
 
 ## Step 1 — Place, power and cable the equipment
 
-Place a WRT300N, a Laptop-PT and a Server-PT. A new Laptop-PT has an Ethernet module and no radio. On its Physical tab, power it off, drag the Ethernet module out, insert the WPC300N wireless module, and power it on again. If your version names the module differently, use its 2.4 GHz wireless module.
+Place a WRT300N, a Laptop-PT and a Server-PT. A new Laptop-PT has an Ethernet module and no radio. On its Physical tab, click the power button to turn it off, drag the Ethernet module out of its slot onto the module list, drag the WPC300N from the list into the empty slot, and power it on again. The WPC300N is the first module in the list, and its description says it provides one 2.4GHz wireless interface.
 
 Cable Server-PT Fa0 to WRT Ethernet 1 with a copper straight-through cable. Leave the WRT Internet port unconnected. Give the server the static address, mask and gateway from the table, and under Services → HTTP check that HTTP is On. The server is the service the laptop will try to reach.
 
 :::expected
-The laptop now has a wireless interface, and the server's Ethernet link comes up. The laptop may join the router's default open WLAN on its own. Ignore that connection; you replace it with a secured WLAN in the next steps.
+The laptop now has a wireless interface, and the server's Ethernet link comes up. The laptop may join the router's default open WLAN on its own; in the run it did, and that WLAN's SSID is `Default`. Ignore that connection; you replace it with a secured WLAN in the next steps.
 :::
 
 ```state
@@ -43,7 +45,7 @@ The laptop now has a wireless interface, and the server's Ethernet link comes up
 
 ## Step 2 — Configure the LAN and DHCP
 
-Open WRT300N → GUI → Setup → Basic Setup. Set the Router IP to 192.168.80.1 and the mask to 255.255.255.0. Leave the DHCP server enabled, with a start address ending in .100 and a maximum of 50 users (the field may show only the last octet). Click Save Settings at the bottom of the page.
+Open WRT300N → GUI → Setup → Basic Setup. Set the Router IP to 192.168.80.1 (one box for each octet) and the Subnet Mask to 255.255.255.0. Leave the DHCP server enabled, with a Start IP Address ending in .100 and a Maximum number of Users of 50; the start field takes only the last octet. Scroll down and click Save Settings at the bottom of the page.
 
 From the server's command prompt:
 
@@ -52,7 +54,7 @@ ping 192.168.80.1
 ```
 
 :::expected
-The saved page shows the 192.168.80.0/24 LAN and a DHCP range of .100–.149. The server reaches .1; the first ping may time out while ARP resolves. The server's .20 address is outside the DHCP range, so the router will not lease it to a client.
+The saved page shows the 192.168.80.0/24 LAN and the line `IP Address Range: 192.168.80. 100 - 149`. The server reaches .1, with four replies carrying `TTL=255` in the run; the first ping may time out while ARP resolves. The server's .20 address is outside the DHCP range, so the router will not lease it to a client.
 :::
 
 ```state
@@ -61,24 +63,24 @@ The saved page shows the 192.168.80.0/24 LAN and a DHCP range of .100–.149. Th
 
 ## Step 3 — Set the WLAN name and channel
 
-Under Wireless → Basic Wireless Settings, set the Network Name (SSID) to CCNA-LAB and leave Network Mode on Mixed, which accepts 802.11b, g and n clients on this 2.4 GHz radio. Set Radio Band to Standard - 20MHz Channel if your version offers it, set Standard Channel to 1 - 2.412GHz, and leave SSID Broadcast Enabled. Save Settings.
+Under Wireless → Basic Wireless Settings, set the Network Name (SSID) to CCNA-LAB and leave Network Mode on Mixed, which accepts 802.11b, g and n clients on this 2.4 GHz radio (the other choices are BG-Mixed, Wireless-G Only, Wireless-B Only, Wireless-N Only and Disabled). Set Radio Band to Standard - 20MHz Channel (the default is Auto; choosing Standard greys out the Wide Channel field), set Standard Channel to 1 - 2.412GHz, and leave SSID Broadcast Enabled. Save Settings.
 
 The channel list shows each channel with its center frequency. Compare channels 1, 6 and 11 with the centers given in the lesson.
 
 :::expected
-The router now advertises CCNA-LAB on channel 1. If the laptop had joined the default WLAN, that connection drops, because the SSID changed. In the channel list each center is 5 MHz above the one before, and channels 1, 6 and 11 are at 2.412, 2.437 and 2.462 GHz.
+The router now advertises CCNA-LAB on channel 1. If the laptop had joined the default WLAN, that connection drops, because the SSID changed. The channel list runs from `1 - 2.412GHz` to `11 - 2.462GHz`; each center is 5 MHz above the one before, and channels 1, 6 and 11 are at 2.412, 2.437 and 2.462 GHz.
 :::
 
 ```state
-{"status":"CCNA-LAB on channel 1","focus":["W"],"chips":[{"node":"W","text":"DHCP .100–.149"},{"node":"W","text":"CCNA-LAB · channel 1"},{"node":"S","text":"HTTP On","tone":"ok"}],"rows":[["SSID","CCNA-LAB · broadcast enabled"],["Channel · width","1 · 20 MHz when exposed"],["Radio mode","Compatible mixed mode"],["Width, signal","Record only if reported","dim"]]}
+{"status":"CCNA-LAB on channel 1","focus":["W"],"chips":[{"node":"W","text":"DHCP .100–.149"},{"node":"W","text":"CCNA-LAB · channel 1"},{"node":"S","text":"HTTP On","tone":"ok"}],"rows":[["SSID","CCNA-LAB · broadcast enabled"],["Channel · width","1 · 20 MHz"],["Radio mode","Compatible mixed mode"],["Signal","A percentage in PC Wireless","dim"]]}
 ```
 
 ## Step 4 — Apply WPA2-Personal security
 
-Under Wireless → Wireless Security, set Security Mode to WPA2 Personal, Encryption to AES and the Passphrase to Cedar-Lab-2026!, then Save Settings. Leave Key Renewal at its default. This is the WPA2-PSK with AES-CCMP combination from the lesson's security table.
+Under Wireless → Wireless Security, set Security Mode to WPA2 Personal, Encryption to AES and the Passphrase to Cedar-Lab-2026!, then Save Settings. Leave Key Renewal at its default of 3600 seconds. This is the WPA2-PSK with AES-CCMP combination from the lesson's security table.
 
 :::expected
-The saved page shows WPA2 Personal with AES. The WRT300N has no WPA3 option, and the lab does not need one. The laptop cannot join until it is given the same passphrase.
+The saved page shows WPA2 Personal with AES. The Security Mode list offers Disabled, WEP, WPA Personal, WPA Enterprise, WPA2 Personal and WPA2 Enterprise, so the WRT300N has no WPA3 option, and the lab does not need one. The laptop cannot join until it is given the same passphrase.
 :::
 
 ```state
@@ -89,7 +91,7 @@ The saved page shows WPA2 Personal with AES. The WRT300N has no WPA3 option, and
 
 Before you connect, list in order what has to succeed for the laptop to load a web page from the server: finding the SSID, the WPA2 key exchange, a DHCP lease, then the HTTP request (Fig 36.2 in the lesson).
 
-On the laptop, open Desktop → PC Wireless → Connect and click Refresh. Select CCNA-LAB, click Connect, and enter the passphrase as the pre-shared key. Then set Desktop → IP Configuration to DHCP and run these from the Command Prompt:
+On the laptop, open Desktop → PC Wireless → Connect and click Refresh. Select CCNA-LAB, click Connect, and enter the passphrase in the Pre-shared Key field of the `WPA2-Personal Needed for Connection` dialog. Close PC Wireless and check that Desktop → IP Configuration is set to DHCP; in the Packet Tracer 9.0.1 run it already was, and the lease arrived without any action. Then run these from the Command Prompt:
 
 ```text
 ipconfig /all
@@ -97,10 +99,10 @@ ping 192.168.80.1
 ping 192.168.80.20
 ```
 
-Open the laptop's Web Browser and request `http://192.168.80.20`.
+`ipconfig /all` prints an unused `Bluetooth Connection` block first; press Space at `--More--` to reach `Wireless0 Connection`. Then open the laptop's Web Browser and request `http://192.168.80.20`.
 
 :::expected
-PC Wireless shows CCNA-LAB with WPA2 security, and the Link Information tab shows the connection. The laptop has an address in .100–.149 with mask 255.255.255.0 and gateway 192.168.80.1. Both pings succeed after any first ARP timeout, and the server's page loads. The wireless link drawn in the workspace shows only that the laptop joined the WLAN; the lease, the pings and the page are what show the network works.
+The Connect tab lists CCNA-LAB with CH 1 and, under Site Information, Network Type `Mixed B/G/N`, Radio Band `20MHz`, Security `WPA2-PSK` and a MAC Address, which is the router's BSSID. After you connect, the Link Information tab reads `You have successfully connected to the access point`, and its More Information button shows the SSID, channel, security and leased address on one page. The laptop has an address in .100–.149 (192.168.80.100 in the run) with mask 255.255.255.0 and gateway 192.168.80.1. Both pings succeed after any first ARP timeout; the run lost none, with `TTL=255` from the router and `TTL=128` from the server. The server's page loads. The wireless link drawn in the workspace shows only that the laptop joined the WLAN; the lease, the pings and the page are what show the network works.
 :::
 
 ```state
@@ -123,10 +125,10 @@ You have two files and a record of a working WLAN. If the baseline does not work
 
 This optional step shows the join order from the lesson: a client can see an SSID and still fail the key exchange. Chapter 38 covers WLAN security in full. Predict which details the laptop will still show after the key exchange fails.
 
-In PC Wireless, reconnect to CCNA-LAB and enter Cedar-Lab-2025! as the key. Change nothing on the router. Then ping 192.168.80.20, request `http://192.168.80.20` again, and note what the laptop shows.
+In PC Wireless, reconnect to CCNA-LAB and enter Cedar-Lab-2025! as the key. Change nothing on the router. Then ping 192.168.80.20, close and reopen the Web Browser, request `http://192.168.80.20` again, and note what the laptop shows.
 
 :::expected
-The ping and the page both fail, because the wrong passphrase stops the WPA2 key exchange and no data can pass. The SSID is still listed. In this course's Packet Tracer 9.0.1 run with the same router and laptop models, the laptop gave no error message: the Link Information tab read `No association with access point`, IP Configuration showed `DHCP request failed.` with empty address fields, and `ipconfig` showed 0.0.0.0. A real client often keeps displaying its old address for a while instead. Either way, a visible SSID or a remembered address does not mean the laptop is on the network.
+The ping and the page both fail, because the wrong passphrase stops the WPA2 key exchange and no data can pass. The SSID is still listed. In this course's Packet Tracer 9.0.1 run with the same router and laptop models, the laptop gave no error message: the Link Information tab read `No association with access point`, IP Configuration showed `DHCP request failed.` with empty address fields, and `ipconfig` showed 0.0.0.0. In this lab's run PC Wireless also read `Adapter is Inactive`, the ping printed `Request timed out.` four times, and the reopened browser showed `Request Timeout`. A real client often keeps displaying its old address for a while instead. Either way, a visible SSID or a remembered address does not mean the laptop is on the network.
 :::
 
 ```state
@@ -138,7 +140,7 @@ The ping and the page both fail, because the wrong passphrase stops the WPA2 key
 Reconnect to CCNA-LAB with the correct key, Cedar-Lab-2026!. In the Packet Tracer 9.0.1 run the lease came back by itself once the laptop had rejoined. If the laptop still has no address, set IP Configuration to Static and back to DHCP to request one. Repeat both pings and the HTTP request.
 
 :::expected
-The pings and the page work again. If they do not, compare the SSID, the security mode, the encryption and the passphrase on both sides before you change anything else.
+The pings and the page work again. In the run the laptop leased 192.168.80.100 again, the ping to .20 received four replies and the page loaded. If they do not, compare the SSID, the security mode, the encryption and the passphrase on both sides before you change anything else.
 :::
 
 ```state
@@ -147,10 +149,10 @@ The pings and the page work again. If they do not, compare the SSID, the securit
 
 ## Step 9 — Change the channel without changing the WLAN identity
 
-Predict first: if the router moves to another channel, do the SSID, the passphrase or the laptop's IP address have to change? On the WRT300N, change only Standard Channel from 1 to 6 - 2.437GHz and save. Refresh or reconnect in PC Wireless if the laptop does not rejoin by itself. Record the SSID, the channel and the laptop's address, then ping the server and reload its page.
+Predict first: if the router moves to another channel, do the SSID, the passphrase or the laptop's IP address have to change? On the WRT300N, change only Standard Channel from 1 to 6 - 2.437GHz and save. In the Packet Tracer 9.0.1 run the laptop stayed connected without any action; if yours does not, reconnect in PC Wireless. Open PC Wireless → Connect and click Refresh to read the new channel. Record the SSID, the channel and the laptop's address, then ping the server and reload its page.
 
 :::expected
-The laptop rejoins CCNA-LAB on channel 6 with the same passphrase and the same subnet, and the ping and the page work. The channel is a radio setting of the cell; the SSID, the security and the IP addressing do not depend on it. Clients find the new channel by scanning, so you never set a channel on a client. Packet Tracer cannot show whether channel 6 is less busy than channel 1.
+The laptop rejoins CCNA-LAB on channel 6 with the same passphrase and the same subnet, and the ping and the page work. In the run the Connect tab listed CCNA-LAB with CH 6 after Refresh and the laptop kept 192.168.80.100, while Link Information → More Information still read `Standard Channel 1 - 2.412GHz`: read the channel from the Connect list. The channel is a radio setting of the cell; the SSID, the security and the IP addressing do not depend on it. Clients find the new channel by scanning, so you never set a channel on a client. Packet Tracer cannot show whether channel 6 is less busy than channel 1.
 :::
 
 ```state
@@ -161,12 +163,14 @@ The laptop rejoins CCNA-LAB on channel 6 with the same passphrase and the same s
 
 Set the WRT back to channel 1, save, and reload the server's page from the laptop.
 
-Optional: build a second cell to make an ESS. Add an AccessPoint-PT and cable its Port 0 to WRT Ethernet 2 with a copper straight-through cable. Under Config → Port 1, set the SSID to CCNA-LAB, the channel to 6, the authentication to WPA2-PSK with the same passphrase, and the encryption to AES. The two cells now share an SSID, use nonoverlapping channels and connect to the same LAN, as in Fig 36.1.
+Optional: build a second cell to make an ESS. Add an AccessPoint-PT and cable its Port 0 to WRT Ethernet 2 with a copper straight-through cable. Under Config → Port 1, set the SSID to CCNA-LAB (it starts as `Default`), check that 2.4 GHz Channel is 6 (its default), set Authentication to WPA2-PSK and type the same passphrase in PSK Pass Phrase. Encryption Type changes to AES when you select WPA2-PSK. The two cells now share an SSID, use nonoverlapping channels and connect to the same LAN, as in Fig 36.1.
 
-The new AP has its own BSSID. Compare what PC Wireless shows for each cell. You can move the laptop closer to the new AP in the workspace to make it change cells, but Packet Tracer does not model real roaming decisions.
+The new AP has its own BSSID. On the laptop, open PC Wireless → Connect and click Refresh: CCNA-LAB is now listed twice. Select each row and compare the MAC Address under Site Information; that address is the cell's BSSID. The AP's own Config pages do not show it. In the Packet Tracer 9.0.1 run the laptop stayed on the router's cell even after it was dragged next to the new AP, so to change cells select the other CCNA-LAB row, click Connect and enter the same passphrase. Packet Tracer does not model real roaming decisions.
 
 :::expected
 The WRT is back on channel 1 and the page loads. In the optional part, both cells advertise CCNA-LAB and bridge to the same LAN and DHCP server. If the laptop moves to the new AP, it keeps its address and can still reach .20, because both BSSs lead to the same subnet.
+
+In the run the two CCNA-LAB rows showed different MAC addresses: one SSID, two BSSIDs. After the laptop joined the second row, the wireless link in the workspace ran to the new AP, Link Information → More Information showed the new AP's MAC address, the laptop still had 192.168.80.100, the ping to .20 received four replies and the page loaded. Two columns of the Connect list are simulator display, not measurements: CH read 1 for both rows although the new AP's Port 1 was set to 6, and Signal read 100% for the router and 43% for the new AP at both places the laptop was tried. Read each AP's channel from its own configuration.
 :::
 
 ```state
@@ -236,7 +240,7 @@ Find the SSID and BSSID, the radio type, the band and channel, the authenticatio
 - CCNA-LAB is not listed: check that the laptop has the wireless module and is powered on, that SSID Broadcast is enabled on the router, and click Refresh in PC Wireless.
 - CCNA-LAB is listed but nothing works: compare the security mode, the encryption and the exact passphrase on both sides, then check that IP Configuration is set to DHCP. Packet Tracer shows no error for a wrong key; look for `No association with access point` on the Link Information tab. On a real client an old address can remain after a failed reconnection.
 - The laptop reaches .1 but not .20: check the server's address and mask, its cable to Ethernet 1 and that HTTP is On. The server's gateway setting does not matter for a ping inside one subnet.
-- The optional second AP does not work: check its cable to Ethernet 2 and that its SSID, security and passphrase match the router's exactly.
+- The optional second AP does not work: check its cable to Ethernet 2 and that its SSID, security and passphrase match the router's exactly. A new AccessPoint-PT starts with the SSID `Default` and no authentication. If the laptop stays on the router's cell, select the other CCNA-LAB row in PC Wireless and connect to it.
 
 ## Challenge
 
