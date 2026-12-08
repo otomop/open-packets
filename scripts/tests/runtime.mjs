@@ -55,6 +55,7 @@ export function runtime(stubs = {}, initial = {}) {
       if (spec in stubs) return stubs[spec];
       if (spec.endsWith(".css")) return {};
       if (spec === "react") return react;
+      if (spec === "react-dom") return { flushSync: fn => fn() };
       if (spec === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
       const base = spec.startsWith("@/") ? path.join(root, "src", spec.slice(2)) : path.resolve(path.dirname(absolute), spec);
       const file = [base, base + ".ts", base + ".tsx"].find(f => fs.existsSync(f) && fs.statSync(f).isFile());

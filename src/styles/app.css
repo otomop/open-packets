@@ -885,7 +885,34 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 html[data-motion="reduced"] .reveal > * { opacity: 1; transform: none; }
 /* Paper: content only, and never left at its pre-reveal opacity. */
 @media print {
-  .ticker, .topbar, .sidenav, .scrim, .toast, .skip { display: none !important; }
+  /* Paper is white and ink is dark, whatever theme is on screen. Browsers leave backgrounds out when
+     they print, so a dark theme's pale text would land on white paper and could not be read. */
+  :root, :root[data-theme] {
+    --bg: #fff; --bg-2: #fff; --bg-3: #f3f2ee; --bg-4: #e6e4dc;
+    --ink: #0d0d0f; --ink-2: #33322f; --ink-3: #55534d; --ink-4: #67645c;
+    --line: rgba(13, 13, 15, .2); --line-2: rgba(13, 13, 15, .32); --line-3: rgba(13, 13, 15, .5); --grid-line: transparent;
+    --accent-text: var(--user-accent-text-light, #3860f4);
+    --accent-soft: var(--user-accent-soft-light, rgba(56, 96, 244, .12)); --accent-line: var(--user-accent-line-light, rgba(56, 96, 244, .5));
+    --ok: #147542; --ok-soft: rgba(29, 154, 90, .12); --bad: #c22f2f; --bad-soft: rgba(214, 59, 59, .1); --warn: #8f5a00; --warn-soft: rgba(184, 118, 10, .14);
+    --term: #f3f2ee; --term-ink: #0d0d0f;
+    --d-infra: #1a8f80; --d-switching: #3560d8; --d-routing: #b8632b; --d-services: #b83e6c; --d-aiops: #6a46c8; --d-none: #67645c;
+    --d-fundamentals: #1a8f80; --d-access: #3560d8; --d-connectivity: #b8632b; --d-security: #b83e6c; --d-automation: #6a46c8;
+    color-scheme: light;
+  }
+  /* Controls do nothing on paper, and a filled button prints as an empty box once its background is dropped. */
+  .ticker, .topbar, .sidenav, .scrim, .toast, .skip, .tabs, .section-foot, .btn { display: none !important; }
+  /* Nothing moves on paper. An entry animation caught at its first frame would print as a blank. */
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* Terminal blocks are dark on screen in every theme, so their colours are set here by hand
+     (and marked important: the lab's own stylesheet loads after this one). */
+  .cli-head { border-bottom-color: var(--line) !important; }
+  .cli-head, .cli-prompt, .cli-line.comment { color: var(--ink-4) !important; }
+  .cli-title, .cli-cmd { color: var(--ink) !important; }
+  .cli-note { color: var(--accent-text) !important; }
+  .cli-copy, .nf-controls, .lab-m-route, .lab-m-dl, .lab-m-foot { display: none !important; }
+  .cli-block pre, .cli-line { white-space: pre-wrap; overflow: visible; }
+  h1, h2, h3, h4, .part-head { break-after: avoid; }
+  figure, .cli-block, tr, .facts-card, .callout { break-inside: avoid; }
   .shell { display: block; }
   .shell::before { display: none; }
   .main { padding: 0; }

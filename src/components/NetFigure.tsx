@@ -1,6 +1,7 @@
 import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { buildFigure, type Box, type Figure, type FigureOptions, type Tag } from "@/lib/netfig";
 import { prefersReducedMotion } from "@/lib/store";
+import { usePrinting } from "@/lib/printing";
 import type { NodeKind, NetTrace, TopologySpec } from "@/lib/types";
 import "@/styles/netfig.css";
 
@@ -161,7 +162,9 @@ function NetFigure({ spec, trace, options, leds, label, description, className, 
   const fit = (f: typeof across) => Math.min(1, width / f.view.w);
   const fig = down && down.problems.length <= across.problems.length && fit(down) >= fit(across) * 1.35 && down.view.h * fit(down) <= 1100 ? down : across;
   const wide = width > 0 && width / fig.view.w < MIN_SCALE;
-  const still = prefersReducedMotion() || !fig.dur;
+  // On paper a figure takes its still form, so it is not caught part-way through its loop.
+  const printing = usePrinting();
+  const still = printing || prefersReducedMotion() || !fig.dur;
   const css = useMemo(() => (still ? "" : keyframes(fig, id)), [fig, id, still]);
   const [paused, setPaused] = useState(false);
   const away = useAway(ref, !still);

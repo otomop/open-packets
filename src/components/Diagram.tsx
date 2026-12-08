@@ -4,6 +4,7 @@ import { subnetInfo, toBinaryOctets } from "@/lib/subnet";
 import { useEffect, useRef } from "react";
 import NetFigure, { EASE, PauseButton, frames, shown, useAway } from "./NetFigure";
 import { prefersReducedMotion } from "@/lib/store";
+import { usePrinting } from "@/lib/printing";
 
 /* ---------- topology: drawn by NetFigure ---------- */
 
@@ -54,7 +55,9 @@ function Sequence({ spec }: { spec: SequenceSpec }) {
   const H = top + steps.length * rowH + 24;
   const x = (i: number) => colW * i + colW / 2;
   const ref = useRef<HTMLDivElement>(null);
-  const still = prefersReducedMotion() || !steps.length;
+  // On paper the exchange is shown complete, not caught part-way through its loop.
+  const printing = usePrinting();
+  const still = printing || prefersReducedMotion() || !steps.length;
   const [paused, setPaused] = useState(false);
   const away = useAway(ref, !still);
   const id = `sq${uid}`;
