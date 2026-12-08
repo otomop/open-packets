@@ -172,10 +172,12 @@
 }
 @container lab (max-width: 640px) {
   .lab-m .lab-m-hero, .lab-m .lab-m-topo, .lab-m .lab-m-trouble, .lab-m .lab-m-challenge { padding: 24px 18px; }
-  .lab-m .lab-m-step { grid-template-columns: minmax(0, 1fr); padding: 22px 18px; row-gap: 12px; }
+  /* The wide and no-figure variants are named too: their own column rules are more specific and
+     would otherwise keep the 60px gutter on a phone. */
+  .lab-m .lab-m-step, .lab-m .lab-m-step.is-wide, .lab-m .lab-m-step.no-visual { grid-template-columns: minmax(0, 1fr); padding: 22px 18px; row-gap: 12px; }
   .lab-m .lab-m-num { flex-direction: row; align-items: baseline; gap: 12px; }
   .lab-m .lab-m-num .n { font-size: 36px; }
-  .lab-m .lab-m-visual { grid-column: 1; margin-top: 8px; }
+  .lab-m .lab-m-visual, .lab-m .lab-m-step.is-wide .lab-m-visual { grid-column: 1; margin-top: 8px; }
   .lab-m .lab-m-challenge h2 { font-size: 34px; }
   .lab-m .lab-m-trouble tr, .lab-m .lab-m-trouble td { display: block; width: auto; }
   .lab-m .lab-m-trouble thead { display: none; }
