@@ -106,6 +106,17 @@ function Palette({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * A ref for a panel with nothing to tab to: it takes focus when it opens and hands focus back to
+ * whatever had it when it closes, so keys do not act on the page behind.
+ */
+function holdFocus(el: HTMLElement | null): (() => void) | void {
+  if (!el) return;
+  const from = document.activeElement;
+  el.focus({ preventScroll: true });
+  return () => { if (from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true }); };
+}
+
 function tickerItems(p: Progress): string[] {
   const track = p.settings.track;
   const c = continueChapter(p);
@@ -441,7 +452,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       {palette && <Palette onClose={() => setPalette(false)} />}
       {help && (
         <div className="palette-backdrop" onMouseDown={() => setHelp(false)}>
-          <div className="palette help" role="dialog" aria-modal="true" aria-labelledby="keyboard-help-title" onMouseDown={(e) => e.stopPropagation()}>
+          <div ref={holdFocus} tabIndex={-1} style={{ outline: "none" }} className="palette help" role="dialog" aria-modal="true" aria-labelledby="keyboard-help-title" onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Tab") e.preventDefault(); }}>
             <h3 id="keyboard-help-title">Keyboard</h3>
             <dl>
               <dt><Kbd>/</Kbd></dt><dd>Search</dd>
