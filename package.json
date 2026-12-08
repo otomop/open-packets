@@ -21,7 +21,7 @@
     "typecheck": "tsc --noEmit",
     "shots": "node scripts/shots.mjs",
     "icons": "node scripts/make-icons.mjs",
-    "test": "node --test scripts/test-course-assets.mjs scripts/test-rendering.mjs scripts/test-router.mjs scripts/tests/learning-state.test.mjs scripts/tests/accent.test.mjs scripts/tests/accent-ui.test.mjs scripts/tests/shell-ui.test.mjs scripts/tests/subnet.test.mjs scripts/tests/subnet-ui.test.mjs scripts/tests/commands.test.mjs scripts/tests/command-content.test.mjs scripts/tests/command-ui.test.mjs scripts/tests/exam-mix.test.mjs scripts/tests/question.test.mjs scripts/tests/title.test.mjs scripts/tests/offline-worker.test.mjs scripts/tests/load-failure.test.mjs scripts/tests/not-found-page.test.mjs scripts/tests/printing.test.mjs"
+    "test": "node --test scripts/test-course-assets.mjs scripts/test-rendering.mjs scripts/test-router.mjs scripts/tests/learning-state.test.mjs scripts/tests/accent.test.mjs scripts/tests/accent-ui.test.mjs scripts/tests/shell-ui.test.mjs scripts/tests/subnet.test.mjs scripts/tests/subnet-ui.test.mjs scripts/tests/commands.test.mjs scripts/tests/command-content.test.mjs scripts/tests/command-ui.test.mjs scripts/tests/exam-mix.test.mjs scripts/tests/question.test.mjs scripts/tests/title.test.mjs scripts/tests/offline-worker.test.mjs scripts/tests/load-failure.test.mjs scripts/tests/not-found-page.test.mjs scripts/tests/printing.test.mjs scripts/tests/practice-session.test.mjs"
   },
   "dependencies": {
     "marked": "^13.0.3",

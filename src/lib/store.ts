@@ -1,3 +1,4 @@
+import { clearSavedSession } from "./practice-session";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import type { Attempt, Progress, Settings } from "./types";
 import { accentVariables, DEFAULT_ACCENT, validAccent } from "./accent";
@@ -242,6 +243,7 @@ export function recordPracticeAttempt(attempt: Attempt, results: { questionId: s
 }
 
 export function resetAll() {
+  clearSavedSession();
   state = fresh();
   blocked = false;
   try { persisted = localStorage.getItem(KEY) ?? ""; } catch {}

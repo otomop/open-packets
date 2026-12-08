@@ -6,6 +6,7 @@ import { logActivity, recordPracticeAttempt, recordQuestionResult, updateChapter
 import { mistakeIds } from "@/lib/mastery";
 import { pickExamMix } from "@/lib/exam-mix";
 import { hasAnswer, isComplete, isCorrect, matchChoice, seriesOrder, withMatchChoice } from "@/lib/question";
+import { clearSavedSession, readSavedSession, writeSavedSession } from "@/lib/practice-session";
 import { inlineHtml } from "@/lib/markdown";
 import { ExhibitView, LETTERS, Reveal, fmtDate, shuffle } from "@/components/ui";
 import { JumpGrid, TabLayout, jumpToId } from "@/components/ChapterLayout";
@@ -22,6 +23,9 @@ export function newQState(q: Question): QState {
 export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, total, anchorId }: { q: Question; state: QState; onPick: (picked: number[]) => void; onCheck?: () => void; anchorId?: string; chapterLink?: { id: string; title: string }; index?: number; total?: number }) {
   const multi = q.type === "multi";
   const match = q.type === "match";
+  // The exam topic shown is the one from the learner's own blueprint; a question tagged only for the other version shows none.
+  const track = useProgress((p) => p.settings.track);
+  const objective = q.objectives.find((o) => o.startsWith(track + ":"));
   const checked = useRef(state.revealed);
   useEffect(() => { checked.current = state.revealed; }, [q.id, state.revealed]);
   const card = useRef<HTMLDivElement>(null);
@@ -55,7 +59,7 @@ export function QuestionView({ q, state, onPick, onCheck, chapterLink, index, to
     <div className="q-card" id={anchorId} ref={card} tabIndex={0} onKeyDown={onKey}>
       <span role="status" style={{ position: "absolute", left: -9999 }}>{verdict}</span>
       <div className="q-bar">
-        <span className="eyebrow">{index !== undefined && total ? `Question ${index + 1} of ${total} · ` : ""}{match ? "match each item" : multi ? `choose ${q.answer.length}` : "choose one"}{q.objectives[0] ? ` · ${q.objectives[0].replace(":", " ")}` : ""}</span>
+        <span className="eyebrow">{index !== undefined && total ? `Question ${index + 1} of ${total} · ` : ""}{match ? "match each item" : multi ? `choose ${q.answer.length}` : "choose one"}{objective ? ` · ${objective.replace(":", " ")}` : ""}</span>
         <span className="eyebrow">{"◆".repeat(q.difficulty || 1)}<span className="dim">{"◆".repeat(3 - (q.difficulty || 1))}</span></span>
       </div>
       <ExhibitView exhibit={q.exhibit} />
@@ -207,18 +211,24 @@ export default function Practice() {
   const p = useProgress(p => p, (a, b) => a.settings.track === b.settings.track && a.questions === b.questions && a.attempts === b.attempts);
   const track = p.settings.track;
   const asked = useRoute().query.get("mode");
-  const [mode, setMode] = useState<Mode>(asked === "placement" || asked === "exam" ? asked : "quick");
-  const [scope, setScope] = useState<string>("");
-  const [session, setSession] = useState<BankQuestion[] | null>(null);
-  const [states, setStates] = useState<QState[]>([]);
-  const [cur, setCur] = useState(0);
+  // A session left unfinished (a reload, a closed tab, a look at a lesson) is picked up where it stopped.
+  const [saved] = useState(() => readSavedSession(Date.now(), (id) => questionById.get(id)?.options.length));
+  const [mode, setMode] = useState<Mode>(saved ? saved.mode : asked === "placement" || asked === "exam" ? asked : "quick");
+  const [scope, setScope] = useState<string>(saved?.scope ?? "");
+  const [session, setSession] = useState<BankQuestion[] | null>(() => (saved ? saved.questionIds.map((id) => questionById.get(id)!) : null));
+  const [states, setStates] = useState<QState[]>(saved?.states ?? []);
+  const [cur, setCur] = useState(saved?.cur ?? 0);
   const [finished, setFinished] = useState(false);
-  const [deadline, setDeadline] = useState(0);
-  const [left, setLeft] = useState(0);
-  const startedAt = useRef(0);
-  const attemptId = useRef("");
+  const [deadline, setDeadline] = useState(saved?.deadline ?? 0);
+  const [left, setLeft] = useState(() => (saved?.deadline ? Math.max(0, Math.round((saved.deadline - Date.now()) / 1000)) : 0));
+  const startedAt = useRef(saved?.startedAt ?? 0);
+  const attemptId = useRef(saved?.attemptId ?? "");
   const finishing = useRef(false);
-  const seenBefore = useRef(0);
+  const seenBefore = useRef(saved?.seenBefore ?? 0);
+  useEffect(() => {
+    if (!session || finished) { clearSavedSession(); return; }
+    writeSavedSession({ v: 1, mode, scope, questionIds: session.map((q) => q.id), states, cur, deadline, startedAt: startedAt.current, attemptId: attemptId.current, seenBefore: seenBefore.current, savedAt: Date.now() });
+  }, [session, states, cur, finished, deadline, mode, scope]);
   const mistakes = mistakeIds(p);
   const domains = domainsFor(track);
   const objectives = useMemo(() => [...objectiveText.entries()].filter(([k]) => k.startsWith(track + ":") && k.split(".").length === 2), [track]);
@@ -312,6 +322,8 @@ export default function Practice() {
   const revisit = byChapter.filter((r) => r.ok < r.total).sort((a, b) => (b.total - b.ok) - (a.total - a.ok));
   const solid = byChapter.filter((r) => r.ok === r.total);
   const pct = Math.round((score / session.length) * 100);
+  // Shown until the learner answers or moves on, so landing in the middle of a session is not a surprise.
+  const resumed = !!saved && !finished && cur === saved.cur && states === saved.states;
   return (
     <div className="page">
       <div className="q-bar toolbar">
@@ -319,6 +331,7 @@ export default function Practice() {
         <div className="dots">{session.map((x, i) => <button key={x.id} type="button" className={i === cur ? "cur" : finished ? (isCorrect(x, states[i].picked) ? "ok" : "bad") : hasAnswer(x, states[i].picked) ? "ans" : ""} aria-label={`Question ${i + 1}`} onClick={() => setCur(i)} />)}</div>
         {deadline > 0 && !finished && <span className={`timer${left < 600 ? " low" : ""}`}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>}
       </div>
+      {resumed && <p className="muted small" role="status">Picked up where you left off: {answered} of {session.length} answered.{deadline > 0 ? " The exam clock kept running while you were away." : ""}</p>}
       {finished && cur === 0 && (
         <Reveal className="results-grid" stagger>
           <div><span className="eyebrow">Session result</span><div className="score num">{score}<span>/{session.length}</span></div><p className="muted">{pct}% · {mode}{scope ? ` · ${scope}` : ""}</p>{mode === "exam" && <p className="small" style={{ marginTop: 10 }}>{pct >= 85 ? "Above this course's readiness bar of 85% on questions you had not seen before." : pct >= 70 ? "Close. This course's readiness bar is 85% on questions you had not seen before; work through the chapters listed below, then sit another simulation." : "Not ready yet. Study the chapters listed below before another simulation."}{seenBefore.current > 0 ? ` You had answered ${seenBefore.current} of these ${session.length} questions before, so part of this score is memory.` : ""} Cisco does not publish its passing score.</p>}{mode === "placement" && <p className="small" style={{ marginTop: 10 }}>One question per chapter is a first sort, not a verdict. Study every chapter you missed. For a chapter you got right, pass its checkpoint before you skim it.</p>}</div>
