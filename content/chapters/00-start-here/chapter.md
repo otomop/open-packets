@@ -265,12 +265,12 @@ A lab has **core** steps, about 45 minutes, which cover what the exam objectives
 
 **Rebuild without the instructions.** After a guided lab, close it and build the network again from the topology and requirements. Change one address range or interface assignment and verify the revised result. This tests whether you understand the configuration or only remember a sequence of keystrokes.
 
-**Come back every day.** The **Today** page lists the next section to read, the flashcards that are due, and ten questions aimed at your weakest objective. Flashcards return at growing intervals, so ten minutes a day keeps earlier chapters alive while you move on. Use the rest of the site between chapters:
+**Come back every day.** The **Today** page lists the next section to read, the flashcards that are due, a set of questions on your weakest exam topic, the current chapter's lab, and one troubleshooting ticket from a chapter you have finished. Flashcards return at growing intervals, so ten minutes a day keeps earlier chapters alive while you move on. Use the rest of the site between chapters:
 
 | Tool | Use it for |
 |---|---|
 | Subnetting trainer | Daily practice from Chapter 05 onward, until a network, broadcast and host range take you under a minute |
-| Tickets | Troubleshooting: a fault report and the outputs you would collect, then you name the cause |
+| Tickets | Troubleshooting: a fault report and the outputs you would collect, then you name the cause. Each chapter's tickets are also listed at the end of its checkpoint |
 | Key facts | Every must-know timer, port, default and command from the lessons on one printable page |
 | Glossary and search | Any term or command, with a link to the chapter that teaches it. Press `/` anywhere to search |
 | Study plan | Turns your exam date into hours per week and a chapter schedule |
