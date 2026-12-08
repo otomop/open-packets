@@ -64,5 +64,36 @@
     ],
     "explanation": "The exclusions leave only .50 to .52, and all three are leased. Removing the temporary upper exclusion opens .50 to .254. Clearing bindings could hand out addresses still in use.",
     "fix": "Remove only the temporary exclusion.\n\n```ios\nR2# configure terminal\nR2(config)# no ip dhcp excluded-address 10.10.10.53 10.10.10.254\nR2(config)# end\nR2# show ip dhcp pool\nR2# show ip dhcp binding\n```\n\nRetry the fourth client. Confirm its address is outside .1 to .49 and unique, and that the original clients still work. Then save."
+  },
+  {
+    "id": "dhcp-t03",
+    "title": "Clients get a lease and still cannot leave the subnet",
+    "objectives": [
+      "v1:4.3",
+      "v2:1.7"
+    ],
+    "scenario": "R1 Gi0/0, 10.10.10.1/24, faces the clients and relays DHCP to the server R2 at 10.10.20.2. No device uses 10.10.10.254. Pool USERS on R2 was typed again from memory this morning. Every client receives a lease. Clients can ping each other and 10.10.10.1, and cannot reach anything outside 10.10.10.0/24.",
+    "exhibits": [
+      {
+        "title": "PC-A",
+        "text": "C:\\> ipconfig\n   IPv4 Address. . . . . : 10.10.10.50\n   Subnet Mask . . . . . : 255.255.255.0\n   Default Gateway . . . : 10.10.10.254"
+      },
+      {
+        "title": "R2: pool USERS",
+        "text": "ip dhcp excluded-address 10.10.10.1 10.10.10.49\nip dhcp pool USERS\n network 10.10.10.0 255.255.255.0\n default-router 10.10.10.254\n dns-server 10.10.20.53"
+      }
+    ],
+    "question": "What is the fault?",
+    "options": [
+      "R1 has no helper address on Gi0/0.",
+      "R2 has no route back to 10.10.10.0/24.",
+      "The pool gives the clients the wrong mask.",
+      "The pool gives the clients a gateway address that no router owns."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "`default-router` must be the clients' own gateway, R1's 10.10.10.1. The pool hands out 10.10.10.254, which no device owns. A client sends every off-subnet packet to its gateway, its ARP request for 10.10.10.254 gets no answer, and so only traffic inside 10.10.10.0/24 works. The lease itself rules out the relay and the return route: R2's Offer travels to R1's address 10.10.10.1, so R2 can reach that subnet.",
+    "fix": "```ios R2\nR2# configure terminal\nR2(config)# ip dhcp pool USERS\nR2(dhcp-config)# default-router 10.10.10.1\nR2(dhcp-config)# end\nR2# show running-config | section dhcp\n```\nClients keep the old gateway until they ask again. On each client run `ipconfig /release` and `ipconfig /renew`, check that the gateway is 10.10.10.1, then ping an address beyond R1."
   }
 ]

@@ -60,5 +60,36 @@
     ],
     "explanation": "R2's connected /30 covers the router ping's source, but nothing covers PC-A's LAN, so replies to PC-A fail. The outbound route already exists, and R2's own address cannot be its next hop.",
     "fix": "Add the return route on R2.\n\n```ios R2\nR2# configure terminal\nR2(config)# ip route 192.168.10.0 255.255.255.0 gigabitethernet0/0 10.0.12.1\nR2(config)# end\nR2# show ip route static\n```\n\nPing PC-A to PC-B and back. Both should work. Save after verifying."
+  },
+  {
+    "id": "static-routing-ipv4-t03",
+    "title": "The route is in the table and every ping fails",
+    "objectives": [
+      "v1:3.3",
+      "v2:3.2"
+    ],
+    "scenario": "R1 and R2 connect through a switch on the transit subnet 10.0.12.0/24. R1 is 10.0.12.1 and R2 is 10.0.12.2. No other device has an address in that subnet. R1 has a new static route to R2's LAN, 192.168.20.0/24. From R1, ping 10.0.12.2 succeeds and ping 192.168.20.1 fails.",
+    "exhibits": [
+      {
+        "title": "R1: the static route",
+        "text": "R1# show ip route static\nS    192.168.20.0/24 [1/0] via 10.0.12.20"
+      },
+      {
+        "title": "R1: the ARP table after the failed ping",
+        "text": "R1# show ip arp\nProtocol  Address     Age (min)  Hardware Addr   Type  Interface\nInternet  10.0.12.1           -  0011.2222.0001  ARPA  GigabitEthernet0/0\nInternet  10.0.12.2           4  0011.2222.0002  ARPA  GigabitEthernet0/0\nInternet  10.0.12.20          0  Incomplete      ARPA"
+      }
+    ],
+    "question": "Which diagnosis fits the evidence?",
+    "options": [
+      "The recursive lookup for the next hop fails, so the route is not in use.",
+      "R2 has no route back to R1, so the echo replies are lost.",
+      "The next hop is an address that no device owns, so R1 cannot resolve it.",
+      "The route needs an exit interface as well as a next-hop address."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The next hop 10.0.12.20 lies inside the connected subnet 10.0.12.0/24, so the recursive lookup succeeds and the route is installed. R1 then sends ARP requests for 10.0.12.20, nobody answers, and the entry stays `Incomplete`. Without a destination MAC address R1 cannot build the frame, so the packets never leave R1. R2's address is 10.0.12.2: one digit too many was typed.",
+    "fix": "```ios R1\nR1# configure terminal\nR1(config)# no ip route 192.168.20.0 255.255.255.0 10.0.12.20\nR1(config)# ip route 192.168.20.0 255.255.255.0 10.0.12.2\nR1(config)# end\nR1# show ip route static\nR1# ping 192.168.20.1\n```\nRemove the wrong line first. If you only add the correct one, both routes stay in the table and R1 balances between them, so some conversations still fail."
   }
 ]

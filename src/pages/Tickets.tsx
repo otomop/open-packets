@@ -3,7 +3,7 @@ import { ticketBank } from "@/lib/banks/tickets";
 import { chapterHref, href } from "@/lib/router";
 import { logActivity, update, useProgress } from "@/lib/store";
 import Markdown, { CodeBlock } from "@/components/Markdown";
-import { LETTERS, shuffle } from "@/components/ui";
+import { Inline, LETTERS, shuffle } from "@/components/ui";
 
 export default function Tickets({ id }: { id?: string }) {
   const p = useProgress();
@@ -42,12 +42,12 @@ export default function Tickets({ id }: { id?: string }) {
         <div className="md"><Markdown text={t.scenario} /></div>
         <div className="exhibits">{t.exhibits.map((e, i) => <CodeBlock key={i} lang="output" title={e.title} text={e.text} />)}</div>
         <div className="q-card">
-          <p className="q-prompt">{t.question}</p>
+          <p className="q-prompt"><Inline text={t.question} /></p>
           <div className="q-options">
             {order.map((oi, pos) => {
               const isAns = t.answer.includes(oi);
               const cls = revealed ? (picked === oi && isAns ? "right" : picked === oi ? "wrong" : isAns ? "missed" : "") : picked === oi ? "sel" : "";
-              return <button key={oi} type="button" className={`opt ${cls}`} disabled={revealed} onClick={() => setPicked(oi)}><span className="letter">{LETTERS[pos]}</span><span>{t.options[oi]}</span></button>;
+              return <button key={oi} type="button" className={`opt ${cls}`} disabled={revealed} onClick={() => setPicked(oi)}><span className="letter">{LETTERS[pos]}</span><Inline text={t.options[oi]} /></button>;
             })}
           </div>
           {!revealed ? <div><button type="button" className="btn" disabled={picked === null} onClick={solve}>Diagnose</button></div> : (

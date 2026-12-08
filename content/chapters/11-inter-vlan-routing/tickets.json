@@ -68,5 +68,36 @@
     ],
     "explanation": "A new subinterface has no VLAN mapping or address until you configure them. Here both encapsulation and the IP address are missing, and the switch trunk already carries VLAN 30.",
     "fix": "Add encapsulation first, then the address.\n\n```ios R1\nR1# configure terminal\nR1(config)# interface gigabitethernet0/0.30\nR1(config-subif)# encapsulation dot1Q 30\nR1(config-subif)# ip address 192.168.30.1 255.255.255.0\nR1(config-subif)# no shutdown\nR1(config-subif)# end\nR1# show ip interface brief\nR1# show ip route\n```\n\nConfirm the address is set, the subinterface is up and 192.168.30.0/24 is connected. Ping the gateway from PC-C, then a host in another VLAN. Older images may not show the local /32 entry."
+  },
+  {
+    "id": "inter-vlan-routing-t03",
+    "title": "Each PC reaches its gateway and nothing beyond it",
+    "objectives": [
+      "v1:2.1.c",
+      "v2:2.1.d"
+    ],
+    "scenario": "DSW1 is a new 3650 that replaced a failed switch. It holds the gateways for VLAN 10 and VLAN 20 on SVIs. PC-A is 192.168.10.11/24 with gateway 192.168.10.1. PC-B is 192.168.20.12/24 with gateway 192.168.20.1. Each PC can ping its own gateway. PC-A cannot ping PC-B.",
+    "exhibits": [
+      {
+        "title": "DSW1: the SVIs",
+        "text": "DSW1# show ip interface brief | include Vlan\nVlan1    unassigned    YES unset   administratively down down\nVlan10   192.168.10.1  YES manual  up                    up\nVlan20   192.168.20.1  YES manual  up                    up"
+      },
+      {
+        "title": "DSW1: the routing table",
+        "text": "DSW1# show ip route\nDefault gateway is not set\n\nHost               Gateway           Last Use    Total Uses  Interface\nICMP redirect cache is empty"
+      }
+    ],
+    "question": "What must be changed?",
+    "options": [
+      "Add a default route on DSW1, because it has no gateway of last resort.",
+      "Create VLAN 20 on DSW1, because the VLAN is missing from its database.",
+      "Set `ip default-gateway` on DSW1 so that it can forward between the SVIs.",
+      "Enable IPv4 routing on DSW1 with `ip routing`."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Both SVIs are up/up, so the VLANs exist and have a forwarding port. The second exhibit is what a switch prints when IP routing is off: `Default gateway is not set` and a redirect cache where the routing table should be. DSW1 is acting as a host with two addresses. It answers pings to its own SVIs and does not route between them. The replacement switch was never given `ip routing`.",
+    "fix": "```ios DSW1\nDSW1# configure terminal\nDSW1(config)# ip routing\nDSW1(config)# end\nDSW1# show ip route connected\n```\nBoth /24 subnets must now appear as connected routes on Vlan10 and Vlan20. Then ping PC-B from PC-A. No default route is needed between two directly connected VLANs."
   }
 ]

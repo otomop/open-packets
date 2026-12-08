@@ -72,5 +72,36 @@
     ],
     "explanation": "Both ends are passive, so neither starts LACP. Group numbers are local, the native VLAN already matches, and Layer 2 members need no IP address. Changing only one end to static on would create a protocol mismatch.",
     "fix": "Set the ASW3 members to active and keep their trunk settings. Use the lab checkpoint or a maintenance window. DSW1 can stay passive.\n\n```ios ASW3\nASW3# configure terminal\nASW3(config)# interface range gigabitethernet0/1 - 2\nASW3(config-if-range)# shutdown\nASW3(config-if-range)# no channel-group\nASW3(config-if-range)# channel-group 1 mode active\nASW3(config-if-range)# no shutdown\nASW3(config-if-range)# end\nASW3# show etherchannel summary\nASW3# show interfaces trunk\nASW3# show lacp neighbor\n```\n\n```ios DSW1\nDSW1# show etherchannel summary\nDSW1# show interfaces trunk\nDSW1# show lacp neighbor\n```\n\nConfirm Po1 on ASW3 and Po3 on DSW1 are in use with both members P and the right partner. If the simulator lacks partner detail, use the summary and configuration and note that limit. Recheck VLAN forwarding and endpoint traffic, then save."
+  },
+  {
+    "id": "etherchannel-t03",
+    "title": "Two uplinks go down straight after a change",
+    "objectives": [
+      "v1:2.4",
+      "v2:2.1.c"
+    ],
+    "scenario": "SW1 Fa0/23 and Fa0/24 connect to the same ports on SW2. Both pairs are compatible trunks. A technician configured the two switches from different notes. As soon as the ports were enabled, both links went down on SW1.",
+    "exhibits": [
+      {
+        "title": "SW1",
+        "text": "SW1# show running-config interface fastethernet0/23\n channel-group 1 mode on\n(Fa0/24 is the same)\nSW1# show interfaces status err-disabled\nPort    Status        Reason\nFa0/23  err-disabled  channel-misconfig (STP)\nFa0/24  err-disabled  channel-misconfig (STP)\nPo1     err-disabled  channel-misconfig (STP)"
+      },
+      {
+        "title": "SW2",
+        "text": "SW2# show running-config interface fastethernet0/23\n channel-group 1 mode active\n(Fa0/24 is the same)\nSW2# show etherchannel summary\nGroup  Port-channel  Protocol  Ports\n1      Po1(SD)       LACP      Fa0/23(D) Fa0/24(D)"
+      }
+    ],
+    "question": "Which repair fits the evidence?",
+    "options": [
+      "Run `shutdown` and `no shutdown` on SW1's ports. The modes can stay as they are.",
+      "Change SW1's members to `mode active`, then bring them back with `shutdown` and `no shutdown`.",
+      "Change SW2's members to `mode passive`, so that only one end starts the negotiation.",
+      "Change SW2's members to `mode desirable`, so that SW2 negotiates with a static partner."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "SW1 uses `on`, which bundles at once and never sends or answers LACP. SW2 uses `active` and never hears a partner, so it kept its two ports as separate links. One switch treated the pair as a bundle and the other as two ports, which can loop frames. Spanning tree's EtherChannel misconfiguration guard noticed and err-disabled Po1 and its members on SW1. Make the modes agree first, or the guard acts again.",
+    "fix": "```ios SW1\nSW1# configure terminal\nSW1(config)# interface range fastethernet0/23 - 24\nSW1(config-if-range)# shutdown\nSW1(config-if-range)# no channel-group 1\nSW1(config-if-range)# channel-group 1 mode active\nSW1(config-if-range)# exit\nSW1(config)# interface port-channel 1\nSW1(config-if)# shutdown\nSW1(config-if)# no shutdown\nSW1(config-if)# exit\nSW1(config)# interface range fastethernet0/23 - 24\nSW1(config-if-range)# no shutdown\nSW1(config-if-range)# end\nSW1# show etherchannel summary\n```\nThe guard err-disabled Po1 as well as its members, so each is brought back with `shutdown` and `no shutdown` once the modes agree. Expect `Po1(SU)`, protocol LACP, and `(P)` on both members at both ends. Setting SW2 to `on` would also form a bundle, but LACP checks the partner and `on` does not."
   }
 ]

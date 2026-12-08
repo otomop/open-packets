@@ -68,5 +68,36 @@
     ],
     "explanation": "The pool .20 to .23 is outside the connected /30, so CORE sends replies to its default route instead of EDGE. Add a route for the pool block toward EDGE.",
     "fix": "Add the route to the pool block.\n\n```ios\nCORE# configure terminal\nCORE(config)# ip route 198.51.100.16 255.255.255.240 198.51.100.1\nCORE(config)# end\nCORE# show ip route 198.51.100.20\n```\n\nRepeat the client request. Confirm CORE now routes the /28 toward EDGE and the application works, then save."
+  },
+  {
+    "id": "nat-pat-t03",
+    "title": "A second LAN is added and its hosts get no replies",
+    "objectives": [
+      "v2:4.3",
+      "v1:4.1"
+    ],
+    "scenario": "EDGE translates LAN 10.20.30.0/24 on Gi0/0/0 with interface overload on Gi0/0/1, address 198.51.100.1. Today a second LAN, 10.20.40.0/24, was added on Gi0/0/2, and ACL 1 was extended. Hosts in 10.20.30.0/24 still reach WEB at 203.0.113.10. PC-D, 10.20.40.10, can ping its gateway 10.20.40.1 and hosts in the first LAN, and gets no reply from WEB.",
+    "exhibits": [
+      {
+        "title": "EDGE: the rule and its selector",
+        "text": "ip nat inside source list 1 interface GigabitEthernet0/0/1 overload\nEDGE# show access-lists 1\nStandard IP access list 1\n    10 permit 10.20.30.0, wildcard bits 0.0.0.255\n    20 permit 10.20.40.0, wildcard bits 0.0.0.255"
+      },
+      {
+        "title": "EDGE: after PC-D pings WEB (excerpts)",
+        "text": "EDGE# show ip nat statistics\nOutside interfaces:\n  GigabitEthernet0/0/1\nInside interfaces:\n  GigabitEthernet0/0/0\nEDGE# show ip nat translations | include 10.20.40\nEDGE#"
+      }
+    ],
+    "question": "What is the root cause?",
+    "options": [
+      "ACL 1 does not select the new subnet.",
+      "One overload rule cannot serve two inside subnets.",
+      "Gi0/0/2 is not marked as an inside interface.",
+      "The provider has no route to 198.51.100.1."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A packet is translated only when it arrives on an inside interface, matches the rule and leaves through the outside interface. The `Inside interfaces` list holds Gi0/0/0 alone, so packets that arrive on Gi0/0/2 are routed without translation. They leave with the private source 10.20.40.10, and the far side has no route back to 10.20.40.0/24. Entry 20 selects the subnet correctly, so the ACL is not the fault.",
+    "fix": "```ios EDGE\nEDGE# configure terminal\nEDGE(config)# interface gigabitethernet0/0/2\nEDGE(config-if)# ip nat inside\nEDGE(config-if)# end\nEDGE# show ip nat statistics\n```\nBoth LAN interfaces must now be in the `Inside interfaces` list. Ping WEB from PC-D and look for a 10.20.40.10 row in `show ip nat translations`."
   }
 ]

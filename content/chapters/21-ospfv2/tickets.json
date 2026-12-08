@@ -60,5 +60,36 @@
     ],
     "explanation": "The Hello and dead intervals differ, so each router drops the other's Hellos. Remove R3's timer overrides to return to 10 and 40.",
     "fix": "```ios R3\nR3# configure terminal\nR3(config)# interface gigabitethernet0/2\nR3(config-if)# no ip ospf hello-interval\nR3(config-if)# no ip ospf dead-interval\nR3(config-if)# end\nR3# show ip ospf interface gigabitethernet0/2\nR3# show ip ospf neighbor\n```\nConfirm the timers are 10/40 and the neighbor reaches Full before saving."
+  },
+  {
+    "id": "ospfv2-t03",
+    "title": "Neighbors are Full, but one LAN is missing",
+    "objectives": [
+      "v1:3.4.a",
+      "v2:3.3.a"
+    ],
+    "scenario": "R1, R2 and R3 run single-area OSPF, process 10, area 0. R3 was rebuilt last night. Its interfaces are Gi0/0 10.0.123.3/24, Gi0/1 10.0.13.2/30 and Gi0/2 192.168.30.1/24, the client LAN. All three are up/up. Clients behind R1 can no longer reach 192.168.30.0/24.",
+    "exhibits": [
+      {
+        "title": "R1: neighbors and the route",
+        "text": "R1# show ip ospf neighbor\n2.2.2.2   50  FULL/BDR      10.0.123.2  Gi0/0\n3.3.3.3    0  FULL/DROTHER  10.0.123.3  Gi0/0\n3.3.3.3    0  FULL/  -      10.0.13.2   Gi0/1\nR1# show ip route 192.168.30.0\n% Network not in table"
+      },
+      {
+        "title": "R3: what OSPF is running on",
+        "text": "R3# show ip ospf interface brief\nInterface  PID  Area  IP Address/Mask  Cost  State  Nbrs F/C\nGi0/0      10   0     10.0.123.3/24    1     DROTH  2/2\nGi0/1      10   0     10.0.13.2/30     1     P2P    1/1\nR3# show ip protocols\n  Routing for Networks:\n    10.0.0.0 0.0.255.255 area 0\n    192.168.3.0 0.0.0.255 area 0\n  Passive Interface(s):\n    GigabitEthernet0/2"
+      }
+    ],
+    "question": "Why is 192.168.30.0/24 missing from R1?",
+    "options": [
+      "Gi0/2 is passive, and OSPF does not advertise the subnet of a passive interface.",
+      "No network statement on R3 matches 192.168.30.1, so Gi0/2 is not in OSPF.",
+      "R3 is DROTHER on the shared segment, so it cannot send its LSA to R1.",
+      "The wildcard 0.0.255.255 is too wide and has put Gi0/2 in the wrong area."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "R3's neighbors are Full, so the fault is in what R3 advertises. `show ip ospf interface brief` lists Gi0/0 and Gi0/1 only. The second network statement covers 192.168.3.0 through 192.168.3.255, and the LAN address is 192.168.30.1, so nothing enables OSPF on Gi0/2 and R3 never describes that subnet in its LSA. The passive line is harmless: a passive interface sends no Hellos, but its subnet is still advertised once the interface is in OSPF.",
+    "fix": "```ios R3\nR3# configure terminal\nR3(config)# router ospf 10\nR3(config-router)# no network 192.168.3.0 0.0.0.255 area 0\nR3(config-router)# network 192.168.30.0 0.0.0.255 area 0\nR3(config-router)# end\nR3# show ip ospf interface brief\n```\nGi0/2 must now appear in the list. Then check `show ip route 192.168.30.0` on R1 and ping from a client behind R1. Keep Gi0/2 passive: no router lives on the client LAN."
   }
 ]
