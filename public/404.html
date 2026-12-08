@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found · OpenPackets</title>
+    <style>
+      :root { --bg: #151515; --ink: #f1efe8; --ink-2: #c8c5bb; --ink-4: #8f8d85; color-scheme: dark; }
+      :root[data-theme="light"] { --bg: #f1efe8; --ink: #0d0d0f; --ink-2: #33322f; --ink-4: #67645c; color-scheme: light; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px 24px; background: var(--bg); color: var(--ink); font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { width: min(640px, 100%); }
+      .eyebrow { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-4); }
+      h1 { margin: 10px 0 20px; font-family: "Big Shoulders Display", "Archivo", system-ui, sans-serif; font-weight: 900; font-size: clamp(44px, 9vw, 96px); line-height: .88; letter-spacing: -.01em; text-transform: uppercase; }
+      p { margin: 0 0 28px; color: var(--ink-2); font-size: 17px; line-height: 1.55; }
+      a.btn { display: inline-flex; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; padding: 13px 18px; text-decoration: none; }
+      a.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    </style>
+    <script>
+      // The host serves this page for any address that is not a file. Where the app lives is worked
+      // out from the address, because this page can be shown at any depth.
+      function plan(hostname, pathname) {
+        var parts = pathname.split("/").filter(Boolean);
+        var project = /\.github\.io$/.test(hostname) && parts.length > 0;
+        var base = project ? "/" + parts[0] + "/" : "/";
+        var rest = project ? parts.slice(1) : parts;
+        // An address typed without the "#" (…/chapter/ospfv2) is a page of the app: send it there.
+        var pages = ["chapters", "chapter", "practice", "cards", "subnetting", "drill", "tickets", "plan", "blueprint", "glossary", "reference", "settings"];
+        var known = rest.length > 0 && pages.indexOf(rest[0]) !== -1 && rest.every(function (part) { return /^[a-z0-9-]+$/.test(part); });
+        return { base: base, forward: known ? base + "#/" + rest.join("/") : null };
+      }
+      var found = plan(location.hostname, location.pathname);
+      if (found.forward) location.replace(found.forward);
+      try {
+        var theme = localStorage.getItem("ccna.theme");
+        if (theme === "light" || (!theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches)) document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+      var fonts = document.createElement("link");
+      fonts.rel = "stylesheet";
+      fonts.href = found.base + "fonts/fonts.css";
+      document.head.appendChild(fonts);
+      var icon = document.createElement("link");
+      icon.rel = "icon";
+      icon.type = "image/svg+xml";
+      icon.href = found.base + "favicon.svg";
+      document.head.appendChild(icon);
+    </script>
+  </head>
+  <body>
+    <main>
+      <div class="eyebrow">404 · OpenPackets</div>
+      <h1>Nothing here.</h1>
+      <p>This address does not match a page of the course. The link may be old or mistyped. Your saved progress is not affected.</p>
+      <a class="btn" id="home" href="/">Open the course</a>
+    </main>
+    <script>document.getElementById("home").href = found.base;</script>
+  </body>
+</html>

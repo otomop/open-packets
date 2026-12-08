@@ -9,7 +9,7 @@ import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /** Files that are published but are not part of using the app. */
-const NOT_SAVED = [/^sw\.js$/, /^index\.html$/, /^social-card\.jpg$/, /^THIRD_PARTY_NOTICES\.txt$/, /^licenses\//, /^\.vite\//, /^fonts\/licenses\//, /^fonts\/SOURCES\.json$/];
+const NOT_SAVED = [/^sw\.js$/, /^index\.html$/, /^404\.html$/,/^social-card\.jpg$/, /^THIRD_PARTY_NOTICES\.txt$/, /^licenses\//, /^\.vite\//, /^fonts\/licenses\//, /^fonts\/SOURCES\.json$/];
 
 /**
  * Split the built files into the shell, which must all be saved for the copy to count, and the
