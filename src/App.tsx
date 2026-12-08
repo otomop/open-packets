@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Shell from "./components/Shell";
 import { useRoute } from "./lib/router";
 import { chapterById } from "./lib/course";
@@ -18,6 +18,18 @@ const Blueprint = lazy(() => import("./pages/Blueprint"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Glossary = lazy(() => import("./pages/Glossary"));
 const Reference = lazy(() => import("./pages/Reference"));
+
+/**
+ * Tells a screen reader which page a navigation landed on. The hash router swaps the page in
+ * place, so without this nothing is announced. Silent on first load, when the browser reads the
+ * document title itself.
+ */
+function RouteAnnouncer({ title }: { title: string }) {
+  const initial = useRef(title);
+  const [moved, setMoved] = useState(false);
+  useEffect(() => { if (title !== initial.current) setMoved(true); }, [title]);
+  return <p role="status" style={{ position: "absolute", left: -9999 }}>{moved ? title : ""}</p>;
+}
 
 export default function App() {
   const route = useRoute();
@@ -43,5 +55,5 @@ export default function App() {
         <div className="page narrow"><div className="eyebrow">404</div><h1 className="display">Nothing here.</h1><p><a className="btn" href="#/">Back to today</a></p></div>
       );
   }
-  return <Shell><StorageNotice /><LoadBoundary key={route.path + "/" + route.parts.join("/")}><Suspense fallback={<LoadingContent />}>{page}</Suspense></LoadBoundary></Shell>;
+  return <Shell><RouteAnnouncer title={title} /><StorageNotice /><LoadBoundary key={route.path + "/" + route.parts.join("/")}><Suspense fallback={<LoadingContent />}>{page}</Suspense></LoadBoundary></Shell>;
 }
