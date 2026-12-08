@@ -96,3 +96,32 @@ export function reviewQueue<T extends { id: string }>(all: T[], cards: Record<st
   const fresh = list.filter(card => !cards[card.id]).slice(0, Math.max(0, newAllowed));
   return [...seen.sort((a, b) => Date.parse(cards[a.id].due) - Date.parse(cards[b.id].due)), ...fresh];
 }
+
+/**
+ * What waits after a finished session of this deck, so its end can say when to come back:
+ * `soon` cards graded Again that return within the hour (the first in `soonMinutes`), the next
+ * review day after that (`nextInDays`: 0 later today, 1 tomorrow) with the cards that fall on it,
+ * and `held`, the never-studied cards the daily limit keeps for another day.
+ */
+export function afterSession<T extends { id: string }>(all: T[], cards: Record<string, CardState>, newAllowed: number, now = Date.now()): { soon: number; soonMinutes: number; nextInDays: number | null; nextCount: number; held: number } {
+  const HOUR = 3_600_000;
+  const dayOf = (ms: number) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  let soon = 0, first = Infinity, held = 0;
+  const later: number[] = [];
+  for (const card of all) {
+    const state = cards[card.id];
+    if (!state) { held++; continue; }
+    const due = Date.parse(state.due);
+    if (due <= now) continue;
+    if (due - now <= HOUR) { soon++; first = Math.min(first, due); } else later.push(due);
+  }
+  const next = later.length ? Math.min(...later) : null;
+  const nextDay = next === null ? null : dayOf(next);
+  return {
+    soon,
+    soonMinutes: soon ? Math.max(1, Math.ceil((first - now) / 60_000)) : 0,
+    nextInDays: nextDay === null ? null : Math.round((nextDay - dayOf(now)) / DAY),
+    nextCount: nextDay === null ? 0 : later.filter((due) => dayOf(due) === nextDay).length,
+    held: newAllowed > 0 ? 0 : held,
+  };
+}

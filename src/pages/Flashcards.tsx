@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { chapterById, chapters, domainsFor } from "@/lib/course";
 import { cardBank } from "@/lib/banks/cards";
 import { localDateKey, update, useProgress } from "@/lib/store";
-import { introducedToday, previewIntervals, queueCounts, reviewQueue, schedule, type Grade } from "@/lib/srs";
+import { afterSession, introducedToday, previewIntervals, queueCounts, reviewQueue, schedule, type Grade } from "@/lib/srs";
 import { studyDeckChapters } from "@/lib/study-deck";
 import { inlineHtml } from "@/lib/markdown";
-import { chapterHref } from "@/lib/router";
+import { chapterHref, href } from "@/lib/router";
 import { JumpGrid, TabLayout } from "@/components/ChapterLayout";
 
 export function Deck({ chapterId }: { chapterId?: string }) {
@@ -87,6 +87,11 @@ export function Deck({ chapterId }: { chapterId?: string }) {
   const iv = previewIntervals(card ? p.cards[card.id] : undefined);
   const ch = card ? chapterById.get(card.chapterId) : undefined;
   const cur = queue.findIndex((k) => k.id === card?.id);
+  // With nothing left to review, say what was done and when the next cards come.
+  const after = card ? null : afterSession(all, p.cards, newAllowed, now);
+  const reviewed = Object.keys(graded).length;
+  const perDay = p.settings.newCardsPerDay;
+  const cards = (n: number) => `${n} card${n === 1 ? "" : "s"}`;
   return (
     <TabLayout
       nav={chapterId ? <JumpGrid label={`Cards · ${queue.length}`} count={queue.length} current={cur}
@@ -116,7 +121,7 @@ export function Deck({ chapterId }: { chapterId?: string }) {
               <div className="face" aria-hidden={flipped}>
                 <div className="meta"><span>{ch ? `${String(ch.number).padStart(2, "0")} · ${ch.title}` : ""}</span><span>{p.cards[card.id] ? `rep ${p.cards[card.id].reps}` : "new"}</span></div>
                 <div className="q" id="card-front-text" dangerouslySetInnerHTML={{ __html: inlineHtml(card.front) }} />
-                <div className="meta"><span>space · flip</span><span>{queue.findIndex((k) => k.id === card.id) + 1} / {queue.length}</span></div>
+                <div className="meta"><span>space · flip</span><span>{dueOnly ? `${queue.length} left` : `${cur + 1} / ${queue.length}`}</span></div>
               </div>
               <div className="face back" aria-hidden={!flipped}>
                 <div className="meta"><span>Answer</span><span>{(card.tags ?? []).join(" · ")}</span></div>
@@ -139,7 +144,14 @@ export function Deck({ chapterId }: { chapterId?: string }) {
           <div className="q-bar toolbar" style={chapterId && !status ? { position: "absolute", left: -9999 } : undefined}><span className="muted small" role="status">{status}</span>{ch && !chapterId && <a className="link" href={chapterHref(ch.id)}>Open chapter →</a>}</div>
         </>
       ) : (
-        <div className="empty">{dueOnly ? "Nothing due right now. Untick “Due cards only” to browse, or open a new chapter to unlock its cards." : "No cards in this deck yet."}</div>
+        <div className="empty deck-done" role="status">{dueOnly && after ? <>
+          <b>{reviewed ? `Done for now: ${cards(reviewed)} reviewed.` : "Nothing due right now."}</b>
+          {after.soon > 0 && <span>{after.soon === 1 ? "The card" : `The ${after.soon} cards`} you graded Again {after.soon === 1 ? "comes" : "come"} back in about {after.soonMinutes} min.</span>}
+          {after.nextInDays !== null && <span>Next review: {after.nextInDays === 0 ? "later today" : after.nextInDays === 1 ? "tomorrow" : `in ${after.nextInDays} days`}, {cards(after.nextCount)}.</span>}
+          {after.held > 0 && <span>{perDay === 0 ? "New cards are set to 0 a day" : perDay === 1 ? "Today's new card is done" : `Today's ${perDay} new cards are done`}; {after.held} more wait in this deck{perDay ? " and the next arrive tomorrow" : ""}. <a href={href("settings")}>Change the daily number</a>.</span>}
+          {!after.held && filter === "all" && <span>Open a new chapter to unlock its cards.</span>}
+          <span>Untick “Due cards only” to browse the deck.</span>
+        </> : "No cards in this deck yet."}</div>
       )}
     </div>
     </TabLayout>

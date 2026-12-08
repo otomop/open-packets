@@ -204,6 +204,8 @@ button.link { min-height: 24px; }
 .notice { border: 1px solid var(--line-2); padding: 14px 16px; font-size: 14px; color: var(--ink-2); }
 .notice.ok { border-color: var(--ok); } .notice.bad { border-color: var(--bad); } .notice.warn { border-color: var(--warn); }
 .empty { padding: 48px 24px; text-align: center; color: var(--ink-3); border: 1px dashed var(--line-2); }
+.empty.deck-done { display: grid; gap: 8px; justify-items: center; }
+.empty.deck-done b { color: var(--ink); font-size: 17px; }
 
 /* ---- reveal / cascade ---- */
 .reveal > * { opacity: 0; transform: translateY(8px); transition: opacity var(--t-slow) var(--ease-enter), transform var(--t-slow) var(--ease-enter); }

@@ -257,6 +257,32 @@ test("due cards leave the queue and Again returns only after ten minutes", () =>
   assert.equal(introducedToday(cards, new Date(2026, 8, 20, 0, 1)), 0, "limit uses local calendar day");
 });
 
+test("the end of a card session says what comes back and when", () => {
+  const { schedule, afterSession } = runtime().load("src/lib/srs.ts");
+  const now = new Date(2026, 8, 19, 21, 0);
+  const all = ["again", "good1", "good2", "easy", "due", "new1", "new2"].map(id => ({ id }));
+  const cards = {
+    again: schedule(undefined, 1, now), // back in 10 minutes
+    good1: schedule(undefined, 3, now), // 2 days
+    good2: schedule(undefined, 3, now),
+    easy: schedule(undefined, 4, now), // 4 days
+    due: schedule(undefined, 3, new Date(+now - 5 * 86_400_000)), // already due: part of the session, not of what follows
+  };
+  // The daily limit is used up: the two cards never studied are held for another day.
+  assert.deepEqual(plain(afterSession(all, cards, 0, +now)), { soon: 1, soonMinutes: 10, nextInDays: 2, nextCount: 2, held: 2 });
+  // With new cards still allowed they are in the session, so none is held.
+  assert.equal(afterSession(all, cards, 5, +now).held, 0);
+  // Four minutes on, the Again card is six minutes away.
+  assert.equal(afterSession(all, cards, 0, +now + 4 * 60_000).soonMinutes, 6);
+  // A review the same evening counts as later today, one after midnight as tomorrow, by the local calendar.
+  const lateToday = { a: { ...cards.good1, due: new Date(2026, 8, 19, 23, 30).toISOString() } };
+  assert.equal(afterSession([{ id: "a" }], lateToday, 0, +now).nextInDays, 0);
+  const afterMidnight = { a: { ...cards.good1, due: new Date(2026, 8, 20, 0, 30).toISOString() } };
+  assert.equal(afterSession([{ id: "a" }], afterMidnight, 0, +now).nextInDays, 1);
+  // Nothing scheduled and nothing new: nothing to announce.
+  assert.deepEqual(plain(afterSession([], {}, 0, +now)), { soon: 0, soonMinutes: 0, nextInDays: null, nextCount: 0, held: 0 });
+});
+
 test("mastery caches retain values across unrelated state edits and invalidate exact dependencies", () => {
   const course = {
     chapters: [{ id: "one", objectives: { v1: ["1.1.a"], v2: ["1.1"] } }],
