@@ -54,5 +54,33 @@
     ],
     "explanation": "A successful ping is a packet that went to Server-B and a reply that came back. That clears the cables, the switches, both gateways and R1: Layers 1 to 3 work in both directions. What is left is above them. A web page needs a TCP connection to port 80 and a web service to answer it, and the maintenance was on the server. Use the layers this way on every fault: find the highest layer that works, then look just above it.",
     "fix": "On Server-B, check that the web service is running. In Packet Tracer that is Services, then HTTP, then On. Then load the page from PC-A again:\n\n```text\nhttp://192.168.20.20\n```\nIf the page still fails with the service on, the next thing to check is a filter on TCP port 80 between the two hosts."
+  },
+  {
+    "id": "network-models-t03",
+    "title": "PC-A reaches its neighbor but not its own gateway",
+    "objectives": [],
+    "scenario": "PC-A, 192.168.10.10/24, and PC-C, 192.168.10.11/24, are on R1's first LAN. R1 is 192.168.10.1 on that LAN and 192.168.20.1 on the second, where Server-B is 192.168.20.20. After a colleague practiced commands on R1, nobody on the first LAN can reach Server-B. The link lights on both PCs are green.",
+    "exhibits": [
+      {
+        "title": "PC-A",
+        "text": "IP address        192.168.10.10\nSubnet mask       255.255.255.0\nDefault gateway   192.168.10.1\n\nPing 192.168.10.11    reply received\nPing 192.168.10.1     Request timed out\nPing 192.168.20.20    Request timed out"
+      },
+      {
+        "title": "R1# show ip interface brief",
+        "text": "Interface              IP-Address      OK? Method Status                Protocol\nGigabitEthernet0/0     192.168.10.1    YES manual administratively down down\nGigabitEthernet0/1     192.168.20.1    YES manual up                    up"
+      }
+    ],
+    "question": "Where is the fault?",
+    "options": [
+      "On PC-A's cable or switch port, at Layer 1.",
+      "On PC-A, whose default gateway is not an address on its own LAN.",
+      "On R1, whose interface on the first LAN has been shut down.",
+      "On Server-B, where the web service has stopped."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The ping to PC-C proves PC-A's cable, its switch port and its own address. The first test that fails is the gateway, and R1's table shows why: Gi0/0, which holds 192.168.10.1, is administratively down, so nothing answers at that address. PC-A's settings are correct, and with no gateway no packet reaches the second LAN, so Server-B has not been tested at all.",
+    "fix": "Bring R1's interface back up:\n\n```ios R1\nR1# configure terminal\nR1(config)# interface gigabitethernet0/0\nR1(config-if)# no shutdown\nR1(config-if)# end\nR1# show ip interface brief\n```\nExpect Gi0/0 to read `up` and `up`. From PC-A, ping 192.168.10.1 and then 192.168.20.20. Work from the bottom layer upward: the first test that fails marks the fault."
   }
 ]

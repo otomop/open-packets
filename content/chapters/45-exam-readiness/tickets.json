@@ -61,5 +61,40 @@
     ],
     "explanation": "The OFFER is dropped because the server-facing ingress Gi0/1 is untrusted. The server did respond, so option 82 is not the cause.",
     "fix": "After confirming Gi0/1 reaches the approved server, trust that interface:\n\n```ios\nSW2# configure terminal\nSW2(config)# interface gigabitethernet0/1\nSW2(config-if)# ip dhcp snooping trust\nSW2(config-if)# end\nSW2# show ip dhcp snooping\nSW2# show ip dhcp snooping binding\n```\n\nRenew the client and verify the OFFER and ACK, the lease and the learned binding. Keep endpoint ports untrusted, and size any rate limit for real client traffic. Confirm gateway reachability and the original application test."
+  },
+  {
+    "id": "exam-readiness-t03",
+    "title": "One VLAN reaches the Internet and the other gets no replies",
+    "objectives": [
+      "v1:4.1",
+      "v2:4.3"
+    ],
+    "scenario": "EDGE routes two inside VLANs, 10.0.10.0/24 and 10.0.20.0/24, and translates them to its outside address with PAT. Hosts in VLAN 10 browse the Internet. Hosts in VLAN 20 reach every internal server but get no reply from any Internet address. EDGE has a default route, no ACL is applied to any interface, and both inside subinterfaces carry ip nat inside.",
+    "exhibits": [
+      {
+        "title": "EDGE NAT configuration",
+        "text": "access-list 1 permit 10.0.10.0 0.0.0.255\nip nat inside source list 1 interface GigabitEthernet0/1 overload"
+      },
+      {
+        "title": "EDGE# show ip nat translations, during tests from both VLANs",
+        "text": "Pro  Inside global        Inside local       Outside local      Outside global\ntcp  198.51.100.2:51000   10.0.10.15:51000   203.0.113.80:443   203.0.113.80:443"
+      },
+      {
+        "title": "Capture on the outside link",
+        "text": "10.0.20.15:51044 -> 203.0.113.80:443   SYN\n10.0.20.15:51044 -> 203.0.113.80:443   SYN (retransmission)"
+      }
+    ],
+    "question": "What is happening to the traffic from VLAN 20?",
+    "options": [
+      "The implicit deny at the end of access list 1 drops it at EDGE.",
+      "It leaves EDGE untranslated, because access list 1 does not select its source; no reply can return to a private address.",
+      "PAT has run out of ports on the single outside address, so new conversations are dropped.",
+      "The Internet server rejects the connection because port 51044 is outside the range PAT allows."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "In a NAT statement the access list is a selector, not a filter. A source it does not match is still routed, with its private address unchanged, which is what the capture shows leaving EDGE. The Internet has no route back to 10.0.20.15, so the SYN is never answered. Nothing is dropped at EDGE, and one translation row is nowhere near the limit of a PAT address.",
+    "fix": "Add the missing source to the selector:\n\n```ios EDGE\nEDGE# configure terminal\nEDGE(config)# access-list 1 permit 10.0.20.0 0.0.0.255\nEDGE(config)# end\nEDGE# show access-lists 1\nEDGE# show ip nat translations\n```\nRepeat the test from a VLAN 20 host, not from EDGE itself, and expect a row whose inside local address is in 10.0.20.0/24. If the two lines were confused under exam pressure, trace one packet that does not match the selector and say aloud what the router does with it."
   }
 ]

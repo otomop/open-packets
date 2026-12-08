@@ -59,5 +59,36 @@
     ],
     "explanation": "The port configuration disables PoE power delivery. Port compatibility and the remaining budget meet the requirements, and standards-based PoE does not wait for an IP address.",
     "fix": "Record the disabled PoE setting for the two interfaces. On supported hardware, restore automatic detection with `power inline auto` on each port, then check `show power inline` for detection and allocation. Let each phone boot and test it. If power still fails, inspect the cable paths separately."
+  },
+  {
+    "id": "components-and-topologies-t03",
+    "title": "A new access point stays dark on a working PoE switch",
+    "objectives": [
+      "v1:1.1.h",
+      "v1:1.1.d"
+    ],
+    "scenario": "Seven IP phones already draw power from SW-POE. A new access point is connected to Gi1/0/8 with a tested cable and stays dark. The same access point powers up on another switch. Nobody has changed the configuration of Gi1/0/8, and the phones are unaffected.",
+    "exhibits": [
+      {
+        "title": "SW-POE# show power inline — budget",
+        "text": "Module   Available     Used     Remaining\n          (Watts)     (Watts)    (Watts)\n1           120.0      107.8        12.2"
+      },
+      {
+        "title": "SW-POE# show power inline — two port lines",
+        "text": "Interface Admin  Oper       Power   Device     Class Max\nGi1/0/7   auto   on         15.4    Ieee PD    3     30.0\nGi1/0/8   auto   power-deny 0.0     Ieee PD    4     30.0"
+      }
+    ],
+    "question": "Why does the access point get no power?",
+    "options": [
+      "PoE has been disabled on Gi1/0/8 with power inline never.",
+      "The cable is damaged, so the switch cannot detect a powered device.",
+      "The port can supply at most 15.4 W, less than this class of device needs.",
+      "The switch must reserve 30 W for a class 4 device and has only 12.2 W left."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Read the port line column by column. Admin is `auto`, so PoE is enabled. Device and Class show that the switch detected the access point and that it announced class 4, which rules out the cable. Max is 30.0 W, so the port type is sufficient. Oper is `power-deny`: seven class 3 phones reserve 107.8 W of the 120 W budget, and the 12.2 W that remains cannot cover the 30 W a class 4 device requires.",
+    "fix": "Free budget or find it elsewhere: move the access point to a switch with at least 30 W remaining, move some phones off this switch, or fit a larger power supply if the model accepts one. Then read the port again:\n\n```ios SW-POE\nSW-POE# show power inline\n```\nExpect Gi1/0/8 to show Oper `on`, and Remaining to have fallen by the power reserved. Check power before any wireless setting: a dark access point has nothing else to troubleshoot yet."
   }
 ]

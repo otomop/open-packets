@@ -56,5 +56,40 @@
     ],
     "explanation": "The required outer IP packet is 1500+14+8+8+20=1550 bytes. The fragmentation-needed message and the replacement interface's effective MTU show it cannot carry that size.",
     "fix": "Use the replacement platform's documented MTU procedure to meet the approved end-to-end design, and check whether it needs a reload or interface reset. Do not apply a system-wide command to an unknown model. Recheck the effective MTU, repeat the 1550-byte DF test, then test the application and the return direction."
+  },
+  {
+    "id": "network-management-and-sdn-t03",
+    "title": "A corrected NTP setting is wrong again the next morning",
+    "objectives": [
+      "v1:6.2",
+      "v2:5.3"
+    ],
+    "scenario": "SW3 is managed by a controller that runs a compliance job every night at 02:00. Yesterday an engineer found SW3 pointing at 10.200.0.19, an address where no NTP server exists; the second server is really 10.200.0.11. The engineer corrected SW3 by CLI and saved the configuration. This morning SW3 has 10.200.0.19 again. SW3 has not reloaded, and nobody else signed in overnight.",
+    "exhibits": [
+      {
+        "title": "Controller: intended configuration for this site",
+        "text": "ntp server 10.200.0.10\nntp server 10.200.0.19"
+      },
+      {
+        "title": "SW3 log",
+        "text": "Jun 3 14:12:08 UTC: %SYS-5-CONFIG_I: Configured from console by engineer1 on vty0 (10.10.9.44)\nJun 4 02:00:31 UTC: %SYS-5-CONFIG_I: Configured from console by controller-svc on vty1 (10.10.5.20)"
+      },
+      {
+        "title": "SW3# show running-config | include ntp server",
+        "text": "ntp server 10.200.0.10\nntp server 10.200.0.19"
+      }
+    ],
+    "question": "Why did the correction not last?",
+    "options": [
+      "The change was made in running-config only, and SW3 restored its startup-config overnight.",
+      "The NTP server 10.200.0.11 refused SW3, so IOS removed the line that named it.",
+      "The controller's job applied its intended configuration again; the manual change was drift from that intent.",
+      "The controller is unreachable, so SW3 returned to its last known settings."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The log shows the controller's account configuring SW3 at 02:00, and the result matches the controller's intended configuration line for line. From the controller's point of view the engineer's fix was drift, and the job removed it. The mistake is in the intent, so correcting one device by hand can never last. IOS does not restore startup-config by itself and does not delete a server line because the server is silent.",
+    "fix": "Change the intent, not the device. On the controller, edit the site's NTP servers to 10.200.0.10 and 10.200.0.11, review which devices the change will touch, and run the job. Then verify on SW3, configuration and service separately:\n\n```ios SW3\nSW3# show running-config | include ntp server\nSW3# show ntp associations\n```\nExpect both intended servers in the configuration, and one of them marked as the synchronization source after a few minutes. An accepted job proves that the configuration was delivered, not that time is synchronized."
   }
 ]

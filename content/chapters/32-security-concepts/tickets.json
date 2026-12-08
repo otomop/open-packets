@@ -66,5 +66,36 @@
     ],
     "explanation": "Type 7 passwords are reversible, so anyone who reads the backup can recover them. Treat the credentials as compromised and investigate the login separately.",
     "fix": "Restrict access to the backup and replace all affected credentials with new unique values, using hashed storage such as `secret`. Check the unexpected session and any changes it made. Changing one enable secret does not cover every exposed credential."
+  },
+  {
+    "id": "security-concepts-t03",
+    "title": "The enable password in the runbook is refused",
+    "objectives": [
+      "v1:5.3",
+      "v1:5.4"
+    ],
+    "scenario": "A new engineer signs in to R1 over SSH with a personal account and reaches R1>. The site runbook records the enable password, and the engineer types it carefully three times. Each attempt is refused. A senior engineer, already in privileged mode on the console, collects the lines below and confirms that the runbook's value is the one stored on the enable password line.",
+    "exhibits": [
+      {
+        "title": "R1# show running-config | include enable|service password",
+        "text": "service password-encryption\nenable secret 9 [omitted]\nenable password 7 [omitted]"
+      },
+      {
+        "title": "R1# show login",
+        "text": "No login delay has been applied.\nNo Quiet-Mode access list has been configured.\nRouter NOT enabled to watch for login Attacks"
+      }
+    ],
+    "question": "Why is the recorded password refused?",
+    "options": [
+      "IOS uses the enable secret and ignores the enable password when both are configured.",
+      "service password-encryption changed the stored password, so the old value no longer matches.",
+      "R1 is in quiet mode after the failed attempts and refuses every enable request.",
+      "A type 7 password works only from the console, never from an SSH session."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "When a device has both lines, the secret is the only one IOS checks; the `enable password` line is dead configuration. The runbook records the dead one. `service password-encryption` changes how a password is displayed, not what the password is. Quiet mode is not configured, and it would block new remote logins, not the `enable` command.",
+    "fix": "Remove the misleading line from the console session, so that only one privileged password exists:\n\n```ios R1\nR1# configure terminal\nR1(config)# no enable password\nR1(config)# end\nR1# show running-config | include enable\n```\nExpect only the `enable secret` line. Give the engineer the secret through the approved password store, and correct the runbook so it no longer holds a password at all. The old `enable password` was stored as type 7, which is reversible, so treat it as known: never reuse it."
   }
 ]
