@@ -8,7 +8,7 @@ Practice revised December 2026. If you completed an earlier version, repeat the 
 
 Build one small LAN in Packet Tracer, verify it, and introduce one interface fault at a time. You will compare both ends of the same link, restore service between tests, diagnose faults from supplied interface counters, and finish with supplied fiber and cable-test evidence.
 
-Packet Tracer simulates speed, duplex and shutdown settings, but not error counters, cable defects or optical power. Where the simulator differs from real hardware, the step says so. The counter exercise in Step 7 and the fiber and cabling cases in Step 8 are done on paper. All nine steps are the core and take about 60 minutes; there is no extension.
+Packet Tracer simulates speed, duplex and shutdown settings, but not error counters, cable defects or optical power. Where the simulator differs from real hardware, the step says so. The counter exercise in Step 7 and the fiber and cabling cases in Step 8 are done on paper. All nine steps are the core and take about 60 minutes; there is no extension. Steps 1–6 and 9 and the Challenge were run in Packet Tracer 9.0.1, and the output quoted is what it printed.
 
 ## Topology
 
@@ -30,9 +30,9 @@ Leave both PCs' default gateway and DNS fields blank. No switch management IP, t
 
 ## Step 1: Cable, name and address the network
 
-Connect the three cables exactly as listed. On each PC, open **Desktop → IP Configuration**, choose **Static**, and enter its address and mask. Clear any leftover gateway or DNS address if you reused a device.
+Connect the three cables exactly as listed. On each PC, open **Desktop → IP Configuration**, choose **Static**, and enter its address and mask. Packet Tracer fills in `255.0.0.0` when you type a 10.x address; replace it with `255.255.255.0`. Clear any leftover gateway or DNS address if you reused a device.
 
-Open SW1's CLI, press Enter and decline the initial configuration dialog if present. Enter its baseline configuration.
+Open SW1's CLI, press Enter and decline the initial configuration dialog if present. If the prompt already reads `Switch(config)#`, the Config tab entered the first two commands for you when you set the display name; continue from `hostname SW1`. Enter its baseline configuration.
 
 ```ios SW1
 Switch> enable
@@ -67,7 +67,7 @@ SW2(config-if)# end
 ```
 
 :::expected
-The device prompts and cable endpoints match the diagram. After the switch ports initialize, all three links should be usable. The switch-to-switch link uses a crossover cable because the two ports are alike, and because auto-MDIX needs automatic speed and duplex, which Step 5 turns off.
+The device prompts and cable endpoints match the diagram. After the switch ports initialize, all three links should be usable. The switch-to-switch link uses a crossover cable because the two ports are alike, and because auto-MDIX needs automatic speed and duplex, which Step 5 turns off. Packet Tracer 9.0.1 does not enforce the cable type between two 2960s: in a test after this lab, a straight-through cable also brought the link up, even with speed and duplex forced. Use the crossover anyway; it is the cable that works on switches without auto-MDIX.
 :::
 
 ```state
@@ -93,7 +93,9 @@ SW2# show running-config
 Write down each end's administrative state, operational speed, duplex and displayed error counters. Find the FastEthernet0/24 stanza in each running configuration. Default automatic settings may be omitted from that display.
 
 :::expected
-Both PCs receive replies on a repeated test. Both interswitch ends should operate at 100 Mbps full duplex, with the compact display commonly showing `a-full` and `a-100`. Detailed output should show an up physical and line-protocol state. If a compact display command is unavailable, use the detailed interface output.
+Both PCs receive replies on a repeated test. Both interswitch ends should operate at 100 Mbps full duplex. In Packet Tracer 9.0.1 the compact row reads `Fa0/24 To-SW2 connected 1 a-full a-100 10/100BaseTX`; it is on the second screen, so press Space. The detailed output begins `FastEthernet0/24 is up, line protocol is up (connected)` and includes `Full-duplex, 100Mb/s`. If a compact display command is unavailable in your version, use the detailed interface output.
+
+The running configuration shows only the `description` line under FastEthernet0/24: automatic speed and duplex are defaults, so they are not listed. Packet Tracer's counters are fixed sample numbers (`956 packets input`, `0 input errors`, `0 collisions`) that are the same on both switches and do not change during this lab.
 
 Save the working topology as `03-interfaces-baseline.pkt`. Keep your first counter readings; later comparisons need a baseline.
 :::
@@ -122,7 +124,7 @@ SW2# show running-config
 ```
 
 :::expected
-SW1 should identify its interface as `administratively down`. SW2 loses the link but has not been administratively shut down; its configuration still lacks `shutdown` on this port. A down state at SW2 therefore does not tell you whether SW1 was disabled, disconnected or powered off. Inspecting both ends resolves that ambiguity. PC-A's ping to PC-B fails while the port is disabled.
+SW1 logs `%LINK-5-CHANGED: Interface FastEthernet0/24, changed state to administratively down`, and its detailed output begins `FastEthernet0/24 is administratively down, line protocol is down`. SW2 logs `%LINK-3-UPDOWN: Interface FastEthernet0/24, changed state to down`, and its output begins `FastEthernet0/24 is down, line protocol is down`: it has lost the link but has not been administratively shut down, and its configuration still lacks `shutdown` on this port. In `show interfaces status` the same difference reads `disabled` on SW1 and `notconnect` on SW2. Packet Tracer ends both first lines with `(disabled)`; a real switch ends SW2's with `(notconnect)`. A down state at SW2 therefore does not tell you whether SW1 was disabled, disconnected or powered off. Inspecting both ends resolves that ambiguity. PC-A's ping to PC-B prints `Request timed out.` four times while the port is disabled.
 :::
 
 ```state
@@ -144,7 +146,7 @@ SW1# show interfaces fastethernet0/24
 On SW2, run `show interfaces fastethernet0/24`. Repeat the PC-to-PC ping after the links become ready.
 
 :::expected
-Both interswitch ports return to an operational state, and repeated pings receive replies. The repair targeted the port whose administrative state was wrong. If the test still fails, collect fresh evidence rather than assuming that command acceptance completed the repair.
+SW1 logs `%LINK-5-CHANGED: Interface FastEthernet0/24, changed state to up`, both interswitch ports return to an operational state, and repeated pings receive replies. Allow about 30 seconds first: the link lights stay amber while the ports initialize, so wait for green before you ping. The repair targeted the port whose administrative state was wrong. If the test still fails, collect fresh evidence rather than assuming that command acceptance completed the repair.
 :::
 
 ```state
@@ -180,13 +182,13 @@ Leave both settings in place while you inspect them. Repeat pings in each direct
 :::expected
 The two configurations and operational displays should show matching speed but opposing duplex settings. A real Ethernet link can remain up in this condition. Under traffic, the half-duplex end may accumulate collisions or late collisions, while the other end may see receive errors.
 
-Packet Tracer does not behave like hardware here. Depending on the version, pings may keep working with unchanged counters, or the link may go down until the two settings agree. In this course's Packet Tracer 9.0.1 run of the chapter 31 lab, a 2960 port and a router port set this way took the link down at once, so expect a red link here. Record what you see. On real switches the link stays up, and the evidence that identifies the fault is the half/full disagreement between the two ends.
+Packet Tracer does not behave like hardware here. In Packet Tracer 9.0.1, SW1's change alone leaves the link up: SW1 shows `half` `100`, and SW2, still automatic, follows it and shows `a-half` `a-100`. The moment SW2 is forced to `duplex full`, both switches log `%LINK-3-UPDOWN: Interface FastEthernet0/24, changed state to down` and both link lights turn red. `show interfaces status` then reads `notconnect` at both ends, with `half` `100` on SW1 and `full` `100` on SW2, and the pings time out. No duplex-mismatch message is logged and the counters do not move. Other versions may keep the link up instead. On real switches the link stays up, and the evidence that identifies the fault is the half/full disagreement between the two ends.
 
 For the counter part of your record, use this supplied example: before a transfer the half-duplex end shows 10 collisions and 0 late collisions; afterward it shows 420 and 180. Increases of 410 and 180 during one transfer are what a duplex mismatch looks like on the half-duplex end.
 :::
 
 ```state
-{"status":"Duplex mismatch","tone":"bad","focus":["S1","S2"],"flows":[{"event":["S1","S2"],"wait":1.6,"tags":{"S1":"Forced half","S2":"Forced full"}}],"roles":[{"node":"S1","peer":"S2","text":"half 100","tone":"warn","from":0},{"node":"S2","peer":"S1","text":"full 100","tone":"warn","from":0}],"rows":[["SW1, the half-duplex end","May log collisions or late collisions"],["SW2, the full-duplex end","May see receive errors"],["Decisive evidence","Half/full disagreement","bad"],["Simulator pings","May still succeed","warn"]]}
+{"status":"Duplex mismatch","tone":"bad","focus":["S1","S2"],"flows":[{"event":["S1","S2"],"wait":1.6,"tags":{"S1":"Forced half","S2":"Forced full"}}],"roles":[{"node":"S1","peer":"S2","text":"half 100","tone":"warn","from":0},{"node":"S2","peer":"S1","text":"full 100","tone":"warn","from":0}],"rows":[["SW1, real hardware","Collisions and late collisions rise"],["SW2, real hardware","Runts and CRC errors rise"],["Decisive evidence","Half/full disagreement","bad"],["Packet Tracer 9.0.1","Link goes down · pings fail","warn"]]}
 ```
 
 ## Step 6: Restore duplex agreement and test again
@@ -212,7 +214,7 @@ SW2# show interfaces fastethernet0/24
 ```
 
 :::expected
-Both ends return to 100 Mbps full duplex after the link settles, and repeated pings work in both directions. Old error totals need not disappear: they are historical counters. Compare new readings over a new test interval. If the display still shows half duplex, inspect the configuration at both physical ends before proceeding.
+Both ends return to 100 Mbps full duplex (`a-full` `a-100`) after the link settles, and repeated pings work in both directions once the link lights turn green. In Packet Tracer the link comes back up as soon as SW1 returns to automatic settings, because its automatic end follows SW2's forced end. Restore SW2 as well: the repair is complete only when both configurations are automatic again. Old error totals need not disappear: they are historical counters. Compare new readings over a new test interval. If the display still shows half duplex, inspect the configuration at both physical ends before proceeding.
 :::
 
 ```state
@@ -306,7 +308,7 @@ These cases are paper exercises. Use the module facts in the lesson and the read
 | H | Name each: a small push-and-click duplex fiber connector on an SFP; an eight-pin copper connector; a pluggable 40 Gbps transceiver; a cable from a laptop to a port labeled Console | Which connector, module or cable is each? |
 
 :::expected
-A exceeds the supplied OM3 reach; use a design whose fiber and optics support the distance, such as suitable OM4 within the stated SR specification, after verifying the whole installation. B requires Tx at each end to reach Rx at the other. C is below the low limit: inspect the transmitter, path, connectors, polarity and compatibility rather than naming one unproven cause. D has the wrong physical pairing despite pin continuity, which can harm signal performance. E exceeds the normal 100 m channel design limit; verify measurement and redesign the physical path or select suitable fiber. F has a forced-speed mismatch despite matching duplex; coordinate compatible settings at both ends before retesting. Changing an IP address cannot repair it.
+A exceeds the supplied OM3 reach; use a design whose fiber and optics support the distance, such as suitable OM4 within the stated SR specification, after verifying the whole installation. B requires Tx at each end to reach Rx at the other. C is below the low limit: inspect the transmitter, path, connectors, polarity and compatibility rather than naming one unproven cause. D has the wrong physical pairing despite pin continuity, which can harm signal performance. E exceeds the normal 100 m channel design limit; verify measurement and redesign the physical path or select suitable fiber. F has a forced-speed mismatch despite matching duplex; coordinate compatible settings at both ends before retesting. You can see F in Packet Tracer: with one end of this lab's interswitch link at `speed 10` and the other at `speed 100`, the link goes down at once and both ends read `notconnect`. Changing an IP address cannot repair it.
 
 G has **9** collision domains: SW-A has five links in use (four PCs and R1), and SW-B has four (two PCs, the hub port and R1); the hub and its three PCs share one medium, so they count once. It has **2** broadcast domains, one per router interface; the switches do not divide them. H: LC, RJ-45, QSFP+, and a rollover console cable, which is not an Ethernet crossover cable even if one end is RJ-45.
 :::
@@ -355,5 +357,5 @@ On paper first, predict the result of setting SW2 FastEthernet0/24 to `speed 100
 Test this optional variation in a copy of your Packet Tracer file. Compare the two operational displays, document any simulator limitation, then restore both ends to `speed auto` and `duplex auto`. Finish by proving communication works. Do not change the PCs' addresses or cable type during this test.
 
 :::solution
-The automatic SW1 end can detect 100 Mbps from the signal but cannot learn the duplex from the nonnegotiating forced end, so it falls back to half duplex and shows `a-half` `a-100`. SW2 remains full duplex. The link can be up despite disagreement. After both ends are restored to automatic settings, they should agree on 100 Mbps full duplex and repeated pings should succeed. If Packet Tracer does not model that fallback, the correct written explanation still distinguishes the documented hardware behavior from what the simulation displayed.
+The automatic SW1 end can detect 100 Mbps from the signal but cannot learn the duplex from the nonnegotiating forced end, so it falls back to half duplex and shows `a-half` `a-100`. SW2 remains full duplex. The link can be up despite disagreement. After both ends are restored to automatic settings, they should agree on 100 Mbps full duplex and repeated pings should succeed. Packet Tracer 9.0.1 does not model that fallback. In the run SW1 showed `a-full` `a-100`, SW2 showed `full` `100`, the link stayed up and pings were answered: its automatic end copies the forced end's duplex. The correct written explanation still gives the documented hardware behavior, `a-half` on SW1, and says that the simulation displayed something else.
 :::
