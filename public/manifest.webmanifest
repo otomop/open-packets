@@ -1,0 +1,22 @@
+{
+  "name": "OpenPackets: CCNA 200-301 study hub",
+  "short_name": "OpenPackets",
+  "description": "Lessons, guided Packet Tracer labs, practice questions, flashcards and trainers for the Cisco CCNA 200-301 exam. No account; progress stays in your browser.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#151515",
+  "theme_color": "#151515",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Practice questions", "short_name": "Practice", "url": "./#/practice" },
+    { "name": "Flashcards", "url": "./#/cards" },
+    { "name": "Subnetting trainer", "short_name": "Subnetting", "url": "./#/subnetting" }
+  ]
+}
